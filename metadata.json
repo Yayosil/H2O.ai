@@ -1,0 +1,6 @@
+{
+  "name": "H2O.AI - Simulador de Centro de Datos",
+  "description": "Juego incremental satírico en 2D Pixel Art sobre el consumo de agua de los centros de datos de IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
