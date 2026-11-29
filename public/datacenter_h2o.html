@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117; --panel: rgba(11, 17, 26, 0.82); --panel-dark: rgba(11, 18, 28, 0.82); --border: rgba(34, 211, 238, 0.28);
+      --bg: #0d1117; --hud-alpha: 0.82; --panel: rgba(11, 17, 26, 0.82); --panel-dark: rgba(11, 18, 28, 0.82); --hud-card-bg: rgba(9, 15, 23, 0.75); --hud-card-border: rgba(36, 50, 68, 0.85); --border: rgba(34, 211, 238, 0.28);
       --hud-blur: 10px;
       --text: #e6edf3; --muted: #9fb0c7; --cyan: #22d3ee; --cyan-hi: #73eff7;
       --green: #34d399; --amber: #f59e0b; --red: #ef4444;
@@ -27,7 +27,15 @@
       backdrop-filter: blur(var(--hud-blur));
       -webkit-backdrop-filter: blur(var(--hud-blur));
       border: 1px solid var(--border);
-      box-shadow: inset 1px 1px 0 rgba(115,239,247,0.12), inset -1px -1px 0 rgba(4,7,12,0.7), 0 8px 24px rgba(0,0,0,0.5);
+      box-shadow: inset 1px 1px 0 rgba(115,239,247,calc(0.12 * var(--hud-alpha))), inset -1px -1px 0 rgba(4,7,12,calc(0.7 * var(--hud-alpha))), 0 8px 24px rgba(0,0,0,calc(0.5 * var(--hud-alpha)));
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+    }
+    .modal-glass {
+      background-color: rgba(11, 17, 26, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      box-shadow: inset 1px 1px 0 rgba(115,239,247,0.14), inset -1px -1px 0 rgba(4,7,12,0.8), 0 12px 32px rgba(0,0,0,0.72);
     }
     .pixel-btn {
       font-family: inherit; border: 2px solid #090c10;
@@ -54,7 +62,7 @@
     .brand { color: var(--cyan); font-size: 13px; white-space: nowrap; }
     .header-meta { color: var(--muted); font-size: 17px; white-space: nowrap; }
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; flex: 1; max-width: 820px; min-width: 0; }
-    .kpi { background: rgba(9, 15, 23, 0.78); border: 1px solid #243244; padding: 4px 10px; min-width: 0; }
+    .kpi { background: var(--hud-card-bg); border: 1px solid var(--hud-card-border); padding: 4px 10px; min-width: 0; }
     .kpi-label { font-size: 14px; color: var(--muted); line-height: 1; }
     .kpi-val { font-size: 10px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kpi-sub { font-size: 14px; color: #7b8fa8; margin-top: 2px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -95,8 +103,8 @@
       pointer-events: auto; height: 100%; padding: 12px;
       display: flex; flex-direction: column; gap: 10px; overflow: hidden;
     }
-    .prestige-box { flex-shrink: 0; padding: 10px 12px; background: rgba(14, 26, 39, 0.86); border: 1px solid rgba(37, 113, 121, 0.65); }
-    .prestige-box.ready { background: rgba(15, 43, 56, 0.92); border-color: rgba(115, 239, 247, 0.75); }
+    .prestige-box { flex-shrink: 0; padding: 10px 12px; background: var(--hud-card-bg); border: 1px solid var(--hud-card-border); }
+    .prestige-box.ready { background: var(--hud-card-bg); border-color: rgba(115, 239, 247, calc(0.2 + 0.55 * var(--hud-alpha))); }
     .prestige-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .progress-track { height: 10px; background: #090c10; border: 1px solid #2d3a4b; margin-top: 8px; }
     .progress-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 150ms linear; }
@@ -105,12 +113,12 @@
       font-size: 10px; line-height: 1.4; white-space: normal; text-align: center;
     }
     .upgrades-box {
-      flex: 1; min-height: 0; padding: 10px 12px; border: 1px solid #253346; background: rgba(11, 18, 28, 0.8);
+      flex: 1; min-height: 0; padding: 10px 12px; border: 1px solid var(--hud-card-border); background: var(--hud-card-bg);
       display: flex; flex-direction: column; gap: 8px; transition: border-color 150ms ease, background-color 150ms ease;
     }
-    .upgrades-box.office-active { border-color: rgba(52, 211, 153, 0.78); background: rgba(15, 34, 27, 0.86); }
-    .upgrades-box.inspector-active { border-color: rgba(115, 239, 247, 0.68); background: rgba(11, 21, 34, 0.9); }
-    .tabs-bar { flex-shrink: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: rgba(8,12,18,0.9); border: 1px solid #263547; }
+    .upgrades-box.office-active { border-color: rgba(52, 211, 153, 0.78); }
+    .upgrades-box.inspector-active { border-color: rgba(115, 239, 247, 0.68); }
+    .tabs-bar { flex-shrink: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--hud-card-bg); border: 1px solid var(--hud-card-border); }
     .tab-btn {
       background: transparent; border: 1px solid transparent; color: var(--muted); font-family: inherit;
       font-size: 15px; padding: 6px 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; min-width: 0;
@@ -304,7 +312,7 @@
   </div>
 
   <div id="options-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="hud-glass opt-modal-card">
+    <div class="modal-glass opt-modal-card">
       <div class="opt-head">
         <span class="font-title" style="font-size:12px;color:#73eff7;">⚙ Opciones del Sistema</span>
         <button id="btn-close-options" class="pixel-btn btn-sm" type="button">✕ Esc</button>
@@ -323,7 +331,7 @@
   </div>
 
   <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="hud-glass modal-card">
+    <div class="modal-glass modal-card">
       <div class="font-title" style="font-size:13px;color:#fca5a5;">¿Reiniciar partida?</div>
       <p style="font-size:20px;color:#cbd5e1;margin:12px 0 0;line-height:1.2;">
         Se borrarán todos los litros bombeados, parcelas, mejoras, dólares y glaciares guardados.
@@ -349,8 +357,20 @@
         { id: '1920x1080', width: 1920, height: 1080, label: '1920×1080', tag: 'Full HD' },
         { id: '2560x1440', width: 2560, height: 1440, label: '2560×1440', tag: '2K / QHD' }
       ];
-      const DEF_SETTINGS = { masterVolume: 85, sfxVolume: 90, ambientVolume: 35, resolutionPreset: 'recommended', scaleMode: 'auto', hudOpacity: 82, hudBlur: 10, hudStyle: 'standard', showMapLabels: true, showMapHints: true };
-      const loadSettings = () => { try { const r = localStorage.getItem(SET_KEY); return r ? { ...DEF_SETTINGS, ...JSON.parse(r) } : { ...DEF_SETTINGS }; } catch { return { ...DEF_SETTINGS }; } };
+      const DEF_SETTINGS = { muted: false, masterVolume: 85, sfxVolume: 90, ambientVolume: 35, resolutionPreset: 'recommended', scaleMode: 'auto', hudOpacity: 82, hudBlur: 10, hudStyle: 'standard', showMapLabels: true, showMapHints: true };
+      const loadSettings = () => {
+        try {
+          const r = localStorage.getItem(SET_KEY);
+          const p = r ? JSON.parse(r) : null;
+          let legacyMuted = false;
+          if (!p || typeof p.muted !== 'boolean') {
+            try { const sv = localStorage.getItem(SAVE_KEY); if (sv) legacyMuted = !!JSON.parse(sv).muted; } catch {}
+          }
+          const merged = { ...DEF_SETTINGS, ...(p || {}), muted: p && typeof p.muted === 'boolean' ? p.muted : legacyMuted };
+          merged.hudOpacity = Math.max(0, Math.min(100, Number(merged.hudOpacity ?? DEF_SETTINGS.hudOpacity)));
+          return merged;
+        } catch { return { ...DEF_SETTINGS }; }
+      };
       let settings = loadSettings(), activeOptTab = 'audio', optionsOpen = false, fsError = '', resizeMsg = '';
       const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch {} };
       const detectRec = () => {
@@ -531,15 +551,15 @@
       let audioCtx = null, masterGain = null, sfxGain = null, ambGain = null, ambTimer = null, ambStep = 0, lastAlert = 0;
       const syncAudioGains = () => {
         if (!audioCtx || !masterGain || !sfxGain || !ambGain) return;
-        const n = audioCtx.currentTime, m = state.muted ? 0 : settings.masterVolume / 100;
+        const n = audioCtx.currentTime, m = settings.muted ? 0 : settings.masterVolume / 100;
         masterGain.gain.setTargetAtTime(m, n, 0.025);
         sfxGain.gain.setTargetAtTime(settings.sfxVolume / 100, n, 0.025);
         ambGain.gain.setTargetAtTime(settings.ambientVolume / 100, n, 0.04);
-        if (state.muted || m <= 0.005 || settings.ambientVolume <= 0.5) { if (ambTimer) { clearInterval(ambTimer); ambTimer = null; } }
+        if (settings.muted || m <= 0.005 || settings.ambientVolume <= 0.5) { if (ambTimer) { clearInterval(ambTimer); ambTimer = null; } }
         else if (audioCtx.state === 'running' && !ambTimer) {
           const sc = [130.81, 164.81, 196, 220, 261.63, 196, 164.81, 146.83];
           ambTimer = setInterval(() => {
-            if (!audioCtx || !ambGain || state.muted || audioCtx.state !== 'running') return;
+            if (!audioCtx || !ambGain || settings.muted || audioCtx.state !== 'running') return;
             const t = audioCtx.currentTime, o = audioCtx.createOscillator(), fl = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
             o.type = 'triangle'; o.frequency.setValueAtTime(sc[(ambStep++) % sc.length], t);
             fl.type = 'lowpass'; fl.frequency.setValueAtTime(520, t);
@@ -549,7 +569,7 @@
         }
       };
       const getAC = () => {
-        if (state.muted) return null;
+        if (settings.muted) return null;
         if (!audioCtx) {
           const C = window.AudioContext || window.webkitAudioContext;
           if (C) {
@@ -560,7 +580,7 @@
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().then(syncAudioGains); else syncAudioGains();
         return audioCtx;
       };
-      window.addEventListener('pointerdown', () => { if (!state.muted) getAC(); }, { passive: true });
+      window.addEventListener('pointerdown', () => { if (!settings.muted) getAC(); }, { passive: true });
       function sfxBubble() {
         const c = getAC(); if (!c || !sfxGain) return;
         const n = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = 260 + Math.random() * 90;
@@ -709,10 +729,15 @@
       };
 
       function applyHudTheme() {
-        const op = settings.hudStyle === 'high_contrast' ? Math.max(0.9, settings.hudOpacity / 100) : settings.hudOpacity / 100;
-        document.documentElement.style.setProperty('--panel', `rgba(11, 17, 26, ${op.toFixed(2)})`);
-        document.documentElement.style.setProperty('--hud-blur', `${settings.hudBlur}px`);
-        document.documentElement.style.setProperty('--border', settings.hudStyle === 'high_contrast' ? 'rgba(115, 239, 247, 0.7)' : 'rgba(34, 211, 238, 0.28)');
+        const op = Math.max(0, Math.min(1, settings.hudOpacity / 100));
+        const r = document.documentElement.style;
+        r.setProperty('--hud-alpha', op.toFixed(2));
+        r.setProperty('--panel', `rgba(11, 17, 26, ${op.toFixed(2)})`);
+        r.setProperty('--hud-card-bg', `rgba(9, 15, 23, ${(op * 0.92).toFixed(2)})`);
+        r.setProperty('--hud-card-border', `rgba(36, 50, 68, ${(0.15 + op * 0.85).toFixed(2)})`);
+        r.setProperty('--hud-blur', `${settings.hudBlur}px`);
+        const brdA = settings.hudStyle === 'high_contrast' ? 0.25 + op * 0.55 : 0.12 + op * 0.28;
+        r.setProperty('--border', settings.hudStyle === 'high_contrast' ? `rgba(115, 239, 247, ${brdA.toFixed(2)})` : `rgba(34, 211, 238, ${brdA.toFixed(2)})`);
         document.body.classList.toggle('hud-compact', settings.hudStyle === 'compact');
         document.body.classList.toggle('hud-hc', settings.hudStyle === 'high_contrast');
       }
@@ -1295,7 +1320,7 @@
           else gi.style.display = 'none';
         }
 
-        $('btn-mute').textContent = state.muted ? 'Audio OFF' : 'Audio ON';
+        $('btn-mute').textContent = settings.muted ? 'Audio OFF' : 'Audio ON';
         $('prestige-goal').textContent = fmt(state.liters) + ' / ' + fmt(PRESTIGE_GOAL) + ' L';
         $('prestige-bar').style.width = Math.min(100, (state.liters / PRESTIGE_GOAL) * 100) + '%';
         $('btn-prestige').disabled = state.liters < PRESTIGE_GOAL;
@@ -1360,14 +1385,14 @@
       $('go-town').onclick = () => { avatar.targetX = 662; avatar.targetY = 470; };
       $('btn-prestige').onclick = () => {
         if (state.liters < PRESTIGE_GOAL) return;
-        const n = state.prestigeCount + 1, tot = state.totalLitersAllTime, m = state.muted;
-        state = defaultState(); state.prestigeCount = n; state.totalLitersAllTime = tot; state.muted = m;
+        const n = state.prestigeCount + 1, tot = state.totalLitersAllTime;
+        state = defaultState(); state.prestigeCount = n; state.totalLitersAllTime = tot;
         inspectedPlotId = null; protesters.length = 0; save(); shakeT = 0.25; sfxFanfare([392, 523.25, 659.25, 783.99, 1046.5]); renderDrawerUI(); syncUI();
       };
-      $('btn-mute').onclick = () => { state.muted = !state.muted; syncAudioGains(); save(); syncUI(); if (optionsOpen) renderOptionsModal(); };
+      $('btn-mute').onclick = () => { settings.muted = !settings.muted; saveSettings(); syncAudioGains(); syncUI(); if (optionsOpen) renderOptionsModal(); };
       $('btn-reset').onclick = () => $('reset-modal').classList.add('open');
       $('btn-cancel-reset').onclick = () => $('reset-modal').classList.remove('open');
-      $('btn-confirm-reset').onclick = () => { const m = state.muted; state = defaultState(); state.muted = m; inspectedPlotId = null; protesters.length = 0; save(); $('reset-modal').classList.remove('open'); renderDrawerUI(); syncUI(); };
+      $('btn-confirm-reset').onclick = () => { state = defaultState(); inspectedPlotId = null; protesters.length = 0; save(); $('reset-modal').classList.remove('open'); renderDrawerUI(); syncUI(); };
 
       function renderOptionsModal() {
         document.querySelectorAll('.opt-tab').forEach((b) => b.classList.toggle('active', b.dataset.opttab === activeOptTab));
@@ -1376,7 +1401,7 @@
           body.innerHTML = `
             <div class="opt-box" style="flex-direction:row;justify-content:space-between;align-items:center;">
               <div><div class="font-title" style="font-size:10px;">Audio General</div><div style="font-size:16px;color:var(--muted);">Activa o silencia efectos y ambiente 8-bit.</div></div>
-              <button id="opt-mute" class="pixel-btn btn-sm" style="background:${state.muted ? '#7f1d1d' : '#15803d'};" type="button">${state.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</button>
+              <button id="opt-mute" class="pixel-btn btn-sm" style="background:${settings.muted ? '#7f1d1d' : '#15803d'};" type="button">${settings.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</button>
             </div>
             <div class="opt-box">
               <div style="display:flex;justify-content:space-between;"><span>Volumen Maestro</span><strong id="val-mast" class="font-title" style="font-size:10px;color:#73eff7;">${settings.masterVolume}%</strong></div>
@@ -1386,7 +1411,7 @@
               <div style="display:flex;justify-content:space-between;"><span>Ambiente / Música</span><strong id="val-amb" class="font-title" style="font-size:10px;color:#fcd34d;">${settings.ambientVolume}%</strong></div>
               <input id="rng-amb" class="opt-range" type="range" min="0" max="100" value="${settings.ambientVolume}" />
             </div>`;
-          $('opt-mute').onclick = () => { state.muted = !state.muted; syncAudioGains(); save(); syncUI(); renderOptionsModal(); };
+          $('opt-mute').onclick = () => { settings.muted = !settings.muted; saveSettings(); syncAudioGains(); syncUI(); renderOptionsModal(); };
           $('rng-mast').oninput = (e) => { settings.masterVolume = Number(e.target.value); $('val-mast').textContent = settings.masterVolume + '%'; syncAudioGains(); saveSettings(); };
           $('rng-sfx').oninput = (e) => { settings.sfxVolume = Number(e.target.value); $('val-sfx').textContent = settings.sfxVolume + '%'; syncAudioGains(); saveSettings(); };
           $('rng-amb').oninput = (e) => { settings.ambientVolume = Number(e.target.value); $('val-amb').textContent = settings.ambientVolume + '%'; syncAudioGains(); saveSettings(); };
@@ -1434,7 +1459,7 @@
           body.innerHTML = `
             <div class="opt-box">
               <div style="display:flex;justify-content:space-between;"><span>Opacidad del HUD</span><strong id="val-op" class="font-title" style="font-size:10px;color:#73eff7;">${settings.hudOpacity}%</strong></div>
-              <input id="rng-op" class="opt-range" type="range" min="45" max="100" value="${settings.hudOpacity}" />
+              <input id="rng-op" class="opt-range" type="range" min="0" max="100" value="${settings.hudOpacity}" />
               <div style="display:flex;justify-content:space-between;"><span>Desenfoque (Blur)</span><strong id="val-blur" class="font-title" style="font-size:10px;color:#22d3ee;">${settings.hudBlur} px</strong></div>
               <input id="rng-blur" class="opt-range" type="range" min="0" max="20" value="${settings.hudBlur}" />
               <div>Estilo del HUD</div>
@@ -1461,7 +1486,7 @@
       $('btn-opt-done').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
       $('options-modal').onclick = (e) => { if (e.target === $('options-modal')) { optionsOpen = false; $('options-modal').classList.remove('open'); } };
       document.querySelectorAll('.opt-tab').forEach((b) => b.onclick = () => { activeOptTab = b.dataset.opttab; renderOptionsModal(); });
-      $('btn-opt-defaults').onclick = () => { settings = { ...DEF_SETTINGS }; state.muted = false; save(); saveSettings(); syncAudioGains(); applyHudTheme(); syncViewport(); syncUI(); resizeMsg = 'Valores restaurados'; renderOptionsModal(); };
+      $('btn-opt-defaults').onclick = () => { settings = { ...DEF_SETTINGS }; saveSettings(); syncAudioGains(); applyHudTheme(); syncViewport(); syncUI(); resizeMsg = 'Valores restaurados'; renderOptionsModal(); };
 
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();

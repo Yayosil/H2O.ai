@@ -889,6 +889,7 @@ export interface ResolutionPreset {
 }
 
 export interface GameSettings {
+  muted: boolean;
   masterVolume: number;
   sfxVolume: number;
   ambientVolume: number;
@@ -913,6 +914,7 @@ export const RESOLUTION_PRESETS: ResolutionPreset[] = [
 ];
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  muted: false,
   masterVolume: 85,
   sfxVolume: 90,
   ambientVolume: 35,
@@ -997,7 +999,24 @@ export function resolveTargetResolution(presetId: ResolutionPresetId): Resolutio
 export function loadGameSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_GAME_SETTINGS };
+    let legacyMuted: boolean | undefined;
+    try {
+      const rawSave = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (rawSave) {
+        const parsedSave = JSON.parse(rawSave) as Partial<GameState>;
+        if (typeof parsedSave.muted === 'boolean') legacyMuted = parsedSave.muted;
+      }
+    } catch {
+      // Ignore legacy save read error
+    }
+
+    if (!raw) {
+      return {
+        ...DEFAULT_GAME_SETTINGS,
+        muted: legacyMuted ?? DEFAULT_GAME_SETTINGS.muted,
+      };
+    }
+
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
     const validResIds: ResolutionPresetId[] = [
       'recommended',
@@ -1012,6 +1031,10 @@ export function loadGameSettings(): GameSettings {
     const validHudStyles: HudStyle[] = ['standard', 'compact', 'high_contrast'];
 
     return {
+      muted:
+        typeof parsed.muted === 'boolean'
+          ? parsed.muted
+          : legacyMuted ?? DEFAULT_GAME_SETTINGS.muted,
       masterVolume:
         typeof parsed.masterVolume === 'number'
           ? Math.max(0, Math.min(100, Math.round(parsed.masterVolume)))
@@ -1032,7 +1055,7 @@ export function loadGameSettings(): GameSettings {
         : DEFAULT_GAME_SETTINGS.scaleMode,
       hudOpacity:
         typeof parsed.hudOpacity === 'number'
-          ? Math.max(45, Math.min(100, Math.round(parsed.hudOpacity)))
+          ? Math.max(0, Math.min(100, Math.round(parsed.hudOpacity)))
           : DEFAULT_GAME_SETTINGS.hudOpacity,
       hudBlur:
         typeof parsed.hudBlur === 'number'

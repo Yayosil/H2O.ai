@@ -408,12 +408,12 @@ export default function App() {
 
   useEffect(() => {
     retroAudio.setAudioConfig({
-      muted: gameState.muted,
+      muted: settings.muted,
       masterVolume: settings.masterVolume,
       sfxVolume: settings.sfxVolume,
       ambientVolume: settings.ambientVolume,
     });
-  }, [gameState.muted, settings.masterVolume, settings.sfxVolume, settings.ambientVolume]);
+  }, [settings.muted, settings.masterVolume, settings.sfxVolume, settings.ambientVolume]);
 
   useEffect(() => {
     const unlock = () => retroAudio.unlockOnGesture();
@@ -1273,18 +1273,7 @@ export default function App() {
   };
 
   const handleToggleMute = () => {
-    setGameState((prev) => {
-      const updated = { ...prev, muted: !prev.muted };
-      stateRef.current = updated;
-      retroAudio.setAudioConfig({
-        muted: updated.muted,
-        masterVolume: settingsRef.current.masterVolume,
-        sfxVolume: settingsRef.current.sfxVolume,
-        ambientVolume: settingsRef.current.ambientVolume,
-      });
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
+    updateSettings({ muted: !settingsRef.current.muted });
   };
 
   const handleToggleFullscreen = async () => {
@@ -1309,20 +1298,13 @@ export default function App() {
     settingsRef.current = freshSettings;
     setSettings(freshSettings);
     saveGameSettings(freshSettings);
-    setGameState((prev) => {
-      if (!prev.muted) return prev;
-      const updated = { ...prev, muted: false };
-      stateRef.current = updated;
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
     setResizeNotice('Valores por defecto restaurados');
     window.setTimeout(() => setResizeNotice(null), 2400);
   };
 
   const handleConfirmReset = () => {
     const fresh = createInitialState();
-    fresh.muted = stateRef.current.muted;
+    fresh.muted = settingsRef.current.muted;
     stateRef.current = fresh;
     setGameState(fresh);
     setInspectedPlotId(null);
@@ -1462,18 +1444,15 @@ export default function App() {
     [canvasDiag.cssW, canvasDiag.cssH, canvasDiag.dpr]
   );
 
-  const hudAlphaNum =
-    settings.hudStyle === 'high_contrast'
-      ? Math.max(0.9, settings.hudOpacity / 100)
-      : settings.hudOpacity / 100;
+  const hudAlphaNum = settings.hudOpacity / 100;
   const hudCssVars = {
     '--hud-alpha': hudAlphaNum.toFixed(2),
-    '--hud-panel-alpha': Math.min(0.98, hudAlphaNum + 0.06).toFixed(2),
+    '--hud-panel-alpha': Math.min(0.98, hudAlphaNum + 0.06 * hudAlphaNum).toFixed(2),
     '--hud-blur': `${settings.hudBlur}px`,
     '--hud-border-color':
       settings.hudStyle === 'high_contrast'
-        ? 'rgba(115, 239, 247, 0.68)'
-        : 'rgba(34, 211, 238, 0.26)',
+        ? `rgba(115, 239, 247, ${(0.22 + 0.55 * hudAlphaNum).toFixed(2)})`
+        : `rgba(34, 211, 238, ${(0.28 * hudAlphaNum).toFixed(2)})`,
   } as CSSProperties;
 
   const isCompactHud = settings.hudStyle === 'compact';
@@ -1533,7 +1512,7 @@ export default function App() {
 
             {/* Center: 5 Compact Live Metrics */}
             <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-[820px] grid grid-cols-2 sm:grid-cols-5 gap-1.5 min-w-0">
-              <div className="bg-[#090f17]/75 border border-[#243244] px-2.5 py-1 min-w-0">
+              <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
                   <span>Agua</span>
                   <Droplets className="w-3.5 h-3.5 text-[#22d3ee] shrink-0" />
@@ -1546,7 +1525,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="bg-[#090f17]/75 border border-[#243244] px-2.5 py-1 min-w-0">
+              <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="text-xs text-[#9fb0c7] leading-none">Tokens ($)</div>
                 <div className="font-pixel-title text-[10px] sm:text-[11px] text-[#34d399] mt-1 tabular-nums truncate">
                   ${formatNum(gameState.money)}
@@ -1556,7 +1535,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="bg-[#090f17]/75 border border-[#243244] px-2.5 py-1 min-w-0">
+              <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
                   <span>Calor Máx</span>
                   <Flame
@@ -1581,7 +1560,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="bg-[#090f17]/75 border border-[#243244] px-2.5 py-1 min-w-0">
+              <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="text-xs text-[#9fb0c7] leading-none">Río</div>
                 <div
                   className={`font-pixel-title text-[10px] sm:text-[11px] mt-1 tabular-nums truncate ${
@@ -1595,7 +1574,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="col-span-2 sm:col-span-1 bg-[#090f17]/75 border border-[#243244] px-2.5 py-1 min-w-0">
+              <div className="col-span-2 sm:col-span-1 hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
                   <span>Opinión</span>
                   <Users
@@ -1645,14 +1624,14 @@ export default function App() {
                 type="button"
                 onClick={handleToggleMute}
                 className="pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                aria-label={gameState.muted ? 'Activar audio 8-bit' : 'Silenciar audio 8-bit'}
+                aria-label={settings.muted ? 'Activar audio 8-bit' : 'Silenciar audio 8-bit'}
               >
-                {gameState.muted ? (
+                {settings.muted ? (
                   <VolumeX className="w-3.5 h-3.5 text-[#f87171] shrink-0" />
                 ) : (
                   <Volume2 className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
                 )}
-                <span>{gameState.muted ? 'OFF' : 'ON'}</span>
+                <span>{settings.muted ? 'OFF' : 'ON'}</span>
               </button>
 
               <button
@@ -1770,10 +1749,10 @@ export default function App() {
           <div className="pointer-events-auto hud-glass h-full flex flex-col gap-3 p-3 overflow-hidden">
             {/* Prestige Card */}
             <div
-              className={`shrink-0 border p-3 transition-colors ${
+              className={`shrink-0 border p-3 transition-colors hud-card-bg ${
                 canPrestige
-                  ? 'bg-[#0f2b38]/90 border-[#73eff7]/70'
-                  : 'bg-[#0e1a27]/85 border-[#257179]/60'
+                  ? 'border-[#73eff7]/70'
+                  : 'border-[#257179]/60'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1813,7 +1792,7 @@ export default function App() {
 
             {/* Contextual Server Inspector OR Global Upgrade Tree */}
             {inspectedCfg && inspectedPlot && inspectedPlot.built && inspectedStats ? (
-              <div className="flex-1 min-h-0 flex flex-col gap-2.5 border border-[#73eff7]/65 bg-[#0b1522]/90 p-3">
+              <div className="flex-1 min-h-0 flex flex-col gap-2.5 border hud-card-bg border-[#73eff7]/65 p-3">
                 {/* Inspector Header */}
                 <div className="shrink-0 flex items-center justify-between gap-2 border-b border-[#243346] pb-2">
                   <button
@@ -1855,7 +1834,7 @@ export default function App() {
                 </div>
 
                 {/* Live Server Status Strip */}
-                <div className="shrink-0 grid grid-cols-3 gap-1.5 bg-[#080d14]/85 border border-[#243244] p-2">
+                <div className="shrink-0 grid grid-cols-3 gap-1.5 hud-card-bg border p-2">
                   <div>
                     <div className="text-xs text-[#9fb0c7] leading-none">Generación</div>
                     <div className="font-pixel-title text-[10px] text-[#34d399] mt-1 tabular-nums">
@@ -2033,10 +2012,10 @@ export default function App() {
             ) : (
               /* Global Upgrade Tree Card */
               <div
-                className={`flex-1 min-h-0 flex flex-col gap-2.5 border p-3 transition-colors ${
+                className={`flex-1 min-h-0 flex flex-col gap-2.5 border hud-card-bg p-3 transition-colors ${
                   activeZone === 'office'
-                    ? 'border-[#34d399]/75 bg-[#0f221b]/85'
-                    : 'border-[#253346] bg-[#0b121c]/80'
+                    ? 'border-[#34d399]/75'
+                    : 'border-[#253346]'
                 }`}
               >
                 <div className="shrink-0 flex items-center justify-between gap-2">
@@ -2058,7 +2037,7 @@ export default function App() {
 
                 {/* 4-column uniform tabs */}
                 <div
-                  className="shrink-0 grid gap-1 p-1 bg-[#080c12]/90 border border-[#263547]"
+                  className="shrink-0 grid gap-1 p-1 hud-card-bg border"
                   style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}
                 >
                   {UPGRADE_TABS.map((tab) => {
@@ -2408,7 +2387,7 @@ export default function App() {
             if (e.target === e.currentTarget) setShowOptionsModal(false);
           }}
         >
-          <div className="hud-glass max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="modal-glass max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-[#243346] bg-[#0a1019]/90">
               <div className="flex items-center gap-2 min-w-0">
@@ -2490,15 +2469,15 @@ export default function App() {
                       type="button"
                       onClick={handleToggleMute}
                       className={`pixel-btn px-3 py-1.5 text-base flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                        gameState.muted ? 'bg-[#7f1d1d] text-[#fecaca]' : 'bg-[#15803d] text-white'
+                        settings.muted ? 'bg-[#7f1d1d] text-[#fecaca]' : 'bg-[#15803d] text-white'
                       }`}
                     >
-                      {gameState.muted ? (
+                      {settings.muted ? (
                         <VolumeX className="w-4 h-4" />
                       ) : (
                         <Volume2 className="w-4 h-4" />
                       )}
-                      <span>{gameState.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</span>
+                      <span>{settings.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</span>
                     </button>
                   </div>
 
@@ -2744,7 +2723,7 @@ export default function App() {
                       <input
                         id="opt-hud-opacity"
                         type="range"
-                        min={45}
+                        min={0}
                         max={100}
                         value={settings.hudOpacity}
                         onChange={(e) => updateSettings({ hudOpacity: Number(e.target.value) })}
@@ -2881,7 +2860,7 @@ export default function App() {
           aria-modal="true"
           aria-labelledby="reset-dialog-title"
         >
-          <div className="hud-glass max-w-md w-full p-5">
+          <div className="modal-glass max-w-md w-full p-5">
             <h3 id="reset-dialog-title" className="font-pixel-title text-sm text-[#fca5a5]">
               ¿Reiniciar partida?
             </h3>
