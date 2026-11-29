@@ -28,7 +28,16 @@ export interface HudInsets {
   left: number;
 }
 
+export interface RenderDisplayOptions {
+  showMapLabels: boolean;
+  showMapHints: boolean;
+}
+
 const DEFAULT_INSETS: HudInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+const DEFAULT_DISPLAY_OPTIONS: RenderDisplayOptions = {
+  showMapLabels: true,
+  showMapHints: true,
+};
 
 const PALETTE: Record<string, string> = {
   G: '#38b764',
@@ -340,6 +349,23 @@ export class PixelSceneRenderer {
     this.renderScale = Math.max(1, scale);
   }
 
+  public snapCameraClamp(avatar: PlayerAvatarState, insets: HudInsets = DEFAULT_INSETS): void {
+    const playW = Math.max(120, this.viewW - insets.left - insets.right);
+    const playH = Math.max(100, this.viewH - insets.top - insets.bottom);
+    const minCamX = -insets.left;
+    const maxCamX = Math.max(minCamX, WORLD_W - insets.left - playW);
+    const minCamY = -insets.top;
+    const maxCamY = Math.max(minCamY, WORLD_H - insets.top - playH);
+    this.camera.x =
+      playW >= WORLD_W
+        ? (WORLD_W - playW) / 2 - insets.left
+        : Math.max(minCamX, Math.min(maxCamX, avatar.x - (insets.left + playW / 2)));
+    this.camera.y =
+      playH >= WORLD_H
+        ? (WORLD_H - playH) / 2 - insets.top
+        : Math.max(minCamY, Math.min(maxCamY, avatar.y - (insets.top + playH / 2)));
+  }
+
   public triggerPumpEffect(): void {
     this.pumpFlash = 0.45;
   }
@@ -584,7 +610,8 @@ export class PixelSceneRenderer {
     protesters: ProtesterEntity[],
     manualPumping: boolean,
     inspectedPlotId: PlotId | null,
-    insets: HudInsets = DEFAULT_INSETS
+    insets: HudInsets = DEFAULT_INSETS,
+    displayOpts: RenderDisplayOptions = DEFAULT_DISPLAY_OPTIONS
   ): void {
     const camX = Math.round(this.camera.x);
     const camY = Math.round(this.camera.y);
@@ -619,7 +646,16 @@ export class PixelSceneRenderer {
     this.renderConnectionsLayer(ctx, state, riverPct, isActivelyPumping);
 
     // Layer 4: Action zones, River bank station, 10 Server Plots, Upgrade props, Office, Village
-    this.renderStructuresLayer(ctx, state, stats, avatar, activeZone, manualPumping, inspectedPlotId);
+    this.renderStructuresLayer(
+      ctx,
+      state,
+      stats,
+      avatar,
+      activeZone,
+      manualPumping,
+      inspectedPlotId,
+      displayOpts
+    );
 
     // Layer 5: Player, NPCs, Protesters, Birds, Steam, Sparks, Dialogue, Popups
     this.renderEntitiesAndEffectsLayer(
@@ -649,7 +685,8 @@ export class PixelSceneRenderer {
       inspectedPlotId,
       camX,
       camY,
-      insets
+      insets,
+      displayOpts
     );
 
     ctx.restore();
@@ -1067,7 +1104,8 @@ export class PixelSceneRenderer {
     cfg: PlotConfig,
     state: GameState,
     stats: DerivedStats,
-    isInspected: boolean
+    isInspected: boolean,
+    displayOpts: RenderDisplayOptions
   ): void {
     const u = state.upgrades;
     const plot = state.plots[cfg.id];
@@ -1114,10 +1152,12 @@ export class PixelSceneRenderer {
       ctx.fillStyle = '#7a444a';
       ctx.fillRect(sx + 9, sy + 12, 2, 7);
 
-      ctx.font = 'bold 5px "Press Start 2P", monospace';
-      ctx.fillStyle = isNextToBuild ? '#fcd34d' : '#64748b';
-      const label = cfg.shortLabel;
-      ctx.fillText(label, sx + Math.floor((20 - label.length * 5) / 2), sy + 8);
+      if (displayOpts.showMapLabels) {
+        ctx.font = 'bold 5px "Press Start 2P", monospace';
+        ctx.fillStyle = isNextToBuild ? '#fcd34d' : '#64748b';
+        const label = cfg.shortLabel;
+        ctx.fillText(label, sx + Math.floor((20 - label.length * 5) / 2), sy + 8);
+      }
       return;
     }
 
@@ -1284,7 +1324,8 @@ export class PixelSceneRenderer {
       isMostUrgent,
       state.carriedWater > 0,
       plotNeed.needScore,
-      cfg.shortLabel
+      cfg.shortLabel,
+      displayOpts.showMapHints
     );
   }
 
@@ -1297,7 +1338,8 @@ export class PixelSceneRenderer {
     isMostUrgent: boolean,
     carrying: boolean,
     needScore: number,
-    shortLabel: string
+    shortLabel: string,
+    showUrgencyBeacon: boolean
   ): void {
     const cx = Math.round(centerX);
     const totalW = 34;
@@ -1318,7 +1360,7 @@ export class PixelSceneRenderer {
     ctx.fillStyle = heat >= 80 ? '#ef4444' : heat >= 50 ? '#f59e0b' : '#a7f070';
     ctx.fillRect(x0 + 19, barY, hFill, 4);
 
-    if (isMostUrgent && (carrying || needScore >= 45)) {
+    if (showUrgencyBeacon && isMostUrgent && (carrying || needScore >= 45)) {
       const bob = Math.round(Math.sin(this.blinkTimer * 7) * 1.5);
       const pulse = Math.floor(this.blinkTimer * 8) % 2 === 0;
       const tag =
@@ -1498,7 +1540,8 @@ export class PixelSceneRenderer {
     avatar: PlayerAvatarState,
     activeZone: ActiveZone,
     manualPumping: boolean,
-    inspectedPlotId: PlotId | null
+    inspectedPlotId: PlotId | null,
+    displayOpts: RenderDisplayOptions
   ): void {
     // 1. Ground Action Circles (Pump, Tienda, and built Plot stations)
     const rxBase = Math.round(18 * stats.zoneRadiusMult);
@@ -1652,7 +1695,7 @@ export class PixelSceneRenderer {
 
     // 3. Draw all 10 Individual Data Center Plots
     for (const cfg of SERVER_PLOTS) {
-      this.drawPlotBuilding(ctx, cfg, state, stats, inspectedPlotId === cfg.id);
+      this.drawPlotBuilding(ctx, cfg, state, stats, inspectedPlotId === cfg.id, displayOpts);
     }
 
     // 4. Global world modules (Turbine, Tears, Greenwash, Subsidy)
@@ -1677,38 +1720,39 @@ export class PixelSceneRenderer {
     this.renderVillageAndWildlifeProps(ctx, stats.riverHealthPct / 100, state.heat);
 
     // 7. Floating labels for Pump, Tienda, and built/urgent plot tags
-    ctx.font = 'bold 5px "Press Start 2P", monospace';
-    for (const st of STATIONS) {
-      if (st.plotId) {
-        const plot = state.plots[st.plotId];
-        if (!plot.built) continue;
-        // Show crisp label only on inspected, urgent, or hovered-player plot to keep 10-plot campus clean
-        const urgent = st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
-        const inspected = st.plotId === inspectedPlotId;
-        const near = Math.hypot(avatar.x - st.x, avatar.y - st.y) <= 34;
-        if (!urgent && !inspected && !near) {
-          const cfg = PLOT_CONFIG_MAP[st.plotId];
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(st.x - 9, st.y - 6, 18, 8);
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillText(cfg.shortLabel, st.x - (cfg.shortLabel.length * 5) / 2, st.y);
-          continue;
+    if (displayOpts.showMapLabels) {
+      ctx.font = 'bold 5px "Press Start 2P", monospace';
+      for (const st of STATIONS) {
+        if (st.plotId) {
+          const plot = state.plots[st.plotId];
+          if (!plot.built) continue;
+          const urgent = st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
+          const inspected = st.plotId === inspectedPlotId;
+          const near = Math.hypot(avatar.x - st.x, avatar.y - st.y) <= 34;
+          if (!urgent && !inspected && !near) {
+            const cfg = PLOT_CONFIG_MAP[st.plotId];
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(st.x - 9, st.y - 6, 18, 8);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillText(cfg.shortLabel, st.x - (cfg.shortLabel.length * 5) / 2, st.y);
+            continue;
+          }
         }
+        const bob = Math.round(Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5);
+        const labelY = st.y - 32 + bob;
+        const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
+        const text = urgent ? `${st.shortLabel} !` : st.label;
+        const textW = text.length * 5 + 6;
+        const boxX = Math.round(st.x - textW / 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(boxX, labelY - 7, textW, 9);
+        ctx.fillStyle = st.plotId === inspectedPlotId ? '#73eff7' : urgent && state.carriedWater > 0 ? '#73eff7' : st.color;
+        ctx.fillRect(boxX, labelY - 7, textW, 1);
+        ctx.fillRect(boxX, labelY + 1, textW, 1);
+        ctx.fillText(text, boxX + 3, labelY);
+        ctx.fillRect(Math.round(st.x) - 1, labelY + 3, 3, 1);
+        ctx.fillRect(Math.round(st.x), labelY + 4, 1, 1);
       }
-      const bob = Math.round(Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5);
-      const labelY = st.y - 32 + bob;
-      const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
-      const text = urgent ? `${st.shortLabel} !` : st.label;
-      const textW = text.length * 5 + 6;
-      const boxX = Math.round(st.x - textW / 2);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(boxX, labelY - 7, textW, 9);
-      ctx.fillStyle = st.plotId === inspectedPlotId ? '#73eff7' : urgent && state.carriedWater > 0 ? '#73eff7' : st.color;
-      ctx.fillRect(boxX, labelY - 7, textW, 1);
-      ctx.fillRect(boxX, labelY + 1, textW, 1);
-      ctx.fillText(text, boxX + 3, labelY);
-      ctx.fillRect(Math.round(st.x) - 1, labelY + 3, 3, 1);
-      ctx.fillRect(Math.round(st.x), labelY + 4, 1, 1);
     }
   }
 
@@ -2199,7 +2243,8 @@ export class PixelSceneRenderer {
     inspectedPlotId: PlotId | null,
     camX: number,
     camY: number,
-    insets: HudInsets
+    insets: HudInsets,
+    displayOpts: RenderDisplayOptions
   ): void {
     const anyAttacking = protesters.some((p) => p.attacking);
     const leftBound = insets.left + 6;
@@ -2211,9 +2256,9 @@ export class PixelSceneRenderer {
     const cx = leftBound + safeW / 2;
     const cy = topBound + safeH / 2;
 
-    // 1. Off-screen directional indicators (show pump, office, and mostUrgentPlotId or critical plots)
+    // 1. Off-screen directional indicators (when showMapHints enabled)
     ctx.font = 'bold 5px "Press Start 2P", monospace';
-    for (const st of STATIONS) {
+    for (const st of displayOpts.showMapHints ? STATIONS : []) {
       if (st.plotId) {
         const plot = state.plots[st.plotId];
         if (!plot.built) continue;

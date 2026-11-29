@@ -4,6 +4,7 @@ export type UpgradeId =
   | 'boots'
   | 'aura'
   | 'gloves'
+  | 'fastnav'
   | 'harvest'
   | 'pipe'
   | 'aquifer'
@@ -325,6 +326,8 @@ export function getUpgradeStageBadge(id: UpgradeId, level: number): string | nul
       if (level <= 2) return 'Guante obra';
       if (level <= 4) return 'Chispa hidráulica';
       return 'Titanio oro';
+    case 'fastnav':
+      return level >= 1 ? 'HUD Activo' : 'Late Game';
     case 'tears':
       if (level === 0) return 'Sin colector';
       if (level <= 2) return 'Frasco de mesa';
@@ -353,6 +356,8 @@ export function getUpgradeVisualAnchor(
       return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'AURA', followAvatar: true };
     case 'gloves':
       return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'GUANTES', followAvatar: true };
+    case 'fastnav':
+      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'GPS HUD', followAvatar: true };
     case 'harvest':
       if (newLevel >= 4) return { x: 204, y: 254, color: '#73eff7', shortTag: 'CARRETILLA' };
       if (newLevel >= 2) return { x: 204, y: 254, color: '#22d3ee', shortTag: 'CUBETAS' };
@@ -520,6 +525,17 @@ export const UPGRADES: UpgradeDef[] = [
     maxLevel: 5,
     requires: { id: 'aura', level: 1 },
   },
+  {
+    id: 'fastnav',
+    tab: 'operator',
+    name: 'GPS Corporativo · Navegación Rápida',
+    exactEffect: 'Desbloquea botones de navegación rápida en el HUD',
+    description: 'Mejora de late game: habilita atajos directos a Río, Servidor Urgente, Tienda y Poblado.',
+    baseCost: 1400,
+    costGrowth: 1,
+    maxLevel: 1,
+    requires: { id: 'gloves', level: 5 },
+  },
 
   // 2. Extracción (Nv. 1-5 manual -> luego automatización)
   {
@@ -644,6 +660,7 @@ export function createInitialState(): GameState {
       boots: 0,
       aura: 0,
       gloves: 0,
+      fastnav: 0,
       harvest: 1, // Nv.1: A Mano
       pipe: 0,
       aquifer: 0,
@@ -846,4 +863,202 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     mostUrgentPlotId,
     plotStats,
   };
+}
+
+export type ResolutionPresetId =
+  | 'recommended'
+  | '960x540'
+  | '1280x720'
+  | '1366x768'
+  | '1600x900'
+  | '1920x1080'
+  | '2560x1440';
+
+export type FixedResolutionId = Exclude<ResolutionPresetId, 'recommended'>;
+
+export type ScaleMode = 'auto' | 'pixel_crisp' | 'wide_view';
+
+export type HudStyle = 'standard' | 'compact' | 'high_contrast';
+
+export interface ResolutionPreset {
+  id: FixedResolutionId;
+  width: number;
+  height: number;
+  label: string;
+  tag: string;
+}
+
+export interface GameSettings {
+  masterVolume: number;
+  sfxVolume: number;
+  ambientVolume: number;
+  resolutionPreset: ResolutionPresetId;
+  scaleMode: ScaleMode;
+  hudOpacity: number;
+  hudBlur: number;
+  hudStyle: HudStyle;
+  showMapLabels: boolean;
+  showMapHints: boolean;
+}
+
+export const SETTINGS_STORAGE_KEY = 'h2o_ai_settings_v1';
+
+export const RESOLUTION_PRESETS: ResolutionPreset[] = [
+  { id: '960x540', width: 960, height: 540, label: '960×540', tag: 'qHD Retro' },
+  { id: '1280x720', width: 1280, height: 720, label: '1280×720', tag: 'HD' },
+  { id: '1366x768', width: 1366, height: 768, label: '1366×768', tag: 'Laptop' },
+  { id: '1600x900', width: 1600, height: 900, label: '1600×900', tag: 'HD+' },
+  { id: '1920x1080', width: 1920, height: 1080, label: '1920×1080', tag: 'Full HD' },
+  { id: '2560x1440', width: 2560, height: 1440, label: '2560×1440', tag: '2K / QHD' },
+];
+
+export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  masterVolume: 85,
+  sfxVolume: 90,
+  ambientVolume: 35,
+  resolutionPreset: 'recommended',
+  scaleMode: 'auto',
+  hudOpacity: 82,
+  hudBlur: 10,
+  hudStyle: 'standard',
+  showMapLabels: true,
+  showMapHints: true,
+};
+
+export interface RecommendedDeviceInfo {
+  preset: ResolutionPreset;
+  deviceLabel: string;
+  viewportW: number;
+  viewportH: number;
+  dpr: number;
+  physicalW: number;
+  physicalH: number;
+}
+
+export function detectRecommendedResolution(): RecommendedDeviceInfo {
+  if (typeof window === 'undefined') {
+    return {
+      preset: RESOLUTION_PRESETS[4],
+      deviceLabel: 'Escritorio estándar',
+      viewportW: 1920,
+      viewportH: 1080,
+      dpr: 1,
+      physicalW: 1920,
+      physicalH: 1080,
+    };
+  }
+
+  const vw = Math.max(320, Math.round(window.innerWidth));
+  const vh = Math.max(240, Math.round(window.innerHeight));
+  const dpr = Math.max(1, Number((window.devicePixelRatio || 1).toFixed(2)));
+  const sw = Math.max(vw, Math.round(window.screen?.width || vw));
+  const sh = Math.max(vh, Math.round(window.screen?.height || vh));
+  const longSide = Math.max(vw, vh) * Math.min(dpr, 2);
+  const shortSide = Math.min(vw, vh) * Math.min(dpr, 2);
+
+  let preset = RESOLUTION_PRESETS[4]; // 1920x1080
+  let deviceLabel = 'Escritorio Full HD';
+
+  if (vw < 768 || (Math.min(sw, sh) < 600 && dpr >= 1.5)) {
+    preset = dpr >= 2 ? RESOLUTION_PRESETS[1] : RESOLUTION_PRESETS[0];
+    deviceLabel = 'Móvil / Pantalla compacta';
+  } else if (longSide >= 2300 && shortSide >= 1250) {
+    preset = RESOLUTION_PRESETS[5]; // 2560x1440
+    deviceLabel = dpr >= 1.5 ? 'Monitor Retina / HiDPI' : 'Monitor 2K / QHD';
+  } else if (vw <= 1400 && vh <= 820 && dpr <= 1.25) {
+    preset = RESOLUTION_PRESETS[2]; // 1366x768
+    deviceLabel = 'Laptop estándar';
+  } else if (vw < 1660 && dpr <= 1.25) {
+    preset = RESOLUTION_PRESETS[3]; // 1600x900
+    deviceLabel = 'Laptop HD+ / Ventana media';
+  } else {
+    preset = RESOLUTION_PRESETS[4]; // 1920x1080
+    deviceLabel = dpr >= 1.5 ? 'Laptop / Escritorio HiDPI' : 'Escritorio Full HD';
+  }
+
+  return {
+    preset,
+    deviceLabel,
+    viewportW: vw,
+    viewportH: vh,
+    dpr,
+    physicalW: Math.round(vw * dpr),
+    physicalH: Math.round(vh * dpr),
+  };
+}
+
+export function resolveTargetResolution(presetId: ResolutionPresetId): ResolutionPreset {
+  if (presetId === 'recommended') {
+    return detectRecommendedResolution().preset;
+  }
+  return RESOLUTION_PRESETS.find((r) => r.id === presetId) ?? RESOLUTION_PRESETS[4];
+}
+
+export function loadGameSettings(): GameSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_GAME_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<GameSettings>;
+    const validResIds: ResolutionPresetId[] = [
+      'recommended',
+      '960x540',
+      '1280x720',
+      '1366x768',
+      '1600x900',
+      '1920x1080',
+      '2560x1440',
+    ];
+    const validScales: ScaleMode[] = ['auto', 'pixel_crisp', 'wide_view'];
+    const validHudStyles: HudStyle[] = ['standard', 'compact', 'high_contrast'];
+
+    return {
+      masterVolume:
+        typeof parsed.masterVolume === 'number'
+          ? Math.max(0, Math.min(100, Math.round(parsed.masterVolume)))
+          : DEFAULT_GAME_SETTINGS.masterVolume,
+      sfxVolume:
+        typeof parsed.sfxVolume === 'number'
+          ? Math.max(0, Math.min(100, Math.round(parsed.sfxVolume)))
+          : DEFAULT_GAME_SETTINGS.sfxVolume,
+      ambientVolume:
+        typeof parsed.ambientVolume === 'number'
+          ? Math.max(0, Math.min(100, Math.round(parsed.ambientVolume)))
+          : DEFAULT_GAME_SETTINGS.ambientVolume,
+      resolutionPreset: validResIds.includes(parsed.resolutionPreset as ResolutionPresetId)
+        ? (parsed.resolutionPreset as ResolutionPresetId)
+        : DEFAULT_GAME_SETTINGS.resolutionPreset,
+      scaleMode: validScales.includes(parsed.scaleMode as ScaleMode)
+        ? (parsed.scaleMode as ScaleMode)
+        : DEFAULT_GAME_SETTINGS.scaleMode,
+      hudOpacity:
+        typeof parsed.hudOpacity === 'number'
+          ? Math.max(45, Math.min(100, Math.round(parsed.hudOpacity)))
+          : DEFAULT_GAME_SETTINGS.hudOpacity,
+      hudBlur:
+        typeof parsed.hudBlur === 'number'
+          ? Math.max(0, Math.min(20, Math.round(parsed.hudBlur)))
+          : DEFAULT_GAME_SETTINGS.hudBlur,
+      hudStyle: validHudStyles.includes(parsed.hudStyle as HudStyle)
+        ? (parsed.hudStyle as HudStyle)
+        : DEFAULT_GAME_SETTINGS.hudStyle,
+      showMapLabels:
+        typeof parsed.showMapLabels === 'boolean'
+          ? parsed.showMapLabels
+          : DEFAULT_GAME_SETTINGS.showMapLabels,
+      showMapHints:
+        typeof parsed.showMapHints === 'boolean'
+          ? parsed.showMapHints
+          : DEFAULT_GAME_SETTINGS.showMapHints,
+    };
+  } catch {
+    return { ...DEFAULT_GAME_SETTINGS };
+  }
+}
+
+export function saveGameSettings(settings: GameSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors
+  }
 }

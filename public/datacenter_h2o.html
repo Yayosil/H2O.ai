@@ -9,7 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117; --panel: rgba(11, 17, 26, 0.8); --panel-dark: rgba(11, 18, 28, 0.82); --border: rgba(34, 211, 238, 0.28);
+      --bg: #0d1117; --panel: rgba(11, 17, 26, 0.82); --panel-dark: rgba(11, 18, 28, 0.82); --border: rgba(34, 211, 238, 0.28);
+      --hud-blur: 10px;
       --text: #e6edf3; --muted: #9fb0c7; --cyan: #22d3ee; --cyan-hi: #73eff7;
       --green: #34d399; --amber: #f59e0b; --red: #ef4444;
     }
@@ -23,8 +24,8 @@
     .tabular { font-variant-numeric: tabular-nums; }
     .hud-glass {
       background-color: var(--panel);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(var(--hud-blur));
+      -webkit-backdrop-filter: blur(var(--hud-blur));
       border: 1px solid var(--border);
       box-shadow: inset 1px 1px 0 rgba(115,239,247,0.12), inset -1px -1px 0 rgba(4,7,12,0.7), 0 8px 24px rgba(0,0,0,0.5);
     }
@@ -136,47 +137,44 @@
     .mini-bar-fill { height: 100%; }
 
     .bottom-dock-wrap {
-      position: fixed; bottom: 12px; left: 12px; right: 426px; z-index: 20; pointer-events: none; transition: right 200ms ease;
+      position: fixed; bottom: 12px; left: 12px; z-index: 20; pointer-events: none; max-width: min(560px, calc(100vw - 24px));
     }
-    .bottom-dock-wrap.drawer-closed { right: 68px; }
-    .bottom-dock { pointer-events: auto; max-width: 820px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-    .ticker { font-size: 17px; color: #cbd5e1; border-bottom: 1px solid #243346; padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .zone-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 17px; }
-    .zone-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .bottom-dock { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .zone-nav { display: none; gap: 6px; flex-wrap: wrap; pointer-events: auto; margin-bottom: 4px; }
+    .zone-nav.unlocked { display: flex; }
     .zone-btn { padding: 3px 9px; font-size: 16px; background: #1e293b; }
-    .carry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; border-bottom: 1px solid #243346; padding-bottom: 7px; }
-    .carry-card {
-      background: rgba(9, 15, 23, 0.82); border: 1px solid #243244; padding: 5px 9px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;
+    .bottom-text-line {
+      text-shadow: 0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95);
+      line-height: 1.15;
     }
-    .carry-track { width: 88px; height: 9px; background: #05080d; border: 1px solid #2d3a4b; flex-shrink: 0; overflow: hidden; }
-    .carry-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 100ms linear; }
-    .urgent-btn { cursor: pointer; text-align: left; color: inherit; font-family: inherit; transition: filter 120ms ease, border-color 120ms ease; }
-    .urgent-btn:hover { filter: brightness(1.1); }
-    .actions-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .action-btn { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
-    .btn-pump { background: #0e7490; }
-    .btn-cool { background: #1f4d3a; }
-    .btn-pr { background: #7c2d12; }
-    .action-title { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .action-meta { font-size: 16px; color: #cffafe; white-space: nowrap; flex-shrink: 0; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-backdrop.open { display: flex; }
     .modal-card { max-width: 420px; width: 100%; padding: 20px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .opt-modal-card { max-width: 640px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+    .opt-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #243346; background: rgba(10,16,25,0.92); }
+    .opt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: rgba(8,12,18,0.9); border-bottom: 1px solid #243346; }
+    .opt-tab { background: transparent; border: 1px solid transparent; color: var(--muted); font-family: inherit; font-size: 17px; padding: 5px 8px; cursor: pointer; }
+    .opt-tab.active { background: #162332; color: #73eff7; border-color: #22d3ee; }
+    .opt-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .opt-box { border: 1px solid #243346; background: rgba(11,19,30,0.88); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .opt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opt-choice { border: 1px solid #253244; background: #090f17; color: #cbd5e1; padding: 7px 8px; text-align: left; cursor: pointer; font-family: inherit; font-size: 16px; }
+    .opt-choice.active { border-color: #22d3ee; background: #10293a; color: #fff; }
+    .opt-range { width: 100%; accent-color: #22d3ee; cursor: pointer; }
+    .opt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid #243346; background: rgba(10,16,25,0.92); flex-wrap: wrap; }
+    body.hud-compact .top-hud { padding: 5px 10px; }
+    body.hud-hc .hud-glass { border-width: 2px; }
 
     @media (max-width: 1023px) {
       .top-hud { flex-wrap: wrap; }
       .kpi-grid { order: 3; width: 100%; flex-basis: 100%; max-width: none; }
       .mid-alerts, .mid-alerts.drawer-closed { top: 136px; right: 12px; }
       .drawer-wrap { top: 136px; }
-      .bottom-dock-wrap, .bottom-dock-wrap.drawer-closed { right: 12px; }
     }
     @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .carry-grid { grid-template-columns: 1fr; }
-      .actions-grid { grid-template-columns: 1fr; }
       .mid-alerts, .mid-alerts.drawer-closed { top: 176px; }
       .drawer-wrap { top: 176px; }
     }
@@ -187,7 +185,8 @@
 
   <div class="hud-root">
     <header id="top-hud" class="hud-glass top-hud">
-      <div class="brand-group">
+      <div class="brand-group" style="align-items:center;">
+        <button id="btn-options" class="pixel-btn btn-sm" style="background:#162332;color:#73eff7;font-size:15px;padding:3px 8px;" type="button" title="Abrir Opciones">⚙ Opciones</button>
         <span class="brand font-title">H2O.AI</span>
         <span class="header-meta tabular">
           <strong id="hdr-version" style="color:#e6edf3;font-weight:normal;">IA v1.0</strong>
@@ -235,7 +234,10 @@
     <div id="mid-alerts" class="mid-alerts">
       <div id="alert-bar" class="hud-glass alert-bar">
         <span id="alert-text">Alerta térmica</span>
-        <span id="alert-tank" class="tabular" style="color:#fcd34d;">Prom. H2O: 74%</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button id="btn-alert-pr" class="pixel-btn btn-sm" style="display:none;background:#7c2d12;color:#fde68a;" type="button">PR +18 ($12)</button>
+          <span id="alert-tank" class="tabular" style="color:#fcd34d;">Prom. H2O: 74%</span>
+        </div>
       </div>
 
       <div id="npc-dialogue-bar" class="hud-glass npc-dialogue">
@@ -282,57 +284,40 @@
     </aside>
 
     <div id="bottom-dock-wrap" class="bottom-dock-wrap">
-      <div id="bottom-dock" class="hud-glass bottom-dock">
-        <div class="ticker">
-          <span style="color:#f59e0b;">Boletín ·</span>
-          <span id="headline-text">Comunicado interno: "La evaporación es solo agua ascendiendo a la Nube".</span>
+      <div id="bottom-dock" class="bottom-dock">
+        <div id="fastnav-row" class="zone-nav">
+          <button id="go-pump" class="pixel-btn zone-btn" type="button">Río</button>
+          <button id="go-urgent" class="pixel-btn zone-btn" type="button" style="background:#7c2d12;">Urgente (S1)</button>
+          <button id="go-inspect" class="pixel-btn zone-btn" type="button" style="display:none;background:#0e7490;">Mejoras S1</button>
+          <button id="go-office" class="pixel-btn zone-btn" type="button">Tienda</button>
+          <button id="go-town" class="pixel-btn zone-btn" type="button" style="background:#4d2b32;">Poblado</button>
         </div>
 
-        <div class="carry-grid">
-          <div class="carry-card">
-            <div style="min-width:0;">
-              <div id="carry-tool" style="font-size:14px;color:var(--muted);line-height:1;">Carga (Manos)</div>
-              <div id="carry-text" class="font-title tabular" style="font-size:10px;color:#73eff7;margin-top:3px;">0 / 6 L</div>
-            </div>
-            <div class="carry-track">
-              <div id="carry-bar" class="carry-fill"></div>
-            </div>
-          </div>
-
-          <button id="btn-urgent" class="carry-card urgent-btn" type="button">
-            <div style="min-width:0;">
-              <div id="urgent-reason" style="font-size:14px;color:var(--muted);line-height:1;">Más urgente (ESTABLE)</div>
-              <div id="urgent-text" class="font-title tabular" style="font-size:10px;color:#fcd34d;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">S1 · H2O 74% · 6°</div>
-            </div>
-            <span style="font-size:15px;color:#73eff7;white-space:nowrap;flex-shrink:0;">Ir →</span>
-          </button>
+        <div id="carry-line" class="font-title tabular bottom-text-line" style="font-size:10px;color:#73eff7;">
+          Carga (Manos): 0 / 6 L
         </div>
-
-        <div class="zone-bar">
-          <span id="zone-hint">Haz clic en un Data Center para mejorarlo · Más urgente: S1</span>
-          <div class="zone-nav">
-            <button id="go-pump" class="pixel-btn zone-btn" type="button">Río</button>
-            <button id="go-urgent" class="pixel-btn zone-btn" type="button" style="background:#7c2d12;">Urgente (S1)</button>
-            <button id="go-inspect" class="pixel-btn zone-btn" type="button" style="display:none;background:#0e7490;">Mejoras S1</button>
-            <button id="go-office" class="pixel-btn zone-btn" type="button">Tienda</button>
-            <button id="go-town" class="pixel-btn zone-btn" type="button" style="background:#4d2b32;">Poblado</button>
-          </div>
+        <div id="server-alert-line" class="tabular bottom-text-line" style="font-size:18px;color:#cbd5e1;">
+          Sin problemas en servidores
         </div>
+      </div>
+    </div>
+  </div>
 
-        <div class="actions-grid">
-          <button id="btn-pump" class="pixel-btn action-btn btn-pump" type="button">
-            <span id="pump-title" class="font-title action-title">Ir al Río (Manos)</span>
-            <span id="pump-meta" class="action-meta tabular">Cap. 6 L</span>
-          </button>
-          <button id="btn-cool" class="pixel-btn action-btn btn-cool" type="button">
-            <span id="cool-title" class="font-title action-title">Ir a S1</span>
-            <span id="cool-meta" class="action-meta tabular" style="color:#d1fae5;">-28% Calor</span>
-          </button>
-          <button id="btn-pr" class="pixel-btn action-btn btn-pr" type="button">
-            <span id="pr-title" class="font-title action-title">Campaña PR</span>
-            <span id="pr-meta" class="action-meta tabular" style="color:#fde68a;">+18 Op · $12</span>
-          </button>
-        </div>
+  <div id="options-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="hud-glass opt-modal-card">
+      <div class="opt-head">
+        <span class="font-title" style="font-size:12px;color:#73eff7;">⚙ Opciones del Sistema</span>
+        <button id="btn-close-options" class="pixel-btn btn-sm" type="button">✕ Esc</button>
+      </div>
+      <div class="opt-tabs">
+        <button class="opt-tab active" data-opttab="audio" type="button">Audio</button>
+        <button class="opt-tab" data-opttab="display" type="button">Pantalla y Resize</button>
+        <button class="opt-tab" data-opttab="hud" type="button">HUD y Mapa</button>
+      </div>
+      <div id="opt-body" class="opt-body"></div>
+      <div class="opt-foot">
+        <button id="btn-opt-defaults" class="pixel-btn btn-sm" style="background:#273244;color:#fcd34d;" type="button">Restaurar valores por defecto</button>
+        <button id="btn-opt-done" class="pixel-btn btn-sm" style="background:#0e7490;" type="button">Listo</button>
       </div>
     </div>
   </div>
@@ -353,9 +338,32 @@
   <script>
     (() => {
       let CANVAS_W = 640, CANVAS_H = 360, renderScale = 3;
-      const WORLD_W = 920, WORLD_H = 540, PRESTIGE_GOAL = 50000, SAVE_KEY = 'h2o_ai_datacenter_save_v2';
+      const WORLD_W = 920, WORLD_H = 540, PRESTIGE_GOAL = 50000, SAVE_KEY = 'h2o_ai_datacenter_save_v2', SET_KEY = 'h2o_ai_settings_v1';
       let drawerOpen = window.innerWidth >= 1024;
       let hudInsets = { top: 24, right: 132, bottom: 48, left: 4 };
+      const RES_PRESETS = [
+        { id: '960x540', width: 960, height: 540, label: '960×540', tag: 'qHD Retro' },
+        { id: '1280x720', width: 1280, height: 720, label: '1280×720', tag: 'HD' },
+        { id: '1366x768', width: 1366, height: 768, label: '1366×768', tag: 'Laptop' },
+        { id: '1600x900', width: 1600, height: 900, label: '1600×900', tag: 'HD+' },
+        { id: '1920x1080', width: 1920, height: 1080, label: '1920×1080', tag: 'Full HD' },
+        { id: '2560x1440', width: 2560, height: 1440, label: '2560×1440', tag: '2K / QHD' }
+      ];
+      const DEF_SETTINGS = { masterVolume: 85, sfxVolume: 90, ambientVolume: 35, resolutionPreset: 'recommended', scaleMode: 'auto', hudOpacity: 82, hudBlur: 10, hudStyle: 'standard', showMapLabels: true, showMapHints: true };
+      const loadSettings = () => { try { const r = localStorage.getItem(SET_KEY); return r ? { ...DEF_SETTINGS, ...JSON.parse(r) } : { ...DEF_SETTINGS }; } catch { return { ...DEF_SETTINGS }; } };
+      let settings = loadSettings(), activeOptTab = 'audio', optionsOpen = false, fsError = '', resizeMsg = '';
+      const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch {} };
+      const detectRec = () => {
+        const vw = Math.max(320, Math.round(window.innerWidth)), vh = Math.max(240, Math.round(window.innerHeight)), dpr = Math.max(1, Number((window.devicePixelRatio || 1).toFixed(2)));
+        const longS = Math.max(vw, vh) * Math.min(dpr, 2), shortS = Math.min(vw, vh) * Math.min(dpr, 2);
+        let p = RES_PRESETS[4], dev = 'Escritorio Full HD';
+        if (vw < 768) { p = dpr >= 2 ? RES_PRESETS[1] : RES_PRESETS[0]; dev = 'Móvil / Pantalla compacta'; }
+        else if (longS >= 2300 && shortS >= 1250) { p = RES_PRESETS[5]; dev = dpr >= 1.5 ? 'Monitor Retina / HiDPI' : 'Monitor 2K / QHD'; }
+        else if (vw <= 1400 && vh <= 820 && dpr <= 1.25) { p = RES_PRESETS[2]; dev = 'Laptop estándar'; }
+        else if (vw < 1660 && dpr <= 1.25) { p = RES_PRESETS[3]; dev = 'Laptop HD+ / Ventana media'; }
+        return { preset: p, dev, vw, vh, dpr };
+      };
+      const getTargetRes = () => settings.resolutionPreset === 'recommended' ? detectRec().preset : (RES_PRESETS.find((r) => r.id === settings.resolutionPreset) || RES_PRESETS[4]);
 
       const PLOT_IDS = ['plot_1','plot_2','plot_3','plot_4','plot_5','plot_6','plot_7','plot_8','plot_9','plot_10'];
       const PLOT_COSTS = [0, 22, 65, 150, 320, 680, 1400, 2800, 5600, 11000];
@@ -410,6 +418,7 @@
         { id: 'boots', tab: 'operator', name: 'Zapatillas "Crunch" Ergonómicas', fx: '+14% velocidad de acarreo / nv', desc: 'Cruza el campus de 10 parcelas más rápido.', base: 14, growth: 1.58, max: 5 },
         { id: 'aura', tab: 'operator', name: 'Ego Corporativo Expansivo', fx: '+16% radio de carga y entrega / nv', desc: 'Amplía tu círculo de recogida en el río y descarga.', base: 26, growth: 1.65, max: 5, req: { id: 'boots', lvl: 1 } },
         { id: 'gloves', tab: 'operator', name: 'Guantes de Obra a Titanio', fx: '+25% velocidad de carga/entrega y +10% cap.', desc: 'Llenas y vacías más rápido en cada viaje.', base: 34, growth: 1.72, max: 5, req: { id: 'aura', lvl: 1 } },
+        { id: 'fastnav', tab: 'operator', name: 'GPS Corporativo · Navegación Rápida', fx: 'Desbloquea botones de navegación rápida en el HUD', desc: 'Mejora de late game: habilita atajos directos a Río, Servidor Urgente, Tienda y Poblado.', base: 1400, growth: 1, max: 1, req: { id: 'gloves', lvl: 5 } },
 
         { id: 'harvest', tab: 'extraction', name: 'Acarreo Manual del Río', fx: 'Cap: 6L (Manos) → 14-24L (Cubetas) → 40-60L (Carretilla)', desc: 'Sin tuberías automáticas: recoge y lleva agua físicamente.', base: 12, growth: 1.72, max: 5 },
         { id: 'pipe', tab: 'extraction', name: 'Tubería Clandestina al Río', fx: '+10 L/s pasivos repartidos a parcelas', desc: 'Tras dominar la carretilla Nv.5, automatiza el flujo.', base: 180, growth: 1.48, max: 15, req: { id: 'harvest', lvl: 5 } },
@@ -444,7 +453,7 @@
       const defaultState = () => ({
         liters: 0, totalLitersAllTime: 0, money: 0, heat: 6, tankWater: 74, carriedWater: 0,
         plots: createInitialPlots(), publicOpinion: 35, overheated: false, prestigeCount: 0,
-        upgrades: { boots: 0, aura: 0, gloves: 0, harvest: 1, pipe: 0, aquifer: 0, turbine: 0, tears: 0, greenwash: 0, subsidy: 0 },
+        upgrades: { boots: 0, aura: 0, gloves: 0, fastnav: 0, harvest: 1, pipe: 0, aquifer: 0, turbine: 0, tears: 0, greenwash: 0, subsidy: 0 },
         lastSavedAt: Date.now(), muted: false
       });
 
@@ -480,7 +489,7 @@
       }
 
       let state = loadState(), activeTab = 'operator', inspectedPlotId = null, activeZone = 'none', activePlotId = null;
-      let nearbyNpc = null, spaceHeld = false, coolCooldown = 0, prCooldown = 0, headlineIdx = 0;
+      let nearbyNpc = null, spaceHeld = false, prCooldown = 0, attackedPlotId = null;
       const keys = { up: false, down: false, left: false, right: false, space: false };
       const avatar = { x: 264, y: 266, targetX: null, targetY: null, facing: 'right', walking: false, working: false, walkTime: 0 };
       const camera = { x: 60, y: 60 }, popups = [], upgradeEffects = [], steam = [], lakeBubbles = [], trailParticles = [], protesters = [];
@@ -519,37 +528,63 @@
       const flip = (m) => m.map((r) => r.split('').reverse().join(''));
       const AV_IDLE_L = flip(AV_IDLE_R), AV_W1_L = flip(AV_W1_R), AV_W2_L = flip(AV_W2_R), AV_WK_L = flip(AV_WK_R);
 
-      let audioCtx = null, lastAlert = 0;
+      let audioCtx = null, masterGain = null, sfxGain = null, ambGain = null, ambTimer = null, ambStep = 0, lastAlert = 0;
+      const syncAudioGains = () => {
+        if (!audioCtx || !masterGain || !sfxGain || !ambGain) return;
+        const n = audioCtx.currentTime, m = state.muted ? 0 : settings.masterVolume / 100;
+        masterGain.gain.setTargetAtTime(m, n, 0.025);
+        sfxGain.gain.setTargetAtTime(settings.sfxVolume / 100, n, 0.025);
+        ambGain.gain.setTargetAtTime(settings.ambientVolume / 100, n, 0.04);
+        if (state.muted || m <= 0.005 || settings.ambientVolume <= 0.5) { if (ambTimer) { clearInterval(ambTimer); ambTimer = null; } }
+        else if (audioCtx.state === 'running' && !ambTimer) {
+          const sc = [130.81, 164.81, 196, 220, 261.63, 196, 164.81, 146.83];
+          ambTimer = setInterval(() => {
+            if (!audioCtx || !ambGain || state.muted || audioCtx.state !== 'running') return;
+            const t = audioCtx.currentTime, o = audioCtx.createOscillator(), fl = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(sc[(ambStep++) % sc.length], t);
+            fl.type = 'lowpass'; fl.frequency.setValueAtTime(520, t);
+            g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.85);
+            o.connect(fl); fl.connect(g); g.connect(ambGain); o.start(t); o.stop(t + 0.88);
+          }, 950);
+        }
+      };
       const getAC = () => {
         if (state.muted) return null;
-        if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (!audioCtx) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          if (C) {
+            audioCtx = new C(); masterGain = audioCtx.createGain(); sfxGain = audioCtx.createGain(); ambGain = audioCtx.createGain();
+            sfxGain.connect(masterGain); ambGain.connect(masterGain); masterGain.connect(audioCtx.destination); syncAudioGains();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().then(syncAudioGains); else syncAudioGains();
         return audioCtx;
       };
+      window.addEventListener('pointerdown', () => { if (!state.muted) getAC(); }, { passive: true });
       function sfxBubble() {
-        const c = getAC(); if (!c) return;
+        const c = getAC(); if (!c || !sfxGain) return;
         const n = c.currentTime, o = c.createOscillator(), g = c.createGain(), f = 260 + Math.random() * 90;
         o.type = 'sine'; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(f * 2.2, n + 0.085);
         g.gain.setValueAtTime(0.11, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.1);
-        o.connect(g); g.connect(c.destination); o.start(n); o.stop(n + 0.1);
+        o.connect(g); g.connect(sfxGain); o.start(n); o.stop(n + 0.1);
       }
       function sfxSteam() {
-        const c = getAC(); if (!c) return;
+        const c = getAC(); if (!c || !sfxGain) return;
         const n = c.currentTime, sz = Math.floor(c.sampleRate * 0.2), buf = c.createBuffer(1, sz, c.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < sz; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / sz);
         const src = c.createBufferSource(); src.buffer = buf;
         const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(1500, n); flt.frequency.exponentialRampToValueAtTime(420, n + 0.2);
         const g = c.createGain(); g.gain.setValueAtTime(0.14, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.2);
-        src.connect(flt); flt.connect(g); g.connect(c.destination); src.start(n);
+        src.connect(flt); flt.connect(g); g.connect(sfxGain); src.start(n);
       }
       function sfxFanfare(notes) {
-        const c = getAC(); if (!c) return;
+        const c = getAC(); if (!c || !sfxGain) return;
         const n = c.currentTime;
         notes.forEach((fr, i) => {
           const t = n + i * 0.07, o = c.createOscillator(), g = c.createGain();
           o.type = 'square'; o.frequency.setValueAtTime(fr, t);
           g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-          o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.15);
+          o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.15);
         });
       }
       function sfxAlert() {
@@ -673,15 +708,28 @@
         addPopup(x - 16, y - 16, label, color);
       };
 
+      function applyHudTheme() {
+        const op = settings.hudStyle === 'high_contrast' ? Math.max(0.9, settings.hudOpacity / 100) : settings.hudOpacity / 100;
+        document.documentElement.style.setProperty('--panel', `rgba(11, 17, 26, ${op.toFixed(2)})`);
+        document.documentElement.style.setProperty('--hud-blur', `${settings.hudBlur}px`);
+        document.documentElement.style.setProperty('--border', settings.hudStyle === 'high_contrast' ? 'rgba(115, 239, 247, 0.7)' : 'rgba(34, 211, 238, 0.28)');
+        document.body.classList.toggle('hud-compact', settings.hudStyle === 'compact');
+        document.body.classList.toggle('hud-hc', settings.hudStyle === 'high_contrast');
+      }
+
       function syncViewport() {
+        const tRes = getTargetRes();
         const cssW = Math.max(320, window.innerWidth), cssH = Math.max(240, window.innerHeight), dpr = Math.max(1, window.devicePixelRatio || 1), aspect = cssW / cssH;
         const isLand = cssW >= cssH;
-        CANVAS_H = isLand ? 360 : Math.max(320, Math.round(280 / aspect));
-        CANVAS_W = isLand ? Math.max(320, Math.round(CANVAS_H * aspect)) : 280;
-        const minTargetH = isLand ? 1080 : Math.round(1080 / aspect);
-        const targetPhysH = Math.max(minTargetH, Math.round(cssH * dpr));
-        renderScale = Math.max(3, Math.ceil(targetPhysH / CANVAS_H));
-        const bw = CANVAS_W * renderScale, bh = CANVAS_H * renderScale;
+        CANVAS_H = settings.scaleMode === 'wide_view' ? (isLand ? 440 : Math.max(360, Math.round(330 / aspect))) : (isLand ? 360 : Math.max(320, Math.round(280 / aspect)));
+        CANVAS_W = isLand ? Math.max(320, Math.round(CANVAS_H * aspect)) : Math.round(CANVAS_H * aspect);
+        const tH = isLand ? tRes.height : Math.round(tRes.height / aspect);
+        if (settings.scaleMode === 'pixel_crisp') renderScale = Math.max(1, Math.round(tH / CANVAS_H));
+        else {
+          const minTH = settings.resolutionPreset === 'recommended' ? Math.max(tH, Math.round(cssH * dpr)) : tH;
+          renderScale = Math.max(1, Math.ceil(minTH / CANVAS_H));
+        }
+        const bw = Math.max(320, Math.round(CANVAS_W * renderScale)), bh = Math.max(240, Math.round(CANVAS_H * renderScale));
         if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
         const topR = $('top-hud').getBoundingClientRect(), botR = $('bottom-dock').getBoundingClientRect();
         const drawerClear = drawerOpen && cssW >= 1024 ? 416 : 16;
@@ -697,7 +745,6 @@
       function applyDrawerState() {
         $('drawer-wrap').classList.toggle('closed', !drawerOpen);
         $('mid-alerts').classList.toggle('drawer-closed', !drawerOpen);
-        $('bottom-dock-wrap').classList.toggle('drawer-closed', !drawerOpen);
         $('drawer-arrow').textContent = drawerOpen ? '>' : '<';
         syncViewport();
       }
@@ -752,7 +799,7 @@
         ctx.fillRect(x0, by, Math.max(0, Math.min(15, Math.round((water / 100) * 15))), 4);
         ctx.fillStyle = heat >= 80 ? '#ef4444' : heat >= 50 ? '#f59e0b' : '#a7f070';
         ctx.fillRect(x0 + 19, by, Math.max(0, Math.min(15, Math.round((heat / 100) * 15))), 4);
-        if (urgent && (carrying || score >= 45)) {
+        if (settings.showMapHints && urgent && (carrying || score >= 45)) {
           const bob = Math.round(Math.sin(blinkT * 7) * 1.5), pulse = Math.floor(blinkT * 8) % 2 === 0;
           const tag = water <= 15 ? shortLabel + '! SECO' : carrying ? 'ENTREGAR ' + shortLabel : shortLabel + ' NECESITA';
           const tw = tag.length * 5 + 4, tx = Math.round(cx) - Math.floor(tw / 2), ty = by - 11 + bob;
@@ -777,8 +824,10 @@
           ctx.fillStyle = '#0f172a'; ctx.fillRect(sx, sy, 20, 12);
           ctx.fillStyle = nextBuild ? '#f59e0b' : '#475569'; ctx.fillRect(sx, sy, 20, 1); ctx.fillRect(sx, sy + 11, 20, 1);
           ctx.fillStyle = '#7a444a'; ctx.fillRect(sx + 9, sy + 12, 2, 7);
-          ctx.font = 'bold 5px "Press Start 2P", monospace'; ctx.fillStyle = nextBuild ? '#fcd34d' : '#64748b';
-          ctx.fillText(cfg.shortLabel, sx + Math.floor((20 - cfg.shortLabel.length * 5) / 2), sy + 8);
+          if (settings.showMapLabels) {
+            ctx.font = 'bold 5px "Press Start 2P", monospace'; ctx.fillStyle = nextBuild ? '#fcd34d' : '#64748b';
+            ctx.fillText(cfg.shortLabel, sx + Math.floor((20 - cfg.shortLabel.length * 5) / 2), sy + 8);
+          }
           return;
         }
         const hw = p.hardwareLevel, cool = p.coolingLevel, tank = p.tankLevel;
@@ -1105,6 +1154,20 @@
         }
 
         const curTab = TABS.find((t) => t.id === activeTab);
+        if (activeTab === 'greenwashing') {
+          const prCard = document.createElement('div');
+          prCard.className = 'upg-item';
+          prCard.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+          prCard.style.background = 'rgba(28, 20, 16, 0.85)';
+          prCard.innerHTML = `
+            <div style="min-width:0;flex:1;">
+              <div class="upg-name font-title" style="color:#fcd34d;">Campaña PR Instantánea</div>
+              <p class="upg-desc">+${s.prBoost} Opinión Pública</p>
+            </div>
+            <button id="drawer-pr-btn" class="pixel-btn upg-buy tabular" ${prCooldown > 0 || state.money < s.prCost ? 'disabled' : ''} style="background:#7c2d12;color:#fde68a;">${prCooldown > 0 ? prCooldown.toFixed(1) + 's' : '$' + fmt(s.prCost)}</button>`;
+          prCard.querySelector('#drawer-pr-btn').onclick = triggerPrCampaign;
+          c.appendChild(prCard);
+        }
         const nodes = UPGRADES.filter((u) => u.tab === activeTab);
         nodes.forEach((def, idx) => {
           const lvl = state.upgrades[def.id], max = lvl >= def.max, unl = upgUnlocked(def), cost = upgCost(def, lvl), aff = unl && !max && state.money >= cost;
@@ -1135,8 +1198,9 @@
         const cost = upgCost(def, state.upgrades[id]);
         if (state.money < cost) return;
         state.money -= cost; state.upgrades[id]++; save(); sfxFanfare([523.25, 659.25, 783.99, 1046.5]);
-        addFx(avatar.x, avatar.y, '#73eff7', def.id.toUpperCase() + ' NV.' + state.upgrades[id], id === 'boots' || id === 'aura' || id === 'gloves');
+        addFx(avatar.x, avatar.y, '#73eff7', def.id.toUpperCase() + ' NV.' + state.upgrades[id], id === 'boots' || id === 'aura' || id === 'gloves' || id === 'fastnav');
         renderDrawerUI();
+        if (id === 'fastnav') syncViewport();
       }
       function buildPlot(pid) {
         const cfg = PLOT_MAP[pid], p = state.plots[pid];
@@ -1188,26 +1252,49 @@
         $('kpi-opinion-status').textContent = (attackingNow > 0 ? 'ATAQUE' : opR < 0 ? 'PROTESTAS' : 'POSITIVA') + ` (${s.netOp >= 0 ? '+' : ''}${s.netOp.toFixed(1)}/s)`;
 
         const hLvl = Math.max(1, state.upgrades.harvest || 1), tool = hLvl === 1 ? 'Manos' : hLvl <= 3 ? 'Cubetas' : 'Carretilla';
-        $('carry-tool').textContent = 'Carga (' + tool + ')';
-        $('carry-text').textContent = Math.round(state.carriedWater) + ' / ' + s.carryCapacity + ' L';
         const cPct = Math.min(100, (state.carriedWater / Math.max(1, s.carryCapacity)) * 100);
-        $('carry-bar').style.width = cPct + '%'; $('carry-bar').style.background = cPct >= 99 ? '#a7f070' : '#22d3ee';
+        const carryLine = $('carry-line');
+        carryLine.textContent = `Carga (${tool}): ${Math.round(state.carriedWater)} / ${s.carryCapacity} L`;
+        carryLine.style.color = cPct >= 99 ? '#a7f070' : '#73eff7';
 
-        const urgId = s.mostUrgentPlotId, urgP = state.plots[urgId], urgCfg = PLOT_MAP[urgId], urgS = s.plotStats[urgId];
-        $('urgent-reason').textContent = 'Más urgente (' + urgS.reason + ')';
-        $('urgent-text').textContent = `${urgCfg.shortLabel} · H2O ${Math.round(urgP.water)}% · ${Math.round(urgP.heat)}°`;
-        $('go-urgent').textContent = 'Urgente (' + urgCfg.shortLabel + ')';
-        const gi = $('go-inspect');
-        if (activePlotId && state.plots[activePlotId]?.built) { gi.style.display = 'inline-block'; gi.textContent = 'Mejoras ' + PLOT_MAP[activePlotId].shortLabel; }
-        else gi.style.display = 'none';
+        const urgId = s.mostUrgentPlotId, urgP = state.plots[urgId], urgCfg = PLOT_MAP[urgId];
+        let probCount = 0;
+        SERVER_PLOTS.forEach((c) => {
+          const p = state.plots[c.id];
+          if (p.built && (p.water <= 45 || p.heat >= 55 || c.id === attackedPlotId)) probCount++;
+        });
+        let srvMsg = 'Sin problemas en servidores', srvCol = '#cbd5e1';
+        if (attackedPlotId && state.plots[attackedPlotId]?.built) {
+          const ap = state.plots[attackedPlotId];
+          srvMsg = `⚠ Alerta ${PLOT_MAP[attackedPlotId].shortLabel}: ¡bajo ataque! (${Math.round(ap.water)}% H2O · ${Math.round(ap.heat)}°)`;
+          srvCol = '#f87171';
+        } else if (urgP.water <= 0.5) {
+          srvMsg = `⚠ Alerta ${urgCfg.shortLabel}: ¡SIN AGUA! (0% H2O · ${Math.round(urgP.heat)}°)`;
+          srvCol = '#f87171';
+        } else if (urgP.heat >= 75) {
+          srvMsg = `⚠ Alerta ${urgCfg.shortLabel}: ¡SOBRECALENTADO! (${Math.round(urgP.heat)}° · ${Math.round(urgP.water)}% H2O)`;
+          srvCol = '#f87171';
+        } else if (urgP.water <= 35) {
+          srvMsg = `⚠ Alerta ${urgCfg.shortLabel}: agua baja (${Math.round(urgP.water)}% H2O · ${Math.round(urgP.heat)}°)`;
+          srvCol = '#fcd34d';
+        } else if (urgP.heat >= 55 || urgP.water <= 45) {
+          srvMsg = `⚠ Atención ${urgCfg.shortLabel}: ${Math.round(urgP.water)}% H2O · ${Math.round(urgP.heat)}°`;
+          srvCol = '#fde68a';
+        }
+        if (probCount > 1 && srvCol !== '#cbd5e1') srvMsg += ` (+${probCount - 1} más)`;
+        const srvLine = $('server-alert-line');
+        srvLine.textContent = srvMsg;
+        srvLine.style.color = srvCol;
 
-        $('pump-title').textContent = activeZone === 'pump' && state.carriedWater < s.carryCapacity ? `Recoger (${tool})` : activeZone === 'server' && activePlotId && state.carriedWater > 0.05 ? `Entregar en ${PLOT_MAP[activePlotId].shortLabel}` : state.carriedWater > 0.05 ? `Llevar a ${urgCfg.shortLabel}` : `Ir al Río (${tool})`;
-        $('pump-meta').textContent = activeZone === 'pump' && state.carriedWater < s.carryCapacity ? `+${s.clickL} L` : activeZone === 'server' && activePlotId && state.carriedWater > 0.05 ? `${Math.round(state.carriedWater)} L` : `Cap. ${s.carryCapacity} L`;
-        $('cool-title').textContent = coolCooldown > 0 ? coolCooldown.toFixed(1) + 's' : activeZone === 'server' ? 'Purgar' : 'Ir a ' + urgCfg.shortLabel;
-        $('btn-cool').disabled = coolCooldown > 0;
-        $('pr-title').textContent = prCooldown > 0 ? prCooldown.toFixed(1) + 's' : 'Campaña PR';
-        $('pr-meta').textContent = `+${s.prBoost} Op · $${fmt(s.prCost)}`;
-        $('btn-pr').disabled = prCooldown > 0 || state.money < s.prCost;
+        const hasFastNav = (state.upgrades.fastnav || 0) >= 1;
+        $('fastnav-row').classList.toggle('unlocked', hasFastNav);
+        if (hasFastNav) {
+          $('go-urgent').textContent = 'Urgente (' + urgCfg.shortLabel + ')';
+          const gi = $('go-inspect');
+          if (activePlotId && state.plots[activePlotId]?.built) { gi.style.display = 'inline-block'; gi.textContent = 'Mejoras ' + PLOT_MAP[activePlotId].shortLabel; }
+          else gi.style.display = 'none';
+        }
+
         $('btn-mute').textContent = state.muted ? 'Audio OFF' : 'Audio ON';
         $('prestige-goal').textContent = fmt(state.liters) + ' / ' + fmt(PRESTIGE_GOAL) + ' L';
         $('prestige-bar').style.width = Math.min(100, (state.liters / PRESTIGE_GOAL) * 100) + '%';
@@ -1215,18 +1302,23 @@
         $('btn-prestige').textContent = `Lanzar IA Versión ${state.prestigeCount + 2}.0 (Colonizar Glaciar)`;
         $('circuit-info').textContent = `${s.builtCount}/10 Parcelas · ${s.avgNetH >= 0 ? '+' : ''}${s.avgNetH.toFixed(2)}%/s`;
 
-        $('zone-hint').textContent =
-          activeZone === 'pump' ? (state.carriedWater >= s.carryCapacity ? `Carga llena · Ve a ${urgCfg.shortLabel}` : `Recogiendo agua (${Math.round(state.carriedWater)}/${s.carryCapacity} L)`) :
-          activeZone === 'server' && activePlotId ? `En ${PLOT_MAP[activePlotId].shortLabel} (H2O ${Math.round(state.plots[activePlotId].water)}%) · Clic edificio = mejorar` :
-          activeZone === 'office' ? 'Tienda Abierta (clic en Data Center = inspeccionar)' :
-          state.carriedWater > 0.05 ? `Llevas ${Math.round(state.carriedWater)}/${s.carryCapacity} L · Destino: ${urgCfg.shortLabel}` :
-          `Haz clic en un Data Center para mejorarlo · Más urgente: ${urgCfg.shortLabel}`;
-
         const alert = state.overheated || state.tankWater <= 0.5 || s.envPen > 2 || attackingNow > 0 || opR < 0;
         $('alert-bar').classList.toggle('visible', alert);
         if (alert) {
           $('alert-tank').textContent = 'Prom. H2O: ' + Math.round(state.tankWater) + '%';
           $('alert-text').textContent = attackingNow > 0 ? `¡${attackingNow} manifestantes atacan las parcelas!` : state.tankWater <= 0.5 ? 'Sin agua en parcelas activas.' : state.overheated ? '¡Sobrecalentamiento!' : opR < 0 ? 'Opinión negativa: marchas desde Villa Cuenca.' : `Multa ambiental: -${Math.round(s.envPen)}% en $.`;
+          const apBtn = $('btn-alert-pr');
+          const showPr = opR < 0 || attackingNow > 0;
+          apBtn.style.display = showPr ? 'inline-block' : 'none';
+          if (showPr) {
+            apBtn.disabled = prCooldown > 0 || state.money < s.prCost;
+            apBtn.textContent = prCooldown > 0 ? `PR ${prCooldown.toFixed(1)}s` : `PR +${s.prBoost} ($${fmt(s.prCost)})`;
+          }
+        }
+        const dPrBtn = $('drawer-pr-btn');
+        if (dPrBtn) {
+          dPrBtn.disabled = prCooldown > 0 || state.money < s.prCost;
+          dPrBtn.textContent = prCooldown > 0 ? prCooldown.toFixed(1) + 's' : '$' + fmt(s.prCost);
         }
         $('npc-dialogue-bar').classList.toggle('visible', !!nearbyNpc);
         if (nearbyNpc) { $('npc-name').textContent = nearbyNpc.name; $('npc-role').textContent = '· ' + nearbyNpc.role; $('npc-text').textContent = '“' + nearbyNpc.text + '”'; }
@@ -1253,61 +1345,138 @@
         avatar.targetX = tx; avatar.targetY = ty;
       });
 
+      function triggerPrCampaign() {
+        if (prCooldown > 0) return;
+        const s = computeStats();
+        if (state.money < s.prCost) return;
+        state.money -= s.prCost; state.publicOpinion = Math.min(100, state.publicOpinion + s.prBoost); prCooldown = 2.5; sfxFanfare([587.33, 880]);
+        addPopup(avatar.x - 16, avatar.y - 20, `+${s.prBoost} OPINIÓN`, '#34d399'); syncUI();
+      }
+      $('btn-alert-pr').onclick = triggerPrCampaign;
       $('go-pump').onclick = () => { avatar.targetX = 206; avatar.targetY = 274; };
       $('go-urgent').onclick = () => { const c = PLOT_MAP[computeStats().mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; };
       $('go-inspect').onclick = () => { if (activePlotId && state.plots[activePlotId]?.built) { inspectedPlotId = activePlotId; drawerOpen = true; applyDrawerState(); renderDrawerUI(); } };
       $('go-office').onclick = () => { avatar.targetX = 785; avatar.targetY = 164; };
       $('go-town').onclick = () => { avatar.targetX = 662; avatar.targetY = 470; };
-      $('btn-urgent').onclick = () => { const c = PLOT_MAP[computeStats().mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; };
-
-      $('btn-pump').onclick = () => {
-        const s = computeStats();
-        if (activeZone === 'pump') {
-          if (state.carriedWater >= s.carryCapacity) { const c = PLOT_MAP[s.mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; return; }
-          const sc = Math.min(s.carryCapacity - state.carriedWater, s.clickL);
-          state.liters += sc; state.totalLitersAllTime += sc; state.carriedWater = Math.min(s.carryCapacity, state.carriedWater + sc);
-          pumpFlash = 0.45; sfxBubble(); addPopup(avatar.x - 14, avatar.y - 18, `+${Math.round(sc)}L`, '#73eff7'); syncUI();
-        } else if (activeZone === 'server' && activePlotId && state.carriedWater > 0.05) {
-          const p = state.plots[activePlotId], ps = s.plotStats[activePlotId], del = state.carriedWater;
-          const wg = (del / ps.capL) * 100, hc = (del / ps.capL) * 76 * s.manualMult, tb = del * (0.2 + p.hardwareLevel * 0.1) * s.mult;
-          p.water = Math.min(100, p.water + wg); p.heat = Math.max(0, p.heat - hc);
-          state.carriedWater = 0; state.money += tb; sfxSteam(); addPopup(avatar.x - 18, avatar.y - 18, `+${Math.round(wg)}% H2O +$${tb.toFixed(1)}`, '#73eff7'); syncUI();
-        } else if (state.carriedWater > 0.05) { const c = PLOT_MAP[s.mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; }
-        else { avatar.targetX = 206; avatar.targetY = 274; }
-      };
-
-      $('btn-cool').onclick = () => {
-        if (coolCooldown > 0) return;
-        const s = computeStats();
-        if (activeZone !== 'server' || !activePlotId || !state.plots[activePlotId]?.built) { const c = PLOT_MAP[s.mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; return; }
-        const amt = Math.round(28 * s.manualMult); state.plots[activePlotId].heat = Math.max(0, state.plots[activePlotId].heat - amt);
-        coolCooldown = 1.6; sfxSteam(); addPopup(avatar.x - 14, avatar.y - 20, `-${amt}% CALOR`, '#a7f070'); syncUI();
-      };
-      $('btn-pr').onclick = () => {
-        if (prCooldown > 0) return; const s = computeStats(); if (state.money < s.prCost) return;
-        state.money -= s.prCost; state.publicOpinion = Math.min(100, state.publicOpinion + s.prBoost); prCooldown = 2.5; sfxFanfare([587.33, 880]);
-        addPopup(avatar.x - 16, avatar.y - 20, `+${s.prBoost} OPINIÓN`, '#34d399'); syncUI();
-      };
       $('btn-prestige').onclick = () => {
         if (state.liters < PRESTIGE_GOAL) return;
         const n = state.prestigeCount + 1, tot = state.totalLitersAllTime, m = state.muted;
         state = defaultState(); state.prestigeCount = n; state.totalLitersAllTime = tot; state.muted = m;
         inspectedPlotId = null; protesters.length = 0; save(); shakeT = 0.25; sfxFanfare([392, 523.25, 659.25, 783.99, 1046.5]); renderDrawerUI(); syncUI();
       };
-      $('btn-mute').onclick = () => { state.muted = !state.muted; save(); syncUI(); };
+      $('btn-mute').onclick = () => { state.muted = !state.muted; syncAudioGains(); save(); syncUI(); if (optionsOpen) renderOptionsModal(); };
       $('btn-reset').onclick = () => $('reset-modal').classList.add('open');
       $('btn-cancel-reset').onclick = () => $('reset-modal').classList.remove('open');
       $('btn-confirm-reset').onclick = () => { const m = state.muted; state = defaultState(); state.muted = m; inspectedPlotId = null; protesters.length = 0; save(); $('reset-modal').classList.remove('open'); renderDrawerUI(); syncUI(); };
 
+      function renderOptionsModal() {
+        document.querySelectorAll('.opt-tab').forEach((b) => b.classList.toggle('active', b.dataset.opttab === activeOptTab));
+        const body = $('opt-body'), rec = detectRec();
+        if (activeOptTab === 'audio') {
+          body.innerHTML = `
+            <div class="opt-box" style="flex-direction:row;justify-content:space-between;align-items:center;">
+              <div><div class="font-title" style="font-size:10px;">Audio General</div><div style="font-size:16px;color:var(--muted);">Activa o silencia efectos y ambiente 8-bit.</div></div>
+              <button id="opt-mute" class="pixel-btn btn-sm" style="background:${state.muted ? '#7f1d1d' : '#15803d'};" type="button">${state.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</button>
+            </div>
+            <div class="opt-box">
+              <div style="display:flex;justify-content:space-between;"><span>Volumen Maestro</span><strong id="val-mast" class="font-title" style="font-size:10px;color:#73eff7;">${settings.masterVolume}%</strong></div>
+              <input id="rng-mast" class="opt-range" type="range" min="0" max="100" value="${settings.masterVolume}" />
+              <div style="display:flex;justify-content:space-between;"><span>Efectos / SFX</span><strong id="val-sfx" class="font-title" style="font-size:10px;color:#34d399;">${settings.sfxVolume}%</strong></div>
+              <div style="display:flex;gap:8px;align-items:center;"><input id="rng-sfx" class="opt-range" type="range" min="0" max="100" value="${settings.sfxVolume}" /><button id="opt-test-sfx" class="pixel-btn btn-sm" type="button">Probar</button></div>
+              <div style="display:flex;justify-content:space-between;"><span>Ambiente / Música</span><strong id="val-amb" class="font-title" style="font-size:10px;color:#fcd34d;">${settings.ambientVolume}%</strong></div>
+              <input id="rng-amb" class="opt-range" type="range" min="0" max="100" value="${settings.ambientVolume}" />
+            </div>`;
+          $('opt-mute').onclick = () => { state.muted = !state.muted; syncAudioGains(); save(); syncUI(); renderOptionsModal(); };
+          $('rng-mast').oninput = (e) => { settings.masterVolume = Number(e.target.value); $('val-mast').textContent = settings.masterVolume + '%'; syncAudioGains(); saveSettings(); };
+          $('rng-sfx').oninput = (e) => { settings.sfxVolume = Number(e.target.value); $('val-sfx').textContent = settings.sfxVolume + '%'; syncAudioGains(); saveSettings(); };
+          $('rng-amb').oninput = (e) => { settings.ambientVolume = Number(e.target.value); $('val-amb').textContent = settings.ambientVolume + '%'; syncAudioGains(); saveSettings(); };
+          $('opt-test-sfx').onclick = () => sfxFanfare([523.25, 783.99]);
+        } else if (activeOptTab === 'display') {
+          body.innerHTML = `
+            <div class="opt-box" style="border-color:rgba(34,211,238,0.55);background:rgba(13,31,45,0.86);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div><div class="font-title" style="font-size:10px;color:#73eff7;">Recomendada para este dispositivo</div><div style="font-size:16px;color:#cbd5e1;">${rec.dev} · Ventana ${rec.vw}×${rec.vh} · DPR ${rec.dpr}x → <strong style="color:#34d399;">${rec.preset.label}</strong></div></div>
+                <button id="opt-rec" class="pixel-btn btn-sm" style="background:${settings.resolutionPreset === 'recommended' ? '#0891b2' : '#1e293b'};" type="button">${settings.resolutionPreset === 'recommended' ? 'Activa (Auto)' : 'Usar Recomendada'}</button>
+              </div>
+            </div>
+            <div class="opt-box">
+              <div style="display:flex;justify-content:space-between;"><span class="font-title" style="font-size:10px;">Resolución Interna</span><span style="font-size:15px;color:var(--muted);">Buffer ${canvas.width}×${canvas.height} (${renderScale}x)</span></div>
+              <div class="opt-grid-3">${RES_PRESETS.map((r) => `<button class="opt-choice ${settings.resolutionPreset === r.id ? 'active' : ''}" data-res="${r.id}" type="button"><div class="font-title" style="font-size:10px;">${r.label}</div><div style="font-size:14px;color:var(--muted);">${r.tag}${rec.preset.id === r.id ? ' · ★ Rec' : ''}</div></button>`).join('')}</div>
+            </div>
+            <div class="opt-box">
+              <div class="font-title" style="font-size:10px;">Ajuste y Escalado</div>
+              <div class="opt-grid-3">
+                <button class="opt-choice ${settings.scaleMode === 'auto' ? 'active' : ''}" data-mode="auto" type="button">Ajustar a Ventana</button>
+                <button class="opt-choice ${settings.scaleMode === 'pixel_crisp' ? 'active' : ''}" data-mode="pixel_crisp" type="button">Nítido Pixel-Art</button>
+                <button class="opt-choice ${settings.scaleMode === 'wide_view' ? 'active' : ''}" data-mode="wide_view" type="button">Vista Amplia</button>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                <button id="opt-force-resize" class="pixel-btn btn-sm" style="background:#0e7490;" type="button">Recalcular / Forzar Resize</button>
+                <button id="opt-fullscreen" class="pixel-btn btn-sm" type="button">${document.fullscreenElement ? 'Salir Pantalla Completa' : 'Pantalla Completa'}</button>
+              </div>
+              ${resizeMsg ? `<div style="color:#34d399;font-size:15px;">${resizeMsg}</div>` : ''}
+              ${fsError ? `<div style="color:#fca5a5;font-size:15px;">${fsError}</div>` : ''}
+            </div>`;
+          $('opt-rec').onclick = () => { settings.resolutionPreset = 'recommended'; saveSettings(); syncViewport(); renderOptionsModal(); };
+          body.querySelectorAll('[data-res]').forEach((b) => b.onclick = () => { settings.resolutionPreset = b.dataset.res; saveSettings(); syncViewport(); renderOptionsModal(); });
+          body.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { settings.scaleMode = b.dataset.mode; saveSettings(); syncViewport(); renderOptionsModal(); });
+          $('opt-force-resize').onclick = () => { syncViewport(); resizeMsg = `Reajustado (${getTargetRes().label} · ${window.innerWidth}×${window.innerHeight})`; renderOptionsModal(); };
+          $('opt-fullscreen').onclick = async () => {
+            fsError = '';
+            try {
+              if (!document.fullscreenEnabled) { fsError = 'Pantalla completa no soportada aquí.'; }
+              else if (document.fullscreenElement) await document.exitFullscreen();
+              else await document.documentElement.requestFullscreen();
+            } catch { fsError = 'Bloqueado por el navegador o iframe.'; }
+            renderOptionsModal();
+          };
+        } else {
+          body.innerHTML = `
+            <div class="opt-box">
+              <div style="display:flex;justify-content:space-between;"><span>Opacidad del HUD</span><strong id="val-op" class="font-title" style="font-size:10px;color:#73eff7;">${settings.hudOpacity}%</strong></div>
+              <input id="rng-op" class="opt-range" type="range" min="45" max="100" value="${settings.hudOpacity}" />
+              <div style="display:flex;justify-content:space-between;"><span>Desenfoque (Blur)</span><strong id="val-blur" class="font-title" style="font-size:10px;color:#22d3ee;">${settings.hudBlur} px</strong></div>
+              <input id="rng-blur" class="opt-range" type="range" min="0" max="20" value="${settings.hudBlur}" />
+              <div>Estilo del HUD</div>
+              <div class="opt-grid-3">
+                <button class="opt-choice ${settings.hudStyle === 'standard' ? 'active' : ''}" data-hstyle="standard" type="button">Estándar</button>
+                <button class="opt-choice ${settings.hudStyle === 'compact' ? 'active' : ''}" data-hstyle="compact" type="button">Compacto</button>
+                <button class="opt-choice ${settings.hudStyle === 'high_contrast' ? 'active' : ''}" data-hstyle="high_contrast" type="button">Alto Contraste</button>
+              </div>
+            </div>
+            <div class="opt-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><span>Etiquetas de parcelas/zonas en mapa</span><button id="opt-labels" class="pixel-btn btn-sm" style="background:${settings.showMapLabels ? '#15803d' : '#1e293b'};" type="button">${settings.showMapLabels ? 'Visible' : 'Oculto'}</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;"><span>Guías de urgencia y ayudas</span><button id="opt-hints" class="pixel-btn btn-sm" style="background:${settings.showMapHints ? '#15803d' : '#1e293b'};" type="button">${settings.showMapHints ? 'Visible' : 'Oculto'}</button></div>
+            </div>`;
+          $('rng-op').oninput = (e) => { settings.hudOpacity = Number(e.target.value); $('val-op').textContent = settings.hudOpacity + '%'; applyHudTheme(); saveSettings(); };
+          $('rng-blur').oninput = (e) => { settings.hudBlur = Number(e.target.value); $('val-blur').textContent = settings.hudBlur + ' px'; applyHudTheme(); saveSettings(); };
+          body.querySelectorAll('[data-hstyle]').forEach((b) => b.onclick = () => { settings.hudStyle = b.dataset.hstyle; applyHudTheme(); syncViewport(); saveSettings(); renderOptionsModal(); });
+          $('opt-labels').onclick = () => { settings.showMapLabels = !settings.showMapLabels; saveSettings(); renderOptionsModal(); };
+          $('opt-hints').onclick = () => { settings.showMapHints = !settings.showMapHints; saveSettings(); renderOptionsModal(); };
+        }
+      }
+
+      $('btn-options').onclick = () => { optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); renderOptionsModal(); };
+      $('btn-close-options').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
+      $('btn-opt-done').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
+      $('options-modal').onclick = (e) => { if (e.target === $('options-modal')) { optionsOpen = false; $('options-modal').classList.remove('open'); } };
+      document.querySelectorAll('.opt-tab').forEach((b) => b.onclick = () => { activeOptTab = b.dataset.opttab; renderOptionsModal(); });
+      $('btn-opt-defaults').onclick = () => { settings = { ...DEF_SETTINGS }; state.muted = false; save(); saveSettings(); syncAudioGains(); applyHudTheme(); syncViewport(); syncUI(); resizeMsg = 'Valores restaurados'; renderOptionsModal(); };
+
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
+        if (k === 'escape') {
+          if (optionsOpen) { optionsOpen = false; $('options-modal').classList.remove('open'); return; }
+          if (inspectedPlotId) { inspectedPlotId = null; renderDrawerUI(); }
+          return;
+        }
+        if (optionsOpen) return;
         if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
         if (k === 'w' || k === 'arrowup') keys.up = true;
         if (k === 's' || k === 'arrowdown') keys.down = true;
         if (k === 'a' || k === 'arrowleft') keys.left = true;
         if (k === 'd' || k === 'arrowright') keys.right = true;
         if (e.code === 'Space') { keys.space = true; spaceHeld = true; }
-        if (k === 'escape' && inspectedPlotId) { inspectedPlotId = null; renderDrawerUI(); }
       });
       window.addEventListener('keyup', (e) => {
         const k = e.key.toLowerCase();
@@ -1319,14 +1488,12 @@
       });
 
       setInterval(save, 3000);
-      setInterval(() => { headlineIdx = (headlineIdx + 1) % HEADLINES.length; $('headline-text').textContent = HEADLINES[headlineIdx]; }, 9000);
 
       let lastT = performance.now();
       function loop(now) {
         const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; blinkT += dt;
         if (pumpFlash > 0) pumpFlash = Math.max(0, pumpFlash - dt);
         if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
-        if (coolCooldown > 0) coolCooldown = Math.max(0, coolCooldown - dt);
         if (prCooldown > 0) prCooldown = Math.max(0, prCooldown - dt);
 
         const s = computeStats(), spd = 94 * s.speedMult;
@@ -1400,7 +1567,7 @@
             protesters.push({ id: idx, x: 662 + (Math.random() * 24 - 12), y: 470, tgtIdx: idx % builtCfgs.length, attacking: false, retreating: false, attackTimer: 0.6, hitFlash: 0, shirtColor: ['#ef4444','#f59e0b','#fb7185','#f97316'][idx % 4], ph: Math.random() * 6.28 });
           }
         }
-        attackingNow = 0; const pAtk = {};
+        attackingNow = 0; const pAtk = {}; attackedPlotId = null;
         for (let i = protesters.length - 1; i >= 0; i--) {
           const pr = protesters[i]; if (pr.hitFlash > 0) pr.hitFlash = Math.max(0, pr.hitFlash - dt);
           if (state.publicOpinion >= 12 && !pr.retreating) { pr.retreating = true; pr.attacking = false; }
@@ -1409,7 +1576,7 @@
           const tCfg = builtCfgs[pr.tgtIdx % builtCfgs.length];
           const dx = tCfg.stationX + ((pr.id % 3) - 1) * 12 - pr.x, dy = tCfg.y + tCfg.h + 12 - pr.y, d = Math.hypot(dx, dy);
           if (d > 8) { pr.attacking = false; pr.x += (dx / d) * 38 * dt; pr.y += (dy / d) * 38 * dt; }
-          else { pr.attacking = true; attackingNow++; pAtk[tCfg.id] = (pAtk[tCfg.id] || 0) + 1; pr.attackTimer -= dt; if (pr.attackTimer <= 0) pr.attackTimer = 1.1; }
+          else { pr.attacking = true; attackingNow++; pAtk[tCfg.id] = (pAtk[tCfg.id] || 0) + 1; if (!attackedPlotId) attackedPlotId = tCfg.id; pr.attackTimer -= dt; if (pr.attackTimer <= 0) pr.attackTimer = 1.1; }
         }
 
         const pLit = s.lps * dt;
@@ -1459,6 +1626,7 @@
         requestAnimationFrame(loop);
       }
 
+      applyHudTheme();
       applyDrawerState();
       renderDrawerUI();
       syncUI();

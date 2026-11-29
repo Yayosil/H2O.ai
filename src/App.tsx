@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -7,31 +7,41 @@ import {
   Cpu,
   Download,
   Droplets,
+  Eye,
   Fan,
   Flame,
   Footprints,
   Lock,
+  Maximize2,
   Megaphone,
   MessageSquare,
+  Minimize2,
+  Monitor,
+  RefreshCw,
   Rocket,
   RotateCcw,
   Server,
+  Settings,
+  Sliders,
   Store,
   Users,
   Volume2,
   VolumeX,
-  Wind,
+  X,
 } from 'lucide-react';
 import { retroAudio } from './game/audio';
-import { HudInsets, PixelSceneRenderer } from './game/pixelRenderer';
+import { HudInsets, PixelSceneRenderer, RenderDisplayOptions } from './game/pixelRenderer';
 import {
   ActiveNpcDialogue,
   ActiveZone,
   computeDerivedStats,
   createInitialPlots,
   createInitialState,
+  DEFAULT_GAME_SETTINGS,
   DerivedStats,
+  detectRecommendedResolution,
   FloatingPopup,
+  GameSettings,
   GameState,
   getNpcDialogue,
   getPlotCoolingCost,
@@ -41,8 +51,10 @@ import {
   getUpgradeCost,
   getUpgradeStageBadge,
   getUpgradeVisualAnchor,
+  HudStyle,
   isPlotBuyUnlocked,
   isUpgradeUnlocked,
+  loadGameSettings,
   MAX_PLOT_COOLING,
   MAX_PLOT_HARDWARE,
   MAX_PLOT_TANK,
@@ -55,8 +67,12 @@ import {
   PlotUpgradeKind,
   PRESTIGE_LITERS_GOAL,
   ProtesterEntity,
-  SATIRICAL_HEADLINES,
+  RESOLUTION_PRESETS,
+  ResolutionPresetId,
+  resolveTargetResolution,
   SAVE_STORAGE_KEY,
+  saveGameSettings,
+  ScaleMode,
   SERVER_PLOTS,
   SOLID_RECTS,
   STATIONS,
@@ -200,17 +216,34 @@ function detectNearbyNpc(
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>(() => loadSavedState());
+  const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [activeTab, setActiveTab] = useState<UpgradeTab>('operator');
   const [inspectedPlotId, setInspectedPlotId] = useState<PlotId | null>(null);
   const [activeZone, setActiveZone] = useState<ActiveZone>('none');
   const [activePlotId, setActivePlotId] = useState<PlotId | null>(null);
   const [nearbyNpc, setNearbyNpc] = useState<ActiveNpcDialogue | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
-  const [coolCooldown, setCoolCooldown] = useState(0);
   const [prCooldown, setPrCooldown] = useState(0);
   const [attackingCount, setAttackingCount] = useState(0);
+  const [attackedPlotId, setAttackedPlotId] = useState<PlotId | null>(null);
   const [showResetModal, setShowResetModal] = useState(false);
-  const [headlineIndex, setHeadlineIndex] = useState(0);
+  const [showOptionsModal, setShowOptionsModal] = useState(false);
+  const [optionsTab, setOptionsTab] = useState<'audio' | 'display' | 'hud'>('audio');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+  const [fullscreenError, setFullscreenError] = useState<string | null>(null);
+  const [resizeNotice, setResizeNotice] = useState<string | null>(null);
+  const [canvasDiag, setCanvasDiag] = useState(() => ({
+    viewW: 640,
+    viewH: 360,
+    backingW: 1920,
+    backingH: 1080,
+    scale: 3,
+    cssW: typeof window !== 'undefined' ? window.innerWidth : 1920,
+    cssH: typeof window !== 'undefined' ? window.innerHeight : 1080,
+    dpr: typeof window !== 'undefined' ? Number((window.devicePixelRatio || 1).toFixed(2)) : 1,
+  }));
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
@@ -222,6 +255,7 @@ export default function App() {
   const drawerRef = useRef<HTMLElement | null>(null);
 
   const stateRef = useRef<GameState>(gameState);
+  const settingsRef = useRef<GameSettings>(settings);
   const activeTabRef = useRef<UpgradeTab>(activeTab);
   const drawerOpenRef = useRef<boolean>(drawerOpen);
   const inspectedPlotRef = useRef<PlotId | null>(inspectedPlotId);
@@ -231,7 +265,6 @@ export default function App() {
   const upgradeEffectsRef = useRef<UpgradeEffect[]>([]);
   const protestersRef = useRef<ProtesterEntity[]>([]);
   const popupIdRef = useRef(1);
-  const coolCooldownRef = useRef(0);
   const prCooldownRef = useRef(0);
   const protesterSpawnAccumRef = useRef(0);
   const officeFxAccumRef = useRef(0);
@@ -264,28 +297,54 @@ export default function App() {
   const prevNpcKeyRef = useRef<string>('');
 
   stateRef.current = gameState;
+  settingsRef.current = settings;
   activeTabRef.current = activeTab;
   drawerOpenRef.current = drawerOpen;
   inspectedPlotRef.current = inspectedPlotId;
 
+  const updateSettings = useCallback((patch: Partial<GameSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      settingsRef.current = next;
+      saveGameSettings(next);
+      return next;
+    });
+  }, []);
+
   const syncViewportAndInsets = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const curSettings = settingsRef.current;
+    const targetRes = resolveTargetResolution(curSettings.resolutionPreset);
+
     const cssW = Math.max(320, window.innerWidth);
     const cssH = Math.max(240, window.innerHeight);
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const aspect = cssW / cssH;
-
     const isLandscape = cssW >= cssH;
-    const viewH = isLandscape ? 360 : Math.max(320, Math.round(280 / aspect));
-    const viewW = isLandscape ? Math.max(320, Math.round(viewH * aspect)) : 280;
 
-    const minTargetH = isLandscape ? 1080 : Math.round(1080 / aspect);
-    const targetPhysH = Math.max(minTargetH, Math.round(cssH * dpr));
-    const renderScale = Math.max(3, Math.ceil(targetPhysH / viewH));
+    let viewH: number;
+    if (curSettings.scaleMode === 'wide_view') {
+      viewH = isLandscape ? 440 : Math.max(360, Math.round(330 / aspect));
+    } else {
+      viewH = isLandscape ? 360 : Math.max(320, Math.round(280 / aspect));
+    }
+    const viewW = isLandscape ? Math.max(320, Math.round(viewH * aspect)) : Math.round(viewH * aspect);
 
-    const backingW = viewW * renderScale;
-    const backingH = viewH * renderScale;
+    const targetResH = isLandscape ? targetRes.height : Math.round(targetRes.height / aspect);
+    let renderScale: number;
+    if (curSettings.scaleMode === 'pixel_crisp') {
+      renderScale = Math.max(1, Math.round(targetResH / viewH));
+    } else {
+      const minTargetH =
+        curSettings.resolutionPreset === 'recommended'
+          ? Math.max(targetResH, Math.round(cssH * dpr))
+          : targetResH;
+      renderScale = Math.max(1, Math.ceil(minTargetH / viewH));
+    }
+
+    const backingW = Math.max(320, Math.round(viewW * renderScale));
+    const backingH = Math.max(240, Math.round(viewH * renderScale));
 
     if (canvas.width !== backingW || canvas.height !== backingH) {
       canvas.width = backingW;
@@ -309,7 +368,26 @@ export default function App() {
       bottom: Math.ceil(bottomPx * toVirtY),
       left: Math.ceil(12 * toVirtX),
     };
+
+    setCanvasDiag({
+      viewW,
+      viewH,
+      backingW,
+      backingH,
+      scale: renderScale,
+      cssW: Math.round(cssW),
+      cssH: Math.round(cssH),
+      dpr: Number(dpr.toFixed(2)),
+    });
   }, []);
+
+  const handleForceResize = useCallback(() => {
+    syncViewportAndInsets();
+    rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+    const target = resolveTargetResolution(settingsRef.current.resolutionPreset);
+    setResizeNotice(`Reajustado (${target.label} · ${Math.round(window.innerWidth)}×${Math.round(window.innerHeight)})`);
+    window.setTimeout(() => setResizeNotice(null), 2600);
+  }, [syncViewportAndInsets]);
 
   useEffect(() => {
     syncViewportAndInsets();
@@ -326,18 +404,38 @@ export default function App() {
       window.removeEventListener('resize', syncViewportAndInsets);
       observer.disconnect();
     };
-  }, [syncViewportAndInsets, drawerOpen]);
+  }, [syncViewportAndInsets, drawerOpen, settings.resolutionPreset, settings.scaleMode, settings.hudStyle, gameState.upgrades.fastnav]);
 
   useEffect(() => {
-    retroAudio.setMuted(gameState.muted);
-  }, [gameState.muted]);
+    retroAudio.setAudioConfig({
+      muted: gameState.muted,
+      masterVolume: settings.masterVolume,
+      sfxVolume: settings.sfxVolume,
+      ambientVolume: settings.ambientVolume,
+    });
+  }, [gameState.muted, settings.masterVolume, settings.sfxVolume, settings.ambientVolume]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setHeadlineIndex((prev) => (prev + 1) % SATIRICAL_HEADLINES.length);
-    }, 9000);
-    return () => window.clearInterval(timer);
+    const unlock = () => retroAudio.unlockOnGesture();
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
   }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      window.setTimeout(() => {
+        syncViewportAndInsets();
+        rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+      }, 60);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, [syncViewportAndInsets]);
 
   useEffect(() => {
     const saveInterval = window.setInterval(() => {
@@ -540,8 +638,23 @@ export default function App() {
   // Keyboard controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showResetModal) return;
       const key = e.key.toLowerCase();
+      if (key === 'escape') {
+        if (showOptionsModal) {
+          setShowOptionsModal(false);
+          return;
+        }
+        if (showResetModal) {
+          setShowResetModal(false);
+          return;
+        }
+        if (inspectedPlotRef.current) {
+          setInspectedPlotId(null);
+        }
+        return;
+      }
+
+      if (showResetModal || showOptionsModal) return;
 
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
         e.preventDefault();
@@ -554,9 +667,6 @@ export default function App() {
       if (e.code === 'Space') {
         keysRef.current.space = true;
         setSpaceHeld(true);
-      }
-      if (key === 'escape' && inspectedPlotRef.current) {
-        setInspectedPlotId(null);
       }
 
       if (
@@ -596,7 +706,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [handleBuyUpgrade, showResetModal]);
+  }, [handleBuyUpgrade, showResetModal, showOptionsModal]);
 
   // Main 60fps simulation + top-down movement + smooth camera + layered render loop
   useEffect(() => {
@@ -965,9 +1075,6 @@ export default function App() {
       };
       stateRef.current = nextState;
 
-      if (coolCooldownRef.current > 0) {
-        coolCooldownRef.current = Math.max(0, coolCooldownRef.current - dt);
-      }
       if (prCooldownRef.current > 0) {
         prCooldownRef.current = Math.max(0, prCooldownRef.current - dt);
       }
@@ -1001,6 +1108,11 @@ export default function App() {
       }
 
       const insets = hudInsetsRef.current;
+      const curSet = settingsRef.current;
+      const displayOpts: RenderDisplayOptions = {
+        showMapLabels: curSet.showMapLabels,
+        showMapHints: curSet.showMapHints,
+      };
       rendererRef.current.update(dt, nextState, stats, av, manualPumping, insets);
       const canvas = canvasRef.current;
       if (canvas) {
@@ -1019,7 +1131,8 @@ export default function App() {
             protestersRef.current,
             manualPumping,
             inspectedPlotRef.current,
-            insets
+            insets,
+            displayOpts
           );
         }
       }
@@ -1027,10 +1140,13 @@ export default function App() {
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.066) {
         uiSyncAccum = 0;
+        const firstAttacked =
+          (Object.keys(plotAttackers) as PlotId[]).find((pid) => (plotAttackers[pid] ?? 0) > 0) ??
+          null;
         setGameState(nextState);
-        setCoolCooldown(coolCooldownRef.current);
         setPrCooldown(prCooldownRef.current);
         setAttackingCount(attackingNow);
+        setAttackedPlotId(firstAttacked);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -1107,129 +1223,6 @@ export default function App() {
     avatarRef.current.targetY = ty;
   };
 
-  // Contextual physical water action (100% manual carry)
-  const handlePhysicalWaterAction = () => {
-    const cur = stateRef.current;
-    const derived = computeDerivedStats(cur);
-    const detected = detectActiveStation(
-      avatarRef.current.x,
-      avatarRef.current.y,
-      derived.zoneRadiusMult,
-      cur.plots
-    );
-
-    if (detected.zone === 'pump') {
-      if (cur.carriedWater >= derived.carryCapacity) {
-        walkToPlotId(derived.mostUrgentPlotId);
-        return;
-      }
-      const scooped = Math.min(derived.carryCapacity - cur.carriedWater, derived.pumpPerClick);
-      const updated: GameState = {
-        ...cur,
-        liters: cur.liters + scooped,
-        totalLitersAllTime: cur.totalLitersAllTime + scooped,
-        carriedWater: Math.min(derived.carryCapacity, cur.carriedWater + scooped),
-      };
-      stateRef.current = updated;
-      setGameState(updated);
-      retroAudio.playWaterBubble();
-      rendererRef.current.triggerPumpEffect();
-      spawnPopup(
-        avatarRef.current.x - 14,
-        avatarRef.current.y - 18,
-        `+${Math.round(scooped)}L (${Math.round(updated.carriedWater)}/${derived.carryCapacity})`,
-        '#73eff7'
-      );
-      return;
-    }
-
-    if (detected.zone === 'server' && detected.plotId && cur.carriedWater > 0.05) {
-      const pid = detected.plotId;
-      const plot = cur.plots[pid];
-      if (!plot?.built) return;
-      const pStats = derived.plotStats[pid];
-      const delivered = cur.carriedWater;
-      const waterPctGain = (delivered / pStats.tankCapacityLiters) * 100;
-      const heatCoolPct = (delivered / pStats.tankCapacityLiters) * 76 * derived.manualPowerMult;
-      const tokenBonus =
-        delivered * (0.2 + plot.hardwareLevel * 0.1) * derived.prestigeMultiplier;
-
-      const nextPlot: PlotState = {
-        ...plot,
-        water: Math.min(100, plot.water + waterPctGain),
-        heat: Math.max(0, plot.heat - heatCoolPct),
-      };
-      const nextPlots = { ...cur.plots, [pid]: nextPlot };
-      const builtPlots = Object.values(nextPlots).filter((p) => p.built);
-      const avgW = builtPlots.reduce((acc, p) => acc + p.water, 0) / Math.max(1, builtPlots.length);
-      const maxH = Math.max(...builtPlots.map((p) => p.heat));
-
-      const updated: GameState = {
-        ...cur,
-        carriedWater: 0,
-        money: cur.money + tokenBonus,
-        plots: nextPlots,
-        tankWater: avgW,
-        heat: maxH,
-        overheated: cur.overheated && maxH >= 80,
-      };
-      stateRef.current = updated;
-      setGameState(updated);
-      retroAudio.playSteamCool();
-      spawnPopup(
-        avatarRef.current.x - 20,
-        avatarRef.current.y - 18,
-        `+${Math.round(waterPctGain)}% H2O +$${tokenBonus.toFixed(1)}`,
-        '#73eff7'
-      );
-      return;
-    }
-
-    if (cur.carriedWater > 0.05) {
-      walkToPlotId(derived.mostUrgentPlotId);
-    } else {
-      walkToStationId('pump');
-    }
-  };
-
-  const handleCoolServers = () => {
-    if (coolCooldownRef.current > 0) return;
-    const cur = stateRef.current;
-    const derived = computeDerivedStats(cur);
-    const detected = detectActiveStation(
-      avatarRef.current.x,
-      avatarRef.current.y,
-      derived.zoneRadiusMult,
-      cur.plots
-    );
-
-    if (detected.zone !== 'server' || !detected.plotId || !cur.plots[detected.plotId]?.built) {
-      walkToPlotId(derived.mostUrgentPlotId);
-      return;
-    }
-
-    const pid = detected.plotId;
-    const coolAmount = Math.round(28 * derived.manualPowerMult);
-    const nextPlot = { ...cur.plots[pid], heat: Math.max(0, cur.plots[pid].heat - coolAmount) };
-    const nextPlots = { ...cur.plots, [pid]: nextPlot };
-    const builtPlots = Object.values(nextPlots).filter((p) => p.built);
-    const maxH = Math.max(...builtPlots.map((p) => p.heat));
-
-    const updated: GameState = {
-      ...cur,
-      plots: nextPlots,
-      heat: maxH,
-      overheated: cur.overheated && maxH >= 80,
-    };
-    stateRef.current = updated;
-    setGameState(updated);
-
-    coolCooldownRef.current = 1.6;
-    setCoolCooldown(1.6);
-    retroAudio.playSteamCool();
-    spawnPopup(avatarRef.current.x - 14, avatarRef.current.y - 20, `-${coolAmount}% CALOR`, '#a7f070');
-  };
-
   const handlePrCampaign = () => {
     if (prCooldownRef.current > 0) return;
     const cur = stateRef.current;
@@ -1283,10 +1276,48 @@ export default function App() {
     setGameState((prev) => {
       const updated = { ...prev, muted: !prev.muted };
       stateRef.current = updated;
-      retroAudio.setMuted(updated.muted);
+      retroAudio.setAudioConfig({
+        muted: updated.muted,
+        masterVolume: settingsRef.current.masterVolume,
+        sfxVolume: settingsRef.current.sfxVolume,
+        ambientVolume: settingsRef.current.ambientVolume,
+      });
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
       return updated;
     });
+  };
+
+  const handleToggleFullscreen = async () => {
+    setFullscreenError(null);
+    try {
+      if (!document.fullscreenEnabled) {
+        setFullscreenError('Pantalla completa no soportada o bloqueada en este entorno.');
+        return;
+      }
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      setFullscreenError('El navegador o iframe bloqueó el modo pantalla completa.');
+    }
+  };
+
+  const handleResetSettings = () => {
+    const freshSettings = { ...DEFAULT_GAME_SETTINGS };
+    settingsRef.current = freshSettings;
+    setSettings(freshSettings);
+    saveGameSettings(freshSettings);
+    setGameState((prev) => {
+      if (!prev.muted) return prev;
+      const updated = { ...prev, muted: false };
+      stateRef.current = updated;
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
+      return updated;
+    });
+    setResizeNotice('Valores por defecto restaurados');
+    window.setTimeout(() => setResizeNotice(null), 2400);
   };
 
   const handleConfirmReset = () => {
@@ -1360,40 +1391,40 @@ export default function App() {
   const urgentPlotId = stats.mostUrgentPlotId;
   const urgentPlot = gameState.plots[urgentPlotId];
   const urgentPlotLabel = getPlotShortName(urgentPlotId);
-  const urgentReason = stats.plotStats[urgentPlotId].reason;
+  const hasFastNav = (gameState.upgrades.fastnav ?? 0) >= 1;
 
-  const waterBtnTitle =
-    activeZone === 'pump' && gameState.carriedWater < stats.carryCapacity
-      ? `Recoger (${manualToolShort})`
-      : activeZone === 'server' && activePlotId && gameState.carriedWater > 0.05
-      ? `Entregar en ${getPlotShortName(activePlotId)}`
-      : gameState.carriedWater > 0.05
-      ? `Llevar a ${urgentPlotLabel}`
-      : `Ir al Río (${manualToolShort})`;
+  // Identify which built server has problems for the minimal bottom-left alert
+  let problemServerCount = 0;
+  for (const cfg of SERVER_PLOTS) {
+    const p = gameState.plots[cfg.id];
+    if (!p.built) continue;
+    if (p.water <= 45 || p.heat >= 55 || cfg.id === attackedPlotId) {
+      problemServerCount++;
+    }
+  }
 
-  const waterBtnMeta =
-    activeZone === 'pump' && gameState.carriedWater < stats.carryCapacity
-      ? `+${stats.pumpPerClick} L`
-      : activeZone === 'server' && activePlotId && gameState.carriedWater > 0.05
-      ? `${Math.round(gameState.carriedWater)} L`
-      : gameState.carriedWater > 0.05
-      ? `${Math.round(gameState.carriedWater)}/${stats.carryCapacity} L`
-      : `Cap. ${stats.carryCapacity} L`;
-
-  const zoneHintText =
-    activeZone === 'pump'
-      ? gameState.carriedWater >= stats.carryCapacity
-        ? `Carga llena (${stats.carryCapacity} L) · Llévala a ${urgentPlotLabel}`
-        : `Recogiendo agua (${Math.round(gameState.carriedWater)}/${stats.carryCapacity} L) · Espacio = turbo`
-      : activeZone === 'server' && activePlotId
-      ? gameState.carriedWater > 0.05
-        ? `Entregando agua en ${getPlotShortName(activePlotId)} · Clic edificio = mejorar`
-        : `${getPlotShortName(activePlotId)} (${Math.round(gameState.plots[activePlotId].water)}% H2O) · Clic edificio = inspeccionar`
-      : activeZone === 'office'
-      ? 'Tienda · Árbol Global abierto (clic en Data Center = inspeccionar)'
-      : gameState.carriedWater > 0.05
-      ? `Llevas ${Math.round(gameState.carriedWater)}/${stats.carryCapacity} L · Destino urgente: ${urgentPlotLabel}`
-      : `Haz clic en un Data Center para mejorarlo · Más urgente: ${urgentPlotLabel}`;
+  let serverAlertText = 'Sin problemas en servidores';
+  let serverAlertColor = '#cbd5e1';
+  if (attackedPlotId && gameState.plots[attackedPlotId]?.built) {
+    const ap = gameState.plots[attackedPlotId];
+    serverAlertText = `⚠ Alerta ${getPlotShortName(attackedPlotId)}: ¡bajo ataque! (${Math.round(ap.water)}% H2O · ${Math.round(ap.heat)}°)`;
+    serverAlertColor = '#f87171';
+  } else if (urgentPlot.water <= 0.5) {
+    serverAlertText = `⚠ Alerta ${urgentPlotLabel}: ¡SIN AGUA! (0% H2O · ${Math.round(urgentPlot.heat)}°)`;
+    serverAlertColor = '#f87171';
+  } else if (urgentPlot.heat >= 75) {
+    serverAlertText = `⚠ Alerta ${urgentPlotLabel}: ¡SOBRECALENTADO! (${Math.round(urgentPlot.heat)}° · ${Math.round(urgentPlot.water)}% H2O)`;
+    serverAlertColor = '#f87171';
+  } else if (urgentPlot.water <= 35) {
+    serverAlertText = `⚠ Alerta ${urgentPlotLabel}: agua baja (${Math.round(urgentPlot.water)}% H2O · ${Math.round(urgentPlot.heat)}°)`;
+    serverAlertColor = '#fcd34d';
+  } else if (urgentPlot.heat >= 55 || urgentPlot.water <= 45) {
+    serverAlertText = `⚠ Atención ${urgentPlotLabel}: ${Math.round(urgentPlot.water)}% H2O · ${Math.round(urgentPlot.heat)}°`;
+    serverAlertColor = '#fde68a';
+  }
+  if (problemServerCount > 1 && serverAlertColor !== '#cbd5e1') {
+    serverAlertText += ` (+${problemServerCount - 1} más)`;
+  }
 
   const currentTabDef = UPGRADE_TABS.find((t) => t.id === activeTab) ?? UPGRADE_TABS[0];
   const currentTabNodes = UPGRADES.filter((u) => u.tab === activeTab);
@@ -1426,8 +1457,32 @@ export default function App() {
     attackingCount > 0 ||
     opinionRounded < 0;
 
+  const recommendedDevice = useMemo(
+    () => detectRecommendedResolution(),
+    [canvasDiag.cssW, canvasDiag.cssH, canvasDiag.dpr]
+  );
+
+  const hudAlphaNum =
+    settings.hudStyle === 'high_contrast'
+      ? Math.max(0.9, settings.hudOpacity / 100)
+      : settings.hudOpacity / 100;
+  const hudCssVars = {
+    '--hud-alpha': hudAlphaNum.toFixed(2),
+    '--hud-panel-alpha': Math.min(0.98, hudAlphaNum + 0.06).toFixed(2),
+    '--hud-blur': `${settings.hudBlur}px`,
+    '--hud-border-color':
+      settings.hudStyle === 'high_contrast'
+        ? 'rgba(115, 239, 247, 0.68)'
+        : 'rgba(34, 211, 238, 0.26)',
+  } as CSSProperties;
+
+  const isCompactHud = settings.hudStyle === 'compact';
+
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#0d1117] text-[#e6edf3] select-none">
+    <div
+      style={hudCssVars}
+      className={`relative w-screen h-screen overflow-hidden bg-[#0d1117] text-[#e6edf3] select-none hud-style-${settings.hudStyle}`}
+    >
       {/* Fullscreen 100vw x 100vh Top-Down Pixel Art Canvas */}
       <canvas
         ref={canvasRef}
@@ -1441,21 +1496,39 @@ export default function App() {
         {/* 1. TOP HUD BAR */}
         <header
           ref={topHudRef}
-          className="pointer-events-auto fixed top-3 left-3 right-3 z-30 hud-glass px-3.5 py-2"
+          className={`pointer-events-auto fixed top-3 left-3 right-3 z-30 hud-glass ${
+            isCompactHud ? 'px-2.5 py-1.5' : 'px-3.5 py-2'
+          }`}
         >
-          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
-            {/* Left: Title, Version & Multiplier */}
-            <div className="flex items-baseline gap-2.5 shrink-0">
-              <span className="font-pixel-title text-xs sm:text-sm text-[#22d3ee] tracking-tight whitespace-nowrap">
-                H2O.AI
-              </span>
-              <span className="text-base sm:text-lg text-[#9fb0c7] whitespace-nowrap tabular-nums">
-                {iaVersionLabel}
-                <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
-                <span className="text-[#34d399]">x{stats.prestigeMultiplier}</span>
-                <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
-                <span className="text-[#fcd34d]">{stats.builtPlotCount}/10</span>
-              </span>
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
+            {/* Top-Left: Discrete Options Button + Brand Title & Version */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setFullscreenError(null);
+                  setShowOptionsModal(true);
+                }}
+                title="Abrir Opciones (Audio, Pantalla, HUD)"
+                aria-label="Opciones"
+                className="pixel-btn bg-[#162332] text-[#73eff7] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5 shrink-0" />
+                <span>Opciones</span>
+              </button>
+
+              <div className="flex items-baseline gap-2 shrink-0">
+                <span className="font-pixel-title text-xs sm:text-sm text-[#22d3ee] tracking-tight whitespace-nowrap">
+                  H2O.AI
+                </span>
+                <span className="text-base sm:text-lg text-[#9fb0c7] whitespace-nowrap tabular-nums">
+                  {iaVersionLabel}
+                  <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
+                  <span className="text-[#34d399]">x{stats.prestigeMultiplier}</span>
+                  <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
+                  <span className="text-[#fcd34d]">{stats.builtPlotCount}/10</span>
+                </span>
+              </div>
             </div>
 
             {/* Center: 5 Compact Live Metrics */}
@@ -1594,13 +1667,19 @@ export default function App() {
           </div>
         </header>
 
-        {/* Floating Alerts & NPC Dialogue */}
-        {(hasAlert || nearbyNpc) && (
+        {/* Floating Alerts, Save Notice & NPC Dialogue */}
+        {(hasAlert || nearbyNpc || saveNotice) && (
           <div
             className={`pointer-events-none fixed top-[150px] sm:top-[126px] lg:top-[80px] left-3 z-20 flex flex-col gap-2 max-w-[640px] ${
               drawerOpen ? 'right-3 lg:right-[426px]' : 'right-3 lg:right-[68px]'
             }`}
           >
+            {saveNotice && (
+              <div className="pointer-events-auto hud-glass border-[#34d399]/60 bg-[#0d241c]/88 px-3 py-1.5 text-base text-[#a7f070]">
+                {saveNotice}
+              </div>
+            )}
+
             {hasAlert && (
               <div className="pointer-events-auto hud-glass border-[#ef4444]/60 bg-[#281118]/85 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-base">
                 <div className="flex items-center gap-2 text-[#fca5a5] min-w-0">
@@ -1617,9 +1696,23 @@ export default function App() {
                       : `Multa ambiental por sequía: -${Math.round(stats.envPenaltyPct)}% en $.`}
                   </span>
                 </div>
-                <span className="text-sm text-[#fcd34d] tabular-nums whitespace-nowrap shrink-0">
-                  Prom. H2O: {Math.round(gameState.tankWater)}%
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  {(opinionRounded < 0 || attackingCount > 0) && (
+                    <button
+                      type="button"
+                      onClick={handlePrCampaign}
+                      disabled={prCooldown > 0 || gameState.money < stats.prCampaignCost}
+                      className="pixel-btn bg-[#7c2d12] hover:bg-[#9a3412] text-[#fde68a] px-2 py-0.5 text-sm whitespace-nowrap cursor-pointer"
+                    >
+                      {prCooldown > 0
+                        ? `PR ${prCooldown.toFixed(1)}s`
+                        : `PR +${stats.prCampaignBoost} ($${formatNum(stats.prCampaignCost)})`}
+                    </button>
+                  )}
+                  <span className="text-sm text-[#fcd34d] tabular-nums whitespace-nowrap">
+                    Prom. H2O: {Math.round(gameState.tankWater)}%
+                  </span>
+                </div>
               </div>
             )}
 
@@ -2093,7 +2186,31 @@ export default function App() {
                       );
                     })
                   ) : (
-                    currentTabNodes.map((def, idx) => {
+                    <>
+                      {activeTab === 'greenwashing' && (
+                        <div className="border border-[#f59e0b]/40 bg-[#1c1410]/85 p-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-pixel-title text-[9px] text-[#fcd34d]">
+                              Campaña PR Instantánea
+                            </div>
+                            <div className="text-xs text-[#cbd5e1] tabular-nums">
+                              +{stats.prCampaignBoost} Opinión Pública
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handlePrCampaign}
+                            disabled={prCooldown > 0 || gameState.money < stats.prCampaignCost}
+                            className="pixel-btn bg-[#7c2d12] hover:bg-[#9a3412] text-[#fde68a] px-2.5 py-1 text-sm tabular-nums whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
+                          >
+                            <Megaphone className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {prCooldown > 0 ? `${prCooldown.toFixed(1)}s` : `$${formatNum(stats.prCampaignCost)}`}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                      {currentTabNodes.map((def, idx) => {
                       const level = gameState.upgrades[def.id];
                       const isMaxed = level >= def.maxLevel;
                       const unlocked = isUpgradeUnlocked(def, gameState.upgrades);
@@ -2193,7 +2310,8 @@ export default function App() {
                           </div>
                         </div>
                       );
-                    })
+                    })}
+                    </>
                   )}
                 </div>
               </div>
@@ -2201,183 +2319,559 @@ export default function App() {
           </div>
         </aside>
 
-        {/* 3. FLOATING BOTTOM DOCK */}
+        {/* 3. MINIMAL BOTTOM-LEFT HUD (Text only, no background) + Late-Game Fast Nav */}
         <div
           ref={bottomDockRef}
-          className={`pointer-events-none fixed bottom-3 left-3 z-20 transition-all duration-200 ${
-            drawerOpen ? 'right-3 lg:right-[426px]' : 'right-3 lg:right-[68px]'
-          }`}
+          className="pointer-events-none fixed bottom-3 left-3 z-20 flex flex-col items-start gap-1 max-w-[calc(100vw-24px)] lg:max-w-[560px]"
         >
-          <div className="pointer-events-auto hud-glass p-2.5 sm:p-3 max-w-[820px] flex flex-col gap-2">
-            {/* Compact Press Ticker / Save Notice */}
-            <div className="flex items-center justify-between gap-3 text-sm sm:text-base text-[#cbd5e1] border-b border-[#243346] pb-1.5">
-              <div className="min-w-0 truncate">
-                <span className="text-[#f59e0b]">Boletín</span>
-                <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
-                <span>{SATIRICAL_HEADLINES[headlineIndex]}</span>
-              </div>
-              {saveNotice && (
-                <span className="text-[#34d399] whitespace-nowrap shrink-0">{saveNotice}</span>
-              )}
-            </div>
-
-            {/* Carry Inventory & Most Urgent Data Center Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-b border-[#243346] pb-2">
-              <div className="bg-[#090f17]/80 border border-[#243244] px-2.5 py-1.5 flex items-center justify-between gap-2 min-w-0">
-                <div className="min-w-0">
-                  <div className="text-xs text-[#9fb0c7] leading-none">
-                    Carga ({manualToolShort})
-                  </div>
-                  <div className="font-pixel-title text-[10px] text-[#73eff7] mt-1 tabular-nums truncate">
-                    {Math.round(gameState.carriedWater)} / {stats.carryCapacity} L
-                  </div>
-                </div>
-                <div className="w-24 h-2.5 bg-[#05080d] border border-[#2d3a4b] shrink-0 overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-100 ${
-                      carryPct >= 99 ? 'bg-[#a7f070]' : 'bg-[#22d3ee]'
-                    }`}
-                    style={{ width: `${carryPct}%` }}
-                  />
-                </div>
-              </div>
-
+          {hasFastNav && (
+            <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap mb-1">
+              <button
+                type="button"
+                onClick={() => walkToStationId('pump')}
+                className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
+                  activeZone === 'pump' ? 'bg-[#0891b2]' : 'bg-[#1e293b]'
+                }`}
+              >
+                Río
+              </button>
               <button
                 type="button"
                 onClick={() => walkToPlotId(urgentPlotId)}
-                className={`bg-[#090f17]/80 border px-2.5 py-1.5 flex items-center justify-between gap-2 min-w-0 text-left cursor-pointer transition-colors hover:brightness-110 ${
-                  urgentPlot.water <= 20 || urgentPlot.heat >= 80
-                    ? 'border-[#ef4444]/80'
-                    : gameState.carriedWater > 0.05
-                    ? 'border-[#73eff7]/75'
-                    : 'border-[#243244]'
+                className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
+                  activePlotId === urgentPlotId ? 'bg-[#b45309]' : 'bg-[#7c2d12]'
                 }`}
               >
-                <div className="min-w-0">
-                  <div className="text-xs text-[#9fb0c7] leading-none">
-                    Más urgente ({urgentReason})
-                  </div>
-                  <div className="font-pixel-title text-[10px] text-[#fcd34d] mt-1 tabular-nums truncate">
-                    {urgentPlotLabel} · H2O {Math.round(urgentPlot.water)}% · {Math.round(urgentPlot.heat)}°
-                  </div>
-                </div>
-                <span className="text-xs text-[#73eff7] whitespace-nowrap shrink-0">Ir →</span>
+                Urgente ({urgentPlotLabel})
+              </button>
+              {activePlotId && gameState.plots[activePlotId]?.built && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspectedPlotId(activePlotId);
+                    setDrawerOpen(true);
+                  }}
+                  className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#0e7490]"
+                >
+                  Mejoras {getPlotShortName(activePlotId)}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => walkToStationId('office')}
+                className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
+                  activeZone === 'office' ? 'bg-[#15803d]' : 'bg-[#1e293b]'
+                }`}
+              >
+                Tienda
+              </button>
+              <button
+                type="button"
+                onClick={() => walkToCoords(662, 470)}
+                className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#4d2b32]"
+              >
+                Poblado
+              </button>
+            </div>
+          )}
+
+          <div
+            className="font-pixel-title text-[10px] sm:text-[11px] leading-snug tabular-nums"
+            style={{
+              color: carryPct >= 99 ? '#a7f070' : '#73eff7',
+              textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',
+            }}
+          >
+            Carga ({manualToolShort}): {Math.round(gameState.carriedWater)} / {stats.carryCapacity} L
+          </div>
+
+          <div
+            className="text-base sm:text-lg leading-tight font-medium tabular-nums"
+            style={{
+              color: serverAlertColor,
+              textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',
+            }}
+          >
+            {serverAlertText}
+          </div>
+        </div>
+      </div>
+
+      {/* Options Modal */}
+      {showOptionsModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="options-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowOptionsModal(false);
+          }}
+        >
+          <div className="hud-glass max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-[#243346] bg-[#0a1019]/90">
+              <div className="flex items-center gap-2 min-w-0">
+                <Settings className="w-4 h-4 text-[#73eff7] shrink-0" />
+                <h3
+                  id="options-dialog-title"
+                  className="font-pixel-title text-xs sm:text-sm text-[#73eff7] truncate"
+                >
+                  Opciones del Sistema
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOptionsModal(false)}
+                title="Cerrar (Esc)"
+                aria-label="Cerrar opciones"
+                className="pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-base flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+                <span className="hidden sm:inline">Esc</span>
               </button>
             </div>
 
-            {/* Status Hint & Quick Waypoints */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-base text-[#e6edf3] min-w-0">
-                <Footprints className="w-4 h-4 text-[#73eff7] shrink-0" />
-                <span className="truncate">{zoneHintText}</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                <button
-                  type="button"
-                  onClick={() => walkToStationId('pump')}
-                  className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
-                    activeZone === 'pump' ? 'bg-[#0891b2]' : 'bg-[#1e293b]'
-                  }`}
-                >
-                  Río
-                </button>
-                <button
-                  type="button"
-                  onClick={() => walkToPlotId(urgentPlotId)}
-                  className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
-                    activePlotId === urgentPlotId ? 'bg-[#b45309]' : 'bg-[#7c2d12]'
-                  }`}
-                >
-                  Urgente ({urgentPlotLabel})
-                </button>
-                {activePlotId && gameState.plots[activePlotId]?.built && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInspectedPlotId(activePlotId);
-                      setDrawerOpen(true);
-                    }}
-                    className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#0e7490]"
-                  >
-                    Mejoras {getPlotShortName(activePlotId)}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => walkToStationId('office')}
-                  className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
-                    activeZone === 'office' ? 'bg-[#15803d]' : 'bg-[#1e293b]'
-                  }`}
-                >
-                  Tienda
-                </button>
-                <button
-                  type="button"
-                  onClick={() => walkToCoords(662, 470)}
-                  className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#4d2b32]"
-                >
-                  Poblado
-                </button>
-              </div>
+            {/* Section Tabs */}
+            <div className="shrink-0 grid grid-cols-3 gap-1.5 p-2 bg-[#080c12]/90 border-b border-[#243346]">
+              <button
+                type="button"
+                onClick={() => setOptionsTab('audio')}
+                className={`px-3 py-1.5 text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                  optionsTab === 'audio'
+                    ? 'bg-[#162332] text-[#73eff7] border-[#22d3ee]'
+                    : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+                }`}
+              >
+                <Volume2 className="w-4 h-4 shrink-0" />
+                <span>Audio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOptionsTab('display')}
+                className={`px-3 py-1.5 text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                  optionsTab === 'display'
+                    ? 'bg-[#162332] text-[#73eff7] border-[#22d3ee]'
+                    : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+                }`}
+              >
+                <Monitor className="w-4 h-4 shrink-0" />
+                <span>Pantalla y Resize</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOptionsTab('hud')}
+                className={`px-3 py-1.5 text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                  optionsTab === 'hud'
+                    ? 'bg-[#162332] text-[#73eff7] border-[#22d3ee]'
+                    : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+                }`}
+              >
+                <Sliders className="w-4 h-4 shrink-0" />
+                <span>HUD y Mapa</span>
+              </button>
             </div>
 
-            {/* Primary Actions Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={handlePhysicalWaterAction}
-                className="pixel-btn bg-[#0e7490] hover:bg-[#0891b2] text-white px-3 py-2 flex items-center justify-between gap-2 cursor-pointer min-w-0"
-              >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Droplets className="w-4 h-4 text-[#a5f3fc] shrink-0" />
-                  <span className="font-pixel-title text-[10px] truncate">{waterBtnTitle}</span>
-                </div>
-                <span className="text-sm sm:text-base text-[#cffafe] tabular-nums whitespace-nowrap shrink-0">
-                  {waterBtnMeta}
-                </span>
-              </button>
+            {/* Modal Body */}
+            <div className="flex-1 min-h-0 overflow-y-auto hud-scroll p-4 flex flex-col gap-4">
+              {optionsTab === 'audio' && (
+                <>
+                  {/* Global Mute Switch */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-pixel-title text-[10px] text-[#f4f4f4]">
+                        Audio General (Motor 8-bit)
+                      </div>
+                      <p className="text-base text-[#9fb0c7] mt-0.5 leading-tight">
+                        Activa o silencia al instante todos los efectos y el ambiente sintetizado.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleMute}
+                      className={`pixel-btn px-3 py-1.5 text-base flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                        gameState.muted ? 'bg-[#7f1d1d] text-[#fecaca]' : 'bg-[#15803d] text-white'
+                      }`}
+                    >
+                      {gameState.muted ? (
+                        <VolumeX className="w-4 h-4" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" />
+                      )}
+                      <span>{gameState.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</span>
+                    </button>
+                  </div>
 
-              <button
-                type="button"
-                onClick={handleCoolServers}
-                disabled={coolCooldown > 0}
-                className="pixel-btn bg-[#1f4d3a] hover:bg-[#25634a] text-white px-3 py-2 flex items-center justify-between gap-2 cursor-pointer min-w-0"
-              >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Wind className="w-4 h-4 text-[#a7f070] shrink-0" />
-                  <span className="font-pixel-title text-[10px] truncate">
-                    {coolCooldown > 0
-                      ? `${coolCooldown.toFixed(1)}s`
-                      : activeZone === 'server'
-                      ? 'Purgar'
-                      : `Ir a ${urgentPlotLabel}`}
-                  </span>
-                </div>
-                <span className="text-sm sm:text-base text-[#d1fae5] tabular-nums whitespace-nowrap shrink-0">
-                  -{Math.round(28 * stats.manualPowerMult)}% Calor
-                </span>
-              </button>
+                  {/* Sliders */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-3.5">
+                    <div>
+                      <div className="flex items-center justify-between text-base mb-1">
+                        <label htmlFor="opt-master-vol" className="text-[#e6edf3]">
+                          Volumen Maestro
+                        </label>
+                        <span className="font-pixel-title text-[10px] text-[#73eff7] tabular-nums">
+                          {settings.masterVolume}%
+                        </span>
+                      </div>
+                      <input
+                        id="opt-master-vol"
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={settings.masterVolume}
+                        onChange={(e) => updateSettings({ masterVolume: Number(e.target.value) })}
+                        className="pixel-range w-full"
+                      />
+                    </div>
 
+                    <div>
+                      <div className="flex items-center justify-between text-base mb-1">
+                        <label htmlFor="opt-sfx-vol" className="text-[#e6edf3]">
+                          Efectos / SFX (acarreo, compras, alertas)
+                        </label>
+                        <span className="font-pixel-title text-[10px] text-[#34d399] tabular-nums">
+                          {settings.sfxVolume}%
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          id="opt-sfx-vol"
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={settings.sfxVolume}
+                          onChange={(e) => updateSettings({ sfxVolume: Number(e.target.value) })}
+                          className="pixel-range flex-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            retroAudio.unlockOnGesture();
+                            retroAudio.playTestBeep();
+                          }}
+                          className="pixel-btn bg-[#1e293b] text-[#73eff7] px-2.5 py-1 text-sm whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Probar SFX
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-base mb-1">
+                        <label htmlFor="opt-amb-vol" className="text-[#e6edf3]">
+                          Ambiente / Música Sintetizada
+                        </label>
+                        <span className="font-pixel-title text-[10px] text-[#fcd34d] tabular-nums">
+                          {settings.ambientVolume}%
+                        </span>
+                      </div>
+                      <input
+                        id="opt-amb-vol"
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={settings.ambientVolume}
+                        onChange={(e) => updateSettings({ ambientVolume: Number(e.target.value) })}
+                        className="pixel-range w-full"
+                      />
+                      <p className="text-sm text-[#9fb0c7] mt-1 leading-tight">
+                        Pulso ambiental suave de baja frecuencia para el cuarto de servidores y el río.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {optionsTab === 'display' && (
+                <>
+                  {/* Auto-Detected Device Recommendation */}
+                  <div className="border border-[#22d3ee]/55 bg-[#0d1f2d]/85 p-3 flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div>
+                        <div className="font-pixel-title text-[10px] text-[#73eff7]">
+                          Recomendada para este dispositivo
+                        </div>
+                        <p className="text-base text-[#cbd5e1] mt-1 leading-tight">
+                          Detectado: <strong className="text-white">{recommendedDevice.deviceLabel}</strong> ·
+                          Ventana {recommendedDevice.viewportW}×{recommendedDevice.viewportH} · DPR {recommendedDevice.dpr}x
+                        </p>
+                        <p className="text-sm text-[#34d399] mt-0.5 tabular-nums">
+                          Sugerencia automática: {recommendedDevice.preset.label} ({recommendedDevice.preset.tag})
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateSettings({ resolutionPreset: 'recommended' })}
+                        className={`pixel-btn px-3 py-1.5 text-sm whitespace-nowrap shrink-0 cursor-pointer ${
+                          settings.resolutionPreset === 'recommended'
+                            ? 'bg-[#0891b2] text-white'
+                            : 'bg-[#1e293b] text-[#73eff7]'
+                        }`}
+                      >
+                        {settings.resolutionPreset === 'recommended' ? 'Activa (Auto)' : 'Usar Recomendada'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 6 Selectable Resolution Options */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="font-pixel-title text-[10px] text-[#f4f4f4]">
+                        Resolución Interna del Canvas
+                      </span>
+                      <span className="text-sm text-[#9fb0c7] tabular-nums">
+                        Buffer: {canvasDiag.backingW}×{canvasDiag.backingH} ({canvasDiag.scale}x)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {RESOLUTION_PRESETS.map((res) => {
+                        const selected = settings.resolutionPreset === res.id;
+                        const isRec = recommendedDevice.preset.id === res.id;
+                        return (
+                          <button
+                            key={res.id}
+                            type="button"
+                            onClick={() => updateSettings({ resolutionPreset: res.id })}
+                            className={`border p-2 text-left cursor-pointer transition-colors ${
+                              selected
+                                ? 'border-[#22d3ee] bg-[#10293a] text-white'
+                                : 'border-[#253244] bg-[#090f17] text-[#cbd5e1] hover:border-[#475569]'
+                            }`}
+                          >
+                            <div className="font-pixel-title text-[10px] tabular-nums">
+                              {res.label}
+                            </div>
+                            <div className="text-sm text-[#9fb0c7] mt-0.5 flex items-center justify-between gap-1">
+                              <span>{res.tag}</span>
+                              {isRec && <span className="text-[#34d399]">★ Rec.</span>}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Resize / Scaling Mode & Actions */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-3">
+                    <div className="font-pixel-title text-[10px] text-[#f4f4f4]">
+                      Ajuste de Ventana y Escalado
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {(
+                        [
+                          {
+                            id: 'auto',
+                            title: 'Ajustar a Ventana',
+                            desc: 'Auto-resize fluido 100vw×100vh según DPR.',
+                          },
+                          {
+                            id: 'pixel_crisp',
+                            title: 'Nítido Pixel-Art',
+                            desc: 'Escalado entero exacto sin suavizado.',
+                          },
+                          {
+                            id: 'wide_view',
+                            title: 'Vista Amplia',
+                            desc: 'Aleja la cámara para ver más parcelas.',
+                          },
+                        ] as Array<{ id: ScaleMode; title: string; desc: string }>
+                      ).map((mode) => (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => updateSettings({ scaleMode: mode.id })}
+                          className={`border p-2 text-left cursor-pointer ${
+                            settings.scaleMode === mode.id
+                              ? 'border-[#34d399] bg-[#0f241d] text-white'
+                              : 'border-[#253244] bg-[#090f17] text-[#cbd5e1] hover:border-[#475569]'
+                          }`}
+                        >
+                          <div className="font-pixel-title text-[9px]">{mode.title}</div>
+                          <div className="text-sm text-[#9fb0c7] mt-1 leading-tight">
+                            {mode.desc}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleForceResize}
+                        className="pixel-btn bg-[#0e7490] text-white px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RefreshCw className="w-4 h-4 shrink-0" />
+                        <span>Recalcular / Forzar Resize</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFullscreen()}
+                        className="pixel-btn bg-[#1e293b] text-[#73eff7] px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {isFullscreen ? (
+                          <Minimize2 className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <Maximize2 className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{isFullscreen ? 'Salir de Pantalla Completa' : 'Pantalla Completa'}</span>
+                      </button>
+                    </div>
+
+                    {resizeNotice && (
+                      <div className="text-sm text-[#34d399]">{resizeNotice}</div>
+                    )}
+                    {fullscreenError && (
+                      <div className="text-sm text-[#fca5a5]">{fullscreenError}</div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {optionsTab === 'hud' && (
+                <>
+                  {/* HUD Opacity & Blur */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-3.5">
+                    <div>
+                      <div className="flex items-center justify-between text-base mb-1">
+                        <label htmlFor="opt-hud-opacity" className="text-[#e6edf3]">
+                          Opacidad / Transparencia del HUD
+                        </label>
+                        <span className="font-pixel-title text-[10px] text-[#73eff7] tabular-nums">
+                          {settings.hudOpacity}%
+                        </span>
+                      </div>
+                      <input
+                        id="opt-hud-opacity"
+                        type="range"
+                        min={45}
+                        max={100}
+                        value={settings.hudOpacity}
+                        onChange={(e) => updateSettings({ hudOpacity: Number(e.target.value) })}
+                        className="pixel-range w-full"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-base mb-1">
+                        <label htmlFor="opt-hud-blur" className="text-[#e6edf3]">
+                          Desenfoque de Fondo (Backdrop Blur)
+                        </label>
+                        <span className="font-pixel-title text-[10px] text-[#22d3ee] tabular-nums">
+                          {settings.hudBlur} px
+                        </span>
+                      </div>
+                      <input
+                        id="opt-hud-blur"
+                        type="range"
+                        min={0}
+                        max={20}
+                        value={settings.hudBlur}
+                        onChange={(e) => updateSettings({ hudBlur: Number(e.target.value) })}
+                        className="pixel-range w-full"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="text-base text-[#e6edf3] mb-1.5">Estilo y Densidad del HUD</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { id: 'standard', label: 'Estándar' },
+                            { id: 'compact', label: 'Compacto' },
+                            { id: 'high_contrast', label: 'Alto Contraste' },
+                          ] as Array<{ id: HudStyle; label: string }>
+                        ).map((st) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => updateSettings({ hudStyle: st.id })}
+                            className={`border px-2.5 py-1.5 text-base cursor-pointer ${
+                              settings.hudStyle === st.id
+                                ? 'border-[#22d3ee] bg-[#10293a] text-white'
+                                : 'border-[#253244] bg-[#090f17] text-[#9fb0c7] hover:text-white'
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Map Visibility Toggles */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-start gap-2">
+                        <Eye className="w-4 h-4 text-[#73eff7] shrink-0 mt-1" />
+                        <div>
+                          <div className="text-base text-[#f4f4f4] leading-tight">
+                            Etiquetas de parcelas y zonas en el mapa
+                          </div>
+                          <div className="text-sm text-[#9fb0c7] leading-tight">
+                            Muestra carteles S1–S10, Río y Tienda flotando en el escenario.
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateSettings({ showMapLabels: !settings.showMapLabels })}
+                        className={`pixel-btn px-3 py-1 text-sm shrink-0 cursor-pointer ${
+                          settings.showMapLabels ? 'bg-[#15803d] text-white' : 'bg-[#1e293b] text-[#94a3b8]'
+                        }`}
+                      >
+                        {settings.showMapLabels ? 'Visible' : 'Oculto'}
+                      </button>
+                    </div>
+
+                    <div className="border-t border-[#1e293b] pt-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-start gap-2">
+                        <Footprints className="w-4 h-4 text-[#fcd34d] shrink-0 mt-1" />
+                        <div>
+                          <div className="text-base text-[#f4f4f4] leading-tight">
+                            Guías de urgencia, flechas y ayudas
+                          </div>
+                          <div className="text-sm text-[#9fb0c7] leading-tight">
+                            Muestra balizas de entrega, flechas fuera de cámara y boletín inferior.
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateSettings({ showMapHints: !settings.showMapHints })}
+                        className={`pixel-btn px-3 py-1 text-sm shrink-0 cursor-pointer ${
+                          settings.showMapHints ? 'bg-[#15803d] text-white' : 'bg-[#1e293b] text-[#94a3b8]'
+                        }`}
+                      >
+                        {settings.showMapHints ? 'Visible' : 'Oculto'}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-[#243346] bg-[#0a1019]/90">
               <button
                 type="button"
-                onClick={handlePrCampaign}
-                disabled={prCooldown > 0 || gameState.money < stats.prCampaignCost}
-                className="pixel-btn bg-[#7c2d12] hover:bg-[#9a3412] text-white px-3 py-2 flex items-center justify-between gap-2 cursor-pointer min-w-0"
+                onClick={handleResetSettings}
+                className="pixel-btn bg-[#273244] text-[#fcd34d] px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
               >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Megaphone className="w-4 h-4 text-[#fcd34d] shrink-0" />
-                  <span className="font-pixel-title text-[10px] whitespace-nowrap">
-                    {prCooldown > 0 ? `${prCooldown.toFixed(1)}s` : 'Campaña PR'}
-                  </span>
-                </div>
-                <span className="text-sm sm:text-base text-[#fde68a] tabular-nums whitespace-nowrap shrink-0">
-                  +{stats.prCampaignBoost} Op · ${formatNum(stats.prCampaignCost)}
-                </span>
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span>Restaurar valores por defecto</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOptionsModal(false)}
+                className="pixel-btn bg-[#0e7490] text-white px-4 py-1.5 text-base cursor-pointer"
+              >
+                Listo
               </button>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Reset Confirmation Modal */}
       {showResetModal && (

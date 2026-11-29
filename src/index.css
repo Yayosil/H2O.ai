@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+:root {
+  --hud-alpha: 0.82;
+  --hud-panel-alpha: 0.88;
+  --hud-blur: 10px;
+  --hud-border-color: rgba(34, 211, 238, 0.26);
+}
+
 @layer base {
   html,
   body,
@@ -31,25 +38,40 @@
 }
 
 .hud-glass {
-  background-color: rgba(11, 17, 26, 0.8);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(34, 211, 238, 0.26);
+  background-color: rgba(11, 17, 26, var(--hud-alpha));
+  backdrop-filter: blur(var(--hud-blur));
+  -webkit-backdrop-filter: blur(var(--hud-blur));
+  border: 1px solid var(--hud-border-color);
   box-shadow:
     inset 1px 1px 0 rgba(115, 239, 247, 0.12),
     inset -1px -1px 0 rgba(4, 7, 12, 0.7),
     0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .pixel-panel {
-  background-color: rgba(16, 23, 33, 0.88);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background-color: rgba(16, 23, 33, var(--hud-panel-alpha));
+  backdrop-filter: blur(var(--hud-blur));
+  -webkit-backdrop-filter: blur(var(--hud-blur));
   border: 2px solid #283649;
   box-shadow:
     inset 1px 1px 0 rgba(115, 239, 247, 0.1),
     inset -1px -1px 0 #0a0e14,
     0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.hud-style-high_contrast .hud-glass {
+  border-width: 2px;
+  border-color: rgba(115, 239, 247, 0.65);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 26px rgba(0, 0, 0, 0.7);
+}
+
+.hud-style-compact .hud-glass {
+  box-shadow:
+    inset 1px 1px 0 rgba(115, 239, 247, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
 .pixel-btn {
@@ -75,6 +97,35 @@
 .pixel-btn:disabled {
   opacity: 0.48;
   cursor: not-allowed;
+}
+
+.pixel-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  background: #080c12;
+  border: 1px solid #334155;
+  cursor: pointer;
+}
+
+.pixel-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 18px;
+  background: #22d3ee;
+  border: 2px solid #090c10;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+
+.pixel-range::-moz-range-thumb {
+  width: 16px;
+  height: 18px;
+  background: #22d3ee;
+  border: 2px solid #090c10;
+  border-radius: 0;
+  cursor: pointer;
 }
 
 .tabular-nums {
