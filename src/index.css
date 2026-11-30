@@ -170,3 +170,53 @@
 .hud-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(115, 239, 247, 0.65);
 }
+
+@keyframes bulletinSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes liveDotPulse {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes bulletinScan {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.bulletin-enter {
+  animation: bulletinSlideIn 260ms steps(4, end) forwards;
+}
+
+.live-dot-pulse {
+  animation: liveDotPulse 1s steps(1, end) infinite;
+}
+
+.bulletin-scanline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(115, 239, 247, 0.06) 50%,
+    transparent 100%
+  );
+  animation: bulletinScan 4.2s linear infinite;
+}
+

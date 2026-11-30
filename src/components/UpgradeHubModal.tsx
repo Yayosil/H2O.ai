@@ -1,0 +1,738 @@
+import { useEffect, useRef } from 'react';
+import {
+  Cpu,
+  Droplets,
+  Lock,
+  Megaphone,
+  Navigation,
+  Rocket,
+  Server,
+  User,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { PORTRAIT_SIZE, renderDetailedPixelPortrait } from '../game/pixelPortraits';
+import {
+  DerivedStats,
+  GameState,
+  getHaulerSpecs,
+  getPlotBlowerStageLabel,
+  getPlotCoolingCost,
+  getPlotHardwareCost,
+  getPlotStageLabel,
+  getPlotTankCost,
+  getUpgradeCost,
+  getUpgradeStageBadge,
+  isPlotBuyUnlocked,
+  isUpgradeUnlocked,
+  MAX_PLOT_COOLING,
+  MAX_PLOT_HARDWARE,
+  MAX_PLOT_TANK,
+  PLOT_CONFIG_MAP,
+  PlotId,
+  PlotUpgradeKind,
+  PRESTIGE_LITERS_GOAL,
+  UpgradeHubContext,
+  UpgradeId,
+  UPGRADES,
+} from '../game/types';
+
+interface UpgradeHubModalProps {
+  context: UpgradeHubContext;
+  gameState: GameState;
+  stats: DerivedStats;
+  prCooldown: number;
+  onChangeContext: (next: UpgradeHubContext) => void;
+  onClose: () => void;
+  onBuyUpgrade: (id: UpgradeId) => void;
+  onBuildPlot: (plotId: PlotId) => void;
+  onUpgradePlot: (plotId: PlotId, kind: PlotUpgradeKind) => void;
+  onPrCampaign: () => void;
+  onPrestige: () => void;
+  onWalkToPlot: (plotId: PlotId) => void;
+  onWalkToStation: (stationId: 'pump' | 'office') => void;
+}
+
+function fmt(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+  return Math.floor(value).toLocaleString('es-ES');
+}
+
+interface OrbitalNodeCardProps {
+  title: string;
+  levelLabel: string;
+  badgeText?: string | null;
+  effectText: string;
+  descText: string;
+  costLabel: string;
+  accentColor: string;
+  unlocked: boolean;
+  maxed: boolean;
+  affordable: boolean;
+  onAction: () => void;
+  hotkey?: string;
+}
+
+function OrbitalNodeCard({
+  title,
+  levelLabel,
+  badgeText,
+  effectText,
+  descText,
+  costLabel,
+  accentColor,
+  unlocked,
+  maxed,
+  affordable,
+  onAction,
+  hotkey,
+}: OrbitalNodeCardProps) {
+  return (
+    <div
+      className={`border p-3 flex flex-col justify-between gap-2.5 transition-colors ${
+        !unlocked
+          ? 'border-[#1f2937] bg-[#090e15]/90 opacity-75'
+          : maxed
+          ? 'border-[#38b764] bg-[#0f211a]/92'
+          : affordable
+          ? 'bg-[#101c2a]/95'
+          : 'border-[#253346] bg-[#0c141f]/90'
+      }`}
+      style={unlocked && !maxed && affordable ? { borderColor: accentColor } : undefined}
+    >
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-pixel-title text-[10px] text-[#f4f4f4] leading-snug">
+            {hotkey ? `[${hotkey}] ` : ''}
+            {title}
+          </span>
+          <span
+            className="text-sm tabular-nums whitespace-nowrap shrink-0"
+            style={{ color: maxed ? '#a7f070' : '#fcd34d' }}
+          >
+            {levelLabel}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-[#9fb0c7] mt-0.5 flex-wrap">
+          {badgeText && (
+            <>
+              <span style={{ color: accentColor }}>{badgeText}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
+          <span style={{ color: unlocked ? accentColor : '#94a3b8' }}>{effectText}</span>
+        </div>
+
+        <p className="text-sm text-[#9fb0c7] leading-tight mt-1.5">{descText}</p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onAction}
+        disabled={!affordable}
+        className={`pixel-btn w-full px-3 py-1.5 text-base tabular-nums whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
+          maxed
+            ? 'bg-[#1f4d3a] text-[#a7f070]'
+            : !unlocked
+            ? 'bg-[#161d26] text-[#64748b]'
+            : affordable
+            ? 'bg-[#15803d] text-white'
+            : 'bg-[#1e293b] text-[#94a3b8]'
+        }`}
+      >
+        {!unlocked && <Lock className="w-3.5 h-3.5 shrink-0" />}
+        <span>{costLabel}</span>
+      </button>
+    </div>
+  );
+}
+
+export function UpgradeHubModal({
+  context,
+  gameState,
+  stats,
+  prCooldown,
+  onChangeContext,
+  onClose,
+  onBuyUpgrade,
+  onBuildPlot,
+  onUpgradePlot,
+  onPrCampaign,
+  onPrestige,
+  onWalkToPlot,
+  onWalkToStation,
+}: UpgradeHubModalProps) {
+  const portraitCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const latestRef = useRef({ context, gameState, stats });
+  latestRef.current = { context, gameState, stats };
+
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+
+    const draw = (now: number) => {
+      const canvas = portraitCanvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const cur = latestRef.current;
+          renderDetailedPixelPortrait(
+            ctx,
+            cur.context,
+            cur.gameState,
+            cur.stats,
+            (now - start) / 1000
+          );
+        }
+      }
+      raf = window.requestAnimationFrame(draw);
+    };
+
+    raf = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(raf);
+  }, [context.mode]);
+
+  const renderGlobalNode = (id: UpgradeId, accent: string, hotkey?: string) => {
+    const def = UPGRADES.find((u) => u.id === id);
+    if (!def) return null;
+    const level = gameState.upgrades[id];
+    const maxed = level >= def.maxLevel;
+    const unlocked = isUpgradeUnlocked(def, gameState.upgrades);
+    const cost = getUpgradeCost(def, level);
+    const affordable = unlocked && !maxed && gameState.money >= cost;
+    const parent = def.requires ? UPGRADES.find((u) => u.id === def.requires?.id) : undefined;
+
+    return (
+      <OrbitalNodeCard
+        key={id}
+        title={def.name}
+        levelLabel={`Nv.${level}/${def.maxLevel}`}
+        badgeText={getUpgradeStageBadge(id, level)}
+        effectText={def.exactEffect}
+        descText={
+          unlocked
+            ? def.description
+            : `Requiere: ${parent?.name ?? 'Anterior'} Nv.${def.requires?.level ?? 1}`
+        }
+        costLabel={maxed ? 'MÁX' : !unlocked ? 'BLOQ' : `$${fmt(cost)}`}
+        accentColor={accent}
+        unlocked={unlocked}
+        maxed={maxed}
+        affordable={affordable}
+        onAction={() => onBuyUpgrade(id)}
+        hotkey={hotkey}
+      />
+    );
+  };
+
+  const activePlotCfg = context.mode === 'plot' ? PLOT_CONFIG_MAP[context.plotId] : null;
+  const activePlot = context.mode === 'plot' ? gameState.plots[context.plotId] : null;
+  const activePlotStats = context.mode === 'plot' ? stats.plotStats[context.plotId] : null;
+  const activeHaulerSpecs = activePlot ? getHaulerSpecs(activePlot.tankLevel) : null;
+
+  const prestigePct = Math.min(100, (gameState.liters / PRESTIGE_LITERS_GOAL) * 100);
+  const canPrestige = gameState.liters >= PRESTIGE_LITERS_GOAL;
+
+  const headerTitle =
+    context.mode === 'operator'
+      ? 'Operador · Equipamiento Personal'
+      : context.mode === 'plot' && activePlotCfg
+      ? `${activePlotCfg.name} · ${activePlot ? getPlotStageLabel(activePlot) : ''}`
+      : context.mode === 'extraction'
+      ? 'Cuenca y Extracción Hídrica'
+      : 'Tienda · Corporativo y Greenwashing';
+
+  return (
+    <div
+      className="fixed inset-0 z-40 bg-black/72 flex items-center justify-center p-2.5 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upgrade-hub-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal-glass max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+        {/* Top Modal Header */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[#243346] bg-[#090f18]/95">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {context.mode === 'operator' ? (
+              <User className="w-4 h-4 text-[#73eff7] shrink-0" />
+            ) : context.mode === 'plot' ? (
+              <Server className="w-4 h-4 text-[#f59e0b] shrink-0" />
+            ) : context.mode === 'extraction' ? (
+              <Droplets className="w-4 h-4 text-[#22d3ee] shrink-0" />
+            ) : (
+              <Megaphone className="w-4 h-4 text-[#34d399] shrink-0" />
+            )}
+            <h2
+              id="upgrade-hub-title"
+              className="font-pixel-title text-[11px] sm:text-xs text-[#e6edf3] truncate"
+            >
+              {headerTitle}
+            </h2>
+            <span className="text-base text-[#34d399] tabular-nums whitespace-nowrap">
+              · ${fmt(gameState.money)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar mejoras"
+            className="pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-base flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <X className="w-4 h-4" />
+            <span className="hidden sm:inline">Esc</span>
+          </button>
+        </div>
+
+        {/* Context Switcher Bar (sin sección de Parcelas: solo clicando cada parcela en el mapa) */}
+        <div className="shrink-0 grid grid-cols-3 gap-1.5 px-3 py-2 bg-[#070b11]/95 border-b border-[#243346]">
+          <button
+            type="button"
+            onClick={() => onChangeContext({ mode: 'operator' })}
+            className={`px-2.5 py-1.5 text-sm sm:text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              context.mode === 'operator'
+                ? 'bg-[#10293a] text-[#73eff7] border-[#22d3ee]'
+                : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+            }`}
+          >
+            <User className="w-3.5 h-3.5 shrink-0" />
+            <span>Operador</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeContext({ mode: 'extraction' })}
+            className={`px-2.5 py-1.5 text-sm sm:text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              context.mode === 'extraction'
+                ? 'bg-[#0f2636] text-[#22d3ee] border-[#22d3ee]'
+                : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+            }`}
+          >
+            <Droplets className="w-3.5 h-3.5 shrink-0" />
+            <span>Río y Extracción</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeContext({ mode: 'corporate' })}
+            className={`px-2.5 py-1.5 text-sm sm:text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              context.mode === 'corporate'
+                ? 'bg-[#0e261f] text-[#34d399] border-[#34d399]'
+                : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+            }`}
+          >
+            <Megaphone className="w-3.5 h-3.5 shrink-0" />
+            <span>Corporativo y PR</span>
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto hud-scroll p-3 sm:p-5">
+          {(
+            /* ORBITAL / RADIAL PIXEL-ART SHOWCASE SURROUNDED BY UPGRADES */
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_248px_1fr] gap-4 items-center">
+              {/* LEFT SURROUNDING UPGRADES */}
+              <div className="flex flex-col gap-3 order-2 md:order-1">
+                {context.mode === 'operator' && (
+                  <>
+                    {renderGlobalNode('boots', '#73eff7', '1')}
+                    {renderGlobalNode('aura', '#73eff7', '2')}
+                  </>
+                )}
+
+                {context.mode === 'extraction' && (
+                  <>
+                    {renderGlobalNode('harvest', '#22d3ee', '1')}
+                    {renderGlobalNode('pipe', '#22d3ee', '2')}
+                  </>
+                )}
+
+                {context.mode === 'corporate' && (
+                  <>
+                    {renderGlobalNode('tears', '#34d399', '1')}
+                    {renderGlobalNode('greenwash', '#34d399', '2')}
+                  </>
+                )}
+
+                {context.mode === 'plot' && activePlot && activePlotCfg && (
+                  <>
+                    {activePlot.built ? (
+                      <OrbitalNodeCard
+                        title='Agrega más "if" al código'
+                        levelLabel={`Nv.${activePlot.hardwareLevel}/${MAX_PLOT_HARDWARE}`}
+                        badgeText={getPlotStageLabel(activePlot)}
+                        effectText="Aumenta $/s y añade más racks"
+                        descText='Metes otros 500 bloques if/else para fingir "IA avanzada" y cobrar más tokens.'
+                        costLabel={
+                          activePlot.hardwareLevel >= MAX_PLOT_HARDWARE
+                            ? 'MÁX'
+                            : `$${fmt(getPlotHardwareCost(activePlot))}`
+                        }
+                        accentColor="#f59e0b"
+                        unlocked={true}
+                        maxed={activePlot.hardwareLevel >= MAX_PLOT_HARDWARE}
+                        affordable={
+                          activePlot.hardwareLevel < MAX_PLOT_HARDWARE &&
+                          gameState.money >= getPlotHardwareCost(activePlot)
+                        }
+                        onAction={() => onUpgradePlot(activePlotCfg.id, 'hardware')}
+                        hotkey="1"
+                      />
+                    ) : (
+                      <div className="border border-[#243346] bg-[#0b131e]/90 p-3 flex flex-col gap-2">
+                        <div className="font-pixel-title text-[10px] text-[#fcd34d]">
+                          Parcela Disponible
+                        </div>
+                        <p className="text-sm text-[#9fb0c7] leading-snug">
+                          Construye un nuevo centro de datos individual en el campus para expandir tu
+                          generación de tokens.
+                        </p>
+                      </div>
+                    )}
+
+                    {activePlot.built && activeHaulerSpecs && (
+                      <OrbitalNodeCard
+                        title="Asalariado Acarreador"
+                        levelLabel={`Nv.${activePlot.tankLevel}/${MAX_PLOT_TANK}`}
+                        badgeText={activeHaulerSpecs.modeLabel}
+                        effectText="Trae agua del río automáticamente"
+                        descText={
+                          activePlot.tankLevel === 0
+                            ? 'Contrata un NPC que gatea desde el río trayendo agua a esta parcela.'
+                            : activePlot.tankLevel === 1
+                            ? 'Siguiente: aprende a caminar erguido cargando cubetas de agua.'
+                            : activePlot.tankLevel <= 3
+                            ? 'Siguiente: corre por el campus trayendo agua mucho más rápido.'
+                            : activePlot.tankLevel < MAX_PLOT_TANK
+                            ? 'Siguiente: salta acrobáticamente con un bidón gigante.'
+                            : '¡Acróbata hídrico al máximo nivel saltando sin parar!'
+                        }
+                        costLabel={
+                          activePlot.tankLevel >= MAX_PLOT_TANK
+                            ? 'MÁX'
+                            : `$${fmt(getPlotTankCost(activePlot))}`
+                        }
+                        accentColor="#22d3ee"
+                        unlocked={true}
+                        maxed={activePlot.tankLevel >= MAX_PLOT_TANK}
+                        affordable={
+                          activePlot.tankLevel < MAX_PLOT_TANK &&
+                          gameState.money >= getPlotTankCost(activePlot)
+                        }
+                        onAction={() => onUpgradePlot(activePlotCfg.id, 'tank')}
+                        hotkey="3"
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* CENTER: DETAILED ANIMATED PIXEL-ART SPRITE + LIVE STATS + CENTER CONNECTOR */}
+              <div className="flex flex-col items-center gap-2.5 order-1 md:order-2">
+                {context.mode === 'plot' && activePlotCfg && (
+                  <div className="w-full text-center font-pixel-title text-[10px] text-[#fcd34d] tabular-nums">
+                    {activePlotCfg.name} ({activePlotCfg.shortLabel})
+                  </div>
+                )}
+
+                <div className="relative p-2 border border-[#22d3ee]/45 bg-[#070c14]">
+                  <canvas
+                    ref={portraitCanvasRef}
+                    width={PORTRAIT_SIZE}
+                    height={PORTRAIT_SIZE}
+                    className="pixel-canvas block w-[200px] h-[200px] sm:w-[224px] sm:h-[224px]"
+                  />
+                </div>
+
+                {/* Live Telemetry Under the Detailed Sprite */}
+                {context.mode === 'operator' && (
+                  <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
+                    <div className="text-sm text-[#cbd5e1]">
+                      Vel. x{stats.avatarSpeedMult.toFixed(2)} · Radio x
+                      {stats.zoneRadiusMult.toFixed(2)}
+                    </div>
+                    <div className="text-sm text-[#73eff7]">
+                      Capacidad: {stats.carryCapacity} L · Herramienta: {stats.extractionStageName}
+                    </div>
+                  </div>
+                )}
+
+                {context.mode === 'plot' && activePlot && activePlotCfg && activePlotStats && (
+                  <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 tabular-nums">
+                    {activePlot.built ? (
+                      <div className="grid grid-cols-3 gap-1 text-center">
+                        <div>
+                          <div className="text-xs text-[#9fb0c7]">Ingreso</div>
+                          <div className="font-pixel-title text-[9px] text-[#34d399] mt-0.5">
+                            +${activePlotStats.moneyPerSec.toFixed(2)}/s
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-[#9fb0c7]">Agua</div>
+                          <div className="font-pixel-title text-[9px] text-[#73eff7] mt-0.5">
+                            {Math.round(activePlot.water)}%
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-[#9fb0c7]">Calor</div>
+                          <div
+                            className={`font-pixel-title text-[9px] mt-0.5 ${
+                              activePlot.heat >= 80
+                                ? 'text-[#ef4444]'
+                                : activePlot.heat >= 50
+                                ? 'text-[#f59e0b]'
+                                : 'text-[#a7f070]'
+                            }`}
+                          >
+                            {Math.round(activePlot.heat)}%
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center text-sm text-[#fcd34d]">
+                        {isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
+                          ? `Costo de construcción: $${fmt(activePlotCfg.buildCost)}`
+                          : `Bloqueada: construye Servidor #${activePlotCfg.index - 1}`}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {context.mode === 'extraction' && (
+                  <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
+                    <div className="text-sm text-[#73eff7]">
+                      Recogida: +{stats.pumpPerClick} L/ciclo · Pasivo: +{fmt(stats.litersPerSec)} L/s
+                    </div>
+                    <div className="text-sm text-[#9fb0c7]">
+                      Salud del Río: {Math.round(stats.riverHealthPct)}%
+                    </div>
+                  </div>
+                )}
+
+                {context.mode === 'corporate' && (
+                  <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
+                    <div className="text-sm text-[#34d399]">
+                      Opinión: {Math.round(gameState.publicOpinion)} ({stats.netOpinionPerSec >= 0 ? '+' : ''}
+                      {stats.netOpinionPerSec.toFixed(1)}/s)
+                    </div>
+                    <div className="text-sm text-[#9fb0c7]">
+                      Mitigación multa: {Math.round(stats.greenwashMitigationPct)}%
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* RIGHT SURROUNDING UPGRADES */}
+              <div className="flex flex-col gap-3 order-3">
+                {context.mode === 'operator' && (
+                  <>
+                    {renderGlobalNode('gloves', '#73eff7', '3')}
+                    {renderGlobalNode('fastnav', '#73eff7', '4')}
+                  </>
+                )}
+
+                {context.mode === 'extraction' && (
+                  <>
+                    {renderGlobalNode('aquifer', '#22d3ee', '3')}
+                    {renderGlobalNode('turbine', '#22d3ee', '4')}
+                  </>
+                )}
+
+                {context.mode === 'corporate' && (
+                  <>
+                    {renderGlobalNode('subsidy', '#34d399', '3')}
+                    <div className="border border-[#f59e0b]/45 bg-[#1a130e]/92 p-3 flex flex-col justify-between gap-2.5">
+                      <div>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-pixel-title text-[10px] text-[#fcd34d]">
+                            Campaña PR Instantánea
+                          </span>
+                          <span className="text-sm text-[#34d399] tabular-nums">
+                            +{stats.prCampaignBoost} Op.
+                          </span>
+                        </div>
+                        <p className="text-sm text-[#cbd5e1] mt-1 leading-tight">
+                          Distribuye comunicados ecológicos para frenar protestas y ataques de inmediato.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onPrCampaign}
+                        disabled={prCooldown > 0 || gameState.money < stats.prCampaignCost}
+                        className="pixel-btn w-full bg-[#7c2d12] hover:bg-[#9a3412] text-[#fde68a] px-3 py-1.5 text-base tabular-nums flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Megaphone className="w-4 h-4 shrink-0" />
+                        <span>
+                          {prCooldown > 0
+                            ? `Enfriamiento ${prCooldown.toFixed(1)}s`
+                            : `Lanzar PR ($${fmt(stats.prCampaignCost)})`}
+                        </span>
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {context.mode === 'plot' && activePlot && activePlotCfg && (
+                  <>
+                    {activePlot.built ? (
+                      <>
+                        <OrbitalNodeCard
+                          title="Sopladores de Aire"
+                          levelLabel={`Nv.${activePlot.coolingLevel}/${MAX_PLOT_COOLING}`}
+                          badgeText={getPlotBlowerStageLabel(activePlot.coolingLevel)}
+                          effectText="-16% calor + aire soplado / nv"
+                          descText={
+                            activePlot.coolingLevel <= 0
+                              ? 'Contrata un NPC que sopla aire con la boca hacia los servidores.'
+                              : activePlot.coolingLevel <= 2
+                              ? 'Evoluciona de soplar con la boca a usar un abanico de mano.'
+                              : activePlot.coolingLevel <= 4
+                              ? 'Siguiente: reemplaza el abanico por un ventilador USB recargable.'
+                              : 'Ventilador recargable portátil enfriando a máxima potencia.'
+                          }
+                          costLabel={
+                            activePlot.coolingLevel >= MAX_PLOT_COOLING
+                              ? 'MÁX'
+                              : `$${fmt(getPlotCoolingCost(activePlot))}`
+                          }
+                          accentColor="#73eff7"
+                          unlocked={true}
+                          maxed={activePlot.coolingLevel >= MAX_PLOT_COOLING}
+                          affordable={
+                            activePlot.coolingLevel < MAX_PLOT_COOLING &&
+                            gameState.money >= getPlotCoolingCost(activePlot)
+                          }
+                          onAction={() => onUpgradePlot(activePlotCfg.id, 'cooling')}
+                          hotkey="2"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onWalkToPlot(activePlotCfg.id);
+                            onClose();
+                          }}
+                          className="pixel-btn bg-[#0e7490] hover:bg-[#0891b2] text-white px-3 py-2 text-base flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <Navigation className="w-4 h-4 shrink-0" />
+                          <span>
+                            {gameState.carriedWater > 0.05
+                              ? `Entregar agua en ${activePlotCfg.shortLabel}`
+                              : `Caminar hacia ${activePlotCfg.shortLabel}`}
+                          </span>
+                        </button>
+                      </>
+                    ) : (
+                      <div className="border border-[#f59e0b]/55 bg-[#18130c]/92 p-3 flex flex-col gap-3">
+                        <div className="font-pixel-title text-[10px] text-[#fcd34d]">
+                          Construir {activePlotCfg.name}
+                        </div>
+                        <p className="text-sm text-[#cbd5e1] leading-snug">
+                          {isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
+                            ? 'Habilita este lote para meter bloques "if", sopladores y un asalariado.'
+                            : `Debes construir Servidor #${activePlotCfg.index - 1} antes de desbloquear esta parcela.`}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={
+                            !isPlotBuyUnlocked(activePlotCfg.id, gameState.plots) ||
+                            gameState.money < activePlotCfg.buildCost
+                          }
+                          onClick={() => onBuildPlot(activePlotCfg.id)}
+                          className="pixel-btn w-full bg-[#b45309] hover:bg-[#d97706] text-white px-3 py-2 text-base tabular-nums flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {!isPlotBuyUnlocked(activePlotCfg.id, gameState.plots) && (
+                            <Lock className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>
+                            {!isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
+                              ? 'Bloqueado'
+                              : `Construir ($${fmt(activePlotCfg.buildCost)})`}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* BOTTOM CENTER / FULL-ROW COMPLEMENTARY UPGRADE OR ACTION */}
+              {context.mode === 'operator' && (
+                <div className="md:col-span-3 order-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch pt-1">
+                  <div className="md:col-start-2">
+                    {renderGlobalNode('harvest', '#22d3ee', '5')}
+                  </div>
+                </div>
+              )}
+
+              {context.mode === 'extraction' && (
+                <div className="md:col-span-3 order-4 flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onWalkToStation('pump');
+                      onClose();
+                    }}
+                    className="pixel-btn bg-[#0e7490] hover:bg-[#0891b2] text-white px-4 py-2 text-base flex items-center gap-2 cursor-pointer"
+                  >
+                    <Wrench className="w-4 h-4 shrink-0" />
+                    <span>Ir al Río a recoger agua</span>
+                  </button>
+                </div>
+              )}
+
+              {context.mode === 'corporate' && (
+                <div className="md:col-span-3 order-4 border border-[#257179]/65 bg-[#0c1a28]/90 p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="flex-1 min-w-0 w-full">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-pixel-title text-[10px] text-[#73eff7]">
+                        Prestigio Corporativo · Colonizar Glaciar
+                      </span>
+                      <span className="text-sm text-[#9fb0c7] tabular-nums">
+                        {fmt(gameState.liters)} / {fmt(PRESTIGE_LITERS_GOAL)} L
+                      </span>
+                    </div>
+                    <div className="w-full h-2.5 bg-[#070b11] border border-[#2d3a4b] mt-1.5 overflow-hidden">
+                      <div
+                        className="h-full bg-[#22d3ee] transition-all duration-150"
+                        style={{ width: `${prestigePct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onWalkToStation('office');
+                        onClose();
+                      }}
+                      className="pixel-btn bg-[#1e293b] text-[#34d399] px-3 py-2 text-sm whitespace-nowrap cursor-pointer"
+                    >
+                      Ir a Tienda
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onPrestige}
+                      disabled={!canPrestige}
+                      className={`pixel-btn px-3 py-2 text-sm flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                        canPrestige ? 'bg-[#0891b2] hover:bg-[#06b6d4] text-white' : 'bg-[#0369a1] text-white'
+                      }`}
+                    >
+                      <Rocket className="w-4 h-4 shrink-0" />
+                      <span>Lanzar IA v{gameState.prestigeCount + 2}.0</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

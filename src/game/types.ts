@@ -1,4 +1,4 @@
-export type UpgradeTab = 'operator' | 'extraction' | 'servers' | 'greenwashing';
+export type UpgradeTab = 'operator' | 'extraction' | 'greenwashing';
 
 export type UpgradeId =
   | 'boots'
@@ -69,6 +69,16 @@ export interface TabDef {
   accentColor: string;
 }
 
+export type WeatherKind = 'clear' | 'cloudy' | 'rain';
+
+export interface WeatherState {
+  kind: WeatherKind;
+  timer: number;
+  duration: number;
+}
+
+export const RAIN_RECHARGE_PCT_PER_SEC = 0.38;
+
 export interface GameState {
   liters: number;
   totalLitersAllTime: number;
@@ -76,6 +86,8 @@ export interface GameState {
   heat: number;
   tankWater: number;
   carriedWater: number;
+  riverWaterPct: number;
+  weather: WeatherState;
   plots: Record<PlotId, PlotState>;
   publicOpinion: number;
   overheated: boolean;
@@ -96,6 +108,17 @@ export interface ProtesterEntity {
   hitFlash: number;
   shirtColor: string;
   phase: number;
+}
+
+export interface HaulerEntity {
+  plotId: PlotId;
+  x: number;
+  y: number;
+  facing: 'left' | 'right';
+  phase: 'to_river' | 'scooping' | 'to_plot';
+  scoopTimer: number;
+  carriedLiters: number;
+  animTime: number;
 }
 
 export interface PlotComputedStats {
@@ -291,12 +314,53 @@ export function getPlotOverallLevel(plot: PlotState): number {
 export function getPlotStageLabel(plot: PlotState): string {
   if (!plot.built) return 'Parcela en Venta';
   const hw = plot.hardwareLevel;
-  if (hw <= 1) return 'Nv.1: Mini-Rack';
-  if (hw === 2) return 'Nv.2: Armario Doble';
-  if (hw === 3) return 'Nv.3: Nodo Modular';
-  if (hw === 4) return 'Nv.4: Centro Local';
-  if (hw <= 6) return `Nv.${hw}: Clúster IA`;
-  return `Nv.${hw}: Data Center 8K`;
+  if (hw <= 1) return 'Nv.1: 20 "if/else"';
+  if (hw === 2) return 'Nv.2: Espagueti "if"';
+  if (hw === 3) return 'Nv.3: Copy-Paste SO';
+  if (hw === 4) return 'Nv.4: Prompt Mágico';
+  if (hw === 5) return 'Nv.5: 400 "if" Anidados';
+  if (hw === 6) return 'Nv.6: IA con Memes';
+  if (hw === 7) return 'Nv.7: Try/Catch Gigante';
+  return 'Nv.8: Singularidad "if" 8K';
+}
+
+export function getPlotBlowerStageLabel(coolingLevel: number): string {
+  if (coolingLevel <= 0) return 'Sin soplador';
+  if (coolingLevel === 1) return 'Soplando con la boca';
+  if (coolingLevel === 2) return 'Cachetes turbo';
+  if (coolingLevel === 3) return 'Abanico de papel';
+  if (coolingLevel === 4) return 'Abanico doble';
+  if (coolingLevel === 5) return 'Ventilador USB';
+  return 'Ventilador recargable';
+}
+
+export interface HaulerSpecs {
+  speed: number;
+  carryLiters: number;
+  modeLabel: string;
+  gait: 'none' | 'crawl' | 'walk' | 'run' | 'jump';
+}
+
+export function getHaulerSpecs(tankLevel: number): HaulerSpecs {
+  if (tankLevel <= 0) {
+    return { speed: 0, carryLiters: 0, modeLabel: 'Sin asalariado', gait: 'none' };
+  }
+  if (tankLevel === 1) {
+    return { speed: 32, carryLiters: 7, modeLabel: 'Gateando (7L)', gait: 'crawl' };
+  }
+  if (tankLevel === 2) {
+    return { speed: 52, carryLiters: 10, modeLabel: 'Caminando (10L)', gait: 'walk' };
+  }
+  if (tankLevel === 3) {
+    return { speed: 66, carryLiters: 13, modeLabel: 'Paso rápido (13L)', gait: 'walk' };
+  }
+  if (tankLevel === 4) {
+    return { speed: 92, carryLiters: 17, modeLabel: 'Corriendo (17L)', gait: 'run' };
+  }
+  if (tankLevel === 5) {
+    return { speed: 114, carryLiters: 22, modeLabel: 'Sprint hídrico (22L)', gait: 'run' };
+  }
+  return { speed: 142, carryLiters: 30, modeLabel: 'Saltando (30L)', gait: 'jump' };
 }
 
 export function getExtractionStageLabel(level: number): string {
@@ -462,7 +526,7 @@ export function getNpcDialogue(
       if (op < -20) return '¡Manifestantes afuera golpeando los racks! ¡Haz una campaña PR!';
       if (state.overheated) return '¡Alerta térmica al 100%! ¡Haz clic en el servidor caliente y enfríalo!';
       if (u.tears >= 1) return 'Ese frasco azul recicla mis lágrimas de los viernes.';
-      if (built >= 6) return 'Ya van varias parcelas activas; mejora el aislamiento individual o no daré abasto.';
+      if (built >= 6) return 'Ya van varias parcelas activas; contrata más sopladores o no daré abasto.';
       if (built <= 2) return 'Empezamos con parcelas humildes; haz clic en un servidor para mejorarlo por dentro.';
       return 'Me pagan en experiencia y promesas de acciones de la Nube.';
     case 'inspectora':
@@ -487,7 +551,6 @@ export const SAVE_STORAGE_KEY = 'h2o_ai_datacenter_save_v2';
 export const UPGRADE_TABS: TabDef[] = [
   { id: 'operator', label: 'Operador', accentColor: '#73eff7' },
   { id: 'extraction', label: 'Extracción', accentColor: '#22d3ee' },
-  { id: 'servers', label: 'Parcelas', accentColor: '#f59e0b' },
   { id: 'greenwashing', label: 'Greenwashing', accentColor: '#34d399' },
 ];
 
@@ -652,6 +715,8 @@ export function createInitialState(): GameState {
     heat: 6,
     tankWater: 74,
     carriedWater: 0,
+    riverWaterPct: 100,
+    weather: { kind: 'clear', timer: 38, duration: 38 },
     plots: createInitialPlots(),
     publicOpinion: 35,
     overheated: false,
@@ -731,9 +796,13 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const basePassiveLiters = u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0;
   const litersPerSec = basePassiveLiters * aquiferMult * prestigeMultiplier;
 
-  const riverHealthPct = Math.max(
+  const fallbackRiverPct = Math.max(
     0,
     Math.min(100, 100 - (state.liters / PRESTIGE_LITERS_GOAL) * 100)
+  );
+  const riverHealthPct = Math.max(
+    0,
+    Math.min(100, typeof state.riverWaterPct === 'number' ? state.riverWaterPct : fallbackRiverPct)
   );
 
   let rawEnvPenalty = 0;
@@ -762,8 +831,8 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     const cool = Math.max(0, plot.coolingLevel);
     const tank = Math.max(0, plot.tankLevel);
 
-    // Effective tank volume in Liters (starts at 22L, +10L per tank upgrade level)
-    const tankCapacityLiters = 22 + tank * 10 + (hw - 1) * 4;
+    // Effective local reservoir volume in Liters (scales with code/hardware tier)
+    const tankCapacityLiters = 26 + (hw - 1) * 5;
 
     // Individual server token production ($/s): scales cleanly per hardware level & plot tier
     const earlyHw = Math.min(4, hw);
@@ -772,18 +841,18 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     const basePlotMps = (0.45 * earlyHw + 2.4 * highHw) * plotTierMult;
     const plotRawMps = basePlotMps * subsidyMult * prestigeMultiplier;
 
-    // Drastically slower, strategic heating rate!
-    // Lv 1 built server heats at ~0.10 %/s while watered, rising slowly with hardwareLevel,
-    // and strongly mitigated by individual coolingLevel & tank water presence.
+    // Drastically slower, strategic heating rate mitigated by Soplador NPC (`coolingLevel`)
     const grossHeatRate = (0.11 + (hw - 1) * 0.065) * (1 + (cfg.index - 1) * 0.04);
     const coolingMitigation = Math.pow(0.84, cool);
     const activeFanCool = cool * 0.045 + (plot.water > 10 ? 0.03 : 0) + globalHeatAssist;
     const dryHeatBoost = plot.water <= 0.5 ? 0.55 + (hw - 1) * 0.08 : 0;
     const plotNetHeatPerSec = grossHeatRate * coolingMitigation + dryHeatBoost - activeFanCool;
 
-    // Gentle early-game water drain (% per second), slowed by local tankLevel
-    const baseDrainL = 0.055 + (hw - 1) * 0.028 + (plot.heat / 100) * 0.04;
-    const drainPctPerSec = (baseDrainL / tankCapacityLiters) * 100 * Math.pow(0.92, tank);
+    // Higher water consumption requiring manual hauling or salaried hauler NPCs
+    const plotTierWaterFactor = 1 + (cfg.index - 1) * 0.08;
+    const baseDrainL =
+      (0.28 + (hw - 1) * 0.135 + (plot.heat / 100) * 0.19) * plotTierWaterFactor;
+    const drainPctPerSec = (baseDrainL / tankCapacityLiters) * 100;
 
     const need = computePlotNeed(plot);
     const runningMult =
@@ -880,6 +949,25 @@ export type ScaleMode = 'auto' | 'pixel_crisp' | 'wide_view';
 
 export type HudStyle = 'standard' | 'compact' | 'high_contrast';
 
+export type MinimapPosition =
+  | 'top_right'
+  | 'top_left'
+  | 'bottom_right'
+  | 'bottom_left'
+  | 'hidden';
+
+export type UpgradeHubContext =
+  | { mode: 'operator' }
+  | { mode: 'plot'; plotId: PlotId }
+  | { mode: 'extraction' }
+  | { mode: 'corporate' };
+
+export type WorldHoverTarget =
+  | { kind: 'operator' }
+  | { kind: 'plot'; plotId: PlotId }
+  | { kind: 'extraction' }
+  | { kind: 'corporate' };
+
 export interface ResolutionPreset {
   id: FixedResolutionId;
   width: number;
@@ -898,6 +986,7 @@ export interface GameSettings {
   hudOpacity: number;
   hudBlur: number;
   hudStyle: HudStyle;
+  minimapPosition: MinimapPosition;
   showMapLabels: boolean;
   showMapHints: boolean;
 }
@@ -923,6 +1012,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   hudOpacity: 82,
   hudBlur: 10,
   hudStyle: 'standard',
+  minimapPosition: 'top_right',
   showMapLabels: true,
   showMapHints: true,
 };
@@ -1029,6 +1119,13 @@ export function loadGameSettings(): GameSettings {
     ];
     const validScales: ScaleMode[] = ['auto', 'pixel_crisp', 'wide_view'];
     const validHudStyles: HudStyle[] = ['standard', 'compact', 'high_contrast'];
+    const validMinimapPos: MinimapPosition[] = [
+      'top_right',
+      'top_left',
+      'bottom_right',
+      'bottom_left',
+      'hidden',
+    ];
 
     return {
       muted:
@@ -1064,6 +1161,9 @@ export function loadGameSettings(): GameSettings {
       hudStyle: validHudStyles.includes(parsed.hudStyle as HudStyle)
         ? (parsed.hudStyle as HudStyle)
         : DEFAULT_GAME_SETTINGS.hudStyle,
+      minimapPosition: validMinimapPos.includes(parsed.minimapPosition as MinimapPosition)
+        ? (parsed.minimapPosition as MinimapPosition)
+        : DEFAULT_GAME_SETTINGS.minimapPosition,
       showMapLabels:
         typeof parsed.showMapLabels === 'boolean'
           ? parsed.showMapLabels

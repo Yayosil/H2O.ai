@@ -1,35 +1,38 @@
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
+  Cloud,
+  CloudRain,
   Download,
   Droplets,
   Eye,
-  Fan,
   Flame,
   Footprints,
-  Lock,
+  Map as MapIcon,
   Maximize2,
-  Megaphone,
   MessageSquare,
   Minimize2,
   Monitor,
   RefreshCw,
   Rocket,
   RotateCcw,
-  Server,
   Settings,
   Sliders,
-  Store,
+  Sun,
   Users,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import { NewsBulletinBar } from './components/NewsBulletinBar';
+import { UpgradeHubModal } from './components/UpgradeHubModal';
 import { retroAudio } from './game/audio';
+import {
+  buildBulletinContext,
+  BulletinItem,
+  NEWS_BULLETINS,
+  pickNextBulletin,
+} from './game/newsBulletins';
 import { HudInsets, PixelSceneRenderer, RenderDisplayOptions } from './game/pixelRenderer';
 import {
   ActiveNpcDialogue,
@@ -43,14 +46,14 @@ import {
   FloatingPopup,
   GameSettings,
   GameState,
+  getHaulerSpecs,
   getNpcDialogue,
   getPlotCoolingCost,
   getPlotHardwareCost,
-  getPlotStageLabel,
   getPlotTankCost,
   getUpgradeCost,
-  getUpgradeStageBadge,
   getUpgradeVisualAnchor,
+  HaulerEntity,
   HudStyle,
   isPlotBuyUnlocked,
   isUpgradeUnlocked,
@@ -58,6 +61,7 @@ import {
   MAX_PLOT_COOLING,
   MAX_PLOT_HARDWARE,
   MAX_PLOT_TANK,
+  MinimapPosition,
   NPCS,
   PlayerAvatarState,
   PLOT_CONFIG_MAP,
@@ -67,6 +71,7 @@ import {
   PlotUpgradeKind,
   PRESTIGE_LITERS_GOAL,
   ProtesterEntity,
+  RAIN_RECHARGE_PCT_PER_SEC,
   RESOLUTION_PRESETS,
   ResolutionPresetId,
   resolveTargetResolution,
@@ -76,13 +81,14 @@ import {
   SERVER_PLOTS,
   SOLID_RECTS,
   STATIONS,
-  UPGRADE_TABS,
   UpgradeEffect,
+  UpgradeHubContext,
   UpgradeId,
   UPGRADES,
-  UpgradeTab,
+  WeatherState,
   WORLD_H,
   WORLD_W,
+  WorldHoverTarget,
 } from './game/types';
 
 function formatNum(value: number): string {
@@ -134,10 +140,35 @@ function loadSavedState(): GameState {
       };
     }
 
+    const parsedLiters = typeof parsed.liters === 'number' ? Math.max(0, parsed.liters) : 0;
+    const fallbackRiver = Math.max(0, Math.min(100, 100 - (parsedLiters / PRESTIGE_LITERS_GOAL) * 100));
+    const riverWaterPct =
+      typeof parsed.riverWaterPct === 'number'
+        ? Math.max(0, Math.min(100, parsed.riverWaterPct))
+        : fallbackRiver;
+
+    const rawW = parsed.weather as Partial<WeatherState> | undefined;
+    const validWeatherKind =
+      rawW?.kind === 'clear' || rawW?.kind === 'cloudy' || rawW?.kind === 'rain'
+        ? rawW.kind
+        : fallback.weather.kind;
+    const weatherDuration =
+      typeof rawW?.duration === 'number' && rawW.duration > 1 ? rawW.duration : fallback.weather.duration;
+    const weatherTimer =
+      typeof rawW?.timer === 'number' && rawW.timer > 0
+        ? Math.min(weatherDuration, rawW.timer)
+        : weatherDuration;
+
     return {
       ...fallback,
       ...parsed,
       carriedWater: typeof parsed.carriedWater === 'number' ? Math.max(0, parsed.carriedWater) : 0,
+      riverWaterPct,
+      weather: {
+        kind: validWeatherKind,
+        timer: weatherTimer,
+        duration: weatherDuration,
+      },
       plots,
       publicOpinion:
         typeof parsed.publicOpinion === 'number' ? parsed.publicOpinion : fallback.publicOpinion,
@@ -217,8 +248,8 @@ function detectNearbyNpc(
 export default function App() {
   const [gameState, setGameState] = useState<GameState>(() => loadSavedState());
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
-  const [activeTab, setActiveTab] = useState<UpgradeTab>('operator');
-  const [inspectedPlotId, setInspectedPlotId] = useState<PlotId | null>(null);
+  const [hubContext, setHubContext] = useState<UpgradeHubContext | null>(null);
+  const [isHoverInteractive, setIsHoverInteractive] = useState(false);
   const [activeZone, setActiveZone] = useState<ActiveZone>('none');
   const [activePlotId, setActivePlotId] = useState<PlotId | null>(null);
   const [nearbyNpc, setNearbyNpc] = useState<ActiveNpcDialogue | null>(null);
@@ -234,6 +265,7 @@ export default function App() {
   );
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
   const [resizeNotice, setResizeNotice] = useState<string | null>(null);
+  const [minimapSizePx, setMinimapSizePx] = useState({ w: 200, h: 118, topOffsetPx: 84 });
   const [canvasDiag, setCanvasDiag] = useState(() => ({
     viewW: 640,
     viewH: 360,
@@ -245,29 +277,32 @@ export default function App() {
     dpr: typeof window !== 'undefined' ? Number((window.devicePixelRatio || 1).toFixed(2)) : 1,
   }));
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
+  const [activeBulletin, setActiveBulletin] = useState<BulletinItem>(() => NEWS_BULLETINS[0]);
+  const [bulletinCycleKey, setBulletinCycleKey] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const topHudRef = useRef<HTMLElement | null>(null);
   const bottomDockRef = useRef<HTMLDivElement | null>(null);
-  const drawerRef = useRef<HTMLElement | null>(null);
+  const bulletinDockRef = useRef<HTMLDivElement | null>(null);
 
   const stateRef = useRef<GameState>(gameState);
   const settingsRef = useRef<GameSettings>(settings);
-  const activeTabRef = useRef<UpgradeTab>(activeTab);
-  const drawerOpenRef = useRef<boolean>(drawerOpen);
-  const inspectedPlotRef = useRef<PlotId | null>(inspectedPlotId);
+  const hubContextRef = useRef<UpgradeHubContext | null>(hubContext);
+  const hoverTargetRef = useRef<WorldHoverTarget | null>(null);
   const rendererRef = useRef<PixelSceneRenderer>(new PixelSceneRenderer());
-  const hudInsetsRef = useRef<HudInsets>({ top: 24, right: 132, bottom: 48, left: 4 });
+  const hudInsetsRef = useRef<HudInsets>({ top: 24, right: 6, bottom: 42, left: 6, edgePad: 6 });
   const popupsRef = useRef<FloatingPopup[]>([]);
   const upgradeEffectsRef = useRef<UpgradeEffect[]>([]);
   const protestersRef = useRef<ProtesterEntity[]>([]);
+  const haulersRef = useRef<HaulerEntity[]>([]);
   const popupIdRef = useRef(1);
   const prCooldownRef = useRef(0);
   const protesterSpawnAccumRef = useRef(0);
   const officeFxAccumRef = useRef(0);
+  const rainPopupAccumRef = useRef(0);
+  const attackingCountRef = useRef(0);
+  const recentBulletinsRef = useRef<string[]>([NEWS_BULLETINS[0].id]);
+  const prevProgressSigRef = useRef<string>('');
 
   const keysRef = useRef<{
     up: boolean;
@@ -298,9 +333,7 @@ export default function App() {
 
   stateRef.current = gameState;
   settingsRef.current = settings;
-  activeTabRef.current = activeTab;
-  drawerOpenRef.current = drawerOpen;
-  inspectedPlotRef.current = inspectedPlotId;
+  hubContextRef.current = hubContext;
 
   const updateSettings = useCallback((patch: Partial<GameSettings>) => {
     setSettings((prev) => {
@@ -354,20 +387,30 @@ export default function App() {
 
     const topRect = topHudRef.current?.getBoundingClientRect();
     const bottomRect = bottomDockRef.current?.getBoundingClientRect();
-    const isDesktop = cssW >= 1024;
-    const drawerClearPx = drawerOpenRef.current && isDesktop ? 416 : 16;
+    const bulletinRect = bulletinDockRef.current?.getBoundingClientRect();
 
-    const topPx = topRect ? topRect.bottom + 6 : 74;
-    const bottomPx = bottomRect ? Math.max(24, cssH - bottomRect.top + 6) : 132;
+    const topPx = topRect ? topRect.bottom + 8 : 78;
+    const dockBottomPx = bottomRect ? Math.max(24, cssH - bottomRect.top + 8) : 96;
+    const bulletinBottomPx = bulletinRect ? Math.max(24, cssH - bulletinRect.top + 8) : 0;
+    const bottomPx = Math.max(dockBottomPx, bulletinBottomPx);
     const toVirtX = viewW / cssW;
     const toVirtY = viewH / cssH;
 
     hudInsetsRef.current = {
       top: Math.ceil(topPx * toVirtY),
-      right: Math.ceil(drawerClearPx * toVirtX),
+      right: Math.ceil(12 * toVirtX),
       bottom: Math.ceil(bottomPx * toVirtY),
       left: Math.ceil(12 * toVirtX),
+      edgePad: Math.ceil(12 * toVirtY),
     };
+
+    const mmCssW = Math.ceil(92 * (cssW / viewW));
+    const mmCssH = Math.ceil(54 * (cssH / viewH));
+    setMinimapSizePx({
+      w: mmCssW,
+      h: mmCssH,
+      topOffsetPx: Math.ceil(topPx + 2),
+    });
 
     setCanvasDiag({
       viewW,
@@ -398,13 +441,22 @@ export default function App() {
     });
     if (topHudRef.current) observer.observe(topHudRef.current);
     if (bottomDockRef.current) observer.observe(bottomDockRef.current);
-    if (drawerRef.current) observer.observe(drawerRef.current);
+    if (bulletinDockRef.current) observer.observe(bulletinDockRef.current);
 
     return () => {
       window.removeEventListener('resize', syncViewportAndInsets);
       observer.disconnect();
     };
-  }, [syncViewportAndInsets, drawerOpen, settings.resolutionPreset, settings.scaleMode, settings.hudStyle, gameState.upgrades.fastnav]);
+  }, [
+    syncViewportAndInsets,
+    settings.resolutionPreset,
+    settings.scaleMode,
+    settings.hudStyle,
+    settings.minimapPosition,
+    settings.showMapHints,
+    gameState.upgrades.fastnav,
+    canvasDiag.cssW,
+  ]);
 
   useEffect(() => {
     retroAudio.setAudioConfig({
@@ -596,7 +648,7 @@ export default function App() {
         if (cur.money < cost) return;
         const nl = plot.hardwareLevel + 1;
         nextPlot = { ...plot, hardwareLevel: nl };
-        tag = `${cfg.shortLabel} HW NV.${nl}`;
+        tag = `${cfg.shortLabel} +IF NV.${nl}`;
         color = '#f59e0b';
       } else if (kind === 'cooling') {
         if (plot.coolingLevel >= MAX_PLOT_COOLING) return;
@@ -604,7 +656,7 @@ export default function App() {
         if (cur.money < cost) return;
         const nl = plot.coolingLevel + 1;
         nextPlot = { ...plot, coolingLevel: nl };
-        tag = `${cfg.shortLabel} FRÍO NV.${nl}`;
+        tag = `${cfg.shortLabel} SOPLADOR NV.${nl}`;
         color = '#73eff7';
       } else {
         if (plot.tankLevel >= MAX_PLOT_TANK) return;
@@ -612,7 +664,7 @@ export default function App() {
         if (cur.money < cost) return;
         const nl = plot.tankLevel + 1;
         nextPlot = { ...plot, tankLevel: nl };
-        tag = `${cfg.shortLabel} TANQUE NV.${nl}`;
+        tag = `${cfg.shortLabel} ACARREADOR NV.${nl}`;
         color = '#22d3ee';
       }
 
@@ -648,8 +700,8 @@ export default function App() {
           setShowResetModal(false);
           return;
         }
-        if (inspectedPlotRef.current) {
-          setInspectedPlotId(null);
+        if (hubContextRef.current) {
+          setHubContext(null);
         }
         return;
       }
@@ -669,15 +721,30 @@ export default function App() {
         setSpaceHeld(true);
       }
 
-      if (
-        prevZoneRef.current === 'office' &&
-        !inspectedPlotRef.current &&
-        activeTabRef.current !== 'servers' &&
-        ['1', '2', '3', '4'].includes(key)
-      ) {
-        const tabNodes = UPGRADES.filter((u) => u.tab === activeTabRef.current);
-        const target = tabNodes[Number(key) - 1];
-        if (target) handleBuyUpgrade(target.id);
+      const activeHub = hubContextRef.current;
+      if (activeHub && ['1', '2', '3', '4', '5'].includes(key)) {
+        if (activeHub.mode === 'operator') {
+          const map: UpgradeId[] = ['boots', 'aura', 'gloves', 'fastnav', 'harvest'];
+          const id = map[Number(key) - 1];
+          if (id) handleBuyUpgrade(id);
+        } else if (activeHub.mode === 'extraction') {
+          const map: UpgradeId[] = ['harvest', 'pipe', 'aquifer', 'turbine'];
+          const id = map[Number(key) - 1];
+          if (id) handleBuyUpgrade(id);
+        } else if (activeHub.mode === 'corporate') {
+          const map: UpgradeId[] = ['tears', 'greenwash', 'subsidy'];
+          const id = map[Number(key) - 1];
+          if (id) handleBuyUpgrade(id);
+        } else if (activeHub.mode === 'plot') {
+          const p = stateRef.current.plots[activeHub.plotId];
+          if (p?.built) {
+            if (key === '1') handleUpgradePlot(activeHub.plotId, 'hardware');
+            if (key === '2') handleUpgradePlot(activeHub.plotId, 'cooling');
+            if (key === '3') handleUpgradePlot(activeHub.plotId, 'tank');
+          } else if (key === '1') {
+            handleBuildPlot(activeHub.plotId);
+          }
+        }
       }
     };
 
@@ -706,7 +773,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [handleBuyUpgrade, showResetModal, showOptionsModal]);
+  }, [handleBuyUpgrade, handleBuildPlot, handleUpgradePlot, showResetModal, showOptionsModal]);
 
   // Main 60fps simulation + top-down movement + smooth camera + layered render loop
   useEffect(() => {
@@ -771,10 +838,6 @@ export default function App() {
       const zone = detected.zone;
       const plotAtFeet = detected.plotId;
       if (zone !== prevZoneRef.current || plotAtFeet !== prevPlotRef.current) {
-        if (zone === 'office' && prevZoneRef.current !== 'office') {
-          setInspectedPlotId(null);
-          setDrawerOpen(true);
-        }
         prevZoneRef.current = zone;
         prevPlotRef.current = plotAtFeet;
         setActiveZone(zone);
@@ -903,6 +966,111 @@ export default function App() {
         officeFxAccumRef.current = 0;
       }
 
+      // 3C. Salaried Water Hauler NPCs per plot (`tankLevel` >= 1)
+      haulersRef.current = haulersRef.current.filter((h) => {
+        const p = cur.plots[h.plotId];
+        return Boolean(p?.built && p.tankLevel >= 1);
+      });
+      for (const cfg of SERVER_PLOTS) {
+        const p = cur.plots[cfg.id];
+        if (!p?.built || p.tankLevel < 1) continue;
+        if (!haulersRef.current.some((h) => h.plotId === cfg.id)) {
+          haulersRef.current.push({
+            plotId: cfg.id,
+            x: cfg.stationX,
+            y: cfg.stationY,
+            facing: 'left',
+            phase: 'to_river',
+            scoopTimer: 0,
+            carriedLiters: 0,
+            animTime: Math.random() * 4,
+          });
+        }
+      }
+
+      const availableRiverLiters =
+        ((cur.riverWaterPct ?? stats.riverHealthPct) / 100) * PRESTIGE_LITERS_GOAL;
+
+      const stepHaulerToward = (
+        h: HaulerEntity,
+        tx: number,
+        ty: number,
+        hSpeed: number
+      ): boolean => {
+        const dx = tx - h.x;
+        const dy = ty - h.y;
+        const dist = Math.hypot(dx, dy);
+        const step = hSpeed * dt;
+        if (dist <= Math.max(2, step)) {
+          h.x = tx;
+          h.y = ty;
+          return true;
+        }
+        h.x += (dx / dist) * step;
+        h.y += (dy / dist) * step;
+        if (Math.abs(dx) > 0.25) h.facing = dx > 0 ? 'right' : 'left';
+        return false;
+      };
+
+      for (const h of haulersRef.current) {
+        const cfg = PLOT_CONFIG_MAP[h.plotId];
+        const p = cur.plots[h.plotId];
+        if (!cfg || !p) continue;
+        const specs = getHaulerSpecs(p.tankLevel);
+        const lane = ((cfg.index % 3) - 1) * 4;
+        const riverPtX = 206 + lane;
+        const riverPtY = 274 + lane;
+        const cornerPtX = 206 + lane;
+        const cornerPtY = cfg.stationY + lane;
+        const plotPtX = cfg.stationX;
+        const plotPtY = cfg.stationY + lane;
+
+        if (h.phase === 'to_river') {
+          h.animTime += dt;
+          if (Math.abs(h.y - cornerPtY) <= 8 && h.x > cornerPtX + 3) {
+            stepHaulerToward(h, cornerPtX, cornerPtY, specs.speed);
+          } else if (stepHaulerToward(h, riverPtX, riverPtY, specs.speed)) {
+            h.phase = 'scooping';
+            h.scoopTimer = 0.45;
+          }
+        } else if (h.phase === 'scooping') {
+          h.facing = 'left';
+          h.scoopTimer -= dt;
+          if (h.scoopTimer <= 0) {
+            const avail = Math.max(0, availableRiverLiters - extraLiters);
+            const scooped = Math.min(specs.carryLiters, avail);
+            if (scooped > 0.1) {
+              h.carriedLiters = scooped;
+              extraLiters += scooped;
+              h.phase = 'to_plot';
+            } else {
+              h.scoopTimer = 0.45;
+            }
+          }
+        } else {
+          h.animTime += dt;
+          if (h.x < cornerPtX + 5 && Math.abs(h.y - cornerPtY) > 4) {
+            stepHaulerToward(h, cornerPtX, cornerPtY, specs.speed);
+          } else if (stepHaulerToward(h, plotPtX, plotPtY, specs.speed)) {
+            const delivered = h.carriedLiters;
+            const ps = stats.plotStats[cfg.id];
+            const tankCap = ps.tankCapacityLiters;
+            const waterPctGain = (delivered / tankCap) * 100;
+            const heatCoolPct = (delivered / tankCap) * 28;
+            plotWaterDeliveries[cfg.id] = (plotWaterDeliveries[cfg.id] ?? 0) + waterPctGain;
+            plotHeatCoolings[cfg.id] = (plotHeatCoolings[cfg.id] ?? 0) + heatCoolPct;
+            spawnPopup(
+              cfg.stationX - 12,
+              cfg.stationY - 14,
+              `+${Math.round(waterPctGain)}% H2O`,
+              '#73eff7'
+            );
+            h.carriedLiters = 0;
+            h.phase = 'to_river';
+          }
+        }
+      }
+
       // 4. Protesters targeting currently BUILT plots
       const builtPlotConfigs = SERVER_PLOTS.filter((cfg) => cur.plots[cfg.id]?.built);
       const SHIRT_COLORS = ['#ef4444', '#f59e0b', '#fb7185', '#f97316'];
@@ -1009,9 +1177,46 @@ export default function App() {
         stats.effectiveMoneyPerSec * serverTokenMult * attackPenaltyMult * dt +
         deliveryMoneyBonus;
 
+      // 5B. Simple Weather Cycle (Clear -> Cloudy -> Rain) & River Recharge
+      let nextWeather: WeatherState = {
+        kind: cur.weather?.kind ?? 'clear',
+        timer: (cur.weather?.timer ?? 35) - dt,
+        duration: cur.weather?.duration ?? 38,
+      };
+      if (nextWeather.timer <= 0) {
+        if (nextWeather.kind === 'clear') {
+          const dur = 12 + Math.random() * 5;
+          nextWeather = { kind: 'cloudy', timer: dur, duration: dur };
+        } else if (nextWeather.kind === 'cloudy') {
+          const dur = 18 + Math.random() * 8;
+          nextWeather = { kind: 'rain', timer: dur, duration: dur };
+          rainPopupAccumRef.current = 2.6;
+        } else {
+          const dur =
+            cur.riverWaterPct < 45 ? 22 + Math.random() * 12 : 32 + Math.random() * 16;
+          nextWeather = { kind: 'clear', timer: dur, duration: dur };
+        }
+      }
+
+      const riverUsedPct = (totalLitersGained / PRESTIGE_LITERS_GOAL) * 100;
+      const riverRainGainPct =
+        nextWeather.kind === 'rain' ? RAIN_RECHARGE_PCT_PER_SEC * dt : 0;
+      const nextRiverPct = Math.max(
+        0,
+        Math.min(100, (cur.riverWaterPct ?? stats.riverHealthPct) - riverUsedPct + riverRainGainPct)
+      );
+
+      if (nextWeather.kind === 'rain' && nextRiverPct < 99.8) {
+        rainPopupAccumRef.current += dt;
+        if (rainPopupAccumRef.current >= 3.5) {
+          rainPopupAccumRef.current = 0;
+          spawnPopup(84 + Math.random() * 24, 210 + Math.random() * 60, '+RÍO (LLUVIA)', '#73eff7');
+        }
+      } else {
+        rainPopupAccumRef.current = 0;
+      }
+
       const builtCount = Math.max(1, stats.builtPlotCount);
-      const passivePerPlotPct =
-        cur.upgrades.pipe > 0 ? ((stats.litersPerSec / builtCount) / 14) * dt : 0;
 
       const nextPlots = { ...cur.plots };
       let sumWater = 0;
@@ -1023,6 +1228,10 @@ export default function App() {
         if (!oldPlot.built) continue;
         activeCount++;
         const ps = stats.plotStats[cfg.id];
+        const passivePerPlotPct =
+          cur.upgrades.pipe > 0
+            ? ((stats.litersPerSec / builtCount) / ps.tankCapacityLiters) * 35 * dt
+            : 0;
         const wGain = passivePerPlotPct + (plotWaterDeliveries[cfg.id] ?? 0);
         const hCool = plotHeatCoolings[cfg.id] ?? 0;
         const atkHeat = (plotAttackers[cfg.id] ?? 0) * 1.1;
@@ -1068,6 +1277,8 @@ export default function App() {
         money: cur.money + moneyGained,
         tankWater: nextTank,
         carriedWater: nextCarried,
+        riverWaterPct: nextRiverPct,
+        weather: nextWeather,
         plots: nextPlots,
         heat: nextHeat,
         publicOpinion: nextOpinion,
@@ -1112,8 +1323,11 @@ export default function App() {
       const displayOpts: RenderDisplayOptions = {
         showMapLabels: curSet.showMapLabels,
         showMapHints: curSet.showMapHints,
+        minimapPosition: curSet.minimapPosition,
       };
-      rendererRef.current.update(dt, nextState, stats, av, manualPumping, insets);
+      const selectedPlotId =
+        hubContextRef.current?.mode === 'plot' ? hubContextRef.current.plotId : null;
+      rendererRef.current.update(dt, nextState, stats, av, manualPumping, insets, nextWeather);
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -1130,13 +1344,17 @@ export default function App() {
             npcDialog,
             protestersRef.current,
             manualPumping,
-            inspectedPlotRef.current,
+            selectedPlotId,
             insets,
-            displayOpts
+            displayOpts,
+            hoverTargetRef.current,
+            nextWeather,
+            haulersRef.current
           );
         }
       }
 
+      attackingCountRef.current = attackingNow;
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.066) {
         uiSyncAccum = 0;
@@ -1158,17 +1376,14 @@ export default function App() {
 
   const stats = useMemo(() => computeDerivedStats(gameState), [gameState]);
 
-  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const vx = ((e.clientX - rect.left) / rect.width) * rendererRef.current.viewW;
-    const vy = ((e.clientY - rect.top) / rect.height) * rendererRef.current.viewH;
+  const detectHoverTarget = useCallback((worldX: number, worldY: number): WorldHoverTarget | null => {
+    const av = avatarRef.current;
+    // 1. Operator avatar (check first so clicking the character opens Operator upgrades even near stations)
+    if (Math.hypot(worldX - av.x, worldY - (av.y - 5)) <= 15) {
+      return { kind: 'operator' };
+    }
 
-    const worldX = vx + rendererRef.current.camera.x;
-    const worldY = vy + rendererRef.current.camera.y;
-
-    // 1. Check if clicking directly on any of the 10 Data Center Plots
+    // 2. Any of the 10 individual Data Center plots (buildings/pads; walk circles stay 28px below)
     for (const cfg of SERVER_PLOTS) {
       if (
         worldX >= cfg.x - 3 &&
@@ -1176,19 +1391,81 @@ export default function App() {
         worldY >= cfg.y - 6 &&
         worldY <= cfg.y + cfg.h + 3
       ) {
-        const plot = stateRef.current.plots[cfg.id];
-        setDrawerOpen(true);
-        if (plot.built) {
-          setInspectedPlotId(cfg.id);
-        } else {
-          setInspectedPlotId(null);
-          setActiveTab('servers');
-        }
-        return;
+        return { kind: 'plot', plotId: cfg.id };
       }
     }
 
-    // 2. Otherwise walk to nearest station or clicked coordinate
+    // 3. Tienda Kiosk / Sovereign Vault / Eco Billboard -> Corporate & PR hub
+    const u = stateRef.current.upgrades;
+    if (
+      (worldX >= 754 && worldX <= 816 && worldY >= 80 && worldY <= 140) ||
+      (u.subsidy >= 1 && worldX >= 830 && worldX <= 874 && worldY >= 82 && worldY <= 126) ||
+      (u.greenwash >= 2 && worldX >= 360 && worldX <= 398 && worldY >= 198 && worldY <= 226)
+    ) {
+      return { kind: 'corporate' };
+    }
+
+    // 4. Riverbank Extraction pier/gear, Turbine pad, or Aquifer rig -> Extraction hub
+    if (
+      (worldX >= 184 && worldX <= 224 && worldY >= 236 && worldY <= 264) ||
+      (worldX >= 242 && worldX <= 294 && worldY >= 238 && worldY <= 284) ||
+      (u.aquifer >= 1 && worldX >= 164 && worldX <= 190 && worldY >= 344 && worldY <= 390)
+    ) {
+      return { kind: 'extraction' };
+    }
+
+    return null;
+  }, []);
+
+  const toWorldCoords = (clientX: number, clientY: number): { worldX: number; worldY: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const vx = ((clientX - rect.left) / rect.width) * rendererRef.current.viewW;
+    const vy = ((clientY - rect.top) / rect.height) * rendererRef.current.viewH;
+    return {
+      worldX: vx + rendererRef.current.camera.x,
+      worldY: vy + rendererRef.current.camera.y,
+    };
+  };
+
+  const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const coords = toWorldCoords(e.clientX, e.clientY);
+    if (!coords) return;
+    const target = detectHoverTarget(coords.worldX, coords.worldY);
+    hoverTargetRef.current = target;
+    const interactive = Boolean(target);
+    if (interactive !== isHoverInteractive) {
+      setIsHoverInteractive(interactive);
+    }
+  };
+
+  const handleCanvasMouseLeave = () => {
+    hoverTargetRef.current = null;
+    if (isHoverInteractive) setIsHoverInteractive(false);
+  };
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const coords = toWorldCoords(e.clientX, e.clientY);
+    if (!coords) return;
+    const { worldX, worldY } = coords;
+
+    // 1. Open contextual radial Pixel-Art Upgrade Hub when clicking Operator, Plots, Extraction or Tienda
+    const target = detectHoverTarget(worldX, worldY);
+    if (target) {
+      if (target.kind === 'operator') {
+        setHubContext({ mode: 'operator' });
+      } else if (target.kind === 'plot') {
+        setHubContext({ mode: 'plot', plotId: target.plotId });
+      } else if (target.kind === 'extraction') {
+        setHubContext({ mode: 'extraction' });
+      } else {
+        setHubContext({ mode: 'corporate' });
+      }
+      return;
+    }
+
+    // 2. Otherwise walk avatar to nearest station or clicked coordinate
     let tx = Math.max(20, Math.min(WORLD_W - 20, worldX));
     let ty = Math.max(22, Math.min(WORLD_H - 20, worldY));
 
@@ -1260,9 +1537,10 @@ export default function App() {
 
     stateRef.current = updated;
     setGameState(updated);
-    setInspectedPlotId(null);
+    setHubContext(null);
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
+    haulersRef.current = [];
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
 
     retroAudio.playPrestigeFanfare();
@@ -1307,28 +1585,16 @@ export default function App() {
     fresh.muted = settingsRef.current.muted;
     stateRef.current = fresh;
     setGameState(fresh);
-    setInspectedPlotId(null);
+    setHubContext(null);
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
+    haulersRef.current = [];
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(fresh));
     setShowResetModal(false);
     setSaveNotice('Partida reiniciada desde cero');
     window.setTimeout(() => setSaveNotice(null), 3000);
   };
 
-  const cycleInspectedPlot = (dir: -1 | 1) => {
-    const builtIds = PLOT_IDS.filter((pid) => gameState.plots[pid].built);
-    if (builtIds.length === 0) return;
-    if (!inspectedPlotId) {
-      setInspectedPlotId(builtIds[0]);
-      return;
-    }
-    const idx = builtIds.indexOf(inspectedPlotId);
-    const nextIdx = (idx + dir + builtIds.length) % builtIds.length;
-    setInspectedPlotId(builtIds[nextIdx]);
-  };
-
-  const prestigeProgressPct = Math.min(100, (gameState.liters / PRESTIGE_LITERS_GOAL) * 100);
   const canPrestige = gameState.liters >= PRESTIGE_LITERS_GOAL;
   const iaVersionLabel = `IA v${gameState.prestigeCount + 1}.0`;
   const attackPenaltyMult = Math.max(0.35, 1 - attackingCount * 0.14);
@@ -1358,14 +1624,19 @@ export default function App() {
     ? 'TIBIO'
     : 'ESTABLE';
 
+  const weatherKind = gameState.weather?.kind ?? 'clear';
+  const weatherShortLabel =
+    weatherKind === 'rain' ? 'LLUVIA +RÍO' : weatherKind === 'cloudy' ? 'NUBLADO' : 'SOL';
   const waterStatusLabel =
-    gameState.tankWater <= 0.5
+    weatherKind === 'rain'
+      ? 'LLUVIA +RÍO'
+      : gameState.tankWater <= 0.5
       ? 'SECO · SIN $'
       : activeZone === 'pump'
       ? 'RÍO'
       : stats.riverHealthPct < 20
       ? 'SEQUÍA'
-      : 'ACTIVO';
+      : weatherShortLabel;
 
   const hLvl = Math.max(1, gameState.upgrades.harvest || 1);
   const manualToolShort = hLvl === 1 ? 'Manos' : hLvl <= 3 ? 'Cubetas' : 'Carretilla';
@@ -1408,30 +1679,6 @@ export default function App() {
     serverAlertText += ` (+${problemServerCount - 1} más)`;
   }
 
-  const currentTabDef = UPGRADE_TABS.find((t) => t.id === activeTab) ?? UPGRADE_TABS[0];
-  const currentTabNodes = UPGRADES.filter((u) => u.tab === activeTab);
-
-  const buildablePlotCount = SERVER_PLOTS.filter(
-    (cfg) =>
-      !gameState.plots[cfg.id].built &&
-      isPlotBuyUnlocked(cfg.id, gameState.plots) &&
-      gameState.money >= cfg.buildCost
-  ).length;
-
-  const totalBuyableCount =
-    UPGRADES.filter((u) => {
-      const lvl = gameState.upgrades[u.id];
-      return (
-        lvl < u.maxLevel &&
-        isUpgradeUnlocked(u, gameState.upgrades) &&
-        gameState.money >= getUpgradeCost(u, lvl)
-      );
-    }).length + buildablePlotCount;
-
-  const inspectedCfg = inspectedPlotId ? PLOT_CONFIG_MAP[inspectedPlotId] : null;
-  const inspectedPlot = inspectedPlotId ? gameState.plots[inspectedPlotId] : null;
-  const inspectedStats = inspectedPlotId ? stats.plotStats[inspectedPlotId] : null;
-
   const hasAlert =
     gameState.overheated ||
     gameState.tankWater <= 0.5 ||
@@ -1457,6 +1704,82 @@ export default function App() {
 
   const isCompactHud = settings.hudStyle === 'compact';
 
+  const advanceBulletin = useCallback(() => {
+    const cur = stateRef.current;
+    const curStats = computeDerivedStats(cur);
+    const ctx = buildBulletinContext(cur, curStats, attackingCountRef.current);
+    const next = pickNextBulletin(ctx, recentBulletinsRef.current);
+    recentBulletinsRef.current = [...recentBulletinsRef.current.slice(-14), next.id];
+    setActiveBulletin(next);
+    setBulletinCycleKey((k) => k + 1);
+  }, []);
+
+  useEffect(() => {
+    advanceBulletin();
+    const timer = window.setInterval(advanceBulletin, 7400);
+    return () => window.clearInterval(timer);
+  }, [advanceBulletin]);
+
+  // Immediately adapt headline when player unlocks new upgrades/stages/weather/crisis
+  let maxPlotIf = 1;
+  let maxPlotCool = 0;
+  let maxPlotHaul = 0;
+  for (const cfg of SERVER_PLOTS) {
+    const p = gameState.plots[cfg.id];
+    if (!p?.built) continue;
+    if (p.hardwareLevel > maxPlotIf) maxPlotIf = p.hardwareLevel;
+    if (p.coolingLevel > maxPlotCool) maxPlotCool = p.coolingLevel;
+    if (p.tankLevel > maxPlotHaul) maxPlotHaul = p.tankLevel;
+  }
+  const progressSignature = [
+    weatherKind,
+    stats.builtPlotCount,
+    maxPlotIf,
+    maxPlotCool,
+    maxPlotHaul,
+    gameState.upgrades.harvest,
+    gameState.upgrades.pipe > 0 ? 1 : 0,
+    gameState.upgrades.aquifer > 0 ? 1 : 0,
+    gameState.upgrades.greenwash > 0 ? 1 : 0,
+    gameState.upgrades.subsidy > 0 ? 1 : 0,
+    gameState.upgrades.fastnav > 0 ? 1 : 0,
+    gameState.prestigeCount,
+    attackingCount > 0 ? 1 : 0,
+  ].join('|');
+
+  useEffect(() => {
+    if (!prevProgressSigRef.current) {
+      prevProgressSigRef.current = progressSignature;
+      return;
+    }
+    if (prevProgressSigRef.current !== progressSignature) {
+      prevProgressSigRef.current = progressSignature;
+      advanceBulletin();
+    }
+  }, [progressSignature, advanceBulletin]);
+
+  // Collision-free coordinates for floating alerts & bottom docks based on minimapPosition
+  const mmPos = settings.minimapPosition;
+  const isNarrowScreen = canvasDiag.cssW < 680;
+  const isWideBulletin = canvasDiag.cssW >= 880;
+  const alertsTopPx =
+    (mmPos === 'top_left' || mmPos === 'top_right') && isNarrowScreen
+      ? minimapSizePx.topOffsetPx + minimapSizePx.h + 10
+      : minimapSizePx.topOffsetPx;
+  const alertsLeftPx = mmPos === 'top_left' && !isNarrowScreen ? minimapSizePx.w + 24 : 12;
+  const alertsRightPx = mmPos === 'top_right' && !isNarrowScreen ? minimapSizePx.w + 24 : 12;
+  const bottomDockBottomPx = mmPos === 'bottom_left' ? minimapSizePx.h + 22 : 12;
+  const bottomDockMaxW = isWideBulletin
+    ? 360
+    : mmPos === 'bottom_right'
+    ? Math.max(180, canvasDiag.cssW - minimapSizePx.w - 32)
+    : Math.min(540, Math.max(220, canvasDiag.cssW - 24));
+  const bulletinRightPx = mmPos === 'bottom_right' ? minimapSizePx.w + 24 : 12;
+  const bulletinMaxW = Math.min(
+    540,
+    Math.max(240, canvasDiag.cssW - bulletinRightPx - 388)
+  );
+
   return (
     <div
       style={hudCssVars}
@@ -1466,8 +1789,10 @@ export default function App() {
       <canvas
         ref={canvasRef}
         onClick={handleCanvasClick}
+        onMouseMove={handleCanvasMouseMove}
+        onMouseLeave={handleCanvasMouseLeave}
         style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
-        className="pixel-canvas cursor-crosshair z-0"
+        className={`pixel-canvas z-0 ${isHoverInteractive ? 'cursor-pointer' : 'cursor-crosshair'}`}
       />
 
       {/* Non-blocking Floating HUD Root */}
@@ -1561,15 +1886,32 @@ export default function App() {
               </div>
 
               <div className="hud-card-bg border px-2.5 py-1 min-w-0">
-                <div className="text-xs text-[#9fb0c7] leading-none">Río</div>
+                <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
+                  <span>Río</span>
+                  {weatherKind === 'rain' ? (
+                    <CloudRain className="w-3.5 h-3.5 text-[#73eff7] shrink-0" />
+                  ) : weatherKind === 'cloudy' ? (
+                    <Cloud className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" />
+                  ) : (
+                    <Sun className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
+                  )}
+                </div>
                 <div
                   className={`font-pixel-title text-[10px] sm:text-[11px] mt-1 tabular-nums truncate ${
-                    stats.riverHealthPct < 25 ? 'text-[#f59e0b]' : 'text-[#22d3ee]'
+                    weatherKind === 'rain'
+                      ? 'text-[#73eff7]'
+                      : stats.riverHealthPct < 25
+                      ? 'text-[#f59e0b]'
+                      : 'text-[#22d3ee]'
                   }`}
                 >
                   {Math.round(stats.riverHealthPct)}%
                 </div>
-                <div className="text-xs text-[#7b8fa8] leading-none mt-0.5 truncate">
+                <div
+                  className={`text-xs leading-none mt-0.5 truncate ${
+                    weatherKind === 'rain' ? 'text-[#73eff7]' : 'text-[#7b8fa8]'
+                  }`}
+                >
                   {waterStatusLabel}
                 </div>
               </div>
@@ -1646,16 +1988,37 @@ export default function App() {
           </div>
         </header>
 
-        {/* Floating Alerts, Save Notice & NPC Dialogue */}
-        {(hasAlert || nearbyNpc || saveNotice) && (
+        {/* Floating Alerts, Save Notice, Prestige Banner & NPC Dialogue */}
+        {(hasAlert || nearbyNpc || saveNotice || canPrestige) && (
           <div
-            className={`pointer-events-none fixed top-[150px] sm:top-[126px] lg:top-[80px] left-3 z-20 flex flex-col gap-2 max-w-[640px] ${
-              drawerOpen ? 'right-3 lg:right-[426px]' : 'right-3 lg:right-[68px]'
-            }`}
+            style={{
+              top: `${alertsTopPx}px`,
+              left: `${alertsLeftPx}px`,
+              right: `${alertsRightPx}px`,
+            }}
+            className="pointer-events-none fixed z-20 flex flex-col gap-2 max-w-[600px] max-h-[42vh] overflow-y-auto"
           >
             {saveNotice && (
               <div className="pointer-events-auto hud-glass border-[#34d399]/60 bg-[#0d241c]/88 px-3 py-1.5 text-base text-[#a7f070]">
                 {saveNotice}
+              </div>
+            )}
+
+            {canPrestige && (
+              <div className="pointer-events-auto hud-glass border-[#73eff7]/75 bg-[#0b2332]/90 px-3 py-1.5 flex items-center justify-between gap-2 text-base">
+                <div className="flex items-center gap-2 text-[#73eff7] min-w-0">
+                  <Rocket className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    Prestigio disponible ({formatNum(gameState.liters)} L) · Coloniza un glaciar
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHubContext({ mode: 'corporate' })}
+                  className="pixel-btn bg-[#0891b2] hover:bg-[#06b6d4] text-white px-2.5 py-0.5 text-sm whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Lanzar IA v{gameState.prestigeCount + 2}.0
+                </button>
               </div>
             )}
 
@@ -1714,594 +2077,15 @@ export default function App() {
           </div>
         )}
 
-        {/* 2. COLLAPSIBLE RIGHT SIDE DRAWER */}
-        <aside
-          ref={drawerRef}
-          className={`fixed top-[148px] sm:top-[126px] lg:top-[80px] bottom-3 right-3 z-30 w-[400px] max-w-[calc(100vw-24px)] transition-transform duration-200 ease-out ${
-            drawerOpen ? 'translate-x-0' : 'translate-x-[calc(100%+12px)]'
-          }`}
-        >
-          {/* Drawer Collapse/Expand Handle */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen((prev) => !prev)}
-            title={drawerOpen ? 'Colapsar panel lateral' : 'Expandir tienda e inspector'}
-            className={`pointer-events-auto absolute -left-11 top-2 w-10 py-2.5 hud-glass flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
-              inspectedPlot
-                ? 'border-[#73eff7] text-[#73eff7]'
-                : activeZone === 'office'
-                ? 'border-[#34d399] text-[#a7f070]'
-                : 'text-[#73eff7] hover:border-[#73eff7]'
-            }`}
-            aria-expanded={drawerOpen}
-            aria-label={drawerOpen ? 'Ocultar panel lateral' : 'Mostrar panel lateral'}
-          >
-            {drawerOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            <Store className="w-3.5 h-3.5" />
-            {!drawerOpen && totalBuyableCount > 0 && (
-              <span className="font-pixel-title text-[8px] text-[#34d399] tabular-nums">
-                {totalBuyableCount}
-              </span>
-            )}
-          </button>
-
-          {/* Drawer Content */}
-          <div className="pointer-events-auto hud-glass h-full flex flex-col gap-3 p-3 overflow-hidden">
-            {/* Prestige Card */}
-            <div
-              className={`shrink-0 border p-3 transition-colors hud-card-bg ${
-                canPrestige
-                  ? 'border-[#73eff7]/70'
-                  : 'border-[#257179]/60'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-pixel-title text-[10px] text-[#73eff7] leading-tight">
-                  {canPrestige ? 'PRESTIGIO DISPONIBLE' : 'Prestigio Corporativo'}
-                </h2>
-                <span className="text-sm text-[#9fb0c7] tabular-nums whitespace-nowrap shrink-0">
-                  {formatNum(gameState.liters)} / {formatNum(PRESTIGE_LITERS_GOAL)} L
-                </span>
-              </div>
-
-              <div className="w-full h-2.5 bg-[#090c10] border border-[#2d3a4b] mt-2 overflow-hidden">
-                <div
-                  className="h-full bg-[#22d3ee] transition-all duration-150"
-                  style={{ width: `${prestigeProgressPct}%` }}
-                />
-              </div>
-
-              <p className="text-base text-[#cbd5e1] mt-2 leading-tight">
-                Al secar 50,000 litros, coloniza un glaciar y duplica de forma permanente tu bombeo y tokens ($).
-              </p>
-
-              <button
-                type="button"
-                onClick={handlePrestige}
-                disabled={!canPrestige}
-                className={`pixel-btn mt-2.5 w-full px-3 py-2 flex items-center justify-center gap-2 cursor-pointer ${
-                  canPrestige ? 'bg-[#0891b2] hover:bg-[#06b6d4] text-white' : 'bg-[#0369a1] text-white'
-                }`}
-              >
-                <Rocket className="w-4 h-4 shrink-0" />
-                <span className="font-pixel-title text-[10px] leading-snug text-center whitespace-normal">
-                  Lanzar IA Versión {gameState.prestigeCount + 2}.0 (Colonizar Glaciar)
-                </span>
-              </button>
-            </div>
-
-            {/* Contextual Server Inspector OR Global Upgrade Tree */}
-            {inspectedCfg && inspectedPlot && inspectedPlot.built && inspectedStats ? (
-              <div className="flex-1 min-h-0 flex flex-col gap-2.5 border hud-card-bg border-[#73eff7]/65 p-3">
-                {/* Inspector Header */}
-                <div className="shrink-0 flex items-center justify-between gap-2 border-b border-[#243346] pb-2">
-                  <button
-                    type="button"
-                    onClick={() => setInspectedPlotId(null)}
-                    className="pixel-btn bg-[#1e293b] text-[#cbd5e1] px-2 py-1 text-sm flex items-center gap-1 cursor-pointer shrink-0"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Tienda</span>
-                  </button>
-
-                  <div className="min-w-0 text-center">
-                    <div className="font-pixel-title text-[10px] text-[#73eff7] truncate">
-                      {inspectedCfg.name}
-                    </div>
-                    <div className="text-xs text-[#fcd34d] leading-none mt-1">
-                      {getPlotStageLabel(inspectedPlot)} · Nv.{inspectedStats.overallLevel}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => cycleInspectedPlot(-1)}
-                      title="Servidor anterior"
-                      className="pixel-btn bg-[#1e293b] px-1.5 py-1 text-sm cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => cycleInspectedPlot(1)}
-                      title="Siguiente servidor"
-                      className="pixel-btn bg-[#1e293b] px-1.5 py-1 text-sm cursor-pointer"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Live Server Status Strip */}
-                <div className="shrink-0 grid grid-cols-3 gap-1.5 hud-card-bg border p-2">
-                  <div>
-                    <div className="text-xs text-[#9fb0c7] leading-none">Generación</div>
-                    <div className="font-pixel-title text-[10px] text-[#34d399] mt-1 tabular-nums">
-                      +${inspectedStats.moneyPerSec.toFixed(2)}/s
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[#9fb0c7] leading-none">
-                      Agua ({inspectedStats.tankCapacityLiters}L)
-                    </div>
-                    <div className="font-pixel-title text-[10px] text-[#73eff7] mt-1 tabular-nums">
-                      {Math.round(inspectedPlot.water)}%
-                    </div>
-                    <div className="w-full h-1.5 bg-[#05080d] mt-1 overflow-hidden">
-                      <div
-                        className="h-full bg-[#22d3ee]"
-                        style={{ width: `${Math.round(inspectedPlot.water)}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[#9fb0c7] leading-none">
-                      Calor ({inspectedStats.heatPerSec >= 0 ? '+' : ''}
-                      {inspectedStats.heatPerSec.toFixed(2)}%/s)
-                    </div>
-                    <div
-                      className={`font-pixel-title text-[10px] mt-1 tabular-nums ${
-                        inspectedPlot.heat >= 80
-                          ? 'text-[#ef4444]'
-                          : inspectedPlot.heat >= 50
-                          ? 'text-[#f59e0b]'
-                          : 'text-[#a7f070]'
-                      }`}
-                    >
-                      {Math.round(inspectedPlot.heat)}%
-                    </div>
-                    <div className="w-full h-1.5 bg-[#05080d] mt-1 overflow-hidden">
-                      <div
-                        className={`h-full ${
-                          inspectedPlot.heat >= 80
-                            ? 'bg-[#ef4444]'
-                            : inspectedPlot.heat >= 50
-                            ? 'bg-[#f59e0b]'
-                            : 'bg-[#a7f070]'
-                        }`}
-                        style={{ width: `${Math.round(inspectedPlot.heat)}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Quick Travel / Deliver shortcut for this server */}
-                <div className="shrink-0 flex items-center justify-between gap-2">
-                  <span className="text-sm text-[#9fb0c7]">
-                    Estado: <strong className="text-[#fcd34d]">{inspectedStats.reason}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => walkToPlotId(inspectedCfg.id)}
-                    className="pixel-btn bg-[#0e7490] px-2.5 py-1 text-sm cursor-pointer"
-                  >
-                    {gameState.carriedWater > 0.05
-                      ? `Entregar en ${inspectedCfg.shortLabel} →`
-                      : `Ir a ${inspectedCfg.shortLabel} →`}
-                  </button>
-                </div>
-
-                {/* Per-Server Individual Upgrades List */}
-                <div className="flex-1 min-h-0 overflow-y-auto hud-scroll pr-1 flex flex-col gap-2">
-                  {(() => {
-                    const hwMax = inspectedPlot.hardwareLevel >= MAX_PLOT_HARDWARE;
-                    const hwCost = getPlotHardwareCost(inspectedPlot);
-                    const hwAff = !hwMax && gameState.money >= hwCost;
-
-                    const coolMax = inspectedPlot.coolingLevel >= MAX_PLOT_COOLING;
-                    const coolCost = getPlotCoolingCost(inspectedPlot);
-                    const coolAff = !coolMax && gameState.money >= coolCost;
-
-                    const tankMax = inspectedPlot.tankLevel >= MAX_PLOT_TANK;
-                    const tankCost = getPlotTankCost(inspectedPlot);
-                    const tankAff = !tankMax && gameState.money >= tankCost;
-
-                    const items = [
-                      {
-                        kind: 'hardware' as const,
-                        icon: <Cpu className="w-4 h-4 text-[#f59e0b] shrink-0" />,
-                        title: 'Clúster / Hardware IA',
-                        level: inspectedPlot.hardwareLevel,
-                        max: MAX_PLOT_HARDWARE,
-                        effect: 'Aumenta $/s de este servidor y añade racks',
-                        desc: 'Sube el rendimiento individual y hace crecer físicamente esta parcela.',
-                        cost: hwCost,
-                        maxed: hwMax,
-                        affordable: hwAff,
-                        accent: '#f59e0b',
-                      },
-                      {
-                        kind: 'cooling' as const,
-                        icon: <Fan className="w-4 h-4 text-[#73eff7] shrink-0" />,
-                        title: 'Aislamiento y Ventilación',
-                        level: inspectedPlot.coolingLevel,
-                        max: MAX_PLOT_COOLING,
-                        effect: '-16% calor generado + disipación activa / nv',
-                        desc: 'Añade extractores en el techo para que este servidor se caliente aún más lento.',
-                        cost: coolCost,
-                        maxed: coolMax,
-                        affordable: coolAff,
-                        accent: '#73eff7',
-                      },
-                      {
-                        kind: 'tank' as const,
-                        icon: <Droplets className="w-4 h-4 text-[#22d3ee] shrink-0" />,
-                        title: 'Depósito Hídrico Local',
-                        level: inspectedPlot.tankLevel,
-                        max: MAX_PLOT_TANK,
-                        effect: '+10 L capacidad tanque y -8% vaciado / nv',
-                        desc: 'Instala un tanque azul lateral que retiene más agua en esta parcela.',
-                        cost: tankCost,
-                        maxed: tankMax,
-                        affordable: tankAff,
-                        accent: '#22d3ee',
-                      },
-                    ];
-
-                    return items.map((item) => (
-                      <div
-                        key={item.kind}
-                        className={`border p-2.5 flex items-center justify-between gap-2.5 ${
-                          item.maxed
-                            ? 'border-[#38b764] bg-[#0f211a]/90'
-                            : item.affordable
-                            ? 'bg-[#121e2b]/90'
-                            : 'border-[#253244] bg-[#0d141d]/85'
-                        }`}
-                        style={!item.maxed && item.affordable ? { borderColor: item.accent } : undefined}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {item.icon}
-                            <span className="font-pixel-title text-[10px] text-[#f4f4f4] leading-snug">
-                              {item.title}
-                            </span>
-                            <span
-                              className="text-sm tabular-nums whitespace-nowrap"
-                              style={{ color: item.maxed ? '#a7f070' : '#fcd34d' }}
-                            >
-                              Nv.{item.level}/{item.max}
-                            </span>
-                          </div>
-                          <div className="text-base leading-tight mt-0.5" style={{ color: item.accent }}>
-                            {item.effect}
-                          </div>
-                          <p className="text-sm text-[#9fb0c7] leading-tight mt-0.5">{item.desc}</p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleUpgradePlot(inspectedCfg.id, item.kind)}
-                          disabled={!item.affordable}
-                          className={`pixel-btn px-2.5 py-1.5 shrink-0 text-base tabular-nums whitespace-nowrap cursor-pointer min-w-[74px] ${
-                            item.maxed
-                              ? 'bg-[#1f4d3a] text-[#a7f070]'
-                              : item.affordable
-                              ? 'bg-[#15803d] text-white'
-                              : 'bg-[#1e293b] text-[#94a3b8]'
-                          }`}
-                        >
-                          {item.maxed ? 'MÁX' : `$${formatNum(item.cost)}`}
-                        </button>
-                      </div>
-                    ));
-                  })()}
-                </div>
-              </div>
-            ) : (
-              /* Global Upgrade Tree Card */
-              <div
-                className={`flex-1 min-h-0 flex flex-col gap-2.5 border hud-card-bg p-3 transition-colors ${
-                  activeZone === 'office'
-                    ? 'border-[#34d399]/75'
-                    : 'border-[#253346]'
-                }`}
-              >
-                <div className="shrink-0 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <Store
-                      className={`w-4 h-4 shrink-0 ${
-                        activeZone === 'office' ? 'text-[#a7f070]' : 'text-[#73eff7]'
-                      }`}
-                    />
-                    <h2 className="font-pixel-title text-[10px] text-[#e6edf3] truncate">
-                      {activeZone === 'office' ? 'Tienda Abierta' : 'Tienda · Árbol Global'}
-                    </h2>
-                  </div>
-                  <span className="text-sm text-[#9fb0c7] tabular-nums whitespace-nowrap shrink-0">
-                    {stats.builtPlotCount}/10 Parcelas · {stats.avgNetHeatPerSec >= 0 ? '+' : ''}
-                    {stats.avgNetHeatPerSec.toFixed(2)}%/s
-                  </span>
-                </div>
-
-                {/* 4-column uniform tabs */}
-                <div
-                  className="shrink-0 grid gap-1 p-1 hud-card-bg border"
-                  style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}
-                >
-                  {UPGRADE_TABS.map((tab) => {
-                    const isSelected = activeTab === tab.id;
-                    const buyableCount =
-                      tab.id === 'servers'
-                        ? buildablePlotCount
-                        : UPGRADES.filter((u) => {
-                            if (u.tab !== tab.id) return false;
-                            const lvl = gameState.upgrades[u.id];
-                            return (
-                              lvl < u.maxLevel &&
-                              isUpgradeUnlocked(u, gameState.upgrades) &&
-                              gameState.money >= getUpgradeCost(u, lvl)
-                            );
-                          }).length;
-
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`min-w-0 px-1 py-1.5 text-[14px] leading-none whitespace-nowrap cursor-pointer border transition-colors flex items-center justify-center gap-1 ${
-                          isSelected
-                            ? 'bg-[#1a2534] text-white border-[#475569]'
-                            : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white hover:bg-[#131b24]'
-                        }`}
-                        style={
-                          isSelected
-                            ? { borderBottomColor: tab.accentColor, borderBottomWidth: '2px' }
-                            : undefined
-                        }
-                        title={tab.label}
-                      >
-                        <span className="truncate">{tab.label}</span>
-                        {buyableCount > 0 && (
-                          <span className="text-xs tabular-nums shrink-0" style={{ color: tab.accentColor }}>
-                            {buyableCount}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Tab Content: Either 10 Individual Plots OR Global Upgrade Nodes */}
-                <div className="flex-1 min-h-0 overflow-y-auto hud-scroll pr-1 flex flex-col gap-2">
-                  {activeTab === 'servers' ? (
-                    SERVER_PLOTS.map((cfg) => {
-                      const plot = gameState.plots[cfg.id];
-                      const pStats = stats.plotStats[cfg.id];
-                      const unlocked = isPlotBuyUnlocked(cfg.id, gameState.plots);
-                      const affordable = !plot.built && unlocked && gameState.money >= cfg.buildCost;
-
-                      return (
-                        <div
-                          key={cfg.id}
-                          className={`border p-2.5 flex items-center justify-between gap-2.5 transition-colors ${
-                            plot.built
-                              ? 'border-[#38b764]/80 bg-[#0f211a]/85'
-                              : !unlocked
-                              ? 'border-[#1f2937] bg-[#090e14]/85 opacity-75'
-                              : affordable
-                              ? 'border-[#f59e0b] bg-[#1a1812]/90'
-                              : 'border-[#253244] bg-[#0d141d]/85'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <Server
-                                className={`w-3.5 h-3.5 shrink-0 ${
-                                  plot.built ? 'text-[#a7f070]' : unlocked ? 'text-[#f59e0b]' : 'text-[#64748b]'
-                                }`}
-                              />
-                              <span className="font-pixel-title text-[10px] text-[#f4f4f4] leading-snug">
-                                Comprar {cfg.name}
-                              </span>
-                              {plot.built && (
-                                <span className="text-xs text-[#a7f070] bg-[#090f17]/80 border border-[#243244] px-1.5 py-0.5 leading-none whitespace-nowrap">
-                                  Nv.{pStats.overallLevel}
-                                </span>
-                              )}
-                            </div>
-
-                            {plot.built ? (
-                              <div className="text-sm text-[#cbd5e1] mt-1 leading-tight tabular-nums">
-                                +${pStats.moneyPerSec.toFixed(2)}/s · H2O {Math.round(plot.water)}% ·{' '}
-                                {Math.round(plot.heat)}° ({pStats.reason})
-                              </div>
-                            ) : (
-                              <p className="text-sm text-[#9fb0c7] leading-tight mt-0.5">
-                                {unlocked
-                                  ? 'Parcela libre en el campus. Constrúyela y haz clic en el edificio para mejorarlo.'
-                                  : `Requiere construir Servidor #${cfg.index - 1} primero.`}
-                              </p>
-                            )}
-                          </div>
-
-                          {plot.built ? (
-                            <button
-                              type="button"
-                              onClick={() => setInspectedPlotId(cfg.id)}
-                              className="pixel-btn bg-[#0e7490] hover:bg-[#0891b2] text-white px-2.5 py-1.5 shrink-0 text-sm whitespace-nowrap cursor-pointer"
-                            >
-                              Inspeccionar
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleBuildPlot(cfg.id)}
-                              disabled={!affordable}
-                              className={`pixel-btn px-2.5 py-1.5 shrink-0 text-base tabular-nums whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer min-w-[76px] ${
-                                !unlocked
-                                  ? 'bg-[#161d26] text-[#64748b]'
-                                  : affordable
-                                  ? 'bg-[#b45309] text-white'
-                                  : 'bg-[#1e293b] text-[#94a3b8]'
-                              }`}
-                            >
-                              {!unlocked && <Lock className="w-3.5 h-3.5 shrink-0" />}
-                              <span>{!unlocked ? 'BLOQ' : `$${formatNum(cfg.buildCost)}`}</span>
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <>
-                      {activeTab === 'greenwashing' && (
-                        <div className="border border-[#f59e0b]/40 bg-[#1c1410]/85 p-2 flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="font-pixel-title text-[9px] text-[#fcd34d]">
-                              Campaña PR Instantánea
-                            </div>
-                            <div className="text-xs text-[#cbd5e1] tabular-nums">
-                              +{stats.prCampaignBoost} Opinión Pública
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={handlePrCampaign}
-                            disabled={prCooldown > 0 || gameState.money < stats.prCampaignCost}
-                            className="pixel-btn bg-[#7c2d12] hover:bg-[#9a3412] text-[#fde68a] px-2.5 py-1 text-sm tabular-nums whitespace-nowrap shrink-0 flex items-center gap-1 cursor-pointer"
-                          >
-                            <Megaphone className="w-3.5 h-3.5 shrink-0" />
-                            <span>
-                              {prCooldown > 0 ? `${prCooldown.toFixed(1)}s` : `$${formatNum(stats.prCampaignCost)}`}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                      {currentTabNodes.map((def, idx) => {
-                      const level = gameState.upgrades[def.id];
-                      const isMaxed = level >= def.maxLevel;
-                      const unlocked = isUpgradeUnlocked(def, gameState.upgrades);
-                      const cost = getUpgradeCost(def, level);
-                      const affordable = unlocked && !isMaxed && gameState.money >= cost;
-                      const parentDef = def.requires
-                        ? UPGRADES.find((u) => u.id === def.requires?.id)
-                        : undefined;
-
-                      return (
-                        <div key={def.id} className="flex flex-col items-stretch">
-                          {idx > 0 && (
-                            <div className="flex flex-col items-center py-0.5" aria-hidden="true">
-                              <div
-                                className="w-1 h-2"
-                                style={{ backgroundColor: unlocked ? currentTabDef.accentColor : '#2d3a4b' }}
-                              />
-                              <div
-                                className="w-2.5 h-1"
-                                style={{ backgroundColor: unlocked ? currentTabDef.accentColor : '#2d3a4b' }}
-                              />
-                              <div
-                                className="w-1 h-1.5"
-                                style={{ backgroundColor: unlocked ? currentTabDef.accentColor : '#2d3a4b' }}
-                              />
-                            </div>
-                          )}
-
-                          <div
-                            className={`border p-2.5 flex items-center justify-between gap-2.5 transition-colors ${
-                              !unlocked
-                                ? 'border-[#1f2937] bg-[#090e14]/85 opacity-75'
-                                : isMaxed
-                                ? 'border-[#38b764] bg-[#0f211a]/90'
-                                : affordable
-                                ? 'border-[#475569] bg-[#121e2b]/90'
-                                : 'border-[#253244] bg-[#0d141d]/85'
-                            }`}
-                            style={
-                              unlocked && !isMaxed && affordable
-                                ? { borderColor: currentTabDef.accentColor }
-                                : undefined
-                            }
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-baseline gap-1.5 flex-wrap">
-                                <span className="text-sm text-[#7b8fa8] tabular-nums">[{idx + 1}]</span>
-                                <span className="font-pixel-title text-[10px] text-[#f4f4f4] leading-snug">
-                                  {def.name}
-                                </span>
-                                <span
-                                  className="text-sm tabular-nums whitespace-nowrap"
-                                  style={{ color: isMaxed ? '#a7f070' : '#fcd34d' }}
-                                >
-                                  Nv.{level}/{def.maxLevel}
-                                </span>
-                                {getUpgradeStageBadge(def.id, level) && (
-                                  <span className="text-xs text-[#73eff7] bg-[#090f17]/80 border border-[#243244] px-1.5 py-0.5 leading-none whitespace-nowrap">
-                                    {getUpgradeStageBadge(def.id, level)}
-                                  </span>
-                                )}
-                              </div>
-
-                              <div
-                                className="text-base leading-tight mt-0.5"
-                                style={{ color: unlocked ? currentTabDef.accentColor : '#94a3b8' }}
-                              >
-                                {def.exactEffect}
-                              </div>
-
-                              <p className="text-sm text-[#9fb0c7] leading-tight mt-0.5">
-                                {unlocked
-                                  ? def.description
-                                  : `Requiere: ${parentDef?.name ?? 'Anterior'} Nv.${def.requires?.level ?? 1}`}
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleBuyUpgrade(def.id)}
-                              disabled={!affordable}
-                              className={`pixel-btn px-2.5 py-1.5 shrink-0 text-base tabular-nums whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer min-w-[74px] ${
-                                isMaxed
-                                  ? 'bg-[#1f4d3a] text-[#a7f070]'
-                                  : !unlocked
-                                  ? 'bg-[#161d26] text-[#64748b]'
-                                  : affordable
-                                  ? 'bg-[#15803d] text-white'
-                                  : 'bg-[#1e293b] text-[#94a3b8]'
-                              }`}
-                            >
-                              {!unlocked && <Lock className="w-3.5 h-3.5 shrink-0" />}
-                              <span>
-                                {isMaxed ? 'MÁX' : !unlocked ? 'BLOQ' : `$${formatNum(cost)}`}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* 3. MINIMAL BOTTOM-LEFT HUD (Text only, no background) + Late-Game Fast Nav */}
+        {/* 2. MINIMAL BOTTOM-LEFT HUD (Text only, no background) + Late-Game Fast Nav */}
         <div
           ref={bottomDockRef}
-          className="pointer-events-none fixed bottom-3 left-3 z-20 flex flex-col items-start gap-1 max-w-[calc(100vw-24px)] lg:max-w-[560px]"
+          style={{
+            bottom: `${bottomDockBottomPx}px`,
+            left: '12px',
+            maxWidth: `${bottomDockMaxW}px`,
+          }}
+          className="pointer-events-none fixed z-20 flex flex-col items-start gap-1"
         >
           {hasFastNav && (
             <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap mb-1">
@@ -2326,10 +2110,7 @@ export default function App() {
               {activePlotId && gameState.plots[activePlotId]?.built && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setInspectedPlotId(activePlotId);
-                    setDrawerOpen(true);
-                  }}
+                  onClick={() => setHubContext({ mode: 'plot', plotId: activePlotId })}
                   className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#0e7490]"
                 >
                   Mejoras {getPlotShortName(activePlotId)}
@@ -2373,8 +2154,57 @@ export default function App() {
           >
             {serverAlertText}
           </div>
+
+          {settings.showMapHints && !isWideBulletin && (
+            <div className="mt-1 w-full">
+              <NewsBulletinBar
+                bulletin={activeBulletin}
+                cycleKey={bulletinCycleKey}
+                compact
+                onNext={advanceBulletin}
+              />
+            </div>
+          )}
         </div>
+
+        {/* 3. BOTTOM-RIGHT ANIMATED SATIRICAL & FARÁNDULA NEWS BULLETIN (Wide viewports) */}
+        {settings.showMapHints && isWideBulletin && (
+          <div
+            ref={bulletinDockRef}
+            style={{
+              bottom: '12px',
+              right: `${bulletinRightPx}px`,
+              maxWidth: `${bulletinMaxW}px`,
+            }}
+            className="pointer-events-none fixed z-20"
+          >
+            <NewsBulletinBar
+              bulletin={activeBulletin}
+              cycleKey={bulletinCycleKey}
+              onNext={advanceBulletin}
+            />
+          </div>
+        )}
       </div>
+
+      {/* Contextual Orbital Pixel-Art Upgrade Hub (opened by clicking plots, operator, river or tienda) */}
+      {hubContext && (
+        <UpgradeHubModal
+          context={hubContext}
+          gameState={gameState}
+          stats={stats}
+          prCooldown={prCooldown}
+          onChangeContext={setHubContext}
+          onClose={() => setHubContext(null)}
+          onBuyUpgrade={handleBuyUpgrade}
+          onBuildPlot={handleBuildPlot}
+          onUpgradePlot={handleUpgradePlot}
+          onPrCampaign={handlePrCampaign}
+          onPrestige={handlePrestige}
+          onWalkToPlot={walkToPlotId}
+          onWalkToStation={(stationId) => walkToStationId(stationId)}
+        />
+      )}
 
       {/* Options Modal */}
       {showOptionsModal && (
@@ -2709,6 +2539,43 @@ export default function App() {
 
               {optionsTab === 'hud' && (
                 <>
+                  {/* Minimap Position Selector */}
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <MapIcon className="w-4 h-4 text-[#73eff7] shrink-0" />
+                      <span className="font-pixel-title text-[10px] text-[#f4f4f4]">
+                        Posición del Minimapa
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                      {(
+                        [
+                          { id: 'top_right', label: 'Arriba Der.' },
+                          { id: 'top_left', label: 'Arriba Izq.' },
+                          { id: 'bottom_right', label: 'Abajo Der.' },
+                          { id: 'bottom_left', label: 'Abajo Izq.' },
+                          { id: 'hidden', label: 'Oculto' },
+                        ] as Array<{ id: MinimapPosition; label: string }>
+                      ).map((pos) => (
+                        <button
+                          key={pos.id}
+                          type="button"
+                          onClick={() => updateSettings({ minimapPosition: pos.id })}
+                          className={`border px-2 py-1.5 text-sm sm:text-base cursor-pointer whitespace-nowrap ${
+                            settings.minimapPosition === pos.id
+                              ? 'border-[#22d3ee] bg-[#10293a] text-[#73eff7]'
+                              : 'border-[#253244] bg-[#090f17] text-[#9fb0c7] hover:text-white'
+                          }`}
+                        >
+                          {pos.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-sm text-[#9fb0c7] leading-tight">
+                      El HUD se reubica automáticamente alrededor de la esquina elegida para evitar solapamientos.
+                    </p>
+                  </div>
+
                   {/* HUD Opacity & Blur */}
                   <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-3.5">
                     <div>

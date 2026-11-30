@@ -4,7 +4,9 @@ import {
   DerivedStats,
   FloatingPopup,
   GameState,
+  HaulerEntity,
   isPlotBuyUnlocked,
+  MinimapPosition,
   NPCS,
   PlayerAvatarState,
   PLOT_CONFIG_MAP,
@@ -14,8 +16,10 @@ import {
   SERVER_PLOTS,
   STATIONS,
   UpgradeEffect,
+  WeatherState,
   WORLD_H,
   WORLD_W,
+  WorldHoverTarget,
 } from './types';
 
 export const CANVAS_W = 640;
@@ -26,17 +30,20 @@ export interface HudInsets {
   right: number;
   bottom: number;
   left: number;
+  edgePad?: number;
 }
 
 export interface RenderDisplayOptions {
   showMapLabels: boolean;
   showMapHints: boolean;
+  minimapPosition: MinimapPosition;
 }
 
-const DEFAULT_INSETS: HudInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+const DEFAULT_INSETS: HudInsets = { top: 0, right: 0, bottom: 0, left: 0, edgePad: 6 };
 const DEFAULT_DISPLAY_OPTIONS: RenderDisplayOptions = {
   showMapLabels: true,
   showMapHints: true,
+  minimapPosition: 'top_right',
 };
 
 const PALETTE: Record<string, string> = {
@@ -284,6 +291,14 @@ interface WildlifeEntity {
   phase: number;
 }
 
+interface Raindrop {
+  x: number;
+  y: number;
+  speed: number;
+  len: number;
+  splashTimer: number;
+}
+
 export interface CameraState {
   x: number;
   y: number;
@@ -303,6 +318,7 @@ export class PixelSceneRenderer {
   private steam: SteamParticle[] = [];
   private lakeBubbles: LakeBubble[] = [];
   private trailParticles: TrailParticle[] = [];
+  private raindrops: Raindrop[] = [];
   private trailAccum = 0;
   private fish: LakeFish[] = [
     { x: 96, y: 120, vx: 12, vy: 4, blue: false, phase: 0 },
@@ -380,7 +396,8 @@ export class PixelSceneRenderer {
     stats: DerivedStats,
     avatar: PlayerAvatarState,
     manualPumping: boolean,
-    insets: HudInsets = DEFAULT_INSETS
+    insets: HudInsets = DEFAULT_INSETS,
+    weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 }
   ): void {
     this.blinkTimer += dt;
     if (this.pumpFlash > 0) this.pumpFlash = Math.max(0, this.pumpFlash - dt);
@@ -517,9 +534,10 @@ export class PixelSceneRenderer {
       else if (b.y > WORLD_H - 36) { b.y = WORLD_H - 36; b.vy = -Math.abs(b.vy); }
     }
 
-    // Lake bubbles
+    // Lake bubbles (also boosted when rain hits the river)
     if (riverPct > 0.06) {
-      const bubbleRate = (isActivelyPumping ? 16 : 6) * riverPct;
+      const rainSplashes = weather.kind === 'rain' ? 14 : 0;
+      const bubbleRate = (isActivelyPumping ? 16 : 6) * riverPct + rainSplashes;
       if (Math.random() < bubbleRate * dt) {
         const nearIntake = isActivelyPumping && Math.random() < 0.45;
         const bx = 102 + (Math.random() * 2 - 1) * Math.max(4, halfWaterW - 5);
@@ -596,6 +614,53 @@ export class PixelSceneRenderer {
         this.steam.splice(i, 1);
       }
     }
+
+    this.updateRain(dt, weather);
+  }
+
+  private updateRain(dt: number, weather: WeatherState): void {
+    const isRaining = weather.kind === 'rain';
+    const targetCount = isRaining ? 115 : 0;
+
+    while (this.raindrops.length < targetCount) {
+      this.raindrops.push({
+        x: Math.random() * (this.viewW + 40),
+        y: Math.random() * this.viewH,
+        speed: 220 + Math.random() * 90,
+        len: 5 + Math.floor(Math.random() * 4),
+        splashTimer: 0,
+      });
+    }
+
+    for (let i = this.raindrops.length - 1; i >= 0; i--) {
+      const drop = this.raindrops[i];
+      if (drop.splashTimer > 0) {
+        drop.splashTimer -= dt;
+        if (drop.splashTimer <= 0) {
+          if (!isRaining || this.raindrops.length > targetCount) {
+            this.raindrops.splice(i, 1);
+          } else {
+            drop.x = Math.random() * (this.viewW + 40);
+            drop.y = -Math.random() * 24;
+            drop.splashTimer = 0;
+          }
+        }
+        continue;
+      }
+
+      drop.x -= 42 * dt;
+      drop.y += drop.speed * dt;
+      if (drop.y >= this.viewH - 4) {
+        drop.splashTimer = 0.08;
+      } else if (drop.x < -12) {
+        if (!isRaining || this.raindrops.length > targetCount) {
+          this.raindrops.splice(i, 1);
+        } else {
+          drop.x = this.viewW + Math.random() * 24;
+          drop.y = Math.random() * this.viewH * 0.7;
+        }
+      }
+    }
   }
 
   public render(
@@ -611,7 +676,10 @@ export class PixelSceneRenderer {
     manualPumping: boolean,
     inspectedPlotId: PlotId | null,
     insets: HudInsets = DEFAULT_INSETS,
-    displayOpts: RenderDisplayOptions = DEFAULT_DISPLAY_OPTIONS
+    displayOpts: RenderDisplayOptions = DEFAULT_DISPLAY_OPTIONS,
+    hoverTarget: WorldHoverTarget | null = null,
+    weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 },
+    haulers: HaulerEntity[] = []
   ): void {
     const camX = Math.round(this.camera.x);
     const camY = Math.round(this.camera.y);
@@ -654,10 +722,11 @@ export class PixelSceneRenderer {
       activeZone,
       manualPumping,
       inspectedPlotId,
-      displayOpts
+      displayOpts,
+      hoverTarget
     );
 
-    // Layer 5: Player, NPCs, Protesters, Birds, Steam, Sparks, Dialogue, Popups
+    // Layer 5: Player, NPCs, Haulers, Protesters, Birds, Steam, Sparks, Dialogue, Popups
     this.renderEntitiesAndEffectsLayer(
       ctx,
       state,
@@ -667,12 +736,17 @@ export class PixelSceneRenderer {
       avatar,
       nearbyNpc,
       protesters,
+      haulers,
       camX,
       camY,
-      insets
+      insets,
+      hoverTarget
     );
 
     ctx.restore();
+
+    // Weather atmospheric layer (clouds, rain tint & pixel raindrops)
+    this.renderWeatherOverlay(ctx, weather);
 
     // Layer 6: Off-screen arrows & Minimap
     this.renderScreenHUDLayer(
@@ -690,6 +764,82 @@ export class PixelSceneRenderer {
     );
 
     ctx.restore();
+  }
+
+  private renderWeatherOverlay(ctx: CanvasRenderingContext2D, weather: WeatherState): void {
+    if (weather.kind === 'cloudy') {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // Slow drifting ground cloud shadows
+      ctx.fillStyle = 'rgba(10, 15, 26, 0.14)';
+      for (let i = 0; i < 3; i++) {
+        const span = this.viewW + 160;
+        const cx = ((Math.floor(this.blinkTimer * (12 + i * 3)) + i * 190) % span) - 110;
+        const cy = 54 + i * Math.max(70, Math.floor(this.viewH * 0.26));
+        ctx.fillRect(cx, cy, 96, 26);
+        ctx.fillRect(cx + 18, cy - 8, 60, 42);
+      }
+    } else if (weather.kind === 'rain' || this.raindrops.length > 0) {
+      if (weather.kind === 'rain') {
+        ctx.fillStyle = 'rgba(10, 22, 40, 0.24)';
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      }
+
+      for (let i = 0; i < this.raindrops.length; i++) {
+        const d = this.raindrops[i];
+        const rx = Math.round(d.x);
+        const ry = Math.round(d.y);
+        if (d.splashTimer > 0) {
+          ctx.fillStyle = 'rgba(115, 239, 247, 0.72)';
+          ctx.fillRect(rx - 2, ry, 2, 1);
+          ctx.fillRect(rx + 1, ry, 2, 1);
+          continue;
+        }
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(115, 239, 247, 0.75)' : 'rgba(56, 189, 248, 0.58)';
+        for (let step = 0; step < d.len; step++) {
+          ctx.fillRect(rx - Math.floor(step * 0.35), ry + step, 1, 1);
+        }
+      }
+    }
+  }
+
+  private drawCornerBrackets(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: string,
+    tag?: string
+  ): void {
+    const len = 5;
+    ctx.fillStyle = color;
+    // Top-left
+    ctx.fillRect(x, y, len, 1);
+    ctx.fillRect(x, y, 1, len);
+    // Top-right
+    ctx.fillRect(x + w - len, y, len, 1);
+    ctx.fillRect(x + w - 1, y, 1, len);
+    // Bottom-left
+    ctx.fillRect(x, y + h - 1, len, 1);
+    ctx.fillRect(x, y + h - len, 1, len);
+    // Bottom-right
+    ctx.fillRect(x + w - len, y + h - 1, len, 1);
+    ctx.fillRect(x + w - 1, y + h - len, 1, len);
+
+    if (tag) {
+      ctx.font = 'bold 5px "Press Start 2P", monospace';
+      const tw = tag.length * 5 + 6;
+      const tx = Math.round(x + w / 2 - tw / 2);
+      const ty = Math.round(y - 3);
+      ctx.fillStyle = 'rgba(9, 13, 20, 0.94)';
+      ctx.fillRect(tx, ty - 7, tw, 9);
+      ctx.fillStyle = color;
+      ctx.fillRect(tx, ty - 7, tw, 1);
+      ctx.fillRect(tx, ty + 1, tw, 1);
+      ctx.fillText(tag, tx + 3, ty);
+    }
   }
 
   private renderTerrainLayer(
@@ -1161,10 +1311,9 @@ export class PixelSceneRenderer {
       return;
     }
 
-    // BUILT DATA CENTER — scales independently by this plot's hardwareLevel, coolingLevel, tankLevel
+    // BUILT DATA CENTER — scales independently by this plot's hardwareLevel, coolingLevel
     const hw = plot.hardwareLevel;
     const cool = plot.coolingLevel;
-    const tank = plot.tankLevel;
 
     const sizeFrac =
       hw === 1 ? 0.56 : hw === 2 ? 0.68 : hw === 3 ? 0.8 : hw === 4 ? 0.9 : 1.0;
@@ -1212,50 +1361,83 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(bx, by + bh - facadeH, bw, facadeH);
 
-    // Per-plot Visual Cooling Upgrade (`coolingLevel` 0..6): Fans & Cryo-fins on roof!
-    const spin = Math.floor(this.blinkTimer * (6 + cool * 2)) % 2 === 0;
-    if (cool === 0) {
-      // Base modest desk fan / passive vent
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(bx + Math.floor(bw / 2) - 4, by + 4, 8, 6);
-      ctx.fillStyle = spin ? '#94a3b8' : '#475569';
-      ctx.fillRect(bx + Math.floor(bw / 2) - 2, by + 6, 4, 2);
-    } else if (cool <= 2) {
-      // 1 active cyan-trimmed exhaust fan
-      const fx = bx + Math.floor(bw / 2) - 6;
-      const fy = by + 4;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(fx, fy, 12, 9);
-      ctx.fillStyle = '#22d3ee';
-      if (spin) ctx.fillRect(fx + 2, fy + 4, 8, 1);
-      else ctx.fillRect(fx + 5, fy + 2, 2, 5);
-    } else {
-      // Twin spinning industrial fans (cool 3+) + cryo fins (cool 5+)
-      const f1x = bx + 6;
-      const f2x = bx + bw - 16;
-      const fy = by + 5;
-      for (const fx of [f1x, f2x]) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(fx, fy, 10, 9);
-        ctx.fillStyle = cool >= 5 ? '#a5f3fc' : '#22d3ee';
-        if (spin) ctx.fillRect(fx + 1, fy + 4, 8, 1);
-        else ctx.fillRect(fx + 4, fy + 1, 2, 7);
-      }
-    }
+    // Subtle passive roof exhaust grille
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(bx + Math.floor(bw / 2) - 4, by + 4, 8, 5);
+    ctx.fillStyle = hw >= 4 ? '#475569' : '#334155';
+    ctx.fillRect(bx + Math.floor(bw / 2) - 3, by + 5, 6, 3);
 
-    // Per-plot Visual Local Water Tank (`tankLevel` 1..6): external blue water tank attached to left wall
-    if (tank >= 1) {
-      const tw = tank >= 4 ? 7 : 5;
-      const th = Math.min(bh - 4, 12 + tank * 4);
-      const tx = Math.max(cfg.x + 1, bx - tw + 1);
-      const ty = by + bh - th - 2;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(tx, ty, tw, th);
-      const wFillH = Math.max(1, Math.round((plot.water / 100) * (th - 2)));
-      ctx.fillStyle = plot.water <= 15 ? '#ef4444' : tank >= 4 ? '#73eff7' : '#22d3ee';
-      ctx.fillRect(tx + 1, ty + th - 1 - wFillH, tw - 2, wFillH);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(tx, ty, tw, 1);
+    // Per-plot Soplador NPC (`coolingLevel` 1..6): stands beside plot blowing air onto racks
+    // Lv.1-2: mouth blow | Lv.3-4: folding hand fan (abanico) | Lv.5-6: rechargeable handheld fan
+    if (cool >= 1) {
+      const sx = Math.min(cfg.x + cfg.w - 4, bx + bw + 2);
+      const sy = by + bh - 10;
+      const cycle = this.blinkTimer * (cool >= 5 ? 16 : cool >= 3 ? 9 : 5.5) + cfg.index;
+      const puff = Math.sin(cycle) > 0;
+      const shirtCol = cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8';
+
+      // Shadow + NPC body (facing left toward building)
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(sx - 3, sy + 9, 7, 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx - 2, sy + 7, 2, 2);
+      ctx.fillRect(sx + 1, sy + 7, 2, 2);
+      ctx.fillStyle = shirtCol;
+      ctx.fillRect(sx - 2, sy + 3, 5, 4);
+      // Head + hair
+      ctx.fillStyle = '#3a261e';
+      ctx.fillRect(sx - 2, sy - 1, 5, 2);
+      ctx.fillStyle = '#f4ccb8';
+      ctx.fillRect(sx - 2, sy + 1, 4, 2);
+      ctx.fillStyle = '#181e28';
+      ctx.fillRect(sx - 2, sy + 1, 1, 1);
+
+      if (cool <= 2) {
+        // Blowing with mouth: puffed cheek + air puffs
+        if (puff) {
+          ctx.fillStyle = '#fda4af';
+          ctx.fillRect(sx - 3, sy + 2, 1, 1);
+          ctx.fillStyle = '#73eff7';
+          ctx.fillRect(sx - 6, sy + 1, 2, 1);
+          ctx.fillRect(sx - 9, sy + 2, 2, 1);
+        } else {
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillRect(sx - 5, sy + 2, 1, 1);
+        }
+      } else if (cool <= 4) {
+        // Waving folding hand fan (abanico)
+        const fanY = sy + 2 + (puff ? -2 : 1);
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(sx - 4, sy + 4, 2, 1);
+        ctx.fillStyle = '#fcd34d';
+        ctx.fillRect(sx - 6, fanY, 3, 3);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(sx - 5, fanY + 1, 1, 2);
+        ctx.fillStyle = puff ? '#73eff7' : '#38bdf8';
+        ctx.fillRect(sx - 9, sy + 1, 2, 1);
+        ctx.fillRect(sx - 11, sy + 4, 2, 1);
+      } else {
+        // Rechargeable handheld fan with spinning blades & battery LED
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(sx - 4, sy + 4, 2, 1);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(sx - 5, sy + 4, 1, 3); // handle
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(sx - 5, sy + 6, 1, 1); // charge LED
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sx - 7, sy + 1, 3, 3); // fan head
+        ctx.fillStyle = '#73eff7';
+        if (puff) {
+          ctx.fillRect(sx - 7, sy + 2, 3, 1);
+        } else {
+          ctx.fillRect(sx - 6, sy + 1, 1, 3);
+        }
+        // Strong cool air stream
+        const wave = Math.floor(this.blinkTimer * 18 + cfg.index) % 4;
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(sx - 9 - wave, sy + 1, 3, 1);
+        ctx.fillRect(sx - 11 - ((wave + 2) % 4), sy + 3, 3, 1);
+      }
     }
 
     // Front Server Rack LEDs driven by this plot's hardwareLevel, water, and heat
@@ -1541,7 +1723,8 @@ export class PixelSceneRenderer {
     activeZone: ActiveZone,
     manualPumping: boolean,
     inspectedPlotId: PlotId | null,
-    displayOpts: RenderDisplayOptions
+    displayOpts: RenderDisplayOptions,
+    hoverTarget: WorldHoverTarget | null
   ): void {
     // 1. Ground Action Circles (Pump, Tienda, and built Plot stations)
     const rxBase = Math.round(18 * stats.zoneRadiusMult);
@@ -1695,7 +1878,32 @@ export class PixelSceneRenderer {
 
     // 3. Draw all 10 Individual Data Center Plots
     for (const cfg of SERVER_PLOTS) {
-      this.drawPlotBuilding(ctx, cfg, state, stats, inspectedPlotId === cfg.id, displayOpts);
+      const hoveredPlot = hoverTarget?.kind === 'plot' && hoverTarget.plotId === cfg.id;
+      this.drawPlotBuilding(
+        ctx,
+        cfg,
+        state,
+        stats,
+        inspectedPlotId === cfg.id || hoveredPlot,
+        displayOpts
+      );
+      if (hoveredPlot) {
+        const plot = state.plots[cfg.id];
+        const tag = plot.built
+          ? `MEJORAR ${cfg.shortLabel}`
+          : isPlotBuyUnlocked(cfg.id, state.plots)
+          ? `CONSTRUIR ${cfg.shortLabel}`
+          : `${cfg.shortLabel} BLOQ.`;
+        this.drawCornerBrackets(
+          ctx,
+          cfg.x - 2,
+          cfg.y - 2,
+          cfg.w + 4,
+          cfg.h + 4,
+          plot.built ? '#73eff7' : '#fcd34d',
+          tag
+        );
+      }
     }
 
     // 4. Global world modules (Turbine, Tears, Greenwash, Subsidy)
@@ -1715,6 +1923,12 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(787, 105, 15, 12);
     drawMatrix(ctx, SPRITE_ECO_STICKER, 781, 80);
+
+    if (hoverTarget?.kind === 'extraction') {
+      this.drawCornerBrackets(ctx, 186, 238, 36, 28, '#73eff7', 'EXTRACCIÓN');
+    } else if (hoverTarget?.kind === 'corporate') {
+      this.drawCornerBrackets(ctx, 755, 83, 60, 56, '#34d399', 'TIENDA / PR');
+    }
 
     // 6. Fisherman Shack (NW) & Poblado "Villa Cuenca" (SE)
     this.renderVillageAndWildlifeProps(ctx, stats.riverHealthPct / 100, state.heat);
@@ -1922,9 +2136,11 @@ export class PixelSceneRenderer {
     avatar: PlayerAvatarState,
     nearbyNpc: ActiveNpcDialogue | null,
     protesters: ProtesterEntity[],
+    haulers: HaulerEntity[],
     camX: number,
     camY: number,
-    insets: HudInsets
+    insets: HudInsets,
+    hoverTarget: WorldHoverTarget | null
   ): void {
     const u = state.upgrades;
     const riverPct = stats.riverHealthPct / 100;
@@ -1972,6 +2188,84 @@ export class PixelSceneRenderer {
         ctx.fillRect(Math.round(npc.x - 2), ny - 6 + bob, 1, 1);
         ctx.fillRect(Math.round(npc.x), ny - 6 + bob, 1, 1);
         ctx.fillRect(Math.round(npc.x + 2), ny - 6 + bob, 1, 1);
+      }
+    }
+
+    // Salaried Water Hauler NPCs (`tankLevel` 1..6): Crawl -> Walk -> Run -> Jump
+    for (const h of haulers) {
+      const tank = state.plots[h.plotId]?.tankLevel ?? 0;
+      if (tank <= 0) continue;
+      const hx = Math.round(h.x);
+      const hy = Math.round(h.y);
+      const dir = h.facing === 'right' ? 1 : -1;
+      const carrying = h.carriedLiters > 0.1;
+
+      if (tank <= 1) {
+        // Lv.1: Gateando (crawling horizontally along the path)
+        const crawlShift = Math.round(Math.sin(h.animTime * 9) * 1.2);
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.fillRect(hx - 5, hy + 1, 10, 2);
+        // Horizontal body
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(hx - 4, hy - 3, 7, 3);
+        // Arms & knees alternating
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(hx - 4 + crawlShift, hy, 2, 1);
+        ctx.fillRect(hx + 1 - crawlShift, hy, 2, 1);
+        // Head facing direction
+        const headX = dir > 0 ? hx + 2 : hx - 5;
+        ctx.fillStyle = '#3a261e';
+        ctx.fillRect(headX, hy - 5, 3, 2);
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(headX, hy - 3, 3, 2);
+        if (carrying) {
+          ctx.fillStyle = '#22d3ee';
+          ctx.fillRect(hx - 2, hy - 5, 3, 2);
+        }
+      } else {
+        const isJump = tank >= 6;
+        const isRun = tank === 4 || tank === 5;
+        const strideFreq = isJump ? 10 : isRun ? 16 : 9;
+        const stride = Math.round(Math.sin(h.animTime * strideFreq) * (isRun ? 1.5 : 1));
+        const jumpLift = isJump ? Math.round(Math.abs(Math.sin(h.animTime * 8.5)) * 6) : isRun ? Math.abs(stride) : 0;
+        const py = hy - 10 - jumpLift;
+
+        ctx.fillStyle = isJump ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.4)';
+        ctx.fillRect(hx - 3, hy + 1, isJump && jumpLift > 3 ? 4 : 6, 2);
+
+        // Speed streaks when running or jumping
+        if ((isRun || isJump) && h.phase !== 'scooping') {
+          ctx.fillStyle = isJump ? 'rgba(115,239,247,0.65)' : 'rgba(252,211,77,0.55)';
+          ctx.fillRect(hx - dir * 6, py + 4, 2, 1);
+          ctx.fillRect(hx - dir * 8, py + 6, 2, 1);
+        }
+
+        // Hair & Head
+        ctx.fillStyle = tank >= 6 ? '#0f172a' : '#3a261e';
+        ctx.fillRect(hx - 3, py, 6, 2);
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(hx - 2, py + 2, 4, 3);
+        // Uniform shirt
+        ctx.fillStyle = isJump ? '#34d399' : isRun ? '#f59e0b' : '#38bdf8';
+        ctx.fillRect(hx - 3, py + 5, 6, 3);
+        // Legs
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(hx - 2 + (isJump ? 0 : stride), py + 8, 2, 2);
+        ctx.fillRect(hx + 1 - (isJump ? 0 : stride), py + 8, 2, 2);
+
+        // Water bucket/jug carried in front
+        if (carrying) {
+          const bx = dir > 0 ? hx + 3 : hx - 6;
+          ctx.fillStyle = isJump ? '#e2e8f0' : isRun ? '#cbd5e1' : '#7a444a';
+          ctx.fillRect(bx, py + 5, 3, 4);
+          ctx.fillStyle = isJump ? '#73eff7' : '#22d3ee';
+          ctx.fillRect(bx, py + 5, 3, 2);
+        }
+      }
+
+      if (h.phase === 'scooping' && Math.floor(this.blinkTimer * 10) % 2 === 0) {
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(hx - 1, hy - 14, 2, 2);
       }
     }
 
@@ -2147,6 +2441,10 @@ export class PixelSceneRenderer {
       }
     }
 
+    if (hoverTarget?.kind === 'operator') {
+      this.drawCornerBrackets(ctx, drawAx - 3, drawAy - 2, 16, 16, '#73eff7', 'OPERADOR');
+    }
+
     const showCrows = riverPct < 0.45 || state.overheated;
     const showSongbirds = riverPct >= 0.52 && !state.overheated;
     if (showSongbirds || showCrows) {
@@ -2247,14 +2545,67 @@ export class PixelSceneRenderer {
     displayOpts: RenderDisplayOptions
   ): void {
     const anyAttacking = protesters.some((p) => p.attacking);
+    const pad = Math.max(4, insets.edgePad ?? 6);
     const leftBound = insets.left + 6;
     const rightBound = Math.max(leftBound + 40, this.viewW - insets.right - 6);
-    const topBound = insets.top + 6;
+    const topBound = insets.top + 4;
     const bottomBound = Math.max(topBound + 40, this.viewH - insets.bottom - 6);
     const safeW = rightBound - leftBound;
     const safeH = bottomBound - topBound;
     const cx = leftBound + safeW / 2;
     const cy = topBound + safeH / 2;
+
+    // Pre-calculate collision-free Minimap coordinates from displayOpts.minimapPosition
+    const mmW = 92;
+    const mmH = 54;
+    const showMinimap =
+      displayOpts.minimapPosition !== 'hidden' &&
+      this.viewW >= mmW + pad * 2 + 24 &&
+      this.viewH >= mmH + insets.top + pad + 24;
+
+    let mmX = 0;
+    let mmY = 0;
+    if (showMinimap) {
+      switch (displayOpts.minimapPosition) {
+        case 'top_left':
+          mmX = Math.round(pad);
+          mmY = Math.round(topBound);
+          break;
+        case 'bottom_right':
+          mmX = Math.round(this.viewW - pad - mmW);
+          mmY = Math.round(this.viewH - pad - mmH);
+          break;
+        case 'bottom_left':
+          mmX = Math.round(pad);
+          mmY = Math.round(this.viewH - pad - mmH);
+          break;
+        case 'top_right':
+        default:
+          mmX = Math.round(this.viewW - pad - mmW);
+          mmY = Math.round(topBound);
+          break;
+      }
+    }
+
+    const nudgeAroundMinimap = (bx: number, by: number, bw: number, bh: number): { bx: number; by: number } => {
+      if (!showMinimap) return { bx, by };
+      const rx = mmX - 3;
+      const ry = mmY - 3;
+      const rw = mmW + 6;
+      const rh = mmH + 6;
+      const boxTop = by - bh + 2;
+      const overlaps =
+        bx < rx + rw && bx + bw > rx && boxTop < ry + rh && boxTop + bh > ry;
+      if (!overlaps) return { bx, by };
+
+      const isTopMm =
+        displayOpts.minimapPosition === 'top_right' || displayOpts.minimapPosition === 'top_left';
+      const nextBy = isTopMm ? ry + rh + bh : ry - 4;
+      return {
+        bx,
+        by: Math.max(topBound + bh, Math.min(this.viewH - pad - 2, nextBy)),
+      };
+    };
 
     // 1. Off-screen directional indicators (when showMapHints enabled)
     ctx.font = 'bold 5px "Press Start 2P", monospace';
@@ -2310,8 +2661,9 @@ export class PixelSceneRenderer {
           ? `${st.shortLabel}!`
           : st.shortLabel;
       const labelW = labelText.length * 5 + 6;
-      const bx = Math.max(leftBound, Math.min(rightBound - labelW, ix - Math.floor(labelW / 2)));
-      const by = Math.max(topBound + 8, Math.min(bottomBound - 2, iy));
+      const rawBx = Math.max(leftBound, Math.min(rightBound - labelW, ix - Math.floor(labelW / 2)));
+      const rawBy = Math.max(topBound + 8, Math.min(bottomBound - 2, iy));
+      const { bx, by } = nudgeAroundMinimap(rawBx, rawBy, labelW, 9);
 
       ctx.fillStyle = 'rgba(13, 17, 23, 0.9)';
       ctx.fillRect(bx, by - 7, labelW, 9);
@@ -2320,8 +2672,8 @@ export class PixelSceneRenderer {
       ctx.fillRect(bx, by + 1, labelW, 1);
       ctx.fillText(labelText, bx + 3, by);
 
-      const ax = Math.max(leftBound, Math.min(rightBound - 3, ix + Math.sign(dx) * 4));
-      const ay = Math.max(topBound, Math.min(bottomBound - 3, iy + Math.sign(dy) * 4));
+      const ax = Math.max(leftBound, Math.min(rightBound - 3, bx + Math.floor(labelW / 2) + Math.sign(dx) * 4));
+      const ay = Math.max(topBound, Math.min(bottomBound - 3, by + Math.sign(dy) * 3));
       ctx.fillStyle = badgeColor;
       ctx.fillRect(ax - 1, ay - 1, 3, 3);
     }
@@ -2350,8 +2702,9 @@ export class PixelSceneRenderer {
       const flashCol = Math.floor(this.blinkTimer * 12) % 2 === 0 ? '#ffffff' : fx.color;
       const text = `+${fx.label}`;
       const lw = text.length * 5 + 8;
-      const bx = Math.max(leftBound, Math.min(rightBound - lw, ix - Math.floor(lw / 2)));
-      const by = Math.max(topBound + 9, Math.min(bottomBound - 2, iy));
+      const rawBx = Math.max(leftBound, Math.min(rightBound - lw, ix - Math.floor(lw / 2)));
+      const rawBy = Math.max(topBound + 9, Math.min(bottomBound - 2, iy));
+      const { bx, by } = nudgeAroundMinimap(rawBx, rawBy, lw, 10);
 
       ctx.fillStyle = 'rgba(10, 14, 19, 0.94)';
       ctx.fillRect(bx, by - 8, lw, 10);
@@ -2361,18 +2714,15 @@ export class PixelSceneRenderer {
       ctx.fillText(text, bx + 4, by - 1);
     }
 
-    // 3. Compact Top-Down Minimap anchored at top-right of unobstructed playfield
-    const mmW = 90;
-    const mmH = 52;
-    if (safeW < mmW + 16 || safeH < mmH + 16) return;
-    const mmX = Math.round(rightBound - mmW);
-    const mmY = Math.round(topBound);
+    // 3. Compact Top-Down Minimap placed in selected non-overlapping HUD corner
+    if (!showMinimap) return;
+
     const sx = mmW / WORLD_W;
     const sy = mmH / WORLD_H;
 
-    ctx.fillStyle = 'rgba(10, 14, 19, 0.86)';
+    ctx.fillStyle = 'rgba(10, 14, 19, 0.88)';
     ctx.fillRect(mmX, mmY, mmW, mmH);
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.5)';
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
     ctx.fillRect(mmX, mmY, mmW, 1);
     ctx.fillRect(mmX, mmY + mmH - 1, mmW, 1);
     ctx.fillRect(mmX, mmY, 1, mmH);
@@ -2398,7 +2748,7 @@ export class PixelSceneRenderer {
     ctx.fillRect(mmX + Math.round(704 * sx), mmY + Math.round(430 * sy), 3, 2);
     ctx.fillRect(mmX + Math.round(784 * sx), mmY + Math.round(432 * sy), 3, 2);
 
-    // 10 Plots on minimap (subtle gray when empty, bright amber/cyan/red when built)
+    // 10 Plots on minimap
     for (const cfg of SERVER_PLOTS) {
       const plot = state.plots[cfg.id];
       const mx = mmX + Math.round((cfg.x + cfg.w / 2) * sx) - 1;

@@ -52,6 +52,7 @@
       image-rendering: -moz-crisp-edges; image-rendering: -webkit-crisp-edges;
       image-rendering: pixelated; image-rendering: crisp-edges;
     }
+    #game-canvas.hovering { cursor: pointer; }
     .hud-root { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 
     .top-hud {
@@ -71,16 +72,16 @@
     .btn-reset { background: #3b1d24; color: #fca5a5; }
 
     .mid-alerts {
-      position: fixed; top: 80px; left: 12px; right: 426px; max-width: 640px; z-index: 20;
-      display: flex; flex-direction: column; gap: 8px; pointer-events: none; transition: right 200ms ease;
+      position: fixed; top: 80px; left: 12px; right: 12px; max-width: 600px; max-height: 42vh; overflow-y: auto; z-index: 20;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
     }
-    .mid-alerts.drawer-closed { right: 68px; }
-    .alert-bar {
+    .alert-bar, .prestige-banner {
       display: none; pointer-events: auto; padding: 6px 12px;
-      background: rgba(40, 17, 24, 0.88); border-color: rgba(239, 68, 68, 0.65);
-      color: #fca5a5; font-size: 17px; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 17px; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .alert-bar.visible { display: flex; }
+    .alert-bar { background: rgba(40, 17, 24, 0.88); border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; }
+    .prestige-banner { background: rgba(11, 35, 50, 0.9); border-color: rgba(115, 239, 247, 0.75); color: #73eff7; }
+    .alert-bar.visible, .prestige-banner.visible { display: flex; }
     .npc-dialogue {
       display: none; pointer-events: auto; padding: 8px 12px;
       background: rgba(21, 26, 36, 0.9); border-color: rgba(255, 205, 117, 0.72);
@@ -88,61 +89,6 @@
     }
     .npc-dialogue.visible { display: flex; }
     .npc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    .drawer-wrap {
-      position: fixed; top: 80px; bottom: 12px; right: 12px; width: 400px; max-width: calc(100vw - 24px);
-      z-index: 30; transition: transform 200ms ease-out; pointer-events: none;
-    }
-    .drawer-wrap.closed { transform: translateX(calc(100% + 12px)); }
-    .drawer-toggle {
-      position: absolute; left: -44px; top: 8px; width: 40px; padding: 10px 4px;
-      pointer-events: auto; color: var(--cyan-hi); font-size: 16px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
-    }
-    .drawer-body {
-      pointer-events: auto; height: 100%; padding: 12px;
-      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
-    }
-    .prestige-box { flex-shrink: 0; padding: 10px 12px; background: var(--hud-card-bg); border: 1px solid var(--hud-card-border); }
-    .prestige-box.ready { background: var(--hud-card-bg); border-color: rgba(115, 239, 247, calc(0.2 + 0.55 * var(--hud-alpha))); }
-    .prestige-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .progress-track { height: 10px; background: #090c10; border: 1px solid #2d3a4b; margin-top: 8px; }
-    .progress-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 150ms linear; }
-    .btn-prestige {
-      margin-top: 10px; width: 100%; padding: 8px 10px; background: #0369a1;
-      font-size: 10px; line-height: 1.4; white-space: normal; text-align: center;
-    }
-    .upgrades-box {
-      flex: 1; min-height: 0; padding: 10px 12px; border: 1px solid var(--hud-card-border); background: var(--hud-card-bg);
-      display: flex; flex-direction: column; gap: 8px; transition: border-color 150ms ease, background-color 150ms ease;
-    }
-    .upgrades-box.office-active { border-color: rgba(52, 211, 153, 0.78); }
-    .upgrades-box.inspector-active { border-color: rgba(115, 239, 247, 0.68); }
-    .tabs-bar { flex-shrink: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--hud-card-bg); border: 1px solid var(--hud-card-border); }
-    .tab-btn {
-      background: transparent; border: 1px solid transparent; color: var(--muted); font-family: inherit;
-      font-size: 15px; padding: 6px 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; min-width: 0;
-    }
-    .tab-btn.active { background: #1a2534; color: #fff; border-color: #475569; border-bottom-width: 2px; }
-    .tree-container { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-    .tree-container::-webkit-scrollbar { width: 6px; }
-    .tree-container::-webkit-scrollbar-track { background: rgba(9,12,16,0.5); }
-    .tree-container::-webkit-scrollbar-thumb { background: rgba(34,211,238,0.38); }
-    .tree-connector { display: flex; flex-direction: column; align-items: center; }
-    .conn-stem { width: 4px; height: 6px; background: #2d3a4b; }
-    .conn-cross { width: 10px; height: 4px; background: #2d3a4b; }
-    .conn-tip { width: 4px; height: 5px; background: #2d3a4b; }
-    .upg-item { border: 1px solid #253244; background: rgba(13, 20, 29, 0.88); padding: 9px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .upg-item.locked { border-color: #1f2937; background: rgba(9, 14, 20, 0.85); opacity: 0.75; }
-    .upg-item.maxed { border-color: #38b764; background: rgba(15, 33, 26, 0.9); }
-    .upg-name { font-size: 10px; color: #f4f4f4; line-height: 1.4; }
-    .upg-lvl { font-size: 16px; color: #fcd34d; margin-left: 4px; }
-    .upg-fx { font-size: 17px; margin: 2px 0; line-height: 1.1; }
-    .upg-desc { font-size: 16px; color: var(--muted); margin: 2px 0 0; line-height: 1.1; }
-    .upg-buy { padding: 6px 10px; font-size: 17px; min-width: 74px; background: #15803d; flex-shrink: 0; }
-    .insp-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: rgba(8,13,20,0.88); border: 1px solid #243244; padding: 8px; flex-shrink: 0; }
-    .mini-bar-track { width: 100%; height: 5px; background: #05080d; margin-top: 3px; overflow: hidden; }
-    .mini-bar-fill { height: 100%; }
 
     .bottom-dock-wrap {
       position: fixed; bottom: 12px; left: 12px; z-index: 20; pointer-events: none; max-width: min(560px, calc(100vw - 24px));
@@ -156,35 +102,118 @@
       line-height: 1.15;
     }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    @keyframes bulletinSlideIn {
+      0% { opacity: 0; transform: translateY(5px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes liveDotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+    @keyframes bulletinScan {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+    .bulletin-wrap {
+      position: fixed; bottom: 12px; right: 12px; z-index: 20; pointer-events: none;
+    }
+    .bulletin-bar {
+      pointer-events: auto; display: flex; align-items: center; gap: 10px;
+      padding: 6px 10px; text-align: left; overflow: hidden; position: relative;
+      cursor: pointer; color: #f4f4f4; font-family: inherit; max-width: 100%;
+    }
+    .bulletin-bar.compact { padding: 4px 8px; gap: 8px; margin-top: 2px; }
+    .bulletin-bar.hidden { display: none !important; }
+    .bulletin-bar.tone-farandula { border-color: rgba(244, 114, 182, 0.48); }
+    .bulletin-bar.tone-alerta { border-color: rgba(239, 68, 68, 0.58); }
+    .bulletin-bar.tone-satira { border-color: rgba(34, 211, 238, 0.42); }
+    .bulletin-scanline {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(115, 239, 247, 0.08) 50%, transparent 100%);
+      width: 45%; animation: bulletinScan 4.5s linear infinite;
+    }
+    .bulletin-tv {
+      display: block; flex-shrink: 0; width: 36px; height: 28px;
+      image-rendering: -moz-crisp-edges; image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+    }
+    .bulletin-bar.compact .bulletin-tv { width: 27px; height: 21px; }
+    .bulletin-content { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .bulletin-content.animate { animation: bulletinSlideIn 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .bulletin-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .bulletin-tag {
+      display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(34,211,238,0.65);
+      padding: 1px 6px; font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 1.25;
+      flex-shrink: 0; background: rgba(8, 51, 68, 0.9); color: #73eff7;
+    }
+    .bulletin-bar.tone-farandula .bulletin-tag { background: rgba(131, 24, 67, 0.9); color: #fbcfe8; border-color: rgba(244, 114, 182, 0.7); }
+    .bulletin-bar.tone-alerta .bulletin-tag { background: rgba(127, 29, 29, 0.9); color: #fecaca; border-color: rgba(239, 68, 68, 0.75); }
+    .live-dot-pulse { width: 6px; height: 6px; display: inline-block; background: #73eff7; animation: liveDotPulse 1.1s steps(2, end) infinite; }
+    .bulletin-bar.tone-farandula .live-dot-pulse { background: #f472b6; }
+    .bulletin-bar.tone-alerta .live-dot-pulse { background: #ef4444; }
+    .bulletin-sub { font-size: 13px; color: #9fb0c7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bulletin-text { margin: 0; color: #f4f4f4; line-height: 1.15; font-size: 17px; }
+    .bulletin-bar.compact .bulletin-text { font-size: 15px; }
+    .bulletin-chevron { color: #9fb0c7; font-size: 18px; flex-shrink: 0; line-height: 1; transition: transform 120ms ease, color 120ms ease; }
+    .bulletin-bar:hover .bulletin-chevron { color: #73eff7; transform: translateX(2px); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 50; }
     .modal-backdrop.open { display: flex; }
+    .modal-backdrop.hub-layer { z-index: 40; }
     .modal-card { max-width: 420px; width: 100%; padding: 20px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
     .opt-modal-card { max-width: 640px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
-    .opt-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #243346; background: rgba(10,16,25,0.92); }
-    .opt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: rgba(8,12,18,0.9); border-bottom: 1px solid #243346; }
-    .opt-tab { background: transparent; border: 1px solid transparent; color: var(--muted); font-family: inherit; font-size: 17px; padding: 5px 8px; cursor: pointer; }
+    .hub-modal-card { max-width: 980px; width: 100%; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+    .opt-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #243346; background: rgba(10,16,25,0.94); gap: 8px; flex-wrap: wrap; }
+    .opt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: rgba(8,12,18,0.92); border-bottom: 1px solid #243346; }
+    .hub-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 12px; background: rgba(7,11,17,0.95); border-bottom: 1px solid #243346; }
+    .opt-tab { background: transparent; border: 1px solid transparent; color: var(--muted); font-family: inherit; font-size: 16px; padding: 5px 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .opt-tab.active { background: #162332; color: #73eff7; border-color: #22d3ee; }
     .opt-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .opt-body::-webkit-scrollbar { width: 6px; }
+    .opt-body::-webkit-scrollbar-track { background: rgba(9,12,16,0.5); }
+    .opt-body::-webkit-scrollbar-thumb { background: rgba(34,211,238,0.38); }
     .opt-box { border: 1px solid #243346; background: rgba(11,19,30,0.88); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
     .opt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opt-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .opt-choice { border: 1px solid #253244; background: #090f17; color: #cbd5e1; padding: 7px 8px; text-align: left; cursor: pointer; font-family: inherit; font-size: 16px; }
     .opt-choice.active { border-color: #22d3ee; background: #10293a; color: #fff; }
     .opt-range { width: 100%; accent-color: #22d3ee; cursor: pointer; }
     .opt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid #243346; background: rgba(10,16,25,0.92); flex-wrap: wrap; }
+
+    .hub-orbital { display: grid; grid-template-columns: 1fr 248px 1fr; gap: 14px; align-items: center; }
+    .hub-col { display: flex; flex-direction: column; gap: 10px; }
+    .hub-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .hub-portrait-box { padding: 8px; border: 1px solid rgba(34, 211, 238, 0.48); background: #070c14; }
+    #hub-portrait { display: block; width: 216px; height: 216px; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .hub-tel { width: 100%; border: 1px solid #243346; background: rgba(9, 17, 27, 0.9); padding: 7px 10px; text-align: center; }
+    .hub-node { border: 1px solid #253346; background: rgba(12, 20, 31, 0.92); padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .hub-node.locked { border-color: #1f2937; background: rgba(9, 14, 21, 0.9); opacity: 0.75; }
+    .hub-node.maxed { border-color: #38b764; background: rgba(15, 33, 26, 0.92); }
+    .hub-node-btn { width: 100%; padding: 6px 10px; font-size: 16px; }
+    .hub-grid-10 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .hub-bottom-row { grid-column: 1 / -1; display: flex; justify-content: center; padding-top: 4px; }
+    .hub-prestige-bar { grid-column: 1 / -1; border: 1px solid rgba(37,113,121,0.65); background: rgba(12,26,40,0.92); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .progress-track { height: 10px; background: #090c10; border: 1px solid #2d3a4b; margin-top: 6px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 150ms linear; }
+
     body.hud-compact .top-hud { padding: 5px 10px; }
     body.hud-hc .hud-glass { border-width: 2px; }
 
     @media (max-width: 1023px) {
       .top-hud { flex-wrap: wrap; }
       .kpi-grid { order: 3; width: 100%; flex-basis: 100%; max-width: none; }
-      .mid-alerts, .mid-alerts.drawer-closed { top: 136px; right: 12px; }
-      .drawer-wrap { top: 136px; }
+      .hub-grid-10 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .hub-orbital { grid-template-columns: 1fr; }
+      .hub-center { order: -1; }
+      .hub-tabs { grid-template-columns: repeat(2, 1fr); }
+      .opt-grid-5 { grid-template-columns: repeat(3, 1fr); }
     }
     @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .mid-alerts, .mid-alerts.drawer-closed { top: 176px; }
-      .drawer-wrap { top: 176px; }
+      .hub-grid-10 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -222,9 +251,9 @@
           <div id="kpi-heat-status" class="kpi-sub">ESTABLE</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Río</div>
+          <div class="kpi-label" style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><span>Río</span><span id="kpi-weather-icon" style="color:#fcd34d;">☀</span></div>
           <div id="kpi-river" class="kpi-val font-title tabular" style="color:#22d3ee;">100%</div>
-          <div id="kpi-river-status" class="kpi-sub">ACTIVO</div>
+          <div id="kpi-river-status" class="kpi-sub">SOL</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Opinión</div>
@@ -240,6 +269,11 @@
     </header>
 
     <div id="mid-alerts" class="mid-alerts">
+      <div id="prestige-banner" class="hud-glass prestige-banner">
+        <span id="prestige-banner-text">Prestigio disponible · Coloniza un glaciar</span>
+        <button id="btn-prestige-banner" class="pixel-btn btn-sm" style="background:#0891b2;color:#fff;" type="button">Lanzar IA v2.0</button>
+      </div>
+
       <div id="alert-bar" class="hud-glass alert-bar">
         <span id="alert-text">Alerta térmica</span>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
@@ -256,40 +290,6 @@
         <div id="npc-text" style="color:#f4f4f4;line-height:1.15;"></div>
       </div>
     </div>
-
-    <aside id="drawer-wrap" class="drawer-wrap">
-      <button id="drawer-toggle" class="hud-glass drawer-toggle" type="button" title="Colapsar / expandir panel">
-        <span id="drawer-arrow" class="font-title" style="font-size:10px;">&gt;</span>
-        <span style="font-size:14px;">Panel</span>
-      </button>
-
-      <div class="hud-glass drawer-body">
-        <div id="prestige-box" class="prestige-box">
-          <div class="prestige-head">
-            <span id="prestige-title" class="font-title" style="font-size:10px;color:#73eff7;">Prestigio Corporativo</span>
-            <span id="prestige-goal" class="tabular" style="font-size:16px;color:#9fb0c7;">0 / 50,000 L</span>
-          </div>
-          <div class="progress-track">
-            <div id="prestige-bar" class="progress-fill"></div>
-          </div>
-          <p style="margin:8px 0 0;font-size:17px;color:#cbd5e1;line-height:1.15;">
-            Al alcanzar 50,000 litros, coloniza un glaciar y duplica de forma permanente tu bombeo y tokens ($).
-          </p>
-          <button id="btn-prestige" class="pixel-btn font-title btn-prestige" type="button" disabled>
-            Lanzar IA Versión 2.0 (Colonizar Glaciar)
-          </button>
-        </div>
-
-        <div id="upgrades-panel" class="upgrades-box">
-          <div id="global-shop-head" class="prestige-head">
-            <span id="upgrades-title" class="font-title" style="font-size:10px;">Tienda · Árbol Global</span>
-            <span id="circuit-info" class="tabular" style="font-size:16px;color:#9fb0c7;">1/10 Parcelas</span>
-          </div>
-          <div id="tabs-bar" class="tabs-bar"></div>
-          <div id="tree-container" class="tree-container"></div>
-        </div>
-      </div>
-    </aside>
 
     <div id="bottom-dock-wrap" class="bottom-dock-wrap">
       <div id="bottom-dock" class="bottom-dock">
@@ -308,6 +308,35 @@
           Sin problemas en servidores
         </div>
       </div>
+    </div>
+
+    <div id="bulletin-wrap" class="bulletin-wrap">
+      <button id="bulletin-bar" class="hud-glass bulletin-bar tone-satira" type="button" title="Boletín informativo · Clic para ver otro anuncio">
+        <span aria-hidden="true" class="bulletin-scanline"></span>
+        <canvas id="bulletin-tv" width="18" height="14" class="bulletin-tv"></canvas>
+        <div id="bulletin-content" class="bulletin-content">
+          <div class="bulletin-head">
+            <span class="bulletin-tag"><span class="live-dot-pulse"></span><span id="bulletin-tag-text">SÁTIRA STARTUP</span></span>
+            <span id="bulletin-sub" class="bulletin-sub">Noticiero Corporativo</span>
+          </div>
+          <p id="bulletin-text" class="bulletin-text">CEO inaugura centro de datos en un rincón con un alargador de 3 pesos y fe ciega.</p>
+        </div>
+        <span class="bulletin-chevron" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="upgrade-hub-modal" class="modal-backdrop hub-layer" role="dialog" aria-modal="true">
+    <div class="modal-glass hub-modal-card">
+      <div class="opt-head">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span id="hub-title" class="font-title" style="font-size:11px;color:#e6edf3;">Mejoras</span>
+          <span id="hub-money" class="tabular" style="font-size:17px;color:#34d399;">· $0</span>
+        </div>
+        <button id="btn-close-hub" class="pixel-btn btn-sm" type="button">✕ Esc</button>
+      </div>
+      <div id="hub-tabs" class="hub-tabs"></div>
+      <div id="hub-body" class="opt-body"></div>
     </div>
   </div>
 
@@ -346,9 +375,9 @@
   <script>
     (() => {
       let CANVAS_W = 640, CANVAS_H = 360, renderScale = 3;
-      const WORLD_W = 920, WORLD_H = 540, PRESTIGE_GOAL = 50000, SAVE_KEY = 'h2o_ai_datacenter_save_v2', SET_KEY = 'h2o_ai_settings_v1';
-      let drawerOpen = window.innerWidth >= 1024;
-      let hudInsets = { top: 24, right: 132, bottom: 48, left: 4 };
+      const WORLD_W = 920, WORLD_H = 540, PRESTIGE_GOAL = 50000, RAIN_RECHARGE = 0.38, SAVE_KEY = 'h2o_ai_datacenter_save_v2', SET_KEY = 'h2o_ai_settings_v1';
+      const VALID_MM = ['top_right', 'top_left', 'bottom_right', 'bottom_left', 'hidden'];
+      let hudInsets = { top: 24, right: 12, bottom: 48, left: 12, edgePad: 12 };
       const RES_PRESETS = [
         { id: '960x540', width: 960, height: 540, label: '960×540', tag: 'qHD Retro' },
         { id: '1280x720', width: 1280, height: 720, label: '1280×720', tag: 'HD' },
@@ -357,7 +386,7 @@
         { id: '1920x1080', width: 1920, height: 1080, label: '1920×1080', tag: 'Full HD' },
         { id: '2560x1440', width: 2560, height: 1440, label: '2560×1440', tag: '2K / QHD' }
       ];
-      const DEF_SETTINGS = { muted: false, masterVolume: 85, sfxVolume: 90, ambientVolume: 35, resolutionPreset: 'recommended', scaleMode: 'auto', hudOpacity: 82, hudBlur: 10, hudStyle: 'standard', showMapLabels: true, showMapHints: true };
+      const DEF_SETTINGS = { muted: false, masterVolume: 85, sfxVolume: 90, ambientVolume: 35, resolutionPreset: 'recommended', scaleMode: 'auto', hudOpacity: 82, hudBlur: 10, hudStyle: 'standard', minimapPosition: 'top_right', showMapLabels: true, showMapHints: true };
       const loadSettings = () => {
         try {
           const r = localStorage.getItem(SET_KEY);
@@ -368,6 +397,7 @@
           }
           const merged = { ...DEF_SETTINGS, ...(p || {}), muted: p && typeof p.muted === 'boolean' ? p.muted : legacyMuted };
           merged.hudOpacity = Math.max(0, Math.min(100, Number(merged.hudOpacity ?? DEF_SETTINGS.hudOpacity)));
+          if (!VALID_MM.includes(merged.minimapPosition)) merged.minimapPosition = 'top_right';
           return merged;
         } catch { return { ...DEF_SETTINGS }; }
       };
@@ -430,7 +460,6 @@
       const TABS = [
         { id: 'operator', label: 'Operador', color: '#73eff7' },
         { id: 'extraction', label: 'Extracción', color: '#22d3ee' },
-        { id: 'servers', label: 'Parcelas', color: '#f59e0b' },
         { id: 'greenwashing', label: 'Greenwashing', color: '#34d399' }
       ];
 
@@ -450,14 +479,296 @@
         { id: 'subsidy', tab: 'greenwashing', name: 'Micro-Beca → Nube Soberana', fx: 'x1.32 ganancias ($/s) y +0.52 op/s', desc: 'De exención municipal a helipuerto estatal.', base: 180, growth: 1.82, max: 6, req: { id: 'greenwash', lvl: 1 } }
       ];
 
-      const HEADLINES = [
-        'Comunicado interno: "La evaporación es solo agua ascendiendo a la Nube".',
-        'Vecinos preguntan por el río; la empresa responde con un PDF generado por IA.',
-        'Los peces locales firman un acuerdo de confidencialidad tras quedarse sin hábitat.',
-        'Nuevo hito: 1,200 litros consumidos para resumir un correo de dos líneas.',
-        'Premio "Empresa Verde del Año" patrocinado por el propio Centro de Datos.',
-        'Estudio revela que el 80% de los tokens se usan para dibujar gatos con seis patas.'
+      const NEWS_BULLETINS = [
+        // 1. EARLY MANUAL (22)
+        { id: 'em_01', section: 'early_manual', tone: 'satira', tag: 'SÁTIRA STARTUP', text: 'CEO inaugura centro de datos en un rincón con un alargador de 3 pesos y fe ciega.' },
+        { id: 'em_02', section: 'early_manual', tone: 'satira', tag: 'ACARREO', text: 'Manual de bienvenida: "Si llevas agua con las manos, cuenta como pausa activa".', boostIf: (c) => (c.u.harvest || 1) === 1 },
+        { id: 'em_03', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ESCÁNDALO! Cantante pop llega a alfombra roja usando una cubeta vacía como bolso.', boostIf: (c) => (c.u.harvest || 1) >= 2 && (c.u.harvest || 1) <= 3 },
+        { id: 'em_04', section: 'early_manual', tone: 'satira', tag: 'RRHH', text: 'Oferta laboral: se busca operador hidratado. Pago en experiencia y aire fresco.' },
+        { id: 'em_05', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: '¡BOMBAZO! Actor niega romance con su tostadora inteligente: "Solo somos amigos".' },
+        { id: 'em_06', section: 'early_manual', tone: 'satira', tag: 'TECH HUMILDE', text: 'Vecinos celebran que el mini-servidor hace menos ruido que la licuadora de Carmen.' },
+        { id: 'em_07', section: 'early_manual', tone: 'satira', tag: 'ECOLOGÍA', text: 'Don Paco confirma que con dos cubetas al día las truchas ni se dan por enteradas.' },
+        { id: 'em_08', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: 'Influencer lanza rutina "Carretilla Fit": 10 viajes al río para tonificar la culpa.', boostIf: (c) => (c.u.harvest || 1) >= 4 },
+        { id: 'em_09', section: 'early_manual', tone: 'satira', tag: 'PR INICIAL', text: 'Folleto corporativo promete revolucionar el planeta desde una parcela sin techo.' },
+        { id: 'em_10', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: 'Revista del corazón: ¿qué celebridad escondió 4 litros de agua en su camerino?' },
+        { id: 'em_11', section: 'early_manual', tone: 'satira', tag: 'INVERSIÓN', text: 'Ángel inversor confunde el balde de agua con tecnología cuántica y firma un cheque.', boostIf: (c) => (c.u.harvest || 1) >= 2 },
+        { id: 'em_12', section: 'early_manual', tone: 'satira', tag: 'OPERACIÓN', text: 'El servidor #1 procesa 12 tokens por minuto mientras pide agua por señas.' },
+        { id: 'em_13', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: 'Estrella de telenovela demanda al viento por despeinarla frente al río local.' },
+        { id: 'em_14', section: 'early_manual', tone: 'satira', tag: 'MADRUGADA', text: 'Acarreo artesanal: el 40% del agua se derrama en el camino, el resto es ganancia.', boostIf: (c) => (c.u.harvest || 1) === 1 },
+        { id: 'em_15', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: 'Paparazzis captan a galán comprando botas ergonómicas en tienda de barrio.', boostIf: (c) => c.u.boots >= 1 },
+        { id: 'em_16', section: 'early_manual', tone: 'satira', tag: 'DIETA TECH', text: 'Nuevo hito: 6 litros de río invertidos para saber si hoy llueve mirando al cielo.' },
+        { id: 'em_17', section: 'early_manual', tone: 'satira', tag: 'LOGÍSTICA', text: 'La carretilla corporativa recibe placa de "Vehículo Cero Emisiones (de sueldo)".', boostIf: (c) => (c.u.harvest || 1) >= 4 },
+        { id: 'em_18', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: 'DJ famoso remixa el sonido de cubetas chocando y lo llama "Hydro House".' },
+        { id: 'em_19', section: 'early_manual', tone: 'satira', tag: 'AUDITORÍA', text: 'Inspectora Solís visita la parcela #1 y pregunta si eso es una IA o un microondas.' },
+        { id: 'em_20', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ÚLTIMA HORA! Exchica reality abre podcast sobre cómo hidratar tus chakras gratis.' },
+        { id: 'em_21', section: 'early_manual', tone: 'satira', tag: 'GARAGE TECH', text: 'Comunicado: "Empezamos humildes, pero algún día secaremos un océano entero".' },
+        { id: 'em_22', section: 'early_manual', tone: 'farandula', tag: 'FARÁNDULA', text: 'Chef gourmet vende cubitos de hielo del río a $400 bajo el nombre "Agua Cruda".' },
+
+        // 2. CÓDIGO "IF" Y PARCELAS (22)
+        { id: 'if_01', section: 'if_code', tone: 'satira', tag: 'CÓDIGO "if"', text: 'Arquitectura revelada: la "IA" consiste en 47 condicionales "if/else" escritos a las 3 AM.' },
+        { id: 'if_02', section: 'if_code', tone: 'satira', tag: 'DEV DIARIO', text: 'Becario Lucas agrega un "if (calor > 90) no_explotes();" y pide aumento simbólico.' },
+        { id: 'if_03', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: '¡EXCLUSIVA! Pareja de famosos admite que su terapia usa un árbol de "if/else" pirata.' },
+        { id: 'if_04', section: 'if_code', tone: 'satira', tag: 'CÓDIGO "if"', text: 'Récord mundial: función principal alcanza 18 niveles de indentación hacia la derecha.', boostIf: (c) => c.maxIf >= 3 },
+        { id: 'if_05', section: 'if_code', tone: 'satira', tag: 'STACKOVERFLOW', text: 'Actualización v1.4: se copió código de un foro de 2011 y nadie sabe por qué cobra tokens.', boostIf: (c) => c.maxIf >= 3 },
+        { id: 'if_06', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: 'Cantante estrena álbum escrito con un "Prompt Mágico" que solo rima "agua" con "fragua".', boostIf: (c) => c.maxIf >= 4 },
+        { id: 'if_07', section: 'if_code', tone: 'satira', tag: 'CÓDIGO "if"', text: 'Cada "if" nuevo consume medio litro extra para decidir si un gato tiene cinco patas.' },
+        { id: 'if_08', section: 'if_code', tone: 'satira', tag: 'PARCELAS', text: 'Inmobiliaria celebra la apertura de nuevas parcelas donde antes pastaban conejos.', boostIf: (c) => c.s.builtCount >= 2 },
+        { id: 'if_09', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: '¡CHISME! Influencer rompe con su novio porque olvidó cerrar una llave "else".' },
+        { id: 'if_10', section: 'if_code', tone: 'satira', tag: 'TRY / CATCH', text: 'Ingeniería envuelve todo el centro de datos en un gigante "try/catch" silencioso.', boostIf: (c) => c.maxIf >= 6 },
+        { id: 'if_11', section: 'if_code', tone: 'satira', tag: 'TOKENS', text: 'Estudio revela que el 80% de los tokens se gastan en dibujar gatos con seis dedos.' },
+        { id: 'if_12', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: 'Modelo virtual generada con 400 "if" anidados firma contrato millonario de champú.', boostIf: (c) => c.maxIf >= 5 },
+        { id: 'if_13', section: 'if_code', tone: 'satira', tag: 'BUGS', text: 'Nota de parche: si quitas ese comentario vacío en la línea 42, se apaga el servidor #2.' },
+        { id: 'if_14', section: 'if_code', tone: 'satira', tag: 'MEMES IA', text: 'Consumo récord: 900 litros evaporados para resumir un audio de WhatsApp de 8 segundos.' },
+        { id: 'if_15', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: 'Actor confiesa llorando: "Mis mejores diálogos eran puro copy-paste sin leer".' },
+        { id: 'if_16', section: 'if_code', tone: 'satira', tag: 'DEPLOY VIERNES', text: 'Alerta interna: alguien hizo push directo a producción un viernes a las 18:55.' },
+        { id: 'if_17', section: 'if_code', tone: 'satira', tag: 'ESPAGUETI', text: 'Chef italiano demanda a H2O.AI por plagio en su diagrama de código espagueti.', boostIf: (c) => c.maxIf >= 2 },
+        { id: 'if_18', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: 'Presentadora de TV lanza su propia IA: solo responde "Depende" con distinta fuente.' },
+        { id: 'if_19', section: 'if_code', tone: 'satira', tag: 'SINGULARIDAD', text: 'Filósofos debaten si 10,000 "if" juntos ya califican como consciencia laboral.', boostIf: (c) => c.maxIf >= 7 },
+        { id: 'if_20', section: 'if_code', tone: 'farandula', tag: 'FARÁNDULA', text: 'Filtración VIP: famoso usa IA del campus para inventar excusas cuando llega tarde.' },
+        { id: 'if_21', section: 'if_code', tone: 'satira', tag: 'REFACTOR', text: 'Promesa de la directiva: "En el próximo trimestre limpiamos los if". (Hace 4 años).' },
+        { id: 'if_22', section: 'if_code', tone: 'satira', tag: 'BENCHMARK', text: 'Nuevo récord: la parcela responde "Sí" en 8K gastando la piscina de un hotel.', boostIf: (c) => c.s.builtCount >= 4 },
+
+        // 3. SOPLADORES Y CALOR CRÍTICO (22)
+        { id: 'bl_01', section: 'blowers_heat', tone: 'satira', tag: 'SOPLADORES', text: 'Innovación térmica: contratado empleado para soplar los racks con la boca.', boostIf: (c) => c.maxBl >= 1 && c.maxBl <= 2 },
+        { id: 'bl_02', section: 'blowers_heat', tone: 'alerta', tag: 'OLA DE CALOR', text: 'Termómetro de Villa Cuenca marca récord; empresa culpa al "cambio de look del sol".', boostIf: (c) => c.maxHeat >= 55 },
+        { id: 'bl_03', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: '¡GLAMOUR! Diva de pasarela impone moda del abanico de papel reciclado de RRHH.', boostIf: (c) => c.maxBl >= 3 && c.maxBl <= 4 },
+        { id: 'bl_04', section: 'blowers_heat', tone: 'satira', tag: 'SOPLADORES', text: 'Sindicato pide descanso para cachetes acalambrados tras turno de 8 horas soplando.', boostIf: (c) => c.maxBl >= 1 && c.maxBl <= 2 },
+        { id: 'bl_05', section: 'blowers_heat', tone: 'satira', tag: 'TECNOLOGÍA', text: 'Departamento de IT celebra gran salto: reemplazan pulmones humanos por abanico doble.', boostIf: (c) => c.maxBl >= 3 },
+        { id: 'bl_06', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ESCÁNDALO! Influencer vende "Aire Soplado por Dev" en frasco edición limitada.' },
+        { id: 'bl_07', section: 'blowers_heat', tone: 'satira', tag: 'VENTILACIÓN', text: 'Por fin llega el ventilador recargable USB; trae 3 velocidades y un LED esperanzador.', boostIf: (c) => c.maxBl >= 5 },
+        { id: 'bl_08', section: 'blowers_heat', tone: 'alerta', tag: 'ALERTA TÉRMICA', text: 'Los racks están tan tibios que los pájaros ya traen masa para hornear pan encima.', boostIf: (c) => c.maxHeat >= 75 },
+        { id: 'bl_09', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: 'Cantante cancela show por "calor misterioso" justo al lado de las parcelas activas.' },
+        { id: 'bl_10', section: 'blowers_heat', tone: 'satira', tag: 'RRHH', text: 'Beneficio corporativo: el ventilador recargable se carga solo en tu horario libre.', boostIf: (c) => c.maxBl >= 5 },
+        { id: 'bl_11', section: 'blowers_heat', tone: 'satira', tag: 'CLIMATOLOGÍA', text: 'Comunicado: "El vapor blanco no es calentamiento, es el alma feliz de los servidores".' },
+        { id: 'bl_12', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: '¡VIRAL! Bailarín usa un abanico gigante de centro de datos en plena gala musical.', boostIf: (c) => c.maxBl >= 3 && c.maxBl <= 4 },
+        { id: 'bl_13', section: 'blowers_heat', tone: 'alerta', tag: 'SOBRECALENTADO', text: '¡CRÍTICO! Un servidor superó los 95° y el operador intenta enfriarlo a gritos.', boostIf: (c) => c.maxHeat >= 85 || state.overheated },
+        { id: 'bl_14', section: 'blowers_heat', tone: 'satira', tag: 'SOPLADORES', text: 'Manual del Soplador Nv.2: "Inhale por la nariz, exhale por la boca sobre el CPU".', boostIf: (c) => c.maxBl <= 2 },
+        { id: 'bl_15', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: 'Revista estética recomienda "cachetes turbo" como tratamiento natural sin cirugía.', boostIf: (c) => c.maxBl === 2 },
+        { id: 'bl_16', section: 'blowers_heat', tone: 'satira', tag: 'ENERGÍA', text: 'Se estudia conectar los sopladores de espalda para generar una brisa perpetua.' },
+        { id: 'bl_17', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: 'Famoso posa en playa desierta sin saber que en realidad es el patio de Villa Cuenca.' },
+        { id: 'bl_18', section: 'blowers_heat', tone: 'satira', tag: 'TERMODINÁMICA', text: 'Abuelo Mateo descubre que sus tomates maduran en 4 minutos junto a la parcela #3.' },
+        { id: 'bl_19', section: 'blowers_heat', tone: 'satira', tag: 'VENTILADOR PRO', text: 'Soplador Nv.6 presume batería de litio: "Ya ni respiro hondo, solo apunto y listo".', boostIf: (c) => c.maxBl >= 5 },
+        { id: 'bl_20', section: 'blowers_heat', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ROBO DE CÁMARA! Actor presume ventilador de mano de lujo robado a un servidor.', boostIf: (c) => c.maxBl >= 5 },
+        { id: 'bl_21', section: 'blowers_heat', tone: 'satira', tag: 'MICROCLIMA', text: 'Meteorólogo local renuncia tras detectar verano tropical exclusivo sobre los racks.' },
+        { id: 'bl_22', section: 'blowers_heat', tone: 'satira', tag: 'MANTENIMIENTO', text: 'Falta contratar sopladores: los servidores sudan más silicio que el operador.', boostIf: (c) => c.maxHeat >= 50 && c.maxBl === 0 },
+
+        // 4. ASALARIADOS ACARREADORES Y AGUA BAJA (22)
+        { id: 'hl_01', section: 'haulers_water', tone: 'satira', tag: 'ASALARIADOS', text: 'Nuevo puesto junior: acarrear agua gateando desde el río por un salario emocional.', boostIf: (c) => c.maxHaul === 1 },
+        { id: 'hl_02', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: '¡TENDENCIA! Celebridades adoptan "El Gateo Hidratante" como el nuevo pilates VIP.', boostIf: (c) => c.maxHaul === 1 },
+        { id: 'hl_03', section: 'haulers_water', tone: 'satira', tag: 'RRHH', text: 'Ascenso histórico: tras 400 viajes gateando, al acarreador se le permite caminar.', boostIf: (c) => c.maxHaul >= 2 && c.maxHaul <= 3 },
+        { id: 'hl_04', section: 'haulers_water', tone: 'alerta', tag: 'PARCELA SECA', text: '¡SED DIGITAL! Un servidor se quedó al 0% de agua y dejó de imprimir dólares.', boostIf: (c) => c.minWater <= 5 },
+        { id: 'hl_05', section: 'haulers_water', tone: 'satira', tag: 'MARATÓN', text: 'Acarreador Nv.4 corre por la avenida con cubetas sin derramar ni una lágrima fiscal.', boostIf: (c) => c.maxHaul >= 4 && c.maxHaul <= 5 },
+        { id: 'hl_06', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: '¡DRAMA! Expareja famosa pelea en vivo por ver quién carga el garrafón más grande.' },
+        { id: 'hl_07', section: 'haulers_water', tone: 'satira', tag: 'CANGURO TECH', text: 'Nivel máximo de acarreo: empleado salta con bidón de 30L violando leyes físicas.', boostIf: (c) => c.maxHaul >= 6 },
+        { id: 'hl_08', section: 'haulers_water', tone: 'satira', tag: 'EFICIENCIA', text: 'Consultora felicita el método "Saltando con Balde": 300% más rápido que una manguera.', boostIf: (c) => c.maxHaul >= 6 },
+        { id: 'hl_09', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: 'Paparazzi fotografía a estrella huyendo saltando como nuestro acarreador Nv.6.', boostIf: (c) => c.maxHaul >= 6 },
+        { id: 'hl_10', section: 'haulers_water', tone: 'alerta', tag: 'DÉFICIT H2O', text: 'Las parcelas beben más rápido que un corredor de maratón; urge llevar agua del río.', boostIf: (c) => c.minWater <= 35 },
+        { id: 'hl_11', section: 'haulers_water', tone: 'satira', tag: 'TRÁFICO', text: 'Congestión en la avenida oeste: tres asalariados chocan entre el río y la parcela.', boostIf: (c) => c.s.builtCount >= 3 && c.maxHaul >= 1 },
+        { id: 'hl_12', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: 'Cantante lanza videoclip corriendo en cámara lenta con un balde de agua del río.', boostIf: (c) => c.maxHaul >= 4 },
+        { id: 'hl_13', section: 'haulers_water', tone: 'satira', tag: 'CALZADO', text: 'Zapatillas "Crunch" prometen convertir ampollas en KPIs trimestrales positivos.', boostIf: (c) => c.u.boots >= 1 },
+        { id: 'hl_14', section: 'haulers_water', tone: 'satira', tag: 'SEDE HIDRATA', text: 'Manual de operaciones: "Si el asalariado se tropieza, el agua cuenta como riego".' },
+        { id: 'hl_15', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: '¡EXCLUSIVA! Galán de cine confiesa que empezó su carrera gateando por la avenida.', boostIf: (c) => c.maxHaul === 1 },
+        { id: 'hl_16', section: 'haulers_water', tone: 'satira', tag: 'HIDRATACIÓN', text: 'Los servidores exigen agua mineral con gas; por ahora se conforman con río turbio.' },
+        { id: 'hl_17', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: 'Diseñador presenta chaleco naranja de "Asalariado Sprint" en Semana de la Moda.', boostIf: (c) => c.maxHaul >= 4 && c.maxHaul <= 5 },
+        { id: 'hl_18', section: 'haulers_water', tone: 'satira', tag: 'BONO', text: 'Incentivo mensual: quien entregue 1,000 litros gana una pegatina de "Empleado Líquido".' },
+        { id: 'hl_19', section: 'haulers_water', tone: 'alerta', tag: 'ALERTA H2O', text: 'Aviso: varios racks muestran el icono de gota roja mientras esperan su balde.', boostIf: (c) => c.minWater <= 25 },
+        { id: 'hl_20', section: 'haulers_water', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ESCÁNDALO! Actriz asegura que nunca camina: "Solo doy saltos de 142 píxeles".', boostIf: (c) => c.maxHaul >= 6 },
+        { id: 'hl_21', section: 'haulers_water', tone: 'satira', tag: 'LOGÍSTICA', text: '¿Sabías que puedes contratar un asalariado en cada parcela para automatizar viajes?', boostIf: (c) => c.maxHaul === 0 },
+        { id: 'hl_22', section: 'haulers_water', tone: 'satira', tag: 'BIENESTAR', text: 'Estudio interno afirma que cargar 22 litros corriendo reduce el estrés... del CEO.', boostIf: (c) => c.maxHaul >= 5 },
+
+        // 5. CLIMA, LLUVIA Y RÍO (22)
+        { id: 'wr_01', section: 'weather_river', tone: 'satira', tag: 'CLIMA LLUVIA', text: '¡MILAGRO! Empieza a llover y PR lo atribuye a "la magia de la Nube computacional".', boostIf: (c) => c.wk === 'rain' },
+        { id: 'wr_02', section: 'weather_river', tone: 'satira', tag: 'LLUVIA +RÍO', text: 'La lluvia recarga lentamente el río; los peces suspenden la huelga por diez minutos.', boostIf: (c) => c.wk === 'rain' },
+        { id: 'wr_03', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: '¡MODA! Famosa aparece con paraguas transparente de $3,000 en medio del chaparrón.', boostIf: (c) => c.wk === 'rain' },
+        { id: 'wr_04', section: 'weather_river', tone: 'alerta', tag: 'SEQUÍA RÍO', text: 'Los peces locales firman acuerdo de confidencialidad tras quedarse sin hábitat.', boostIf: (c) => c.s.riverPct < 45 },
+        { id: 'wr_05', section: 'weather_river', tone: 'satira', tag: 'SEQUÍA', text: 'Alcalde inaugura el "Valle Seco Tecnológico" brindando con agua mineral importada.', boostIf: (c) => c.s.riverPct < 55 },
+        { id: 'wr_06', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: '¡POLÉMICA! Galán posa sobre lodo seco creyendo que era un spa volcánico exclusivo.', boostIf: (c) => c.s.riverPct < 40 },
+        { id: 'wr_07', section: 'weather_river', tone: 'satira', tag: 'NUBLADO', text: 'Nubes cubren el campus; ejecutivos festejan que "ya estamos literalmente en la nube".', boostIf: (c) => c.wk === 'cloudy' },
+        { id: 'wr_08', section: 'weather_river', tone: 'satira', tag: 'FAUNA', text: 'Los patos del río envían carta de renuncia colectiva y emigran a una fuente vecina.', boostIf: (c) => c.s.riverPct < 65 },
+        { id: 'wr_09', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: '¡CHISME! Cantante demanda a la lluvia por arruinarle el peinado antes del concierto.', boostIf: (c) => c.wk === 'rain' },
+        { id: 'wr_10', section: 'weather_river', tone: 'satira', tag: 'EVAPORACIÓN', text: 'Comunicado oficial: "La evaporación es solo agua ascendiendo a nuestra Nube".' },
+        { id: 'wr_11', section: 'weather_river', tone: 'alerta', tag: 'MULTA VERDE', text: 'Río bajo el 60%: inspectores aplican multa ambiental salvo que pongas macetas falsas.', boostIf: (c) => c.s.riverPct < 60 },
+        { id: 'wr_12', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: 'Estrella de cine adopta rana del río antes de que se quede sin charco.', boostIf: (c) => c.s.riverPct < 55 },
+        { id: 'wr_13', section: 'weather_river', tone: 'satira', tag: 'METEO H2O', text: 'Empresa patenta la lluvia caída dentro del perímetro y cobra regalías a los charcos.', boostIf: (c) => c.wk === 'rain' },
+        { id: 'wr_14', section: 'weather_river', tone: 'satira', tag: 'BIOLOGÍA', text: 'Don Paco jura que vio una trucha brillar en la oscuridad pidiendo un token.' },
+        { id: 'wr_15', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: '¡BODA DEL AÑO! Pareja cancela luna de miel en río local porque "no había agua".', boostIf: (c) => c.s.riverPct < 35 },
+        { id: 'wr_16', section: 'weather_river', tone: 'satira', tag: 'HIDROLOGÍA', text: 'El río recupera unas décimas gracias al aguacero; los servidores abren la boca.', boostIf: (c) => c.wk === 'rain' },
+        { id: 'wr_17', section: 'weather_river', tone: 'satira', tag: 'SOL RADIANTE', text: 'Día soleado: cero recarga natural de lluvia y 100% de sed en los procesadores.', boostIf: (c) => c.wk === 'clear' },
+        { id: 'wr_18', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: 'Influencer de clima predice lluvia usando sus rodillas y acierta más que la IA.' },
+        { id: 'wr_19', section: 'weather_river', tone: 'satira', tag: 'CUERVOS', text: 'Cuervos sustituyen a las gaviotas en el cielo; RRHH los llama "Drones Góticos".', boostIf: (c) => c.s.riverPct < 45 || state.overheated },
+        { id: 'wr_20', section: 'weather_river', tone: 'farandula', tag: 'FARÁNDULA', text: '¡EXCLUSIVA! Chef abre restaurante "Polvo de Trucha" inspirado en la sequía actual.', boostIf: (c) => c.s.riverPct < 30 },
+        { id: 'wr_21', section: 'weather_river', tone: 'satira', tag: 'PRESA', text: 'La fuente de Villa Cuenca escupe aire tibio; empresa envía un PDF disculpándose.', boostIf: (c) => c.s.riverPct < 55 },
+        { id: 'wr_22', section: 'weather_river', tone: 'satira', tag: 'PRONÓSTICO', text: 'Científicos rezan por una tormenta mientras el departamento de ventas pide más GPU.' },
+
+        // 6. EXTRACCIÓN INDUSTRIAL Y GREENWASHING (22)
+        { id: 'in_01', section: 'industrial_extraction', tone: 'satira', tag: 'TUBERÍA', text: 'Obra nocturna: aparece una tubería clandestina "decorativa" conectada al río.', boostIf: (c) => c.u.pipe >= 1 },
+        { id: 'in_02', section: 'industrial_extraction', tone: 'satira', tag: 'ACUÍFERO', text: 'Taladro alcanza el manto freático fósil; el suelo tiembla como cafetera industrial.', boostIf: (c) => c.u.aquifer >= 1 },
+        { id: 'in_03', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: '¡HIPOCRESÍA VIP! Famosa llega en jet privado para plantar un brote de plástico.', boostIf: (c) => c.u.greenwash >= 1 },
+        { id: 'in_04', section: 'industrial_extraction', tone: 'satira', tag: 'GREENWASH', text: 'Premio "Empresa Verde del Año" patrocinado íntegramente por H2O.AI.', boostIf: (c) => c.u.greenwash >= 1 },
+        { id: 'in_05', section: 'industrial_extraction', tone: 'satira', tag: 'TURBINA', text: 'Turbina inversa usa la agonía del río para refrigerar 10 parcelas a todo gas.', boostIf: (c) => c.u.turbine >= 1 },
+        { id: 'in_06', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ESCÁNDALO! Estrella pop pinta su mansión de verde y exige exención fiscal.', boostIf: (c) => c.u.subsidy >= 1 },
+        { id: 'in_07', section: 'industrial_extraction', tone: 'satira', tag: '100% ECO*', text: 'Valla gigante anuncia "100% ECOLÓGICO*" (*en letra de 0.5 píxeles: no incluye agua).', boostIf: (c) => c.u.greenwash >= 2 },
+        { id: 'in_08', section: 'industrial_extraction', tone: 'satira', tag: 'LÁGRIMAS DEV', text: 'Colector de lágrimas de becarios alcanza capacidad criogénica y enfría un rack.', boostIf: (c) => c.u.tears >= 1 },
+        { id: 'in_09', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: 'Modelo presenta línea de bikinis hechos con lona de "césped sintético corporativo".', boostIf: (c) => c.u.greenwash >= 3 },
+        { id: 'in_10', section: 'industrial_extraction', tone: 'satira', tag: 'SUBSIDIO', text: 'Gobierno aprueba "Micro-Beca Soberana" tras recibir retrato halagador en 4K.', boostIf: (c) => c.u.subsidy >= 1 },
+        { id: 'in_11', section: 'industrial_extraction', tone: 'satira', tag: 'HELIPUERTO', text: 'Subsidio Nv.4 inaugura helipuerto dorado mientras los vecinos cargan garrafas.', boostIf: (c) => c.u.subsidy >= 4 },
+        { id: 'in_12', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: '¡BOMBAZO! Actor compra sticker verde y lo pega en su yate de 40 metros.' },
+        { id: 'in_13', section: 'industrial_extraction', tone: 'satira', tag: 'TUBERÍAS', text: 'Vecinos escuchan burbujeo bajo el asfalto; empresa jura que son "ardillas nadando".', boostIf: (c) => c.u.pipe >= 1 },
+        { id: 'in_14', section: 'industrial_extraction', tone: 'satira', tag: 'ARBOLEDA FALSA', text: 'Jardinero intenta regar el nuevo árbol de plástico y descubre que no absorbe nada.', boostIf: (c) => c.u.greenwash >= 1 },
+        { id: 'in_15', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: 'Cantante estrena documental ecológico patrocinado por taladro de acuíferos.', boostIf: (c) => c.u.aquifer >= 1 },
+        { id: 'in_16', section: 'industrial_extraction', tone: 'satira', tag: 'AUDITORÍA', text: 'Inspectora Solís aprueba la planta tras recibir un bono de consultoría "verde".', boostIf: (c) => c.u.subsidy >= 1 },
+        { id: 'in_17', section: 'industrial_extraction', tone: 'satira', tag: 'MEGA CAMPUS', text: 'Con más de 6 parcelas activas, el campus ya genera su propio código postal.', boostIf: (c) => c.s.builtCount >= 6 },
+        { id: 'in_18', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ÚLTIMA HORA! Periodista recibe "premio al silencio" durante la gala tecnológica.' },
+        { id: 'in_19', section: 'industrial_extraction', tone: 'satira', tag: 'CRIOGENIA', text: 'Lágrimas de los viernes alcanzan punto de fusión cero: gran ahorro energético.', boostIf: (c) => c.u.tears >= 5 },
+        { id: 'in_20', section: 'industrial_extraction', tone: 'farandula', tag: 'FARÁNDULA', text: 'Influencer sortea viaje en helicóptero corporativo si ignoras el nivel del río.', boostIf: (c) => c.u.subsidy >= 4 },
+        { id: 'in_21', section: 'industrial_extraction', tone: 'satira', tag: 'IMPACTO', text: 'Informe ESG de 200 páginas usa fuente verde para demostrar sostenibilidad total.' },
+        { id: 'in_22', section: 'industrial_extraction', tone: 'satira', tag: 'INFRAESTRUCTURA', text: 'Tubería maestra bombea con tal fuerza que ya aspiró dos sombreros de Don Paco.', boostIf: (c) => c.u.pipe >= 5 },
+
+        // 7. OPINIÓN PÚBLICA, PROTESTAS Y FARÁNDULA (22)
+        { id: 'op_01', section: 'opinion_farandula', tone: 'farandula', tag: 'CORTINA DE HUMO', text: '¡URGENTE FARÁNDULA! Cantante cambia de tinte de pelo: ¡olviden las protestas!', boostIf: (c) => state.publicOpinion < 15 || attackingNow > 0 },
+        { id: 'op_02', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡BOMBAZO! ¿Boda secreta en puerta? Expertos piden NO mirar hacia Villa Cuenca.', boostIf: (c) => state.publicOpinion < 10 },
+        { id: 'op_03', section: 'opinion_farandula', tone: 'alerta', tag: 'PROTESTAS', text: 'Vecinos marchan con pancartas rojas; PR sugiere regalarles tazas motivacionales.', boostIf: (c) => attackingNow > 0 || state.publicOpinion < 0 },
+        { id: 'op_04', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ESCÁNDALO! Perro de famosa hereda fortuna; pueblo pregunta por el agua potable.' },
+        { id: 'op_05', section: 'opinion_farandula', tone: 'satira', tag: 'CAMPAÑA PR', text: 'Spot emotivo con música de piano explica que "sin agua no habría filtros de perrito".' },
+        { id: 'op_06', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡EXCLUSIVA! Actriz revela su dieta de aire y buena vibra justo tras corte hídrico.' },
+        { id: 'op_07', section: 'opinion_farandula', tone: 'alerta', tag: 'BOICOT', text: 'Manifestantes golpean los racks exigiendo lluvia; producción cae mientras no hagas PR.', boostIf: () => attackingNow > 0 },
+        { id: 'op_08', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡VIRAL! Dos famosos se dejan de seguir en redes: la prensa ignora la sequía 48h.', boostIf: () => state.publicOpinion < 20 },
+        { id: 'op_09', section: 'opinion_farandula', tone: 'satira', tag: 'DISPERSIÓN', text: 'Operador dispersa manifestantes repartiéndoles códigos de descuento del 5% en IA.', boostIf: () => attackingNow > 0 },
+        { id: 'op_10', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡REVELADO! El verdadero motivo de la pelea en los premios fue un meme mal recortado.' },
+        { id: 'op_11', section: 'opinion_farandula', tone: 'satira', tag: 'ENCUESTA', text: 'Encuesta pagada por la empresa afirma que el 104% del pueblo ama el zumbido nocturno.' },
+        { id: 'op_12', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡MODA! Famoso aparece en pijama en el súper y acapara todos los noticieros locales.' },
+        { id: 'op_13', section: 'opinion_farandula', tone: 'satira', tag: 'RELACIONES PÚB.', text: 'Departamento de PR lanza campaña "Abraza un Servidor": nadie se atreve por el calor.' },
+        { id: 'op_14', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡TERREMOTO MEDIÁTICO! Cantante olvida la letra de su éxito y salva la acción de H2O.AI.' },
+        { id: 'op_15', section: 'opinion_farandula', tone: 'satira', tag: 'VILLA CUENCA', text: 'Doña Carmen exige agua en la plaza; recibe en cambio un avatar NFT de una fuente.' },
+        { id: 'op_16', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡CHISME CALIENTE! Pareja de influencers niega crisis mientras miran distinto lado.' },
+        { id: 'op_17', section: 'opinion_farandula', tone: 'satira', tag: 'CRISIS PR', text: 'Agencia sugiere publicar video de gatito adorable cada vez que la opinión baje de cero.', boostIf: () => state.publicOpinion < 0 },
+        { id: 'op_18', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ÚLTIMO MINUTO! Filtran audio de actor pidiendo pizza con piña; redes en llamas.' },
+        { id: 'op_19', section: 'opinion_farandula', tone: 'satira', tag: 'MANIFIESTO', text: 'La empresa aclara: "No secamos el río, solo lo mudamos a una dimensión digital".' },
+        { id: 'op_20', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡PRIMICIA! Exestrella infantil abre negocio de velas con olor a "Silicio Fresco".' },
+        { id: 'op_21', section: 'opinion_farandula', tone: 'satira', tag: 'COMUNICADO', text: 'Nuevo lema aprobado por PR: "Menos quejas, más píxeles de felicidad corporativa".' },
+        { id: 'op_22', section: 'opinion_farandula', tone: 'farandula', tag: 'FARÁNDULA', text: '¡INCREÍBLE! Famoso presume que duerme 2 horas gracias al zumbido de 10 servidores.' },
+
+        // 8. LATE GAME, GPS Y PRESTIGIO GLACIAR (22)
+        { id: 'lg_01', section: 'late_prestige', tone: 'satira', tag: 'GLACIARES', text: 'Plan maestro: tras agotar el río, H2O.AI evalúa importar icebergs del Ártico.', boostIf: () => state.liters >= 25000 || state.prestigeCount >= 1 },
+        { id: 'lg_02', section: 'late_prestige', tone: 'satira', tag: 'IA v2.0+', text: 'Prestigio corporativo: derrite un glaciar milenario para duplicar tus tokens ($).', boostIf: () => state.prestigeCount >= 1 || state.liters >= 40000 },
+        { id: 'lg_03', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡BODA ÁRTICA! Magnate celebra fiesta privada sobre el último glaciar del campus.', boostIf: () => state.prestigeCount >= 1 },
+        { id: 'lg_04', section: 'late_prestige', tone: 'satira', tag: 'GPS PRO', text: 'GPS Corporativo activo: teletransporta tu atención entre crisis en un solo clic.', boostIf: (c) => (c.u.fastnav || 0) >= 1 },
+        { id: 'lg_05', section: 'late_prestige', tone: 'satira', tag: '10/10 PARCELAS', text: '¡Campus completo! 10 data centers rugen al unísono generando memes hiperrealistas.', boostIf: (c) => c.s.builtCount >= 8 },
+        { id: 'lg_06', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡EXCLUSIVA! Celebridad firma autógrafos con agua condensada de glaciar importado.', boostIf: () => state.prestigeCount >= 1 },
+        { id: 'lg_07', section: 'late_prestige', tone: 'satira', tag: 'MONOPOLIO', text: 'H2O.AI compra la palabra "Agua" y cobra licencia cada vez que dices "sed".', boostIf: (c) => c.s.builtCount >= 7 },
+        { id: 'lg_08', section: 'late_prestige', tone: 'satira', tag: 'SINGULARIDAD', text: 'La IA alcanza la Singularidad y su primer deseo es otra ronda de subsidios estatales.', boostIf: (c) => c.maxIf >= 7 || state.prestigeCount >= 1 },
+        { id: 'lg_09', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡BOMBAZO ESPACIAL! Cantante reserva asiento en próximo cohete refrigerado con río.' },
+        { id: 'lg_10', section: 'late_prestige', tone: 'satira', tag: 'GLACIAR', text: 'Pingüino polizón aparece en la orilla preguntando por qué hace tanto calor aquí.', boostIf: () => state.prestigeCount >= 1 },
+        { id: 'lg_11', section: 'late_prestige', tone: 'satira', tag: 'ESCALA GLOBAL', text: 'Cotización bursátil sube un 400% tras anunciar "Nube Soberana Libre de Peces".' },
+        { id: 'lg_12', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡GALA TECH! Actores brindan con copas de cristal talladas en hielo polar.', boostIf: () => state.prestigeCount >= 1 },
+        { id: 'lg_13', section: 'late_prestige', tone: 'satira', tag: 'META 50,000L', text: 'Cuenta regresiva: cada litro acerca al consejo directivo a su nuevo glaciar privado.', boostIf: () => state.liters >= 30000 },
+        { id: 'lg_14', section: 'late_prestige', tone: 'satira', tag: 'NUBE SOBERANA', text: 'El campus ya consume tanta agua como una ciudad mediana, pero genera excelentes GIFs.' },
+        { id: 'lg_15', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡ESCÁNDALO! Influencer acusa a IA v2.0 de robarle su pose de cara sorprendida.' },
+        { id: 'lg_16', section: 'late_prestige', tone: 'satira', tag: 'REBOOT', text: 'Abuelo Mateo: "¿Que ahora traen glaciares del Ártico? Ya nada me sorprende".', boostIf: () => state.prestigeCount >= 1 },
+        { id: 'lg_17', section: 'late_prestige', tone: 'satira', tag: 'EFICIENCIA EXTREMA', text: 'Diez asalariados sincronizados baten récord olímpico de acarreo corporativo.', boostIf: (c) => c.s.builtCount >= 8 && c.maxHaul >= 4 },
+        { id: 'lg_18', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡PORTADA! Pareja famosa nombra a su bebé "Token" en honor al centro de datos.' },
+        { id: 'lg_19', section: 'late_prestige', tone: 'satira', tag: 'PRÓXIMA ERA', text: 'Memorando confidencial: "Cuando se acaben los glaciares, miraremos los cometas".' },
+        { id: 'lg_20', section: 'late_prestige', tone: 'farandula', tag: 'FARÁNDULA', text: '¡DRAMA VIP! Diseñador crea abrigo de verano refrigerado con tubería portátil.' },
+        { id: 'lg_21', section: 'late_prestige', tone: 'satira', tag: 'ARCHIVO', text: 'Historiadores guardan una foto del río lleno en el museo de "Mitos Locales".' },
+        { id: 'lg_22', section: 'late_prestige', tone: 'satira', tag: 'DIRECTIVA', text: 'Consejo aprueba bono infinito tras comprobar que la gráfica sigue subiendo hacia la derecha.' }
       ];
+
+      let activeBulletin = NEWS_BULLETINS[0], recentBulletinIds = [NEWS_BULLETINS[0].id], prevProgressSig = '';
+
+      function getBulletinCtx(s) {
+        let maxIf = 1, maxBl = 0, maxHaul = 0, minWater = 100, maxHeat = 0;
+        SERVER_PLOTS.forEach((cfg) => {
+          const p = state.plots[cfg.id];
+          if (!p?.built) return;
+          if (p.hardwareLevel > maxIf) maxIf = p.hardwareLevel;
+          if (p.coolingLevel > maxBl) maxBl = p.coolingLevel;
+          if (p.tankLevel > maxHaul) maxHaul = p.tankLevel;
+          if (p.water < minWater) minWater = p.water;
+          if (p.heat > maxHeat) maxHeat = p.heat;
+        });
+        return { s, u: state.upgrades, wk: state.weather?.kind || 'clear', maxIf, maxBl, maxHaul, minWater, maxHeat };
+      }
+
+      function pickNextBulletin(c) {
+        const sec = new Set();
+        if (c.s.builtCount <= 3 && c.u.pipe === 0 && state.prestigeCount === 0) sec.add('early_manual');
+        if (c.maxIf >= 2 || c.s.builtCount >= 2 || state.money >= 15) sec.add('if_code');
+        if (c.maxBl >= 1 || c.maxHeat >= 45 || state.overheated) sec.add('blowers_heat');
+        if (c.maxHaul >= 1 || c.minWater <= 45) sec.add('haulers_water');
+        if (c.wk === 'rain' || c.wk === 'cloudy' || c.s.riverPct < 75) sec.add('weather_river');
+        if (c.u.pipe >= 1 || c.u.aquifer >= 1 || c.u.turbine >= 1 || c.u.tears >= 1 || c.u.greenwash >= 1 || c.u.subsidy >= 1 || c.s.builtCount >= 5) sec.add('industrial_extraction');
+        if (state.publicOpinion < 28 || attackingNow > 0 || c.u.greenwash >= 1) sec.add('opinion_farandula');
+        if (state.prestigeCount >= 1 || state.liters >= 20000 || c.s.builtCount >= 7 || (c.u.fastnav || 0) >= 1) sec.add('late_prestige');
+        if (sec.size === 0) sec.add('early_manual');
+
+        const matched = NEWS_BULLETINS.filter((b) => sec.has(b.section));
+        const recent = new Set(recentBulletinIds);
+        const fresh = matched.filter((b) => !recent.has(b.id));
+        const src = fresh.length > 0 ? fresh : matched;
+        const weighted = [];
+        src.forEach((b) => {
+          const w = b.boostIf && b.boostIf(c) ? 3 : 1;
+          for (let i = 0; i < w; i++) weighted.push(b);
+        });
+        return weighted[Math.floor(Math.random() * weighted.length)] || NEWS_BULLETINS[0];
+      }
+
+      function applyBulletinDOM(b) {
+        const bar = $('bulletin-bar');
+        if (!bar) return;
+        bar.classList.remove('tone-satira', 'tone-farandula', 'tone-alerta');
+        bar.classList.add('tone-' + b.tone);
+        $('bulletin-tag-text').textContent = b.tag;
+        $('bulletin-sub').textContent = b.tone === 'farandula' ? 'Distracción Mediática H2O' : b.tone === 'alerta' ? 'Boletín de Crisis' : 'Noticiero Corporativo';
+        $('bulletin-text').textContent = b.text;
+        const cont = $('bulletin-content');
+        cont.classList.remove('animate');
+        void cont.offsetWidth;
+        cont.classList.add('animate');
+      }
+
+      function advanceBulletin() {
+        const next = pickNextBulletin(getBulletinCtx(computeStats()));
+        activeBulletin = next;
+        recentBulletinIds = [next.id, ...recentBulletinIds].slice(0, 14);
+        applyBulletinDOM(next);
+      }
+
+      function drawBulletinTV() {
+        const tv = $('bulletin-tv');
+        if (!tv || !settings.showMapHints) return;
+        const tc = tv.getContext('2d');
+        if (!tc) return;
+        tc.imageSmoothingEnabled = false;
+        tc.clearRect(0, 0, 18, 14);
+        const blink = Math.floor(blinkT * 5) % 2 === 0, fast = Math.floor(blinkT * 10) % 2 === 0;
+        const tone = activeBulletin.tone;
+        tc.fillStyle = '#0f172a'; tc.fillRect(0, 2, 18, 12);
+        tc.fillStyle = tone === 'farandula' ? '#f472b6' : tone === 'alerta' ? '#ef4444' : '#22d3ee';
+        tc.fillRect(0, 2, 18, 1); tc.fillRect(0, 13, 18, 1); tc.fillRect(0, 2, 1, 12); tc.fillRect(17, 2, 1, 12);
+        tc.fillStyle = '#94a3b8'; tc.fillRect(5, 0, 1, 2); tc.fillRect(6, 1, 1, 1); tc.fillRect(12, 0, 1, 2); tc.fillRect(11, 1, 1, 1);
+        tc.fillStyle = '#09101a'; tc.fillRect(1, 3, 16, 10);
+        if (tone === 'farandula') {
+          tc.fillStyle = '#be185d'; tc.fillRect(1, 10, 16, 3);
+          tc.fillStyle = '#fde047'; tc.fillRect(8, 4, 2, 6); tc.fillRect(6, 6, 6, 2); tc.fillRect(7, 5, 4, 4);
+          if (fast) { tc.fillStyle = '#ffffff'; tc.fillRect(3, 4, 2, 1); tc.fillRect(3, 4, 1, 2); tc.fillRect(14, 7, 2, 1); tc.fillRect(15, 6, 1, 2); }
+          else { tc.fillStyle = '#f9a8d4'; tc.fillRect(13, 4, 2, 1); tc.fillRect(2, 8, 2, 1); }
+        } else if (tone === 'alerta') {
+          tc.fillStyle = '#7f1d1d'; tc.fillRect(1, 10, 16, 3);
+          tc.fillStyle = blink ? '#ef4444' : '#f59e0b'; tc.fillRect(3, 5, 3, 4);
+          tc.fillStyle = '#ffffff'; tc.fillRect(4, 6, 1, 1);
+          tc.fillStyle = blink ? '#fcd34d' : '#fca5a5';
+          for (let i = 0; i < 4; i++) { const h = 2 + (Math.floor(blinkT * 9 + i) % 4); tc.fillRect(8 + i * 2, 9 - h, 1, h); }
+        } else {
+          tc.fillStyle = '#0e7490'; tc.fillRect(1, 10, 16, 3);
+          tc.fillStyle = '#334155'; tc.fillRect(4, 8, 6, 2); tc.fillStyle = '#73eff7'; tc.fillRect(6, 8, 2, 2);
+          tc.fillStyle = '#3a261e'; tc.fillRect(5, 3, 4, 2); tc.fillStyle = '#f4ccb8'; tc.fillRect(5, 5, 4, 3);
+          if (fast) { tc.fillStyle = '#181e28'; tc.fillRect(6, 7, 2, 1); }
+          tc.fillStyle = '#22d3ee'; tc.fillRect(11, 5, 5, 1);
+          tc.fillStyle = blink ? '#a7f070' : '#475569'; tc.fillRect(11, 7, 4, 1);
+          if (blink) { tc.fillStyle = '#ef4444'; tc.fillRect(2, 4, 2, 2); }
+        }
+      }
 
       function createInitialPlots() {
         const plots = {};
@@ -472,6 +783,7 @@
 
       const defaultState = () => ({
         liters: 0, totalLitersAllTime: 0, money: 0, heat: 6, tankWater: 74, carriedWater: 0,
+        riverWaterPct: 100, weather: { kind: 'clear', timer: 38, duration: 38 },
         plots: createInitialPlots(), publicOpinion: 35, overheated: false, prestigeCount: 0,
         upgrades: { boots: 0, aura: 0, gloves: 0, fastnav: 0, harvest: 1, pipe: 0, aquifer: 0, turbine: 0, tears: 0, greenwash: 0, subsidy: 0 },
         lastSavedAt: Date.now(), muted: false
@@ -500,20 +812,28 @@
               };
             }
           });
+          const pLit = typeof p.liters === 'number' ? Math.max(0, p.liters) : 0;
+          const fbRiver = Math.max(0, Math.min(100, 100 - (pLit / PRESTIGE_GOAL) * 100));
+          const riverWaterPct = typeof p.riverWaterPct === 'number' ? Math.max(0, Math.min(100, p.riverWaterPct)) : fbRiver;
+          const rw = p.weather || {};
+          const wKind = rw.kind === 'clear' || rw.kind === 'cloudy' || rw.kind === 'rain' ? rw.kind : 'clear';
+          const wDur = typeof rw.duration === 'number' && rw.duration > 1 ? rw.duration : 38;
+          const wTimer = typeof rw.timer === 'number' && rw.timer > 0 ? Math.min(wDur, rw.timer) : wDur;
           return {
             ...fb, ...p, carriedWater: typeof p.carriedWater === 'number' ? Math.max(0, p.carriedWater) : 0,
+            riverWaterPct, weather: { kind: wKind, timer: wTimer, duration: wDur },
             plots, publicOpinion: typeof p.publicOpinion === 'number' ? p.publicOpinion : fb.publicOpinion,
             upgrades: { ...fb.upgrades, ...su, harvest: Math.max(1, su.harvest || 1) }
           };
         } catch { return fb; }
       }
 
-      let state = loadState(), activeTab = 'operator', inspectedPlotId = null, activeZone = 'none', activePlotId = null;
+      let state = loadState(), hubContext = null, hoverTarget = null, activeZone = 'none', activePlotId = null;
       let nearbyNpc = null, spaceHeld = false, prCooldown = 0, attackedPlotId = null;
       const keys = { up: false, down: false, left: false, right: false, space: false };
       const avatar = { x: 264, y: 266, targetX: null, targetY: null, facing: 'right', walking: false, working: false, walkTime: 0 };
-      const camera = { x: 60, y: 60 }, popups = [], upgradeEffects = [], steam = [], lakeBubbles = [], trailParticles = [], protesters = [];
-      let pipeOffset = 0, blinkT = 0, pumpFlash = 0, shakeT = 0, pumpAcc = 0, deliverAcc = 0, fullAcc = 0, srvFxAcc = 0, uiAcc = 0, protSpawnAcc = 0, offFxAcc = 0, trailAcc = 0, popId = 1, attackingNow = 0;
+      const camera = { x: 60, y: 60 }, popups = [], upgradeEffects = [], steam = [], lakeBubbles = [], trailParticles = [], raindrops = [], protesters = [], haulers = [];
+      let pipeOffset = 0, blinkT = 0, pumpFlash = 0, shakeT = 0, pumpAcc = 0, deliverAcc = 0, fullAcc = 0, srvFxAcc = 0, uiAcc = 0, protSpawnAcc = 0, offFxAcc = 0, rainPopAcc = 0, trailAcc = 0, popId = 1, attackingNow = 0;
 
       const fish = [
         { x: 96, y: 120, vx: 12, vy: 4, blue: false }, { x: 112, y: 220, vx: -10, vy: 6, blue: true },
@@ -619,7 +939,9 @@
       const hwCost = (p) => Math.floor(14 * (1 + (PLOT_MAP[p.id].index - 1) * 0.25) * Math.pow(1.68, Math.max(0, p.hardwareLevel - 1)));
       const coolCost = (p) => Math.floor(16 * (1 + (PLOT_MAP[p.id].index - 1) * 0.22) * Math.pow(1.62, p.coolingLevel));
       const tankCost = (p) => Math.floor(15 * (1 + (PLOT_MAP[p.id].index - 1) * 0.22) * Math.pow(1.6, p.tankLevel));
-      const plotStageLabel = (p) => !p.built ? 'Parcela' : p.hardwareLevel <= 1 ? 'Nv.1: Mini-Rack' : p.hardwareLevel === 2 ? 'Nv.2: Armario' : p.hardwareLevel === 3 ? 'Nv.3: Modular' : p.hardwareLevel === 4 ? 'Nv.4: Centro Local' : 'Nv.' + p.hardwareLevel + ': Clúster IA';
+      const plotStageLabel = (p) => !p.built ? 'Parcela' : p.hardwareLevel <= 1 ? 'Nv.1: 20 "if/else"' : p.hardwareLevel === 2 ? 'Nv.2: Espagueti "if"' : p.hardwareLevel === 3 ? 'Nv.3: Copy-Paste SO' : p.hardwareLevel === 4 ? 'Nv.4: Prompt Mágico' : p.hardwareLevel === 5 ? 'Nv.5: 400 "if" Anidados' : p.hardwareLevel === 6 ? 'Nv.6: IA con Memes' : p.hardwareLevel === 7 ? 'Nv.7: Try/Catch Gigante' : 'Nv.8: Singularidad "if" 8K';
+      const blowerStageLabel = (c) => c <= 0 ? 'Sin soplador' : c === 1 ? 'Soplando con la boca' : c === 2 ? 'Cachetes turbo' : c === 3 ? 'Abanico de papel' : c === 4 ? 'Abanico doble' : c === 5 ? 'Ventilador USB' : 'Ventilador recargable';
+      const haulerSpecs = (t) => t <= 0 ? { speed: 0, carry: 0, label: 'Sin asalariado' } : t === 1 ? { speed: 32, carry: 7, label: 'Gateando (7L)' } : t === 2 ? { speed: 52, carry: 10, label: 'Caminando (10L)' } : t === 3 ? { speed: 66, carry: 13, label: 'Paso rápido (13L)' } : t === 4 ? { speed: 92, carry: 17, label: 'Corriendo (17L)' } : t === 5 ? { speed: 114, carry: 22, label: 'Sprint hídrico (22L)' } : { speed: 142, carry: 30, label: 'Saltando (30L)' };
 
       function getNpcDialogue(npc, s) {
         const r = s.riverPct, u = state.upgrades, op = state.publicOpinion, built = s.builtCount;
@@ -670,7 +992,8 @@
         const manualMult = 1 + 0.25 * u.gloves;
         const clickL = Math.round((scoopTable[hLvl] || 20) * manualMult);
         const lps = (u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0) * aq * mult;
-        const riverPct = Math.max(0, Math.min(100, 100 - (state.liters / PRESTIGE_GOAL) * 100));
+        const fbRiver = Math.max(0, Math.min(100, 100 - (state.liters / PRESTIGE_GOAL) * 100));
+        const riverPct = Math.max(0, Math.min(100, typeof state.riverWaterPct === 'number' ? state.riverWaterPct : fbRiver));
         const rawPen = riverPct < 60 ? ((60 - riverPct) / 60) * 35 : 0;
         const greenMit = Math.min(95, u.greenwash * 18);
         const envPen = rawPen * (1 - greenMit / 100);
@@ -681,7 +1004,7 @@
         let mostUrgentPlotId = 'plot_1', bestNeed = -1e9, builtCount = 0, totalRaw = 0, totalAct = 0, sumHeat = 0, hwBeyond = 0;
         SERVER_PLOTS.forEach((cfg) => {
           const p = state.plots[cfg.id], hw = p.hardwareLevel, cool = p.coolingLevel, tank = p.tankLevel;
-          const capL = 22 + tank * 10 + (hw - 1) * 4;
+          const capL = 26 + (hw - 1) * 5;
           const plotTierMult = 1 + (cfg.index - 1) * 0.38;
           const rawMps = (0.45 * Math.min(4, hw) + 2.4 * Math.max(0, hw - 4)) * plotTierMult * subMult * mult;
           const grossHeat = (0.11 + (hw - 1) * 0.065) * (1 + (cfg.index - 1) * 0.04);
@@ -689,8 +1012,9 @@
           const actFan = cool * 0.045 + (p.water > 10 ? 0.03 : 0) + globalCool;
           const dryBoost = p.water <= 0.5 ? 0.55 + (hw - 1) * 0.08 : 0;
           const netH = grossHeat * coolMit + dryBoost - actFan;
-          const drainL = 0.055 + (hw - 1) * 0.028 + (p.heat / 100) * 0.04;
-          const drainPct = (drainL / capL) * 100 * Math.pow(0.92, tank);
+          const tierWF = 1 + (cfg.index - 1) * 0.08;
+          const drainL = (0.28 + (hw - 1) * 0.135 + (p.heat / 100) * 0.19) * tierWF;
+          const drainPct = (drainL / capL) * 100;
           const needScore = !p.built ? -1 : (100 - p.water) * 1.15 + p.heat * 0.9 + (p.water <= 12 ? 44 : 0) + (p.heat >= 85 ? 36 : 0);
           const reason = !p.built ? 'VACÍA' : p.water <= 8 ? '¡SECO!' : p.heat >= 82 ? '¡CALOR!' : p.water < 50 ? 'BAJA AGUA' : 'ESTABLE';
           const runM = !p.built || p.water <= 0.5 ? 0 : p.heat >= 99.5 ? 0.5 : 1;
@@ -742,6 +1066,39 @@
         document.body.classList.toggle('hud-hc', settings.hudStyle === 'high_contrast');
       }
 
+      function layoutHudAroundMinimap(cssW, cssH, topPx) {
+        const mmCssW = Math.ceil(92 * (cssW / CANVAS_W)), mmCssH = Math.ceil(54 * (cssH / CANVAS_H));
+        const pos = settings.minimapPosition, narrow = cssW < 680;
+        const topOff = Math.ceil(topPx + 2);
+        const alertsTop = (pos === 'top_left' || pos === 'top_right') && narrow ? topOff + mmCssH + 10 : topOff;
+        const alertsLeft = pos === 'top_left' && !narrow ? mmCssW + 24 : 12;
+        const alertsRight = pos === 'top_right' && !narrow ? mmCssW + 24 : 12;
+        const alerts = $('mid-alerts');
+        alerts.style.top = alertsTop + 'px';
+        alerts.style.left = alertsLeft + 'px';
+        alerts.style.right = alertsRight + 'px';
+
+        const botWrap = $('bottom-dock-wrap');
+        botWrap.style.bottom = (pos === 'bottom_left' ? mmCssH + 22 : 12) + 'px';
+        botWrap.style.maxWidth = (pos === 'bottom_right' ? Math.max(180, cssW - mmCssW - 32) : Math.min(560, Math.max(220, cssW - 24))) + 'px';
+
+        const bBar = $('bulletin-bar'), bWrap = $('bulletin-wrap'), bDock = $('bottom-dock');
+        if (bBar && bWrap && bDock) {
+          if (cssW >= 880) {
+            if (bBar.parentElement !== bWrap) bWrap.appendChild(bBar);
+            bBar.classList.remove('compact');
+            const bRight = pos === 'bottom_right' ? mmCssW + 24 : 12;
+            bWrap.style.display = 'block';
+            bWrap.style.right = bRight + 'px';
+            bWrap.style.maxWidth = Math.min(540, Math.max(240, cssW - bRight - 388)) + 'px';
+          } else {
+            if (bBar.parentElement !== bDock) bDock.appendChild(bBar);
+            bBar.classList.add('compact');
+            bWrap.style.display = 'none';
+          }
+        }
+      }
+
       function syncViewport() {
         const tRes = getTargetRes();
         const cssW = Math.max(320, window.innerWidth), cssH = Math.max(240, window.innerHeight), dpr = Math.max(1, window.devicePixelRatio || 1), aspect = cssW / cssH;
@@ -756,24 +1113,26 @@
         }
         const bw = Math.max(320, Math.round(CANVAS_W * renderScale)), bh = Math.max(240, Math.round(CANVAS_H * renderScale));
         if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
-        const topR = $('top-hud').getBoundingClientRect(), botR = $('bottom-dock').getBoundingClientRect();
-        const drawerClear = drawerOpen && cssW >= 1024 ? 416 : 16;
+        const topR = $('top-hud').getBoundingClientRect();
+        const topPx = Math.max(48, topR.bottom + 8);
+        layoutHudAroundMinimap(cssW, cssH, topPx);
+        const botR = $('bottom-dock').getBoundingClientRect();
+        let botTop = botR.top;
+        const bulEl = $('bulletin-wrap');
+        if (bulEl && settings.showMapHints && cssW >= 880) {
+          const bulR = bulEl.getBoundingClientRect();
+          if (bulR.height > 0) botTop = Math.min(botTop, bulR.top);
+        }
+        const botPx = Math.max(40, cssH - botTop + 8);
         hudInsets = {
-          top: Math.ceil((topR.bottom + 6) * (CANVAS_H / cssH)),
-          right: Math.ceil(drawerClear * (CANVAS_W / cssW)),
-          bottom: Math.ceil(Math.max(24, cssH - botR.top + 6) * (CANVAS_H / cssH)),
-          left: Math.ceil(12 * (CANVAS_W / cssW))
+          top: Math.ceil(topPx * (CANVAS_H / cssH)),
+          right: Math.ceil(12 * (CANVAS_W / cssW)),
+          bottom: Math.ceil(botPx * (CANVAS_H / cssH)),
+          left: Math.ceil(12 * (CANVAS_W / cssW)),
+          edgePad: Math.ceil(12 * (CANVAS_H / cssH))
         };
       }
       window.addEventListener('resize', syncViewport);
-
-      function applyDrawerState() {
-        $('drawer-wrap').classList.toggle('closed', !drawerOpen);
-        $('mid-alerts').classList.toggle('drawer-closed', !drawerOpen);
-        $('drawer-arrow').textContent = drawerOpen ? '>' : '<';
-        syncViewport();
-      }
-      $('drawer-toggle').onclick = () => { drawerOpen = !drawerOpen; applyDrawerState(); };
 
       function isBlocked(x, y) {
         const r = 6;
@@ -834,9 +1193,27 @@
         }
       }
 
+      function drawCornerBrackets(x, y, w, h, col, tag) {
+        const bx = Math.round(x), by = Math.round(y), bw = Math.round(w), bh = Math.round(h), len = 6;
+        ctx.fillStyle = col;
+        ctx.fillRect(bx, by, len, 2); ctx.fillRect(bx, by, 2, len);
+        ctx.fillRect(bx + bw - len, by, len, 2); ctx.fillRect(bx + bw - 2, by, 2, len);
+        ctx.fillRect(bx, by + bh - 2, len, 2); ctx.fillRect(bx, by + bh - len, 2, len);
+        ctx.fillRect(bx + bw - len, by + bh - 2, len, 2); ctx.fillRect(bx + bw - 2, by + bh - len, 2, len);
+        if (tag) {
+          ctx.font = 'bold 5px "Press Start 2P", monospace';
+          const tw = tag.length * 5 + 6, tx = bx + Math.round(bw / 2) - Math.floor(tw / 2), ty = by - 5;
+          ctx.fillStyle = 'rgba(9,12,16,0.92)'; ctx.fillRect(tx, ty - 6, tw, 8);
+          ctx.fillStyle = col; ctx.fillRect(tx, ty - 6, tw, 1); ctx.fillRect(tx, ty + 1, tw, 1);
+          ctx.fillText(tag, tx + 3, ty);
+        }
+      }
+
       function drawPlot(cfg, s) {
         const u = state.upgrades, p = state.plots[cfg.id], ps = s.plotStats[cfg.id];
-        const nextBuild = !p.built && plotBuyUnlocked(cfg.id), isInsp = inspectedPlotId === cfg.id, isUrg = p.built && s.mostUrgentPlotId === cfg.id;
+        const nextBuild = !p.built && plotBuyUnlocked(cfg.id);
+        const isInsp = hubContext && hubContext.mode === 'plot' && hubContext.plotId === cfg.id;
+        const isUrg = p.built && s.mostUrgentPlotId === cfg.id;
         ctx.fillStyle = p.built ? '#1b2430' : '#18212b'; ctx.fillRect(cfg.x, cfg.y, cfg.w, cfg.h);
         ctx.fillStyle = isInsp ? '#73eff7' : nextBuild ? '#f59e0b' : '#2c394b';
         for (let x = cfg.x; x < cfg.x + cfg.w; x += 6) { ctx.fillRect(x, cfg.y, 3, 1); ctx.fillRect(x, cfg.y + cfg.h - 1, 3, 1); }
@@ -855,7 +1232,7 @@
           }
           return;
         }
-        const hw = p.hardwareLevel, cool = p.coolingLevel, tank = p.tankLevel;
+        const hw = p.hardwareLevel, cool = p.coolingLevel;
         const frac = hw === 1 ? 0.56 : hw === 2 ? 0.68 : hw === 3 ? 0.8 : hw === 4 ? 0.9 : 1.0;
         const bw = Math.max(30, Math.round(cfg.w * frac)), bh = Math.max(26, Math.round(cfg.h * frac));
         const bx = Math.round(cfg.x + (cfg.w - bw) / 2), by = Math.round(cfg.y + cfg.h - bh);
@@ -871,28 +1248,35 @@
         ctx.fillStyle = cool >= 5 ? '#73eff7' : u.subsidy >= 4 ? '#ffcd75' : hw <= 2 ? '#7a444a' : '#475569';
         ctx.fillRect(bx, by, bw, hw >= 4 || cool >= 4 ? 3 : 2);
         ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by + bh - fH, bw, fH);
-        const spin = Math.floor(blinkT * (6 + cool * 2)) % 2 === 0;
-        if (cool === 0) {
-          ctx.fillStyle = '#64748b'; ctx.fillRect(bx + Math.floor(bw / 2) - 4, by + 4, 8, 6);
-          ctx.fillStyle = spin ? '#94a3b8' : '#475569'; ctx.fillRect(bx + Math.floor(bw / 2) - 2, by + 6, 4, 2);
-        } else if (cool <= 2) {
-          const fx = bx + Math.floor(bw / 2) - 6;
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(fx, by + 4, 12, 9);
-          ctx.fillStyle = '#22d3ee'; if (spin) ctx.fillRect(fx + 2, by + 8, 8, 1); else ctx.fillRect(fx + 5, by + 6, 2, 5);
-        } else {
-          [bx + 6, bx + bw - 16].forEach((fx) => {
-            ctx.fillStyle = '#0f172a'; ctx.fillRect(fx, by + 5, 10, 9);
-            ctx.fillStyle = cool >= 5 ? '#a5f3fc' : '#22d3ee';
-            if (spin) ctx.fillRect(fx + 1, by + 9, 8, 1); else ctx.fillRect(fx + 4, by + 6, 2, 7);
-          });
-        }
-        if (tank >= 1) {
-          const tw = tank >= 4 ? 7 : 5, th = Math.min(bh - 4, 12 + tank * 4), tx = Math.max(cfg.x + 1, bx - tw + 1), ty = by + bh - th - 2;
-          ctx.fillStyle = '#0f172a'; ctx.fillRect(tx, ty, tw, th);
-          const wf = Math.max(1, Math.round((p.water / 100) * (th - 2)));
-          ctx.fillStyle = p.water <= 15 ? '#ef4444' : tank >= 4 ? '#73eff7' : '#22d3ee';
-          ctx.fillRect(tx + 1, ty + th - 1 - wf, tw - 2, wf);
-          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(tx, ty, tw, 1);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(bx + Math.floor(bw / 2) - 4, by + 4, 8, 5);
+        ctx.fillStyle = hw >= 4 ? '#475569' : '#334155'; ctx.fillRect(bx + Math.floor(bw / 2) - 3, by + 5, 6, 3);
+        if (cool >= 1) {
+          const sx = Math.min(cfg.x + cfg.w - 4, bx + bw + 2), sy = by + bh - 10;
+          const puff = Math.sin(blinkT * (cool >= 5 ? 16 : cool >= 3 ? 9 : 5.5) + cfg.index) > 0;
+          ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(sx - 3, sy + 9, 7, 2);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(sx - 2, sy + 7, 2, 2); ctx.fillRect(sx + 1, sy + 7, 2, 2);
+          ctx.fillStyle = cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8'; ctx.fillRect(sx - 2, sy + 3, 5, 4);
+          ctx.fillStyle = '#3a261e'; ctx.fillRect(sx - 2, sy - 1, 5, 2);
+          ctx.fillStyle = '#f4ccb8'; ctx.fillRect(sx - 2, sy + 1, 4, 2);
+          ctx.fillStyle = '#181e28'; ctx.fillRect(sx - 2, sy + 1, 1, 1);
+          if (cool <= 2) {
+            if (puff) { ctx.fillStyle = '#fda4af'; ctx.fillRect(sx - 3, sy + 2, 1, 1); ctx.fillStyle = '#73eff7'; ctx.fillRect(sx - 6, sy + 1, 2, 1); ctx.fillRect(sx - 9, sy + 2, 2, 1); }
+            else { ctx.fillStyle = '#bae6fd'; ctx.fillRect(sx - 5, sy + 2, 1, 1); }
+          } else if (cool <= 4) {
+            const fy = sy + 2 + (puff ? -2 : 1);
+            ctx.fillStyle = '#f4ccb8'; ctx.fillRect(sx - 4, sy + 4, 2, 1);
+            ctx.fillStyle = '#fcd34d'; ctx.fillRect(sx - 6, fy, 3, 3);
+            ctx.fillStyle = '#f59e0b'; ctx.fillRect(sx - 5, fy + 1, 1, 2);
+            ctx.fillStyle = puff ? '#73eff7' : '#38bdf8'; ctx.fillRect(sx - 9, sy + 1, 2, 1); ctx.fillRect(sx - 11, sy + 4, 2, 1);
+          } else {
+            ctx.fillStyle = '#f4ccb8'; ctx.fillRect(sx - 4, sy + 4, 2, 1);
+            ctx.fillStyle = '#e2e8f0'; ctx.fillRect(sx - 5, sy + 4, 1, 3);
+            ctx.fillStyle = '#34d399'; ctx.fillRect(sx - 5, sy + 6, 1, 1);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - 7, sy + 1, 3, 3);
+            ctx.fillStyle = '#73eff7'; if (puff) ctx.fillRect(sx - 7, sy + 2, 3, 1); else ctx.fillRect(sx - 6, sy + 1, 1, 3);
+            const wv = Math.floor(blinkT * 18 + cfg.index) % 4;
+            ctx.fillRect(sx - 9 - wv, sy + 1, 3, 1); ctx.fillRect(sx - 11 - ((wv + 2) % 4), sy + 3, 3, 1);
+          }
         }
         const ledM = p.heat >= 80 ? '#e43b44' : p.heat >= 50 ? '#feae34' : '#38b764';
         const ledA = p.heat >= 80 ? '#ff7777' : p.heat >= 50 ? '#ffcd75' : '#a7f070';
@@ -979,7 +1363,7 @@
         STATIONS.forEach((st) => {
           if (st.plotId && !state.plots[st.plotId].built) return;
           const isUrg = st.plotId === s.mostUrgentPlotId && (state.carriedWater > 0 || s.plotStats[st.plotId].needScore >= 50);
-          const isInsp = st.plotId && st.plotId === inspectedPlotId;
+          const isInsp = st.plotId && hubContext && hubContext.mode === 'plot' && hubContext.plotId === st.plotId;
           const hi = (st.id === 'pump' && activeZone === 'pump') || (st.zone === 'server' && activePlotId === st.plotId) || (st.id === 'office' && activeZone === 'office');
           drawRing(st.x, st.y, rxB, ryB,
             st.zone === 'pump' ? (hi ? 'rgba(34,211,238,0.34)' : 'rgba(34,211,238,0.14)') :
@@ -1018,7 +1402,30 @@
         rabbits.forEach((rb) => { if (rPct >= 0.45) drawMat(RABBIT, rb.x, rb.y - (Math.sin(rb.ph) > 0.3 ? 1 : 0)); else if (rPct < 0.38) drawMat(SBONE, rb.x, rb.y); });
         deer.forEach((dr) => { if (rPct >= 0.65 && state.heat < 85) drawMat(Math.cos(dr.ph * 0.8) >= 0 ? DEER_R : DEER_L, dr.x, dr.y); else if (rPct < 0.42) drawMat(SKULL, dr.x, dr.y); });
 
-        // NPCs & Protesters
+        // Salaried Haulers, NPCs & Protesters
+        haulers.forEach((h) => {
+          const tank = state.plots[h.plotId]?.tankLevel || 0; if (tank <= 0) return;
+          const hx = Math.round(h.x), hy = Math.round(h.y), dir = h.facing === 'right' ? 1 : -1, car = h.carriedLiters > 0.1;
+          if (tank <= 1) {
+            const cs = Math.round(Math.sin(h.animTime * 9) * 1.2), headX = dir > 0 ? hx + 2 : hx - 5;
+            ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(hx - 5, hy + 1, 10, 2);
+            ctx.fillStyle = '#64748b'; ctx.fillRect(hx - 4, hy - 3, 7, 3);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(hx - 4 + cs, hy, 2, 1); ctx.fillRect(hx + 1 - cs, hy, 2, 1);
+            ctx.fillStyle = '#3a261e'; ctx.fillRect(headX, hy - 5, 3, 2); ctx.fillStyle = '#f4ccb8'; ctx.fillRect(headX, hy - 3, 3, 2);
+            if (car) { ctx.fillStyle = '#22d3ee'; ctx.fillRect(hx - 2, hy - 5, 3, 2); }
+          } else {
+            const jmp = tank >= 6, run = tank === 4 || tank === 5, frq = jmp ? 10 : run ? 16 : 9;
+            const st = Math.round(Math.sin(h.animTime * frq) * (run ? 1.5 : 1)), lift = jmp ? Math.round(Math.abs(Math.sin(h.animTime * 8.5)) * 6) : run ? Math.abs(st) : 0, py = hy - 10 - lift;
+            ctx.fillStyle = jmp ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.4)'; ctx.fillRect(hx - 3, hy + 1, jmp && lift > 3 ? 4 : 6, 2);
+            if ((run || jmp) && h.phase !== 'scooping') { ctx.fillStyle = jmp ? 'rgba(115,239,247,0.65)' : 'rgba(252,211,77,0.55)'; ctx.fillRect(hx - dir * 6, py + 4, 2, 1); ctx.fillRect(hx - dir * 8, py + 6, 2, 1); }
+            ctx.fillStyle = jmp ? '#0f172a' : '#3a261e'; ctx.fillRect(hx - 3, py, 6, 2);
+            ctx.fillStyle = '#f4ccb8'; ctx.fillRect(hx - 2, py + 2, 4, 3);
+            ctx.fillStyle = jmp ? '#34d399' : run ? '#f59e0b' : '#38bdf8'; ctx.fillRect(hx - 3, py + 5, 6, 3);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(hx - 2 + (jmp ? 0 : st), py + 8, 2, 2); ctx.fillRect(hx + 1 - (jmp ? 0 : st), py + 8, 2, 2);
+            if (car) { const bx = dir > 0 ? hx + 3 : hx - 6; ctx.fillStyle = jmp ? '#e2e8f0' : run ? '#cbd5e1' : '#7a444a'; ctx.fillRect(bx, py + 5, 3, 4); ctx.fillStyle = jmp ? '#73eff7' : '#22d3ee'; ctx.fillRect(bx, py + 5, 3, 2); }
+          }
+          if (h.phase === 'scooping' && Math.floor(blinkT * 10) % 2 === 0) { ctx.fillStyle = '#73eff7'; ctx.fillRect(hx - 1, hy - 14, 2, 2); }
+        });
         NPCS.forEach((npc) => {
           const nx = Math.round(npc.x - 4), ny = Math.round(npc.y - 10);
           ctx.fillStyle = npc.hair; ctx.fillRect(nx + 1, ny, 6, 3);
@@ -1043,6 +1450,23 @@
         else if (hLvl >= 4) { const wx = avatar.facing === 'right' ? ax + 9 : ax - 10; ctx.fillStyle = '#64748b'; ctx.fillRect(wx, ay + 6, 9, 4); if (hasW) { ctx.fillStyle = '#22d3ee'; ctx.fillRect(wx + 1, ay + 4, Math.max(2, Math.round(7 * carryFrac)), 3); } }
         if (hasW) { ctx.fillStyle = '#090c10'; ctx.fillRect(Math.round(avatar.x - 7), ay - 5, 14, 4); ctx.fillStyle = carryFrac >= 0.99 ? '#a7f070' : '#73eff7'; ctx.fillRect(Math.round(avatar.x - 6), ay - 4, Math.max(1, Math.round(12 * carryFrac)), 2); }
 
+        if (hoverTarget) {
+          const pulse = Math.floor(blinkT * 6) % 2 === 0;
+          if (hoverTarget.kind === 'operator') {
+            drawCornerBrackets(avatar.x - 10, avatar.y - 16, 20, 22, pulse ? '#73eff7' : '#22d3ee', 'OPERADOR');
+          } else if (hoverTarget.kind === 'plot') {
+            const hc = PLOT_MAP[hoverTarget.plotId];
+            if (hc) {
+              const built = state.plots[hc.id].built;
+              drawCornerBrackets(hc.x - 2, hc.y - 2, hc.w + 4, hc.h + 4, pulse ? '#fcd34d' : '#f59e0b', (built ? 'MEJORAR ' : 'CONSTRUIR ') + hc.shortLabel);
+            }
+          } else if (hoverTarget.kind === 'extraction') {
+            drawCornerBrackets(187, 238, 34, 26, pulse ? '#73eff7' : '#22d3ee', 'EXTRACCIÓN');
+          } else {
+            drawCornerBrackets(755, 83, 60, 56, pulse ? '#a7f070' : '#34d399', 'TIENDA / PR');
+          }
+        }
+
         // Birds, Steam, FX, Popups
         const crows = rPct < 0.45 || state.overheated;
         if (crows || rPct >= 0.52) birds.forEach((b) => drawMat(crows ? (Math.floor(blinkT * 9 + b.ph) % 2 ? CROW_1 : CROW_2) : (Math.floor(blinkT * 9 + b.ph) % 2 ? BIRD_1 : BIRD_2), b.x, b.y));
@@ -1057,164 +1481,363 @@
         ctx.globalAlpha = 1;
         ctx.restore();
 
-        // Minimap
-        const lb = hudInsets.left + 6, rb = Math.max(lb + 40, CANVAS_W - hudInsets.right - 6), tb = hudInsets.top + 6, bb = Math.max(tb + 40, CANVAS_H - hudInsets.bottom - 6);
-        const mmW = 90, mmH = 52;
-        if (rb - lb >= mmW + 16 && bb - tb >= mmH + 16) {
-          const mmX = Math.round(rb - mmW), mmY = Math.round(tb), sx = mmW / WORLD_W, sy = mmH / WORLD_H;
-          ctx.fillStyle = 'rgba(10,14,19,0.86)'; ctx.fillRect(mmX, mmY, mmW, mmH);
+        // Weather atmospheric overlay
+        const wk = state.weather?.kind || 'clear';
+        if (wk === 'cloudy') {
+          ctx.fillStyle = 'rgba(15,23,42,0.14)'; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          ctx.fillStyle = 'rgba(10,15,26,0.14)';
+          for (let i = 0; i < 3; i++) {
+            const cx = ((Math.floor(blinkT * (12 + i * 3)) + i * 190) % (CANVAS_W + 160)) - 110;
+            const cy = 54 + i * Math.max(70, Math.floor(CANVAS_H * 0.26));
+            ctx.fillRect(cx, cy, 96, 26); ctx.fillRect(cx + 18, cy - 8, 60, 42);
+          }
+        } else if (wk === 'rain' || raindrops.length > 0) {
+          if (wk === 'rain') { ctx.fillStyle = 'rgba(10,22,40,0.24)'; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
+          for (let i = 0; i < raindrops.length; i++) {
+            const d = raindrops[i], rx = Math.round(d.x), ry = Math.round(d.y);
+            if (d.sp > 0) { ctx.fillStyle = 'rgba(115,239,247,0.72)'; ctx.fillRect(rx - 2, ry, 2, 1); ctx.fillRect(rx + 1, ry, 2, 1); continue; }
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(115,239,247,0.75)' : 'rgba(56,189,248,0.58)';
+            for (let st = 0; st < d.len; st++) ctx.fillRect(rx - Math.floor(st * 0.35), ry + st, 1, 1);
+          }
+        }
+
+        // Collision-free Minimap in selected HUD corner
+        const pad = Math.max(4, hudInsets.edgePad || 6);
+        const lb = hudInsets.left + 6, rb = Math.max(lb + 40, CANVAS_W - hudInsets.right - 6), tb = hudInsets.top + 4, bb = Math.max(tb + 40, CANVAS_H - hudInsets.bottom - 6);
+        const mmW = 92, mmH = 54;
+        const showMm = settings.minimapPosition !== 'hidden' && CANVAS_W >= mmW + pad * 2 + 24 && CANVAS_H >= mmH + hudInsets.top + pad + 24;
+        let mmX = 0, mmY = 0;
+        if (showMm) {
+          if (settings.minimapPosition === 'top_left') { mmX = Math.round(pad); mmY = Math.round(tb); }
+          else if (settings.minimapPosition === 'bottom_right') { mmX = Math.round(CANVAS_W - pad - mmW); mmY = Math.round(CANVAS_H - pad - mmH); }
+          else if (settings.minimapPosition === 'bottom_left') { mmX = Math.round(pad); mmY = Math.round(CANVAS_H - pad - mmH); }
+          else { mmX = Math.round(CANVAS_W - pad - mmW); mmY = Math.round(tb); }
+        }
+        const nudgeMm = (bx, by, bw, bh) => {
+          if (!showMm) return { bx, by };
+          const rx = mmX - 3, ry = mmY - 3, rw = mmW + 6, rh = mmH + 6, top = by - bh + 2;
+          if (!(bx < rx + rw && bx + bw > rx && top < ry + rh && top + bh > ry)) return { bx, by };
+          const isTop = settings.minimapPosition === 'top_right' || settings.minimapPosition === 'top_left';
+          return { bx, by: Math.max(tb + bh, Math.min(CANVAS_H - pad - 2, isTop ? ry + rh + bh : ry - 4)) };
+        };
+
+        if (settings.showMapHints) {
+          ctx.font = 'bold 5px "Press Start 2P", monospace';
+          STATIONS.forEach((st) => {
+            if (st.plotId) {
+              const p = state.plots[st.plotId]; if (!p.built) return;
+              if (st.plotId !== s.mostUrgentPlotId && p.water > 16 && p.heat < 82) return;
+            }
+            const sx = st.x - camX, sy = st.y - camY;
+            if (sx >= lb + 8 && sx <= rb - 8 && sy >= tb + 8 && sy <= bb - 8) return;
+            const dx = sx - (lb + rb) / 2, dy = sy - (tb + bb) / 2;
+            const t = Math.min(dx ? ((rb - lb) / 2 - 20) / Math.abs(dx) : 999, dy ? ((bb - tb) / 2 - 12) / Math.abs(dy) : 999);
+            const ix = Math.round((lb + rb) / 2 + dx * t), iy = Math.round((tb + bb) / 2 + dy * t);
+            const txt = st.short, lw = txt.length * 5 + 6;
+            const { bx, by } = nudgeMm(Math.max(lb, Math.min(rb - lw, ix - Math.floor(lw / 2))), Math.max(tb + 8, Math.min(bb - 2, iy)), lw, 9);
+            ctx.fillStyle = 'rgba(13,17,23,0.9)'; ctx.fillRect(bx, by - 7, lw, 9);
+            ctx.fillStyle = st.color; ctx.fillRect(bx, by - 7, lw, 1); ctx.fillRect(bx, by + 1, lw, 1); ctx.fillText(txt, bx + 3, by);
+          });
+        }
+
+        if (showMm) {
+          const sx = mmW / WORLD_W, sy = mmH / WORLD_H;
+          ctx.fillStyle = 'rgba(10,14,19,0.88)'; ctx.fillRect(mmX, mmY, mmW, mmH);
+          ctx.fillStyle = 'rgba(34,211,238,0.55)'; ctx.fillRect(mmX, mmY, mmW, 1); ctx.fillRect(mmX, mmY + mmH - 1, mmW, 1); ctx.fillRect(mmX, mmY, 1, mmH); ctx.fillRect(mmX + mmW - 1, mmY, 1, mmH);
           ctx.fillStyle = '#1f6fb2'; ctx.fillRect(mmX + Math.round(46 * sx), mmY + Math.round(54 * sy), Math.round(112 * sx), Math.round(416 * sy));
           SERVER_PLOTS.forEach((cfg) => {
-            const p = state.plots[cfg.id];
-            ctx.fillStyle = !p.built ? '#334155' : cfg.id === inspectedPlotId ? '#fff' : cfg.id === s.mostUrgentPlotId && Math.floor(blinkT * 8) % 2 === 0 ? '#73eff7' : '#f59e0b';
+            const p = state.plots[cfg.id], insp = hubContext && hubContext.mode === 'plot' && hubContext.plotId === cfg.id;
+            ctx.fillStyle = !p.built ? '#334155' : insp ? '#fff' : cfg.id === s.mostUrgentPlotId && Math.floor(blinkT * 8) % 2 === 0 ? '#73eff7' : '#f59e0b';
             ctx.fillRect(mmX + Math.round((cfg.x + 30) * sx) - 1, mmY + Math.round((cfg.y + 25) * sy) - 1, p.built ? 3 : 2, p.built ? 3 : 2);
           });
+          ctx.fillStyle = '#22d3ee'; ctx.fillRect(mmX + Math.round(206 * sx) - 1, mmY + Math.round(274 * sy) - 1, 3, 3);
+          ctx.fillStyle = '#34d399'; ctx.fillRect(mmX + Math.round(785 * sx) - 1, mmY + Math.round(164 * sy) - 1, 3, 3);
+          const vx0 = Math.max(0, Math.round(camX * sx)), vy0 = Math.max(0, Math.round(camY * sy));
+          const vx1 = Math.min(mmW, Math.round((camX + CANVAS_W) * sx)), vy1 = Math.min(mmH, Math.round((camY + CANVAS_H) * sy));
+          if (vx1 > vx0 && vy1 > vy0) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(mmX + vx0, mmY + vy0, vx1 - vx0, vy1 - vy0); }
           ctx.fillStyle = '#fff'; ctx.fillRect(mmX + Math.round(avatar.x * sx) - 1, mmY + Math.round(avatar.y * sy) - 1, 2, 2);
         }
         ctx.restore();
       }
 
-      function renderDrawerUI() {
-        const s = computeStats();
-        const box = $('upgrades-panel');
-        box.classList.toggle('office-active', activeZone === 'office' && !inspectedPlotId);
-        box.classList.toggle('inspector-active', !!inspectedPlotId);
+      const pRect = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+      function drawPortraitGrid(c, accent, t) {
+        pRect(c, 0, 0, 72, 72, '#090f18');
+        c.fillStyle = 'rgba(34,211,238,0.08)';
+        for (let i = 6; i < 72; i += 8) { c.fillRect(i, 0, 1, 72); c.fillRect(0, i, 72, 1); }
+        pRect(c, 2, 2, 6, 1, accent); pRect(c, 2, 2, 1, 6, accent);
+        pRect(c, 64, 2, 6, 1, accent); pRect(c, 69, 2, 1, 6, accent);
+        pRect(c, 2, 69, 6, 1, accent); pRect(c, 2, 64, 1, 6, accent);
+        pRect(c, 64, 69, 6, 1, accent); pRect(c, 69, 64, 1, 6, accent);
+        for (let i = 0; i < 4; i++) if (Math.floor(t * 3 + i) % 2 === 0) pRect(c, (11 + i * 17) % 62, (9 + i * 13) % 24, 1, 1, 'rgba(115,239,247,0.35)');
+      }
 
-        const cfg = inspectedPlotId ? PLOT_MAP[inspectedPlotId] : null;
-        const plot = inspectedPlotId ? state.plots[inspectedPlotId] : null;
-        if (cfg && plot && plot.built) {
-          $('global-shop-head').style.display = 'none';
-          $('tabs-bar').style.display = 'none';
-          const ps = s.plotStats[cfg.id];
-          const c = $('tree-container');
-          c.innerHTML = '';
-
-          const hdr = document.createElement('div');
-          hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #243346;padding-bottom:6px;';
-          hdr.innerHTML = `
-            <button id="insp-back" class="pixel-btn btn-sm" type="button">← Tienda</button>
-            <div style="text-align:center;min-width:0;">
-              <div class="font-title" style="font-size:10px;color:#73eff7;">${cfg.name}</div>
-              <div style="font-size:14px;color:#fcd34d;">${plotStageLabel(plot)} · Nv.${ps.overallLevel}</div>
-            </div>
-            <div style="display:flex;gap:4px;">
-              <button id="insp-prev" class="pixel-btn btn-sm" type="button">&lt;</button>
-              <button id="insp-next" class="pixel-btn btn-sm" type="button">&gt;</button>
-            </div>`;
-          c.appendChild(hdr);
-
-          const stGrid = document.createElement('div');
-          stGrid.className = 'insp-stats-grid';
-          stGrid.innerHTML = `
-            <div><div style="font-size:13px;color:var(--muted);">Producción</div><div class="font-title tabular" style="font-size:10px;color:#34d399;margin-top:3px;">+$${ps.mps.toFixed(2)}/s</div></div>
-            <div><div style="font-size:13px;color:var(--muted);">Agua (${ps.capL}L)</div><div class="font-title tabular" style="font-size:10px;color:#73eff7;margin-top:3px;">${Math.round(plot.water)}%</div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:${Math.round(plot.water)}%;background:#22d3ee;"></div></div></div>
-            <div><div style="font-size:13px;color:var(--muted);">Calor (${ps.heatPerSec >= 0 ? '+' : ''}${ps.heatPerSec.toFixed(2)}%/s)</div><div class="font-title tabular" style="font-size:10px;color:${plot.heat >= 80 ? '#ef4444' : plot.heat >= 50 ? '#f59e0b' : '#a7f070'};margin-top:3px;">${Math.round(plot.heat)}%</div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:${Math.round(plot.heat)}%;background:${plot.heat >= 80 ? '#ef4444' : plot.heat >= 50 ? '#f59e0b' : '#a7f070'};"></div></div></div>`;
-          c.appendChild(stGrid);
-
-          const goRow = document.createElement('div');
-          goRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;';
-          goRow.innerHTML = `<span style="font-size:16px;color:var(--muted);">Estado: <strong style="color:#fcd34d;">${ps.reason}</strong></span><button id="insp-walk" class="pixel-btn btn-sm" style="background:#0e7490;" type="button">Ir a ${cfg.shortLabel} →</button>`;
-          c.appendChild(goRow);
-
-          const items = [
-            { kind: 'hardware', name: 'Clúster / Hardware IA', lvl: plot.hardwareLevel, max: MAX_HW, cost: hwCost(plot), fx: 'Aumenta $/s de este servidor y racks', desc: 'Sube el rendimiento individual de esta parcela.', col: '#f59e0b' },
-            { kind: 'cooling', name: 'Aislamiento y Ventilación', lvl: plot.coolingLevel, max: MAX_COOL, cost: coolCost(plot), fx: '-16% calor + ventiladores en techo', desc: 'Frena el calentamiento de esta parcela.', col: '#73eff7' },
-            { kind: 'tank', name: 'Depósito Hídrico Local', lvl: plot.tankLevel, max: MAX_TANK, cost: tankCost(plot), fx: '+10 L capacidad y -8% vaciado / nv', desc: 'Añade un tanque azul lateral en esta parcela.', col: '#22d3ee' }
-          ];
-          items.forEach((it) => {
-            const maxed = it.lvl >= it.max, aff = !maxed && state.money >= it.cost;
-            const card = document.createElement('div');
-            card.className = 'upg-item' + (maxed ? ' maxed' : '');
-            if (!maxed && aff) card.style.borderColor = it.col;
-            card.innerHTML = `
-              <div style="min-width:0;flex:1;">
-                <div><span class="upg-name font-title">${it.name}</span><span class="upg-lvl tabular" style="color:${maxed ? '#a7f070' : '#fcd34d'};">Nv.${it.lvl}/${it.max}</span></div>
-                <div class="upg-fx" style="color:${it.col};">${it.fx}</div>
-                <p class="upg-desc">${it.desc}</p>
-              </div>
-              <button class="pixel-btn upg-buy tabular" ${!aff ? 'disabled' : ''} style="background:${maxed ? '#1f4d3a' : aff ? '#15803d' : '#1e293b'};color:${maxed ? '#a7f070' : aff ? '#fff' : '#94a3b8'};">${maxed ? 'MÁX' : '$' + fmt(it.cost)}</button>`;
-            card.querySelector('button').onclick = () => buyPlotUpgrade(cfg.id, it.kind);
-            c.appendChild(card);
-          });
-
-          $('insp-back').onclick = () => { inspectedPlotId = null; renderDrawerUI(); };
-          $('insp-walk').onclick = () => { avatar.targetX = cfg.stationX; avatar.targetY = cfg.stationY; };
-          const builtIds = PLOT_IDS.filter((pid) => state.plots[pid].built);
-          $('insp-prev').onclick = () => { const i = builtIds.indexOf(cfg.id); inspectedPlotId = builtIds[(i - 1 + builtIds.length) % builtIds.length]; renderDrawerUI(); };
-          $('insp-next').onclick = () => { const i = builtIds.indexOf(cfg.id); inspectedPlotId = builtIds[(i + 1) % builtIds.length]; renderDrawerUI(); };
-          return;
-        }
-
-        $('global-shop-head').style.display = 'flex';
-        $('tabs-bar').style.display = 'grid';
-        const bar = $('tabs-bar'); bar.innerHTML = '';
-        TABS.forEach((t) => {
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'tab-btn' + (activeTab === t.id ? ' active' : ''); b.textContent = t.label;
-          if (activeTab === t.id) b.style.borderBottomColor = t.color;
-          b.onclick = () => { activeTab = t.id; renderDrawerUI(); };
-          bar.appendChild(b);
-        });
-
-        const c = $('tree-container'); c.innerHTML = '';
-        if (activeTab === 'servers') {
-          SERVER_PLOTS.forEach((pCfg) => {
-            const p = state.plots[pCfg.id], ps = s.plotStats[pCfg.id], unl = plotBuyUnlocked(pCfg.id), aff = !p.built && unl && state.money >= pCfg.buildCost;
-            const card = document.createElement('div');
-            card.className = 'upg-item' + (p.built ? ' maxed' : !unl ? ' locked' : '');
-            if (!p.built && aff) card.style.borderColor = '#f59e0b';
-            card.innerHTML = `
-              <div style="min-width:0;flex:1;">
-                <div><span class="upg-name font-title">Comprar ${pCfg.name}</span>${p.built ? `<span class="upg-lvl" style="color:#a7f070;">Nv.${ps.overallLevel}</span>` : ''}</div>
-                <p class="upg-desc">${p.built ? `+$${ps.mps.toFixed(2)}/s · H2O ${Math.round(p.water)}% · ${Math.round(p.heat)}° (${ps.reason})` : unl ? 'Parcela libre. Constrúyela y haz clic en el edificio para mejorarlo.' : 'Requiere construir Servidor #' + (pCfg.index - 1) + ' primero.'}</p>
-              </div>
-              <button class="pixel-btn upg-buy tabular" ${!p.built && !aff ? 'disabled' : ''} style="background:${p.built ? '#0e7490' : !unl ? '#161d26' : aff ? '#b45309' : '#1e293b'};color:${p.built || aff ? '#fff' : '#64748b'};">${p.built ? 'Inspeccionar' : !unl ? 'BLOQ' : '$' + fmt(pCfg.buildCost)}</button>`;
-            card.querySelector('button').onclick = () => {
-              if (p.built) { inspectedPlotId = pCfg.id; renderDrawerUI(); }
-              else buildPlot(pCfg.id);
-            };
-            c.appendChild(card);
-          });
-          return;
-        }
-
-        const curTab = TABS.find((t) => t.id === activeTab);
-        if (activeTab === 'greenwashing') {
-          const prCard = document.createElement('div');
-          prCard.className = 'upg-item';
-          prCard.style.borderColor = 'rgba(245, 158, 11, 0.45)';
-          prCard.style.background = 'rgba(28, 20, 16, 0.85)';
-          prCard.innerHTML = `
-            <div style="min-width:0;flex:1;">
-              <div class="upg-name font-title" style="color:#fcd34d;">Campaña PR Instantánea</div>
-              <p class="upg-desc">+${s.prBoost} Opinión Pública</p>
-            </div>
-            <button id="drawer-pr-btn" class="pixel-btn upg-buy tabular" ${prCooldown > 0 || state.money < s.prCost ? 'disabled' : ''} style="background:#7c2d12;color:#fde68a;">${prCooldown > 0 ? prCooldown.toFixed(1) + 's' : '$' + fmt(s.prCost)}</button>`;
-          prCard.querySelector('#drawer-pr-btn').onclick = triggerPrCampaign;
-          c.appendChild(prCard);
-        }
-        const nodes = UPGRADES.filter((u) => u.tab === activeTab);
-        nodes.forEach((def, idx) => {
-          const lvl = state.upgrades[def.id], max = lvl >= def.max, unl = upgUnlocked(def), cost = upgCost(def, lvl), aff = unl && !max && state.money >= cost;
-          if (idx > 0) {
-            const cn = document.createElement('div'); cn.className = 'tree-connector'; const col = unl ? curTab.color : '#2d3a4b';
-            cn.innerHTML = `<div class="conn-stem" style="background:${col}"></div><div class="conn-cross" style="background:${col}"></div><div class="conn-tip" style="background:${col}"></div>`;
-            c.appendChild(cn);
+      function renderDetailedPortrait(c, hc, s, t) {
+        c.save(); c.imageSmoothingEnabled = false;
+        const u = state.upgrades, pulse = Math.floor(t * 6) % 2 === 0, hLvl = Math.max(1, u.harvest || 1);
+        if (hc.mode === 'operator') {
+          drawPortraitGrid(c, '#73eff7', t);
+          const cx = 30, baseY = 58, rx = 14 + u.aura * 3, aCol = u.aura >= 4 ? '#ffcd75' : u.aura >= 1 ? '#73eff7' : '#22d3ee';
+          for (let dy = -5; dy <= 5; dy++) for (let dx = -rx; dx <= rx; dx++) {
+            const d = (dx * dx) / (rx * rx) + (dy * dy) / 25;
+            if (d <= 1) pRect(c, cx + dx, baseY + dy, 1, 1, d > 0.72 ? (u.aura > 0 ? aCol : '#1e3a4c') : 'rgba(15,36,52,0.85)');
           }
-          const card = document.createElement('div');
-          card.className = 'upg-item' + (!unl ? ' locked' : max ? ' maxed' : '');
-          if (unl && !max && aff) card.style.borderColor = curTab.color;
-          const par = def.req ? UPGRADES.find((x) => x.id === def.req.id) : null;
-          card.innerHTML = `
-            <div style="min-width:0;flex:1;">
-              <div><span class="upg-name font-title">[${idx + 1}] ${def.name}</span><span class="upg-lvl tabular" style="color:${max ? '#a7f070' : '#fcd34d'}">Nv.${lvl}/${def.max}</span></div>
-              <div class="upg-fx" style="color:${unl ? curTab.color : '#94a3b8'}">${def.fx}</div>
-              <p class="upg-desc">${unl ? def.desc : `Requiere: ${par?.name || 'Anterior'} Nv.${def.req.lvl}`}</p>
-            </div>
-            <button class="pixel-btn upg-buy tabular" ${!aff ? 'disabled' : ''} style="background:${max ? '#1f4d3a' : !unl ? '#161d26' : aff ? '#15803d' : '#1e293b'};color:${max ? '#a7f070' : !unl ? '#64748b' : aff ? '#fff' : '#94a3b8'}">${max ? 'MÁX' : !unl ? 'BLOQ' : '$' + fmt(cost)}</button>`;
-          card.querySelector('button').onclick = () => buyUpgrade(def.id);
-          c.appendChild(card);
+          if (u.aura >= 3) for (let i = 0; i < (u.aura >= 5 ? 3 : 2); i++) {
+            const a = t * 2.6 + (i * Math.PI * 2) / (u.aura >= 5 ? 3 : 2);
+            pRect(c, cx + Math.cos(a) * (rx + 1) - 1, 40 + Math.sin(a) * 7 - 1, 3, 3, u.aura >= 5 ? '#ffcd75' : '#73eff7');
+          }
+          const ox = cx - 10, oy = 21 + Math.round(Math.sin(t * 3.5));
+          pRect(c, cx - 7, baseY - 1, 14, 2, '#060a10');
+          pRect(c, ox + 5, oy + 25, 4, 8, '#1e293b'); pRect(c, ox + 11, oy + 25, 4, 8, '#1e293b');
+          const bCol = u.boots >= 5 ? '#d97706' : u.boots >= 3 ? '#0891b2' : u.boots >= 1 ? '#1e3a5f' : '#181e28';
+          const sCol = u.boots >= 5 ? '#fef08a' : u.boots >= 3 ? '#73eff7' : u.boots >= 1 ? '#22d3ee' : '#334155';
+          pRect(c, ox + 4, oy + 32, 6, 4, bCol); pRect(c, ox + 10, oy + 32, 6, 4, bCol);
+          pRect(c, ox + 4, oy + 35, 6, 1, sCol); pRect(c, ox + 10, oy + 35, 6, 1, sCol);
+          pRect(c, ox + 4, oy + 14, 12, 12, '#1e293b'); pRect(c, ox + 8, oy + 14, 4, 10, '#e2e8f0'); pRect(c, ox + 9, oy + 15, 2, 7, '#22d3ee');
+          pRect(c, ox + 1, oy + 15, 3, 7, '#263549'); pRect(c, ox + 16, oy + 15, 3, 7, '#263549');
+          const gCol = u.gloves >= 5 ? '#ffcd75' : u.gloves >= 4 ? '#a7f070' : u.gloves >= 3 ? '#73eff7' : u.gloves >= 1 ? '#7a444a' : '#f4ccb8';
+          pRect(c, ox + 1, oy + 22, 3, 4, gCol); pRect(c, ox + 16, oy + 22, 3, 4, gCol);
+          pRect(c, ox + 4, oy + 1, 12, 13, '#3a261e'); pRect(c, ox + 5, oy + 4, 10, 9, '#f4ccb8'); pRect(c, ox + 5, oy + 4, 10, 2, '#3a261e');
+          pRect(c, ox + 7, oy + 7, 2, 2, '#181e28'); pRect(c, ox + 12, oy + 7, 2, 2, '#181e28');
+          if (u.fastnav >= 1) { pRect(c, ox + 17, oy + 11, 2, 5, '#0f172a'); pRect(c, ox + 17, oy + 9, 2, 2, pulse ? '#73eff7' : '#34d399'); }
+          const gx = 52, gy = 45;
+          if (hLvl === 1) { pRect(c, gx + 3, gy + (pulse ? 0 : 1), 4, 5, '#22d3ee'); }
+          else if (hLvl <= 3) { pRect(c, gx, gy, 8, 9, hLvl >= 3 ? '#94a3b8' : '#7a444a'); pRect(c, gx + 1, gy + 2, 6, 3, '#22d3ee'); }
+          else { pRect(c, gx - 4, gy + 3, 4, 2, '#a16207'); pRect(c, gx, gy, 15, 8, hLvl >= 5 ? '#64748b' : '#7a444a'); pRect(c, gx + 2, gy - 2, 11, 4, '#22d3ee'); pRect(c, gx + 10, gy + 8, 5, 5, '#0f172a'); }
+        } else if (hc.mode === 'plot') {
+          const cfg = PLOT_MAP[hc.plotId], p = state.plots[hc.plotId];
+          if (!p.built) {
+            const unl = plotBuyUnlocked(hc.plotId);
+            drawPortraitGrid(c, unl ? '#f59e0b' : '#64748b', t);
+            pRect(c, 12, 36, 48, 24, '#18212b'); pRect(c, 14, 38, 44, 20, '#1f2b38');
+            const sk = unl ? '#feae34' : '#475569';
+            pRect(c, 12, 36, 4, 4, sk); pRect(c, 56, 36, 4, 4, sk); pRect(c, 12, 56, 4, 4, sk); pRect(c, 56, 56, 4, 4, sk);
+            pRect(c, 24, 28, 24, 14, '#0f172a'); pRect(c, 24, 28, 24, 1, sk); pRect(c, 35, 42, 2, 8, '#7a444a');
+          } else {
+            const hw = p.hardwareLevel, cool = p.coolingLevel, tank = p.tankLevel;
+            drawPortraitGrid(c, p.heat >= 80 ? '#ef4444' : p.water <= 15 ? '#22d3ee' : '#f59e0b', t);
+            pRect(c, 5, 57, 62, 7, '#18212b');
+            const bw = hw === 1 ? 26 : hw === 2 ? 31 : hw <= 4 ? 36 : 40, bh = hw === 1 ? 24 : hw === 2 ? 28 : hw <= 4 ? 33 : 38;
+            const bx = Math.round(35 - bw / 2), by = 57 - bh;
+            pRect(c, bx + 2, by + 2, bw, bh, '#070b11');
+            pRect(c, bx, by, bw, bh, hw <= 2 ? '#4d3b32' : '#334155');
+            pRect(c, bx, by + Math.floor(bh * 0.42), bw, Math.ceil(bh * 0.58), '#1b2430');
+            pRect(c, bx, by, bw, 3, cool >= 5 ? '#73eff7' : hw <= 2 ? '#7a444a' : '#475569');
+            const cols = hw >= 5 ? 3 : hw >= 3 ? 2 : 1, rw = cols === 1 ? 12 : cols === 2 ? 10 : 8, rx0 = bx + Math.floor((bw - (cols * rw + (cols - 1) * 3)) / 2), ry0 = by + Math.floor(bh * 0.48), rh = Math.max(10, 57 - ry0 - 2);
+            const ledM = p.heat >= 80 ? '#ef4444' : p.heat >= 50 ? '#feae34' : '#38b764';
+            for (let cc = 0; cc < cols; cc++) {
+              const rx = rx0 + cc * (rw + 3);
+              pRect(c, rx, ry0, rw, rh, '#090c10');
+              for (let rr = 0; rr < Math.floor((rh - 3) / 3); rr++) for (let cl = 0; cl < Math.floor((rw - 3) / 3); cl++) {
+                const lit = (Math.floor(t * 4) + cc + rr + cl) % 3 !== 0;
+                pRect(c, rx + 2 + cl * 3, ry0 + 2 + rr * 3, 2, 2, p.water <= 0.5 ? '#334155' : lit ? ledM : '#1e293b');
+              }
+            }
+            if (cool >= 1) {
+              const sx = bx + bw + 3, sy = 39, puff = Math.sin(t * (cool >= 5 ? 14 : cool >= 3 ? 8 : 5)) > 0;
+              pRect(c, sx, sy + 14, 3, 4, '#1e293b'); pRect(c, sx + 4, sy + 14, 3, 4, '#1e293b');
+              pRect(c, sx, sy + 8, 7, 6, cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8');
+              pRect(c, sx, sy, 7, 3, '#3a261e'); pRect(c, sx, sy + 3, 6, 5, '#f4ccb8'); pRect(c, sx + 1, sy + 4, 1, 2, '#181e28');
+              if (cool <= 2) {
+                if (puff) { pRect(c, sx - 1, sy + 5, 2, 2, '#fda4af'); pRect(c, sx - 5, sy + 5, 3, 1, '#73eff7'); pRect(c, sx - 8, sy + 7, 3, 1, '#f4f4f4'); }
+                else pRect(c, sx - 3, sy + 6, 2, 1, '#bae6fd');
+              } else if (cool <= 4) {
+                const fy = sy + 4 + (puff ? -3 : 1);
+                pRect(c, sx - 2, sy + 9, 2, 2, '#f4ccb8'); pRect(c, sx - 6, fy, 4, 6, '#fcd34d'); pRect(c, sx - 5, fy + 1, 2, 4, '#f59e0b');
+                pRect(c, sx - 9, sy + 4, 3, 1, '#73eff7'); pRect(c, sx - 10, sy + 8, 3, 1, '#38bdf8');
+              } else {
+                pRect(c, sx - 2, sy + 9, 2, 2, '#f4ccb8'); pRect(c, sx - 4, sy + 9, 2, 5, '#e2e8f0'); pRect(c, sx - 4, sy + 12, 2, 2, '#34d399');
+                pRect(c, sx - 7, sy + 4, 5, 5, '#0f172a'); pRect(c, sx - 7, sy + (puff ? 6 : 4), puff ? 5 : 1, puff ? 1 : 5, '#73eff7');
+                pRect(c, sx - 11 - (Math.floor(t * 12) % 3), sy + 5, 3, 1, '#73eff7'); pRect(c, sx - 12, sy + 8, 4, 1, '#22d3ee');
+              }
+            }
+            if (tank >= 1) {
+              const hx = Math.max(4, bx - 12);
+              if (tank === 1) {
+                const sh = Math.round(Math.sin(t * 7) * 1.5), hy = 53;
+                pRect(c, hx - 1, hy, 9, 3, '#64748b'); pRect(c, hx + sh, hy + 3, 2, 2, '#1e293b'); pRect(c, hx + 6 - sh, hy + 3, 2, 2, '#1e293b');
+                pRect(c, hx + 7, hy - 3, 4, 2, '#3a261e'); pRect(c, hx + 7, hy - 1, 4, 3, '#f4ccb8'); pRect(c, hx + 1, hy - 2, 4, 2, '#22d3ee');
+              } else {
+                const jmp = tank >= 6, run = tank === 4 || tank === 5, lift = jmp ? Math.round(Math.abs(Math.sin(t * 7)) * 8) : run ? Math.round(Math.abs(Math.sin(t * 14)) * 2) : Math.round(Math.abs(Math.sin(t * 6)) * 1);
+                const hy = 41 - lift, st = Math.round(Math.sin(t * (run ? 14 : 7)) * 1.5);
+                pRect(c, hx, hy, 6, 2, jmp ? '#0f172a' : '#3a261e'); pRect(c, hx + 1, hy + 2, 5, 4, '#f4ccb8');
+                pRect(c, hx, hy + 6, 6, 5, jmp ? '#34d399' : run ? '#f59e0b' : '#38bdf8');
+                pRect(c, hx + (jmp ? 0 : st), hy + 11, 2, 4, '#1e293b'); pRect(c, hx + 4 - (jmp ? 0 : st), hy + 11, 2, 4, '#1e293b');
+                pRect(c, hx + 6, hy + 7, 4, 5, jmp ? '#e2e8f0' : '#cbd5e1'); pRect(c, hx + 6, hy + 7, 4, 2, jmp ? '#73eff7' : '#22d3ee');
+              }
+            }
+          }
+        } else if (hc.mode === 'extraction') {
+          drawPortraitGrid(c, '#22d3ee', t);
+          const rp = s.riverPct / 100, ww = Math.max(4, Math.round(24 * rp));
+          pRect(c, 4, 24, 26, 42, '#523828'); pRect(c, 4, 25, ww, 40, '#1f6fb2'); pRect(c, 4, 26, Math.max(2, ww - 2), 38, '#2992d6');
+          pRect(c, 30, 24, 38, 42, rp > 0.35 ? '#2d5a3c' : '#58402e'); pRect(c, 22, 34, 16, 10, '#7a444a');
+          if (u.pipe >= 1) { pRect(c, 16, 30, 48, 6, '#334155'); pRect(c, 16, 31, 48, 4, '#1f6fb2'); const sh = Math.floor(t * 24) % 8; for (let px = 16; px < 64; px += 8) pRect(c, px + sh, 31, 3, 4, '#73eff7'); }
+          if (u.aquifer >= 1) { pRect(c, 34, 48, 12, 12, '#334155'); pRect(c, 37 + (pulse ? 1 : 0), 52, 6, 8, '#94a3b8'); }
+          if (u.turbine >= 1) { pRect(c, 50, 45, 16, 16, '#1e293b'); pRect(c, 52, 47, 12, 12, '#257179'); pRect(c, 53, 52, 10, 2, '#73eff7'); }
+        } else {
+          drawPortraitGrid(c, '#34d399', t);
+          pRect(c, 6, 56, 60, 8, '#1e293b'); pRect(c, 18, 28, 30, 28, '#1e3a2f'); pRect(c, 18, 28, 30, 5, '#38b764'); pRect(c, 22, 37, 22, 11, '#0f172a');
+          if (u.greenwash >= 1) { pRect(c, 9, 48, 6, 8, '#b45309'); pRect(c, 7, 38, 10, 10, '#38b764'); }
+          if (u.tears >= 1) { pRect(c, 52, 42, 10, 14, '#0f172a'); pRect(c, 54, 48, 6, 6, '#1f6fb2'); }
+          if (u.subsidy >= 1) { pRect(c, 50, 20, 16, 16, '#334155'); pRect(c, 50, 20, 16, 3, '#ffcd75'); pRect(c, 54, 26, 8, 7, '#feae34'); }
+        }
+        c.restore();
+      }
+
+      function renderUpgradeHubModal() {
+        const modal = $('upgrade-hub-modal');
+        if (!hubContext) { modal.classList.remove('open'); return; }
+        modal.classList.add('open');
+        const s = computeStats();
+        const cfg = hubContext.mode === 'plot' ? PLOT_MAP[hubContext.plotId] : null;
+        const p = cfg ? state.plots[cfg.id] : null;
+        const ps = cfg ? s.plotStats[cfg.id] : null;
+        $('hub-title').textContent =
+          hubContext.mode === 'operator' ? 'Operador · Equipamiento Personal' :
+          hubContext.mode === 'plot' && cfg ? `${cfg.name} · ${plotStageLabel(p)}` :
+          hubContext.mode === 'extraction' ? 'Cuenca y Extracción Hídrica' :
+          'Tienda · Corporativo y Greenwashing';
+        $('hub-money').textContent = '· $' + fmt(state.money);
+
+        const tabs = [
+          { id: 'operator', label: 'Operador', col: '#73eff7', ctx: { mode: 'operator' } },
+          { id: 'extraction', label: 'Río y Extracción', col: '#22d3ee', ctx: { mode: 'extraction' } },
+          { id: 'corporate', label: 'Corporativo y PR', col: '#34d399', ctx: { mode: 'corporate' } }
+        ];
+        const tBar = $('hub-tabs'); tBar.innerHTML = '';
+        tabs.forEach((tb) => {
+          const act = hubContext.mode === tb.id;
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'opt-tab' + (act ? ' active' : ''); b.textContent = tb.label;
+          if (act) { b.style.borderColor = tb.col; b.style.color = tb.col; }
+          b.onclick = () => { hubContext = tb.ctx; renderUpgradeHubModal(); };
+          tBar.appendChild(b);
         });
+
+        const body = $('hub-body'); body.innerHTML = '';
+
+        const makeGlobalCard = (id, col, hk) => {
+          const def = UPGRADES.find((x) => x.id === id), lvl = state.upgrades[id], max = lvl >= def.max, unl = upgUnlocked(def), cost = upgCost(def, lvl), aff = unl && !max && state.money >= cost;
+          const par = def.req ? UPGRADES.find((x) => x.id === def.req.id) : null;
+          const d = document.createElement('div'); d.className = 'hub-node' + (!unl ? ' locked' : max ? ' maxed' : '');
+          if (unl && !max && aff) d.style.borderColor = col;
+          d.innerHTML = `
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:6px;"><span class="font-title" style="font-size:10px;line-height:1.3;">[${hk}] ${def.name}</span><span class="tabular" style="font-size:14px;color:${max ? '#a7f070' : '#fcd34d'};">Nv.${lvl}/${def.max}</span></div>
+              <div style="font-size:15px;color:${unl ? col : '#94a3b8'};margin-top:2px;">${def.fx}</div>
+              <p style="font-size:15px;color:var(--muted);margin:4px 0 0;line-height:1.15;">${unl ? def.desc : 'Requiere: ' + (par?.name || 'Anterior') + ' Nv.' + def.req.lvl}</p>
+            </div>
+            <button class="pixel-btn hub-node-btn tabular" ${!aff ? 'disabled' : ''} style="background:${max ? '#1f4d3a' : !unl ? '#161d26' : aff ? '#15803d' : '#1e293b'};color:${max ? '#a7f070' : !unl ? '#64748b' : '#fff'};">${max ? 'MÁX' : !unl ? 'BLOQ' : '$' + fmt(cost)}</button>`;
+          d.querySelector('button').onclick = () => buyUpgrade(id);
+          return d;
+        };
+
+        const makePlotCard = (title, lvl, max, cost, col, fx, desc, hk, kind) => {
+          const maxed = lvl >= max, aff = !maxed && state.money >= cost;
+          const d = document.createElement('div'); d.className = 'hub-node' + (maxed ? ' maxed' : '');
+          if (!maxed && aff) d.style.borderColor = col;
+          d.innerHTML = `
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:6px;"><span class="font-title" style="font-size:10px;line-height:1.3;">[${hk}] ${title}</span><span class="tabular" style="font-size:14px;color:${maxed ? '#a7f070' : '#fcd34d'};">Nv.${lvl}/${max}</span></div>
+              <div style="font-size:15px;color:${col};margin-top:2px;">${fx}</div>
+              <p style="font-size:15px;color:var(--muted);margin:4px 0 0;line-height:1.15;">${desc}</p>
+            </div>
+            <button class="pixel-btn hub-node-btn tabular" ${!aff ? 'disabled' : ''} style="background:${maxed ? '#1f4d3a' : aff ? '#15803d' : '#1e293b'};color:${maxed ? '#a7f070' : '#fff'};">${maxed ? 'MÁX' : '$' + fmt(cost)}</button>`;
+          d.querySelector('button').onclick = () => buyPlotUpgrade(cfg.id, kind);
+          return d;
+        };
+
+        const orb = document.createElement('div'); orb.className = 'hub-orbital';
+        const leftCol = document.createElement('div'); leftCol.className = 'hub-col';
+        const centerCol = document.createElement('div'); centerCol.className = 'hub-center';
+        const rightCol = document.createElement('div'); rightCol.className = 'hub-col';
+
+        if (hubContext.mode === 'plot' && cfg) {
+          const hdr = document.createElement('div');
+          hdr.className = 'font-title';
+          hdr.style.cssText = 'font-size:10px;color:#fcd34d;text-align:center;';
+          hdr.textContent = `${cfg.shortLabel} (${cfg.index}/10)`;
+          centerCol.appendChild(hdr);
+        }
+
+        const pBox = document.createElement('div'); pBox.className = 'hub-portrait-box';
+        pBox.innerHTML = '<canvas id="hub-portrait" width="72" height="72"></canvas>';
+        centerCol.appendChild(pBox);
+
+        const tel = document.createElement('div'); tel.className = 'hub-tel tabular';
+        if (hubContext.mode === 'operator') {
+          tel.innerHTML = `<div style="font-size:15px;color:#cbd5e1;">Vel. x${s.speedMult.toFixed(2)} · Radio x${s.radMult.toFixed(2)}</div><div style="font-size:15px;color:#73eff7;">Capacidad: ${s.carryCapacity} L</div>`;
+        } else if (hubContext.mode === 'plot' && p && ps) {
+          tel.innerHTML = p.built ? `<div style="font-size:15px;color:#34d399;">+$${ps.mps.toFixed(2)}/s · H2O ${Math.round(p.water)}% · Calor ${Math.round(p.heat)}°</div>` : `<div style="font-size:15px;color:#fcd34d;">${plotBuyUnlocked(cfg.id) ? 'Costo construcción: $' + fmt(cfg.buildCost) : 'Requiere Servidor #' + (cfg.index - 1)}</div>`;
+        } else if (hubContext.mode === 'extraction') {
+          tel.innerHTML = `<div style="font-size:15px;color:#73eff7;">Recogida: +${s.clickL} L · Pasivo: +${fmt(s.lps)} L/s</div><div style="font-size:15px;color:#9fb0c7;">Salud del Río: ${Math.round(s.riverPct)}%</div>`;
+        } else {
+          tel.innerHTML = `<div style="font-size:15px;color:#34d399;">Opinión: ${Math.round(state.publicOpinion)} (${s.netOp >= 0 ? '+' : ''}${s.netOp.toFixed(1)}/s)</div>`;
+        }
+        centerCol.appendChild(tel);
+
+        if (hubContext.mode === 'operator') {
+          leftCol.appendChild(makeGlobalCard('boots', '#73eff7', '1'));
+          leftCol.appendChild(makeGlobalCard('aura', '#73eff7', '2'));
+          rightCol.appendChild(makeGlobalCard('gloves', '#73eff7', '3'));
+          rightCol.appendChild(makeGlobalCard('fastnav', '#73eff7', '4'));
+          orb.append(leftCol, centerCol, rightCol);
+          const bRow = document.createElement('div'); bRow.className = 'hub-bottom-row';
+          const wrap = document.createElement('div'); wrap.style.maxWidth = '320px'; wrap.style.width = '100%';
+          wrap.appendChild(makeGlobalCard('harvest', '#22d3ee', '5'));
+          bRow.appendChild(wrap); orb.appendChild(bRow);
+        } else if (hubContext.mode === 'extraction') {
+          leftCol.appendChild(makeGlobalCard('harvest', '#22d3ee', '1'));
+          leftCol.appendChild(makeGlobalCard('pipe', '#22d3ee', '2'));
+          rightCol.appendChild(makeGlobalCard('aquifer', '#22d3ee', '3'));
+          rightCol.appendChild(makeGlobalCard('turbine', '#22d3ee', '4'));
+          orb.append(leftCol, centerCol, rightCol);
+          const bRow = document.createElement('div'); bRow.className = 'hub-bottom-row';
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pixel-btn btn-sm'; btn.style.background = '#0e7490'; btn.textContent = 'Ir al Río a recoger agua';
+          btn.onclick = () => { avatar.targetX = 206; avatar.targetY = 274; hubContext = null; renderUpgradeHubModal(); };
+          bRow.appendChild(btn); orb.appendChild(bRow);
+        } else if (hubContext.mode === 'plot' && cfg && p) {
+          if (p.built) {
+            const hSpecs = haulerSpecs(p.tankLevel);
+            leftCol.appendChild(makePlotCard('Agrega más "if" al código', p.hardwareLevel, MAX_HW, hwCost(p), '#f59e0b', 'Aumenta $/s (+código espagueti)', `${plotStageLabel(p)} · Más condicionales y servidores.`, '1', 'hardware'));
+            leftCol.appendChild(makePlotCard('Asalariado Acarreador', p.tankLevel, MAX_TANK, tankCost(p), '#22d3ee', p.tankLevel === 0 ? 'Contrata NPC que trae agua del río' : `${hSpecs.label} · Acarreo auto`, 'Gateando (Nv.1) → Caminando (2-3) → Corriendo (4-5) → Saltando (6).', '3', 'tank'));
+            rightCol.appendChild(makePlotCard('Sopladores de Aire', p.coolingLevel, MAX_COOL, coolCost(p), '#73eff7', p.coolingLevel === 0 ? 'Contrata soplador (-16% calor/nv)' : `${blowerStageLabel(p.coolingLevel)} · -16% calor`, 'Con la boca (1-2) → Con abanico (3-4) → Ventilador recargable (5-6).', '2', 'cooling'));
+            const wBtn = document.createElement('button'); wBtn.type = 'button'; wBtn.className = 'pixel-btn hub-node-btn'; wBtn.style.background = '#0e7490';
+            wBtn.textContent = state.carriedWater > 0.05 ? 'Entregar agua en ' + cfg.shortLabel : 'Caminar hacia ' + cfg.shortLabel;
+            wBtn.onclick = () => { avatar.targetX = cfg.stationX; avatar.targetY = cfg.stationY; hubContext = null; renderUpgradeHubModal(); };
+            rightCol.appendChild(wBtn);
+          } else {
+            const unl = plotBuyUnlocked(cfg.id), aff = unl && state.money >= cfg.buildCost;
+            leftCol.innerHTML = `<div class="hub-node"><div class="font-title" style="font-size:10px;color:#fcd34d;">Parcela Disponible</div><p style="font-size:15px;color:var(--muted);margin:0;">Construye un centro de datos individual para expandir tus tokens.</p></div>`;
+            const bc = document.createElement('div'); bc.className = 'hub-node'; bc.style.borderColor = 'rgba(245,158,11,0.55)';
+            bc.innerHTML = `<div class="font-title" style="font-size:10px;color:#fcd34d;">Construir ${cfg.name}</div><p style="font-size:15px;color:#cbd5e1;margin:0;">${unl ? 'Habilita racks y refrigeración propia.' : 'Construye Servidor #' + (cfg.index - 1) + ' primero.'}</p><button class="pixel-btn hub-node-btn tabular" ${!aff ? 'disabled' : ''} style="background:${aff ? '#b45309' : '#1e293b'};">${unl ? 'Construir ($' + fmt(cfg.buildCost) + ')' : 'Bloqueado'}</button>`;
+            bc.querySelector('button').onclick = () => buildPlot(cfg.id);
+            rightCol.appendChild(bc);
+          }
+          orb.append(leftCol, centerCol, rightCol);
+        } else {
+          leftCol.appendChild(makeGlobalCard('tears', '#34d399', '1'));
+          leftCol.appendChild(makeGlobalCard('greenwash', '#34d399', '2'));
+          rightCol.appendChild(makeGlobalCard('subsidy', '#34d399', '3'));
+          const prCard = document.createElement('div'); prCard.className = 'hub-node'; prCard.style.borderColor = 'rgba(245,158,11,0.45)';
+          prCard.innerHTML = `<div><div style="display:flex;justify-content:space-between;"><span class="font-title" style="font-size:10px;color:#fcd34d;">Campaña PR Instantánea</span><span style="font-size:14px;color:#34d399;">+${s.prBoost} Op.</span></div><p style="font-size:15px;color:#cbd5e1;margin:4px 0 0;">Frena protestas y ataques de inmediato.</p></div><button class="pixel-btn hub-node-btn tabular" ${prCooldown > 0 || state.money < s.prCost ? 'disabled' : ''} style="background:#7c2d12;color:#fde68a;">${prCooldown > 0 ? prCooldown.toFixed(1) + 's' : 'Lanzar PR ($' + fmt(s.prCost) + ')'}</button>`;
+          prCard.querySelector('button').onclick = triggerPrCampaign;
+          rightCol.appendChild(prCard);
+          orb.append(leftCol, centerCol, rightCol);
+
+          const pBar = document.createElement('div'); pBar.className = 'hub-prestige-bar';
+          const canP = state.liters >= PRESTIGE_GOAL, pct = Math.min(100, (state.liters / PRESTIGE_GOAL) * 100);
+          pBar.innerHTML = `
+            <div style="flex:1;min-width:200px;"><div style="display:flex;justify-content:space-between;gap:8px;"><span class="font-title" style="font-size:10px;color:#73eff7;">Prestigio Corporativo · Colonizar Glaciar</span><span class="tabular" style="font-size:15px;color:#9fb0c7;">${fmt(state.liters)} / ${fmt(PRESTIGE_GOAL)} L</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>
+            <div style="display:flex;gap:8px;"><button id="hub-walk-shop" class="pixel-btn btn-sm" style="color:#34d399;" type="button">Ir a Tienda</button><button id="hub-prestige" class="pixel-btn btn-sm" ${!canP ? 'disabled' : ''} style="background:${canP ? '#0891b2' : '#0369a1'};" type="button">Lanzar IA v${state.prestigeCount + 2}.0</button></div>`;
+          pBar.querySelector('#hub-walk-shop').onclick = () => { avatar.targetX = 785; avatar.targetY = 164; hubContext = null; renderUpgradeHubModal(); };
+          pBar.querySelector('#hub-prestige').onclick = triggerPrestige;
+          orb.appendChild(pBar);
+        }
+        body.appendChild(orb);
+        const pc = $('hub-portrait')?.getContext('2d');
+        if (pc) renderDetailedPortrait(pc, hubContext, s, blinkT);
       }
 
       function buyUpgrade(id) {
@@ -1224,8 +1847,8 @@
         if (state.money < cost) return;
         state.money -= cost; state.upgrades[id]++; save(); sfxFanfare([523.25, 659.25, 783.99, 1046.5]);
         addFx(avatar.x, avatar.y, '#73eff7', def.id.toUpperCase() + ' NV.' + state.upgrades[id], id === 'boots' || id === 'aura' || id === 'gloves' || id === 'fastnav');
-        renderDrawerUI();
         if (id === 'fastnav') syncViewport();
+        renderUpgradeHubModal();
       }
       function buildPlot(pid) {
         const cfg = PLOT_MAP[pid], p = state.plots[pid];
@@ -1234,7 +1857,7 @@
         state.plots[pid] = { id: pid, built: true, water: 76, heat: 6, hardwareLevel: 1, coolingLevel: 0, tankLevel: 0 };
         save(); sfxFanfare([523.25, 659.25, 783.99, 1046.5]);
         addFx(cfg.x + 30, cfg.y + 25, '#f59e0b', cfg.shortLabel + ' LISTO');
-        renderDrawerUI();
+        renderUpgradeHubModal();
       }
       function buyPlotUpgrade(pid, kind) {
         const cfg = PLOT_MAP[pid], p = state.plots[pid];
@@ -1242,18 +1865,18 @@
         if (kind === 'hardware') {
           if (p.hardwareLevel >= MAX_HW) return;
           const c = hwCost(p); if (state.money < c) return;
-          state.money -= c; p.hardwareLevel++; addFx(cfg.x + 30, cfg.y + 25, '#f59e0b', cfg.shortLabel + ' HW NV.' + p.hardwareLevel);
+          state.money -= c; p.hardwareLevel++; addFx(cfg.x + 30, cfg.y + 25, '#f59e0b', cfg.shortLabel + ' +IF NV.' + p.hardwareLevel);
         } else if (kind === 'cooling') {
           if (p.coolingLevel >= MAX_COOL) return;
           const c = coolCost(p); if (state.money < c) return;
-          state.money -= c; p.coolingLevel++; addFx(cfg.x + 30, cfg.y + 25, '#73eff7', cfg.shortLabel + ' FRÍO NV.' + p.coolingLevel);
+          state.money -= c; p.coolingLevel++; addFx(cfg.x + 30, cfg.y + 25, '#73eff7', cfg.shortLabel + ' SOPLADOR NV.' + p.coolingLevel);
         } else {
           if (p.tankLevel >= MAX_TANK) return;
           const c = tankCost(p); if (state.money < c) return;
-          state.money -= c; p.tankLevel++; addFx(cfg.x + 30, cfg.y + 25, '#22d3ee', cfg.shortLabel + ' TANQUE NV.' + p.tankLevel);
+          state.money -= c; p.tankLevel++; addFx(cfg.x + 30, cfg.y + 25, '#22d3ee', cfg.shortLabel + ' ACARREADOR NV.' + p.tankLevel);
         }
         save(); sfxFanfare([523.25, 659.25, 783.99, 1046.5]);
-        renderDrawerUI();
+        renderUpgradeHubModal();
       }
 
       function syncUI() {
@@ -1269,8 +1892,17 @@
         $('kpi-heat').textContent = Math.round(state.heat) + '%';
         $('kpi-heat').style.color = state.overheated ? '#ef4444' : state.heat >= 75 ? '#f59e0b' : '#a7f070';
         $('kpi-heat-status').textContent = state.overheated ? 'CRÍTICO' : activeZone === 'server' ? 'ENFRIANDO' : state.heat >= 80 ? 'ALTO' : 'ESTABLE';
+        const wk = state.weather?.kind || 'clear';
+        const wIco = $('kpi-weather-icon');
+        if (wIco) {
+          wIco.textContent = wk === 'rain' ? '🌧' : wk === 'cloudy' ? '☁' : '☀';
+          wIco.style.color = wk === 'rain' ? '#73eff7' : wk === 'cloudy' ? '#94a3b8' : '#fcd34d';
+        }
         $('kpi-river').textContent = Math.round(s.riverPct) + '%';
-        $('kpi-river-status').textContent = state.tankWater <= 0.5 ? 'SECO' : activeZone === 'pump' ? 'RÍO' : 'ACTIVO';
+        $('kpi-river').style.color = wk === 'rain' ? '#73eff7' : s.riverPct < 25 ? '#f59e0b' : '#22d3ee';
+        const rStat = $('kpi-river-status');
+        rStat.textContent = wk === 'rain' ? 'LLUVIA +RÍO' : state.tankWater <= 0.5 ? 'SECO' : activeZone === 'pump' ? 'RÍO' : s.riverPct < 20 ? 'SEQUÍA' : wk === 'cloudy' ? 'NUBLADO' : 'SOL';
+        rStat.style.color = wk === 'rain' ? '#73eff7' : '';
         const opR = Math.round(state.publicOpinion);
         $('kpi-opinion').textContent = (opR > 0 ? '+' : '') + opR;
         $('kpi-opinion').style.color = opR < -35 ? '#ef4444' : opR < 0 ? '#f59e0b' : opR < 30 ? '#fcd34d' : '#34d399';
@@ -1321,11 +1953,12 @@
         }
 
         $('btn-mute').textContent = settings.muted ? 'Audio OFF' : 'Audio ON';
-        $('prestige-goal').textContent = fmt(state.liters) + ' / ' + fmt(PRESTIGE_GOAL) + ' L';
-        $('prestige-bar').style.width = Math.min(100, (state.liters / PRESTIGE_GOAL) * 100) + '%';
-        $('btn-prestige').disabled = state.liters < PRESTIGE_GOAL;
-        $('btn-prestige').textContent = `Lanzar IA Versión ${state.prestigeCount + 2}.0 (Colonizar Glaciar)`;
-        $('circuit-info').textContent = `${s.builtCount}/10 Parcelas · ${s.avgNetH >= 0 ? '+' : ''}${s.avgNetH.toFixed(2)}%/s`;
+        const canP = state.liters >= PRESTIGE_GOAL;
+        $('prestige-banner').classList.toggle('visible', canP);
+        if (canP) {
+          $('prestige-banner-text').textContent = `Prestigio disponible (${fmt(state.liters)} L) · Coloniza un glaciar`;
+          $('btn-prestige-banner').textContent = `Lanzar IA v${state.prestigeCount + 2}.0`;
+        }
 
         const alert = state.overheated || state.tankWater <= 0.5 || s.envPen > 2 || attackingNow > 0 || opR < 0;
         $('alert-bar').classList.toggle('visible', alert);
@@ -1340,27 +1973,51 @@
             apBtn.textContent = prCooldown > 0 ? `PR ${prCooldown.toFixed(1)}s` : `PR +${s.prBoost} ($${fmt(s.prCost)})`;
           }
         }
-        const dPrBtn = $('drawer-pr-btn');
-        if (dPrBtn) {
-          dPrBtn.disabled = prCooldown > 0 || state.money < s.prCost;
-          dPrBtn.textContent = prCooldown > 0 ? prCooldown.toFixed(1) + 's' : '$' + fmt(s.prCost);
-        }
         $('npc-dialogue-bar').classList.toggle('visible', !!nearbyNpc);
         if (nearbyNpc) { $('npc-name').textContent = nearbyNpc.name; $('npc-role').textContent = '· ' + nearbyNpc.role; $('npc-text').textContent = '“' + nearbyNpc.text + '”'; }
+
+        const bBar = $('bulletin-bar');
+        if (bBar) bBar.classList.toggle('hidden', !settings.showMapHints);
+        const bc = getBulletinCtx(s), u = state.upgrades;
+        const pSig = `${s.builtCount}|${bc.maxIf}|${bc.maxBl}|${bc.maxHaul}|${u.harvest || 1}|${u.pipe}|${u.aquifer}|${u.turbine}|${u.tears}|${u.greenwash}|${u.subsidy}|${u.fastnav || 0}|${bc.wk}|${state.prestigeCount}|${s.riverPct < 45 ? 1 : 0}|${attackingNow > 0 ? 1 : 0}`;
+        if (!prevProgressSig) prevProgressSig = pSig;
+        else if (prevProgressSig !== pSig) { prevProgressSig = pSig; advanceBulletin(); }
       }
 
-      canvas.addEventListener('click', (e) => {
-        const r = canvas.getBoundingClientRect();
-        const wx = ((e.clientX - r.left) / r.width) * CANVAS_W + camera.x;
-        const wy = ((e.clientY - r.top) / r.height) * CANVAS_H + camera.y;
+      function detectHoverTarget(wx, wy) {
+        if (Math.hypot(wx - avatar.x, wy - (avatar.y - 5)) <= 15) return { kind: 'operator' };
         for (const cfg of SERVER_PLOTS) {
-          if (wx >= cfg.x - 3 && wx <= cfg.x + cfg.w + 3 && wy >= cfg.y - 6 && wy <= cfg.y + cfg.h + 3) {
-            drawerOpen = true; applyDrawerState();
-            if (state.plots[cfg.id].built) { inspectedPlotId = cfg.id; }
-            else { inspectedPlotId = null; activeTab = 'servers'; }
-            renderDrawerUI();
-            return;
-          }
+          if (wx >= cfg.x - 3 && wx <= cfg.x + cfg.w + 3 && wy >= cfg.y - 6 && wy <= cfg.y + cfg.h + 3) return { kind: 'plot', plotId: cfg.id };
+        }
+        const u = state.upgrades;
+        if ((wx >= 754 && wx <= 816 && wy >= 80 && wy <= 140) || (u.subsidy >= 1 && wx >= 830 && wx <= 874 && wy >= 82 && wy <= 126) || (u.greenwash >= 2 && wx >= 360 && wx <= 398 && wy >= 198 && wy <= 226)) {
+          return { kind: 'corporate' };
+        }
+        if ((wx >= 184 && wx <= 224 && wy >= 236 && wy <= 264) || (wx >= 242 && wx <= 294 && wy >= 238 && wy <= 284) || (u.aquifer >= 1 && wx >= 164 && wx <= 190 && wy >= 344 && wy <= 390)) {
+          return { kind: 'extraction' };
+        }
+        return null;
+      }
+
+      function toWorld(e) {
+        const r = canvas.getBoundingClientRect();
+        return { wx: ((e.clientX - r.left) / r.width) * CANVAS_W + camera.x, wy: ((e.clientY - r.top) / r.height) * CANVAS_H + camera.y };
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        const { wx, wy } = toWorld(e);
+        hoverTarget = detectHoverTarget(wx, wy);
+        canvas.classList.toggle('hovering', !!hoverTarget);
+      });
+      canvas.addEventListener('mouseleave', () => { hoverTarget = null; canvas.classList.remove('hovering'); });
+
+      canvas.addEventListener('click', (e) => {
+        const { wx, wy } = toWorld(e);
+        const tgt = detectHoverTarget(wx, wy);
+        if (tgt) {
+          hubContext = tgt.kind === 'operator' ? { mode: 'operator' } : tgt.kind === 'plot' ? { mode: 'plot', plotId: tgt.plotId } : tgt.kind === 'extraction' ? { mode: 'extraction' } : { mode: 'corporate' };
+          renderUpgradeHubModal();
+          return;
         }
         let tx = Math.max(20, Math.min(WORLD_W - 20, wx)), ty = Math.max(22, Math.min(WORLD_H - 20, wy));
         for (const st of STATIONS) {
@@ -1375,24 +2032,28 @@
         const s = computeStats();
         if (state.money < s.prCost) return;
         state.money -= s.prCost; state.publicOpinion = Math.min(100, state.publicOpinion + s.prBoost); prCooldown = 2.5; sfxFanfare([587.33, 880]);
-        addPopup(avatar.x - 16, avatar.y - 20, `+${s.prBoost} OPINIÓN`, '#34d399'); syncUI();
+        addPopup(avatar.x - 16, avatar.y - 20, `+${s.prBoost} OPINIÓN`, '#34d399'); syncUI(); if (hubContext) renderUpgradeHubModal();
       }
-      $('btn-alert-pr').onclick = triggerPrCampaign;
-      $('go-pump').onclick = () => { avatar.targetX = 206; avatar.targetY = 274; };
-      $('go-urgent').onclick = () => { const c = PLOT_MAP[computeStats().mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; };
-      $('go-inspect').onclick = () => { if (activePlotId && state.plots[activePlotId]?.built) { inspectedPlotId = activePlotId; drawerOpen = true; applyDrawerState(); renderDrawerUI(); } };
-      $('go-office').onclick = () => { avatar.targetX = 785; avatar.targetY = 164; };
-      $('go-town').onclick = () => { avatar.targetX = 662; avatar.targetY = 470; };
-      $('btn-prestige').onclick = () => {
+      function triggerPrestige() {
         if (state.liters < PRESTIGE_GOAL) return;
         const n = state.prestigeCount + 1, tot = state.totalLitersAllTime;
         state = defaultState(); state.prestigeCount = n; state.totalLitersAllTime = tot;
-        inspectedPlotId = null; protesters.length = 0; save(); shakeT = 0.25; sfxFanfare([392, 523.25, 659.25, 783.99, 1046.5]); renderDrawerUI(); syncUI();
-      };
+        hubContext = null; protesters.length = 0; haulers.length = 0; save(); shakeT = 0.25; sfxFanfare([392, 523.25, 659.25, 783.99, 1046.5]); renderUpgradeHubModal(); syncUI();
+      }
+      $('btn-alert-pr').onclick = triggerPrCampaign;
+      $('btn-prestige-banner').onclick = () => { hubContext = { mode: 'corporate' }; renderUpgradeHubModal(); };
+      $('btn-close-hub').onclick = () => { hubContext = null; renderUpgradeHubModal(); };
+      $('upgrade-hub-modal').onclick = (e) => { if (e.target === $('upgrade-hub-modal')) { hubContext = null; renderUpgradeHubModal(); } };
+      $('go-pump').onclick = () => { avatar.targetX = 206; avatar.targetY = 274; };
+      $('go-urgent').onclick = () => { const c = PLOT_MAP[computeStats().mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; };
+      $('go-inspect').onclick = () => { if (activePlotId && state.plots[activePlotId]?.built) { hubContext = { mode: 'plot', plotId: activePlotId }; renderUpgradeHubModal(); } };
+      $('go-office').onclick = () => { avatar.targetX = 785; avatar.targetY = 164; };
+      $('go-town').onclick = () => { avatar.targetX = 662; avatar.targetY = 470; };
+      if ($('bulletin-bar')) $('bulletin-bar').onclick = advanceBulletin;
       $('btn-mute').onclick = () => { settings.muted = !settings.muted; saveSettings(); syncAudioGains(); syncUI(); if (optionsOpen) renderOptionsModal(); };
       $('btn-reset').onclick = () => $('reset-modal').classList.add('open');
       $('btn-cancel-reset').onclick = () => $('reset-modal').classList.remove('open');
-      $('btn-confirm-reset').onclick = () => { state = defaultState(); inspectedPlotId = null; protesters.length = 0; save(); $('reset-modal').classList.remove('open'); renderDrawerUI(); syncUI(); };
+      $('btn-confirm-reset').onclick = () => { state = defaultState(); hubContext = null; protesters.length = 0; haulers.length = 0; save(); $('reset-modal').classList.remove('open'); renderUpgradeHubModal(); syncUI(); };
 
       function renderOptionsModal() {
         document.querySelectorAll('.opt-tab').forEach((b) => b.classList.toggle('active', b.dataset.opttab === activeOptTab));
@@ -1456,7 +2117,17 @@
             renderOptionsModal();
           };
         } else {
+          const mmOpts = [
+            { id: 'top_right', label: 'Arriba Der.' }, { id: 'top_left', label: 'Arriba Izq.' },
+            { id: 'bottom_right', label: 'Abajo Der.' }, { id: 'bottom_left', label: 'Abajo Izq.' },
+            { id: 'hidden', label: 'Oculto' }
+          ];
           body.innerHTML = `
+            <div class="opt-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><span class="font-title" style="font-size:10px;color:#73eff7;">Posición del Minimapa</span><span style="font-size:14px;color:var(--muted);">Sin solapar HUD</span></div>
+              <div class="opt-grid-5">${mmOpts.map((m) => `<button class="opt-choice ${settings.minimapPosition === m.id ? 'active' : ''}" data-mm="${m.id}" type="button" style="text-align:center;font-size:15px;padding:6px 4px;">${m.label}</button>`).join('')}</div>
+              <div style="font-size:14px;color:var(--muted);">El HUD se reubica automáticamente alrededor de la esquina elegida.</div>
+            </div>
             <div class="opt-box">
               <div style="display:flex;justify-content:space-between;"><span>Opacidad del HUD</span><strong id="val-op" class="font-title" style="font-size:10px;color:#73eff7;">${settings.hudOpacity}%</strong></div>
               <input id="rng-op" class="opt-range" type="range" min="0" max="100" value="${settings.hudOpacity}" />
@@ -1471,13 +2142,14 @@
             </div>
             <div class="opt-box">
               <div style="display:flex;justify-content:space-between;align-items:center;"><span>Etiquetas de parcelas/zonas en mapa</span><button id="opt-labels" class="pixel-btn btn-sm" style="background:${settings.showMapLabels ? '#15803d' : '#1e293b'};" type="button">${settings.showMapLabels ? 'Visible' : 'Oculto'}</button></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;"><span>Guías de urgencia y ayudas</span><button id="opt-hints" class="pixel-btn btn-sm" style="background:${settings.showMapHints ? '#15803d' : '#1e293b'};" type="button">${settings.showMapHints ? 'Visible' : 'Oculto'}</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;"><span>Guías de urgencia, ayudas y boletín</span><button id="opt-hints" class="pixel-btn btn-sm" style="background:${settings.showMapHints ? '#15803d' : '#1e293b'};" type="button">${settings.showMapHints ? 'Visible' : 'Oculto'}</button></div>
             </div>`;
+          body.querySelectorAll('[data-mm]').forEach((b) => b.onclick = () => { settings.minimapPosition = b.dataset.mm; saveSettings(); syncViewport(); renderOptionsModal(); });
           $('rng-op').oninput = (e) => { settings.hudOpacity = Number(e.target.value); $('val-op').textContent = settings.hudOpacity + '%'; applyHudTheme(); saveSettings(); };
           $('rng-blur').oninput = (e) => { settings.hudBlur = Number(e.target.value); $('val-blur').textContent = settings.hudBlur + ' px'; applyHudTheme(); saveSettings(); };
           body.querySelectorAll('[data-hstyle]').forEach((b) => b.onclick = () => { settings.hudStyle = b.dataset.hstyle; applyHudTheme(); syncViewport(); saveSettings(); renderOptionsModal(); });
           $('opt-labels').onclick = () => { settings.showMapLabels = !settings.showMapLabels; saveSettings(); renderOptionsModal(); };
-          $('opt-hints').onclick = () => { settings.showMapHints = !settings.showMapHints; saveSettings(); renderOptionsModal(); };
+          $('opt-hints').onclick = () => { settings.showMapHints = !settings.showMapHints; saveSettings(); syncViewport(); syncUI(); renderOptionsModal(); };
         }
       }
 
@@ -1492,7 +2164,7 @@
         const k = e.key.toLowerCase();
         if (k === 'escape') {
           if (optionsOpen) { optionsOpen = false; $('options-modal').classList.remove('open'); return; }
-          if (inspectedPlotId) { inspectedPlotId = null; renderDrawerUI(); }
+          if (hubContext) { hubContext = null; renderUpgradeHubModal(); }
           return;
         }
         if (optionsOpen) return;
@@ -1502,6 +2174,16 @@
         if (k === 'a' || k === 'arrowleft') keys.left = true;
         if (k === 'd' || k === 'arrowright') keys.right = true;
         if (e.code === 'Space') { keys.space = true; spaceHeld = true; }
+        if (hubContext && ['1','2','3','4','5'].includes(k)) {
+          if (hubContext.mode === 'operator') { const id = ['boots','aura','gloves','fastnav','harvest'][Number(k) - 1]; if (id) buyUpgrade(id); }
+          else if (hubContext.mode === 'extraction') { const id = ['harvest','pipe','aquifer','turbine'][Number(k) - 1]; if (id) buyUpgrade(id); }
+          else if (hubContext.mode === 'corporate') { const id = ['tears','greenwash','subsidy'][Number(k) - 1]; if (id) buyUpgrade(id); }
+          else if (hubContext.mode === 'plot') {
+            const cp = state.plots[hubContext.plotId];
+            if (cp?.built) { if (k === '1') buyPlotUpgrade(hubContext.plotId, 'hardware'); if (k === '2') buyPlotUpgrade(hubContext.plotId, 'cooling'); if (k === '3') buyPlotUpgrade(hubContext.plotId, 'tank'); }
+            else if (k === '1') buildPlot(hubContext.plotId);
+          }
+        }
       });
       window.addEventListener('keyup', (e) => {
         const k = e.key.toLowerCase();
@@ -1513,6 +2195,7 @@
       });
 
       setInterval(save, 3000);
+      setInterval(advanceBulletin, 7400);
 
       let lastT = performance.now();
       function loop(now) {
@@ -1541,7 +2224,6 @@
 
         const det = detectZone(s.radMult);
         if (det.zone !== activeZone || det.plotId !== activePlotId) {
-          if (det.zone === 'office' && activeZone !== 'office') { inspectedPlotId = null; drawerOpen = true; applyDrawerState(); renderDrawerUI(); }
           activeZone = det.zone; activePlotId = det.plotId;
         }
 
@@ -1583,6 +2265,45 @@
           if (offFxAcc >= 0.85) { offFxAcc = 0; if (state.publicOpinion < 99) addPopup(avatar.x - 12, avatar.y - 18, '+PR ECO', '#34d399'); }
         }
 
+        for (let i = haulers.length - 1; i >= 0; i--) { const hp = state.plots[haulers[i].plotId]; if (!hp || !hp.built || hp.tankLevel < 1) haulers.splice(i, 1); }
+        SERVER_PLOTS.forEach((cfg) => {
+          const p = state.plots[cfg.id];
+          if (p?.built && p.tankLevel >= 1 && !haulers.some((h) => h.plotId === cfg.id)) {
+            haulers.push({ plotId: cfg.id, x: cfg.stationX, y: cfg.stationY, facing: 'left', phase: 'to_river', scoopTimer: 0, carriedLiters: 0, animTime: Math.random() * 4 });
+          }
+        });
+        const availRiv = ((typeof state.riverWaterPct === 'number' ? state.riverWaterPct : s.riverPct) / 100) * PRESTIGE_GOAL;
+        const stepH = (h, tx, ty, spd) => {
+          const dx = tx - h.x, dy = ty - h.y, dist = Math.hypot(dx, dy), st = spd * dt;
+          if (dist <= Math.max(2, st)) { h.x = tx; h.y = ty; return true; }
+          h.x += (dx / dist) * st; h.y += (dy / dist) * st; if (Math.abs(dx) > 0.25) h.facing = dx > 0 ? 'right' : 'left'; return false;
+        };
+        haulers.forEach((h) => {
+          const cfg = PLOT_MAP[h.plotId], p = state.plots[h.plotId]; if (!cfg || !p) return;
+          const sp = haulerSpecs(p.tankLevel), ln = ((cfg.index % 3) - 1) * 4;
+          const rX = 206 + ln, rY = 274 + ln, cX = 206 + ln, cY = cfg.stationY + ln, pX = cfg.stationX, pY = cfg.stationY + ln;
+          if (h.phase === 'to_river') {
+            h.animTime += dt;
+            if (Math.abs(h.y - cY) <= 8 && h.x > cX + 3) stepH(h, cX, cY, sp.speed);
+            else if (stepH(h, rX, rY, sp.speed)) { h.phase = 'scooping'; h.scoopTimer = 0.45; }
+          } else if (h.phase === 'scooping') {
+            h.facing = 'left'; h.scoopTimer -= dt;
+            if (h.scoopTimer <= 0) {
+              const sc = Math.min(sp.carry, Math.max(0, availRiv - exL));
+              if (sc > 0.1) { h.carriedLiters = sc; exL += sc; h.phase = 'to_plot'; } else h.scoopTimer = 0.45;
+            }
+          } else {
+            h.animTime += dt;
+            if (h.x < cX + 5 && Math.abs(h.y - cY) > 4) stepH(h, cX, cY, sp.speed);
+            else if (stepH(h, pX, pY, sp.speed)) {
+              const del = h.carriedLiters, ps = s.plotStats[cfg.id], wg = (del / ps.capL) * 100, hc = (del / ps.capL) * 28;
+              wDel[cfg.id] = (wDel[cfg.id] || 0) + wg; hCool[cfg.id] = (hCool[cfg.id] || 0) + hc;
+              addPopup(cfg.stationX - 12, cfg.stationY - 14, `+${Math.round(wg)}% H2O`, '#73eff7');
+              h.carriedLiters = 0; h.phase = 'to_river';
+            }
+          }
+        });
+
         const builtCfgs = SERVER_PLOTS.filter((c) => state.plots[c.id].built);
         const des = state.publicOpinion >= 0 ? 0 : state.publicOpinion > -35 ? 2 : state.publicOpinion > -70 ? 3 : 5;
         if (protesters.filter((p) => !p.retreating).length < des && builtCfgs.length) {
@@ -1604,14 +2325,27 @@
           else { pr.attacking = true; attackingNow++; pAtk[tCfg.id] = (pAtk[tCfg.id] || 0) + 1; if (!attackedPlotId) attackedPlotId = tCfg.id; pr.attackTimer -= dt; if (pr.attackTimer <= 0) pr.attackTimer = 1.1; }
         }
 
-        const pLit = s.lps * dt;
-        state.liters += pLit + exL; state.totalLitersAllTime += pLit + exL;
+        const pLit = s.lps * dt, totLit = pLit + exL;
+        if (!state.weather) state.weather = { kind: 'clear', timer: 38, duration: 38 };
+        state.weather.timer -= dt;
+        if (state.weather.timer <= 0) {
+          if (state.weather.kind === 'clear') { const dur = 12 + Math.random() * 5; state.weather = { kind: 'cloudy', timer: dur, duration: dur }; }
+          else if (state.weather.kind === 'cloudy') { const dur = 18 + Math.random() * 8; state.weather = { kind: 'rain', timer: dur, duration: dur }; rainPopAcc = 2.6; }
+          else { const dur = (state.riverWaterPct < 45 ? 22 : 32) + Math.random() * 14; state.weather = { kind: 'clear', timer: dur, duration: dur }; }
+        }
+        const rGain = state.weather.kind === 'rain' ? RAIN_RECHARGE * dt : 0;
+        state.riverWaterPct = Math.max(0, Math.min(100, (typeof state.riverWaterPct === 'number' ? state.riverWaterPct : s.riverPct) - (totLit / PRESTIGE_GOAL) * 100 + rGain));
+        if (state.weather.kind === 'rain' && state.riverWaterPct < 99.8) {
+          rainPopAcc += dt; if (rainPopAcc >= 3.5) { rainPopAcc = 0; addPopup(84 + Math.random() * 24, 210 + Math.random() * 60, '+RÍO (LLUVIA)', '#73eff7'); }
+        } else rainPopAcc = 0;
+
+        state.liters += totLit; state.totalLitersAllTime += totLit;
         state.money += s.effM * srvMult * Math.max(0.35, 1 - attackingNow * 0.14) * dt + delBonus;
-        const passPlotPct = state.upgrades.pipe > 0 ? ((s.lps / Math.max(1, s.builtCount)) / 14) * dt : 0;
         let sumW = 0, maxH = 0, actC = 0;
         SERVER_PLOTS.forEach((cfg) => {
           const p = state.plots[cfg.id]; if (!p.built) return; actC++;
           const ps = s.plotStats[cfg.id];
+          const passPlotPct = state.upgrades.pipe > 0 ? ((s.lps / Math.max(1, s.builtCount)) / ps.capL) * 35 * dt : 0;
           p.water = Math.max(0, Math.min(100, p.water + passPlotPct + (wDel[cfg.id] || 0) - ps.drainPerSec * dt));
           p.heat = Math.max(0, Math.min(100, p.heat + (ps.heatPerSec + (pAtk[cfg.id] || 0) * 1.1) * dt - (hCool[cfg.id] || 0)));
           sumW += p.water; if (p.heat > maxH) maxH = p.heat;
@@ -1632,8 +2366,19 @@
         if (rPct >= 0.45) rabbits.forEach((rb) => { rb.ph += dt * 3.5; if (Math.sin(rb.ph) > 0.2) { rb.x += rb.vx * dt; rb.y += rb.vy * dt; if (rb.x < 236 || rb.x > 876) rb.vx *= -1; if (rb.y < 52 || rb.y > 420) rb.vy *= -1; } });
         if (rPct >= 0.65 && state.heat < 85) deer.forEach((dr) => { dr.ph += dt; dr.x += Math.sin(dr.ph * 0.8) * 6 * dt; });
         birds.forEach((b) => { b.ph += dt * 2; b.x += b.vx * dt; b.y += b.vy * dt + Math.sin(b.ph) * 4 * dt; if (b.x < 36) { b.x = 36; b.vx = Math.abs(b.vx); } else if (b.x > WORLD_W - 36) { b.x = WORLD_W - 36; b.vx = -Math.abs(b.vx); } if (b.y < 32) { b.y = 32; b.vy = Math.abs(b.vy); } else if (b.y > WORLD_H - 36) { b.y = WORLD_H - 36; b.vy = -Math.abs(b.vy); } });
-        if (rPct > 0.06 && Math.random() < 8 * rPct * dt) { const bx = 102 + (Math.random() * 2 - 1) * Math.max(4, halfW - 5), by = 70 + Math.random() * 380; lakeBubbles.push({ x: bx, y: by, vy: -12, size: 1, ph: Math.random() * 6.28, maxY: by - 16 }); }
+        if (rPct > 0.06 && Math.random() < (8 * rPct + (state.weather.kind === 'rain' ? 14 : 0)) * dt) { const bx = 102 + (Math.random() * 2 - 1) * Math.max(4, halfW - 5), by = 70 + Math.random() * 380; lakeBubbles.push({ x: bx, y: by, vy: -12, size: 1, ph: Math.random() * 6.28, maxY: by - 16 }); }
         for (let i = lakeBubbles.length - 1; i >= 0; i--) { lakeBubbles[i].y += lakeBubbles[i].vy * dt; if (lakeBubbles[i].y <= lakeBubbles[i].maxY || rPct <= 0.05) lakeBubbles.splice(i, 1); }
+
+        const isRainNow = state.weather.kind === 'rain';
+        const tgtRain = isRainNow ? 115 : 0;
+        while (raindrops.length < tgtRain) raindrops.push({ x: Math.random() * (CANVAS_W + 40), y: Math.random() * CANVAS_H, spd: 220 + Math.random() * 90, len: 5 + Math.floor(Math.random() * 4), sp: 0 });
+        for (let i = raindrops.length - 1; i >= 0; i--) {
+          const d = raindrops[i];
+          if (d.sp > 0) { d.sp -= dt; if (d.sp <= 0) { if (!isRainNow || raindrops.length > tgtRain) raindrops.splice(i, 1); else { d.x = Math.random() * (CANVAS_W + 40); d.y = -Math.random() * 24; d.sp = 0; } } continue; }
+          d.x -= 42 * dt; d.y += d.spd * dt;
+          if (d.y >= CANVAS_H - 4) d.sp = 0.08;
+          else if (d.x < -12) { if (!isRainNow || raindrops.length > tgtRain) raindrops.splice(i, 1); else { d.x = CANVAS_W + Math.random() * 24; d.y = Math.random() * CANVAS_H * 0.7; } }
+        }
 
         SERVER_PLOTS.forEach((cfg) => {
           const p = state.plots[cfg.id];
@@ -1647,13 +2392,18 @@
 
         ctx.imageSmoothingEnabled = false;
         renderScene(s, pumping);
+        drawBulletinTV();
+        if (hubContext) {
+          const pc = $('hub-portrait')?.getContext('2d');
+          if (pc) renderDetailedPortrait(pc, hubContext, s, blinkT);
+        }
         uiAcc += dt; if (uiAcc >= 0.066) { uiAcc = 0; syncUI(); }
         requestAnimationFrame(loop);
       }
 
       applyHudTheme();
-      applyDrawerState();
-      renderDrawerUI();
+      syncViewport();
+      advanceBulletin();
       syncUI();
       requestAnimationFrame(loop);
     })();
