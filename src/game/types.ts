@@ -1,4 +1,4 @@
-export type UpgradeTab = 'operator' | 'extraction' | 'greenwashing';
+export type UpgradeTab = 'operator' | 'extraction' | 'greenwashing' | 'utilities';
 
 export type UpgradeId =
   | 'boots'
@@ -11,7 +11,10 @@ export type UpgradeId =
   | 'turbine'
   | 'tears'
   | 'greenwash'
-  | 'subsidy';
+  | 'subsidy'
+  | 'scythe'
+  | 'pickaxe'
+  | 'axe';
 
 export type PlotId =
   | 'plot_1'
@@ -79,6 +82,16 @@ export interface WeatherState {
 
 export const RAIN_RECHARGE_PCT_PER_SEC = 0.38;
 
+export type DayPhase = 'dawn' | 'day' | 'dusk' | 'night';
+
+export function getDayPhase(dayTime: number): DayPhase {
+  const t = ((dayTime % 1) + 1) % 1;
+  if (t >= 0.08 && t < 0.22) return 'dawn';
+  if (t >= 0.22 && t < 0.68) return 'day';
+  if (t >= 0.68 && t < 0.82) return 'dusk';
+  return 'night';
+}
+
 export interface GameState {
   liters: number;
   totalLitersAllTime: number;
@@ -88,6 +101,8 @@ export interface GameState {
   carriedWater: number;
   riverWaterPct: number;
   weather: WeatherState;
+  dayTime: number; // 0..1 continuous diurnal clock (0.28 = morning)
+  removedObstacles: string[];
   plots: Record<PlotId, PlotState>;
   publicOpinion: number;
   overheated: boolean;
@@ -403,6 +418,21 @@ export function getUpgradeStageBadge(id: UpgradeId, level: number): string | nul
       if (level === 2) return 'Valla ECO*';
       if (level <= 4) return 'Césped falso';
       return 'Campaña total';
+    case 'scythe':
+      if (level === 0) return 'Sin machete';
+      if (level === 1) return 'Corte manual';
+      if (level === 2) return 'Barrido 36px';
+      return 'Segadora 54px';
+    case 'pickaxe':
+      if (level === 0) return 'Sin pico';
+      if (level === 1) return 'Pico acero';
+      if (level === 2) return 'Cantera +$3';
+      return 'Demolición +$6';
+    case 'axe':
+      if (level === 0) return 'Sin hacha';
+      if (level === 1) return 'Hacha leñador';
+      if (level === 2) return 'Tala +$5';
+      return 'Motosierra +$10';
     default:
       return null;
   }
@@ -443,6 +473,12 @@ export function getUpgradeVisualAnchor(
     case 'subsidy':
       if (newLevel >= 4) return { x: 850, y: 205, color: '#34d399', shortTag: 'HELIPUERTO' };
       return { x: 852, y: 104, color: '#34d399', shortTag: 'NUBE VIP' };
+    case 'scythe':
+      return { x: avatar.x, y: avatar.y, color: '#a3e635', shortTag: 'MACHETE', followAvatar: true };
+    case 'pickaxe':
+      return { x: avatar.x, y: avatar.y, color: '#cbd5e1', shortTag: 'PICO', followAvatar: true };
+    case 'axe':
+      return { x: avatar.x, y: avatar.y, color: '#fbbf24', shortTag: 'HACHA', followAvatar: true };
   }
 }
 
@@ -453,15 +489,197 @@ export interface WorldRect {
   h: number;
 }
 
+export type ObstacleKind = 'tall_grass' | 'rock' | 'tree';
+
+export interface WorldObstacleDef {
+  id: string;
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const ROCK_AND_TREE_OBSTACLES: WorldObstacleDef[] = [
+  // Rocks (solid obstacles in green areas, cleared with Pico)
+  { id: 'rock_n1', kind: 'rock', x: 348, y: 34, w: 20, h: 16 },
+  { id: 'rock_n2', kind: 'rock', x: 506, y: 38, w: 20, h: 16 },
+  { id: 'rock_n3', kind: 'rock', x: 654, y: 42, w: 20, h: 16 },
+  { id: 'rock_c1', kind: 'rock', x: 462, y: 204, w: 20, h: 16 },
+  { id: 'rock_c2', kind: 'rock', x: 650, y: 214, w: 20, h: 16 },
+  { id: 'rock_sw1', kind: 'rock', x: 214, y: 406, w: 20, h: 16 },
+  { id: 'rock_sw2', kind: 'rock', x: 332, y: 428, w: 20, h: 16 },
+  { id: 'rock_s1', kind: 'rock', x: 546, y: 378, w: 20, h: 16 },
+  { id: 'rock_e1', kind: 'rock', x: 822, y: 294, w: 20, h: 16 },
+  { id: 'rock_e2', kind: 'rock', x: 834, y: 366, w: 20, h: 16 },
+
+  // Trees (solid obstacles in green areas, cleared with Hacha)
+  { id: 'tree_n1', kind: 'tree', x: 280, y: 36, w: 22, h: 22 },
+  { id: 'tree_n2', kind: 'tree', x: 424, y: 28, w: 22, h: 22 },
+  { id: 'tree_n3', kind: 'tree', x: 586, y: 30, w: 22, h: 22 },
+  { id: 'tree_n4', kind: 'tree', x: 716, y: 26, w: 22, h: 22 },
+  { id: 'tree_w1', kind: 'tree', x: 174, y: 196, w: 22, h: 22 },
+  { id: 'tree_c1', kind: 'tree', x: 568, y: 218, w: 22, h: 22 },
+  { id: 'tree_sw1', kind: 'tree', x: 176, y: 468, w: 22, h: 22 },
+  { id: 'tree_sw2', kind: 'tree', x: 256, y: 480, w: 22, h: 22 },
+  { id: 'tree_sw3', kind: 'tree', x: 358, y: 472, w: 22, h: 22 },
+  { id: 'tree_sw4', kind: 'tree', x: 296, y: 382, w: 22, h: 22 },
+  { id: 'tree_e1', kind: 'tree', x: 868, y: 246, w: 22, h: 22 },
+  { id: 'tree_e2', kind: 'tree', x: 864, y: 320, w: 22, h: 22 },
+];
+
+function buildGreenZoneTallGrass(): WorldObstacleDef[] {
+  const minX = 163;
+  const maxX = 907;
+  const minY = 13;
+  const maxY = 527;
+
+  const exclude: WorldRect[] = [
+    // Paved Campus Avenues & Villa Cuenca street
+    { x: 192, y: 152, w: 28, h: 204 }, // West avenue
+    { x: 192, y: 152, w: 606, h: 24 }, // North avenue
+    { x: 192, y: 332, w: 606, h: 24 }, // South avenue
+    { x: 500, y: 152, w: 24, h: 204 }, // Central spine
+    { x: 774, y: 152, w: 24, h: 204 }, // East spine
+    { x: 668, y: 356, w: 40, h: 64 },  // Villa Cuenca street
+    // NW Riverbank landmarks (Sign, Glacier, Pescaderia, Dirt path, Pier, Don Paco)
+    { x: 163, y: 14, w: 30, h: 46 },
+    { x: 163, y: 72, w: 72, h: 80 },
+    // Campus props & NPCs
+    { x: 241, y: 237, w: 54, h: 48 }, // Turbine pad & initial spawn
+    { x: 163, y: 327, w: 28, h: 80 }, // Aquifer drill (all levels)
+    { x: 294, y: 176, w: 20, h: 16 }, // Becario Lucas
+    { x: 361, y: 199, w: 36, h: 28 }, // ECO billboard
+    { x: 281, y: 85, w: 26, h: 36 },  // Dev Tears collector #1
+    { x: 281, y: 275, w: 24, h: 32 }, // Dev Tears collector #2
+    // Tienda, doorway, Fake trees, VIP carpet, Subsidy Vault, Inspectora, Helipad
+    { x: 733, y: 79, w: 142, h: 60 },
+    { x: 756, y: 136, w: 58, h: 16 },
+    { x: 729, y: 144, w: 20, h: 20 },
+    { x: 825, y: 183, w: 50, h: 44 },
+    // Poblado "Villa Cuenca" plaza & Mateo's Huerta
+    { x: 443, y: 419, w: 474, h: 89 },
+    // All 10 Server Plots + 16px front entrance aprons
+    ...SERVER_PLOTS.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h + 16 })),
+    // Existing Rocks & Trees (+1px margin)
+    ...ROCK_AND_TREE_OBSTACLES.map((o) => ({
+      x: o.x - 1,
+      y: o.y - 1,
+      w: o.w + 2,
+      h: o.h + 2,
+    })),
+  ];
+
+  const xsSet = new Set<number>([minX, maxX]);
+  const ysSet = new Set<number>([minY, maxY]);
+  for (const e of exclude) {
+    if (e.x > minX && e.x < maxX) xsSet.add(e.x);
+    if (e.x + e.w > minX && e.x + e.w < maxX) xsSet.add(e.x + e.w);
+    if (e.y > minY && e.y < maxY) ysSet.add(e.y);
+    if (e.y + e.h > minY && e.y + e.h < maxY) ysSet.add(e.y + e.h);
+  }
+  const X = Array.from(xsSet).sort((a, b) => a - b);
+  const Y = Array.from(ysSet).sort((a, b) => a - b);
+  const nx = X.length - 1;
+  const ny = Y.length - 1;
+
+  const free: boolean[][] = Array.from({ length: ny }, (_, iy) =>
+    Array.from({ length: nx }, (_, ix) => {
+      const cx = (X[ix] + X[ix + 1]) * 0.5;
+      const cy = (Y[iy] + Y[iy + 1]) * 0.5;
+      return !exclude.some(
+        (e) => cx >= e.x && cx < e.x + e.w && cy >= e.y && cy < e.y + e.h
+      );
+    })
+  );
+
+  const rawRects: WorldRect[] = [];
+  for (let iy = 0; iy < ny; iy++) {
+    for (let ix = 0; ix < nx; ix++) {
+      if (!free[iy][ix]) continue;
+      let jx = ix;
+      while (jx + 1 < nx && free[iy][jx + 1] && X[jx + 2] - X[ix] <= 120) {
+        jx++;
+      }
+      let jy = iy;
+      outer: while (jy + 1 < ny && Y[jy + 2] - Y[iy] <= 120) {
+        for (let kx = ix; kx <= jx; kx++) {
+          if (!free[jy + 1][kx]) break outer;
+        }
+        jy++;
+      }
+      for (let ky = iy; ky <= jy; ky++) {
+        for (let kx = ix; kx <= jx; kx++) {
+          free[ky][kx] = false;
+        }
+      }
+      rawRects.push({
+        x: X[ix],
+        y: Y[iy],
+        w: X[jx + 1] - X[ix],
+        h: Y[jy + 1] - Y[iy],
+      });
+    }
+  }
+
+  const grass: WorldObstacleDef[] = [];
+  let idx = 0;
+  for (const r of rawRects) {
+    if (r.w < 8 || r.h < 8) continue;
+    const cols = Math.max(1, Math.round(r.w / 26));
+    const rows = Math.max(1, Math.round(r.h / 22));
+    for (let ry = 0; ry < rows; ry++) {
+      const y0 = r.y + Math.floor((ry * r.h) / rows);
+      const y1 = r.y + Math.floor(((ry + 1) * r.h) / rows);
+      for (let rx = 0; rx < cols; rx++) {
+        const x0 = r.x + Math.floor((rx * r.w) / cols);
+        const x1 = r.x + Math.floor(((rx + 1) * r.w) / cols);
+        grass.push({
+          id: `grass_gz_${idx++}`,
+          kind: 'tall_grass',
+          x: x0,
+          y: y0,
+          w: x1 - x0,
+          h: y1 - y0,
+        });
+      }
+    }
+  }
+  return grass;
+}
+
+export const WORLD_OBSTACLES: WorldObstacleDef[] = [
+  ...buildGreenZoneTallGrass(),
+  ...ROCK_AND_TREE_OBSTACLES,
+];
+
+
+export const WORLD_OBSTACLE_MAP: Record<string, WorldObstacleDef> = WORLD_OBSTACLES.reduce(
+  (acc, obs) => {
+    acc[obs.id] = obs;
+    return acc;
+  },
+  {} as Record<string, WorldObstacleDef>
+);
+
+export function getObstacleToolId(kind: ObstacleKind): 'scythe' | 'pickaxe' | 'axe' {
+  if (kind === 'tall_grass') return 'scythe';
+  if (kind === 'rock') return 'pickaxe';
+  return 'axe';
+}
+
 // Permanent map obstacles (River, Tienda, Fisherman Shack, Poblado)
 export const BASE_SOLID_RECTS: WorldRect[] = [
-  { x: 42, y: 48, w: 120, h: 426 }, // River basin water/mud boundary
+  { x: 42, y: 0, w: 120, h: WORLD_H }, // Waterfall & full river channel boundary
   { x: 758, y: 86, w: 54, h: 50 },  // Tienda Kiosk
-  { x: 204, y: 74, w: 30, h: 26 },  // Fisherman Shack NW
-  { x: 574, y: 432, w: 44, h: 36 }, // Poblado: Casa de Carmen
-  { x: 650, y: 442, w: 24, h: 22 }, // Poblado: Fuente del Pueblo
-  { x: 704, y: 430, w: 50, h: 38 }, // Poblado: Bar "El Grifo Seco"
-  { x: 784, y: 432, w: 44, h: 36 }, // Poblado: Casa de Mateo
+  { x: 204, y: 74, w: 30, h: 26 },  // Fisherman Pescaderia NW
+  { x: 454, y: 430, w: 48, h: 36 }, // Poblado: Herreria "El Yunque"
+  { x: 512, y: 432, w: 46, h: 34 }, // Poblado: Panaderia "La Espiga"
+  { x: 570, y: 432, w: 44, h: 34 }, // Poblado: Casa de Carmen
+  { x: 646, y: 438, w: 28, h: 24 }, // Poblado: Fuente del Pueblo
+  { x: 696, y: 430, w: 46, h: 36 }, // Poblado: Bar "El Grifo Seco"
+  { x: 752, y: 432, w: 40, h: 34 }, // Poblado: Fruteria del Valle
+  { x: 804, y: 424, w: 58, h: 42 }, // Poblado: Granja de Granjero Mateo
 ];
 
 export const SOLID_RECTS: WorldRect[] = [
@@ -469,7 +687,7 @@ export const SOLID_RECTS: WorldRect[] = [
   ...SERVER_PLOTS.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h })),
 ];
 
-export type NpcId = 'carmen' | 'paco' | 'lucas' | 'inspectora' | 'mateo';
+export type NpcId = 'carmen' | 'paco' | 'lucas' | 'inspectora' | 'mateo' | 'bruno' | 'rosa' | 'sofia';
 
 export interface NpcDef {
   id: NpcId;
@@ -489,11 +707,14 @@ export interface ActiveNpcDialogue {
 }
 
 export const NPCS: NpcDef[] = [
-  { id: 'carmen', name: 'Doña Carmen', role: 'Vecina de Villa Cuenca', x: 634, y: 462, shirtColor: '#f59e0b', hairColor: '#cbd5e1' },
-  { id: 'paco', name: 'Don Paco', role: 'Ex-Pescador del Río', x: 184, y: 112, shirtColor: '#38bdf8', hairColor: '#94a3b8' },
+  { id: 'carmen', name: 'Doña Carmen', role: 'Vecina de Villa Cuenca', x: 628, y: 464, shirtColor: '#f59e0b', hairColor: '#cbd5e1' },
+  { id: 'paco', name: 'Don Paco', role: 'Pescador del Río', x: 184, y: 112, shirtColor: '#38bdf8', hairColor: '#94a3b8' },
   { id: 'lucas', name: 'Becario Lucas', role: 'Dev Senior (Sin Sueldo)', x: 304, y: 180, shirtColor: '#a78bfa', hairColor: '#451a03' },
   { id: 'inspectora', name: 'Inspectora Solís', role: 'Auditora "Ecológica"', x: 738, y: 158, shirtColor: '#34d399', hairColor: '#1e293b' },
-  { id: 'mateo', name: 'Abuelo Mateo', role: 'Hortelano Local', x: 770, y: 466, shirtColor: '#fb7185', hairColor: '#e2e8f0' },
+  { id: 'bruno', name: 'Herrero Bruno', role: 'Forjador de Villa Cuenca', x: 488, y: 474, shirtColor: '#f97316', hairColor: '#3a261e' },
+  { id: 'rosa', name: 'Panadera Rosa', role: 'Panadería La Espiga', x: 536, y: 474, shirtColor: '#fde68a', hairColor: '#7c2d12' },
+  { id: 'sofia', name: 'Frutera Sofía', role: 'Frutería del Valle', x: 772, y: 474, shirtColor: '#4ade80', hairColor: '#451a03' },
+  { id: 'mateo', name: 'Granjero Mateo', role: 'Granjero de Villa Cuenca', x: 796, y: 486, shirtColor: '#fb7185', hairColor: '#e2e8f0' },
 ];
 
 export function getNpcDialogue(
@@ -509,39 +730,54 @@ export function getNpcDialogue(
   switch (npc.id) {
     case 'carmen':
       if (op < -30) return '¡Basta de excusas! ¡Los vecinos marchan hacia las parcelas!';
-      if (r < 25) return '¡Secaron todo el río para llenar 10 parcelas de gatos en 8K!';
-      if (u.greenwash >= 1) return 'Nos regalaron un sticker verde mientras nos cortaban el agua.';
-      if (r < 55) return 'La fuente de la plaza ya solo escupe polvo y aire caliente.';
-      if (u.pipe === 0 && built <= 3) return 'Qué tranquilo el campus nuevo; apenas usan unas cubetas del río.';
-      return 'Antes lavábamos en el río. Ahora el agua huele a silicio.';
+      if (r < 25) return '¡Secaron el Río Churupitono y los niños ya ni juegan en la fuente!';
+      if (u.greenwash >= 1 && r < 60) return 'Nos regalaron un sticker verde mientras nos cortaban el agua.';
+      if (r < 48) return 'La fuente de la plaza apenas gotea y las paredes se están agrietando.';
+      if (r < 72) return 'El agua del pueblo baja con menos fuerza; ojalá no siga bajando el río.';
+      return '¡Qué alegría da ver Villa Cuenca tan viva! La fuente canta y los niños no paran de jugar.';
     case 'paco':
       if (op < -10) return 'Todo el pueblo está furioso; hasta mis viejos amigos protestan.';
-      if (r < 40) return 'Ya no queda ni un pez... solo espinas secas en el lodo.';
-      if (u.aquifer >= 1) return 'Ese taladro del acuífero hace temblar hasta mis cañas.';
-      if (u.pipe === 0 && u.harvest <= 1) return '¿Cogiendo agua con las manos? Así las truchas ni se enteran.';
-      if (u.pipe === 0 && u.harvest >= 4) return 'Esa carretilla ya mueve buenos litros; cuidado si llenas las 10 parcelas.';
-      if (r < 65) return 'Los patos se largaron ayer. Algo no va bien en la presa.';
-      return 'Las truchas siguen aquí, aunque brillan un poco de noche.';
+      if (r < 32) return 'Ya no queda ni un pez en el bote... solo espinas secas en el lodo.';
+      if (u.aquifer >= 1 && r < 70) return 'Ese taladro del acuífero hace temblar hasta mi pescadería.';
+      if (r < 55) return 'El nivel del río bajó bastante; las redes vuelven casi vacías.';
+      if (r < 75) return 'Buena pesca hoy, aunque noto la corriente del Churupitono un poco más baja.';
+      return '¡El río está espléndido! Mi pescadería tiene hielo y truchas frescas todo el día.';
     case 'lucas':
       if (op < -20) return '¡Manifestantes afuera golpeando los racks! ¡Haz una campaña PR!';
       if (state.overheated) return '¡Alerta térmica al 100%! ¡Haz clic en el servidor caliente y enfríalo!';
       if (u.tears >= 1) return 'Ese frasco azul recicla mis lágrimas de los viernes.';
       if (built >= 6) return 'Ya van varias parcelas activas; contrata más sopladores o no daré abasto.';
-      if (built <= 2) return 'Empezamos con parcelas humildes; haz clic en un servidor para mejorarlo por dentro.';
+      if (r >= 75 && built <= 2) return 'Todo fresco y tranquilo por aquí; ¡las parcelas corren como seda!';
       return 'Me pagan en experiencia y promesas de acciones de la Nube.';
     case 'inspectora':
       if (op < 0) return 'Su opinión pública es negativa. Sin PR habrá disturbios.';
       if (u.subsidy >= 1) return 'Su nube soberana tiene exención total. ¡Sigan construyendo!';
       if (u.greenwash >= 1) return 'Con esas plantas de plástico ya cuentan como 100% verdes.';
-      if (built <= 3 && u.pipe === 0) return 'Operación artesanal discreta: impacto público prácticamente nulo.';
       if (r < 40) return 'El río agoniza... aunque una donación lo arreglaría.';
+      if (r >= 75) return 'Por ahora el caudal está impecable; ¡ejemplar sostenibilidad corporativa!';
       return 'Vengo a auditar sus parcelas hídricas... salvo que negociemos.';
+    case 'bruno':
+      if (op < -25 || r < 22) return '¡Sin agua para templar el hierro, la fragua arde como un horno seco!';
+      if (r < 48) return 'El barril de temple está casi vacío y el calor del pueblo es sofocante.';
+      if (r < 72) return 'Sigo golpeando el yunque, pero el agua de enfriado ya sale tibia.';
+      return '¡Clang, clang! Con agua fresca del río para templar, forjo herraduras y rejas de primera.';
+    case 'rosa':
+      if (op < -25 || r < 22) return 'Sin agua limpia ni harina húmeda no salen ni dos panes del horno...';
+      if (r < 48) return 'Las paredes de la panadería se cuartean y la masa apenas quiere subir.';
+      if (r < 72) return 'Aún horneamos bollos ricos, aunque cuidamos cada gota de agua en la cocina.';
+      return '¡Pan calientito y crujiente! Con el río lleno el aroma llega hasta la plaza.';
+    case 'sofia':
+      if (op < -25 || r < 22) return 'Mis cajas están vacías y polvorientas... ya no queda fruta que vender.';
+      if (r < 48) return 'La fruta llega pequeña y marchita; casi no hay jugo ni clientes en el puesto.';
+      if (r < 72) return 'Todavía tengo manzanas y naranjas de Mateo, pero las cosechas vienen más justas.';
+      return '¡Fruta fresca, dulce y jugosa recién traída de la granja vecina! ¡Pruébala!';
     case 'mateo':
       if (op < -25) return 'Si no cuidan la cuenca ni la opinión pública, perderán el campus.';
-      if (state.prestigeCount >= 1) return '¿Ahora traen glaciares del Ártico? Ya nada me sorprende.';
-      if (r < 35) return 'Se murieron los conejos y mis tomates parecen cartón seco.';
-      if (r < 60) return 'Las ranas callaron y la huerta se está resquebrajando.';
-      return 'Mis tomates aguantan, aunque la tierra está cada vez más tibia.';
+      if (state.prestigeCount >= 1 && r >= 70) return '¿Glaciares del Ártico? Bueno, mientras rieguen mis cultivos no me quejo.';
+      if (r < 28) return 'La tierra está muerta y agrietada... ni mis hijos quieren salir a jugar.';
+      if (r < 52) return 'La huerta se resquebraja y los cultivos se marchitan sin agua suficiente.';
+      if (r < 74) return 'El huerto sigue dando cosecha, aunque noto el suelo cada día más seco.';
+      return '¡Qué buena temporada! Toda mi familia disfruta la granja y la huerta crece con fuerza.';
   }
 }
 
@@ -552,6 +788,7 @@ export const UPGRADE_TABS: TabDef[] = [
   { id: 'operator', label: 'Operador', accentColor: '#73eff7' },
   { id: 'extraction', label: 'Extracción', accentColor: '#22d3ee' },
   { id: 'greenwashing', label: 'Greenwashing', accentColor: '#34d399' },
+  { id: 'utilities', label: 'Utilidades', accentColor: '#a3e635' },
 ];
 
 export const UPGRADES: UpgradeDef[] = [
@@ -678,6 +915,38 @@ export const UPGRADES: UpgradeDef[] = [
     maxLevel: 6,
     requires: { id: 'greenwash', level: 1 },
   },
+
+  // 4. Utilidades (Herramientas para limpiar zonas verdes)
+  {
+    id: 'scythe',
+    tab: 'utilities',
+    name: 'Machete Cortagrama',
+    exactEffect: 'Poda grama alta que ralentiza (Nv.2-3 amplía radio)',
+    description: 'Despeja la maleza espesa de las zonas verdes para caminar sin frenazos.',
+    baseCost: 16,
+    costGrowth: 2.2,
+    maxLevel: 3,
+  },
+  {
+    id: 'pickaxe',
+    tab: 'utilities',
+    name: 'Pico Demolerrocas',
+    exactEffect: 'Rompe piedras sólidas (Nv.2-3 +$3/$6 y área)',
+    description: 'Parte rocas del terreno que bloquean atajos por el césped.',
+    baseCost: 28,
+    costGrowth: 2.3,
+    maxLevel: 3,
+  },
+  {
+    id: 'axe',
+    tab: 'utilities',
+    name: 'Hacha Forestal',
+    exactEffect: 'Tala árboles del mapa (Nv.2-3 +$5/$10 y área)',
+    description: 'Despeja arboledas completas para expandir libremente tu paso.',
+    baseCost: 42,
+    costGrowth: 2.4,
+    maxLevel: 3,
+  },
 ];
 
 export const SATIRICAL_HEADLINES = [
@@ -717,6 +986,8 @@ export function createInitialState(): GameState {
     carriedWater: 0,
     riverWaterPct: 100,
     weather: { kind: 'clear', timer: 38, duration: 38 },
+    dayTime: 0.28,
+    removedObstacles: [],
     plots: createInitialPlots(),
     publicOpinion: 35,
     overheated: false,
@@ -733,6 +1004,9 @@ export function createInitialState(): GameState {
       tears: 0,
       greenwash: 0,
       subsidy: 0,
+      scythe: 0,
+      pickaxe: 0,
+      axe: 0,
     },
     lastSavedAt: Date.now(),
     muted: false,
@@ -960,13 +1234,16 @@ export type UpgradeHubContext =
   | { mode: 'operator' }
   | { mode: 'plot'; plotId: PlotId }
   | { mode: 'extraction' }
-  | { mode: 'corporate' };
+  | { mode: 'corporate' }
+  | { mode: 'utilities' };
 
 export type WorldHoverTarget =
   | { kind: 'operator' }
   | { kind: 'plot'; plotId: PlotId }
   | { kind: 'extraction' }
-  | { kind: 'corporate' };
+  | { kind: 'corporate' }
+  | { kind: 'waterfall_sign' }
+  | { kind: 'obstacle'; obstacleId: string };
 
 export interface ResolutionPreset {
   id: FixedResolutionId;

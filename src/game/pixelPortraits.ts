@@ -644,6 +644,52 @@ function drawCorporatePortrait(
   }
 }
 
+function drawUtilitiesPortrait(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  t: number
+): void {
+  const u = state.upgrades;
+  const sway = Math.round(Math.sin(t * 3.5));
+  drawBackdropGrid(ctx, '#a3e635', t);
+
+  // Ground meadow & stone workshop bench
+  rect(ctx, 4, 52, 64, 14, '#1b3a29');
+  rect(ctx, 6, 52, 60, 3, '#2d5a3c');
+  rect(ctx, 10, 44, 52, 10, '#5c3c28');
+  rect(ctx, 10, 44, 52, 2, '#8b5e3c');
+
+  // Specimen 1 (Left): Animated Tall Grass tuft
+  for (let gx = 10; gx <= 22; gx += 4) {
+    rect(ctx, gx + sway, 26, 2, 14, '#38b764');
+    rect(ctx, gx + sway, 24, 2, 3, '#a3e635');
+  }
+  // Machete / Scythe icon above/beside
+  const mCol = u.scythe > 0 ? '#e2e8f0' : '#475569';
+  rect(ctx, 13, 18, 10, 3, mCol);
+  rect(ctx, 21, 16, 3, 2, u.scythe > 0 ? '#a3e635' : '#64748b');
+  rect(ctx, 10, 19, 4, 3, u.scythe > 0 ? '#7a444a' : '#334155');
+
+  // Specimen 2 (Center): Rock boulder + Pickaxe
+  rect(ctx, 29, 32, 14, 10, '#475569');
+  rect(ctx, 31, 29, 10, 5, '#64748b');
+  rect(ctx, 32, 30, 5, 3, '#94a3b8');
+  const pCol = u.pickaxe > 0 ? '#cbd5e1' : '#334155';
+  rect(ctx, 35, 13, 2, 14, u.pickaxe > 0 ? '#92400e' : '#1e293b');
+  rect(ctx, 30, 12, 12, 3, pCol);
+  if (u.pickaxe >= 2) rect(ctx, 29, 13, 2, 2, '#38bdf8');
+  if (u.pickaxe >= 3) rect(ctx, 41, 13, 2, 2, '#f59e0b');
+
+  // Specimen 3 (Right): Tree + Axe
+  rect(ctx, 54, 31, 4, 11, '#5c3c28');
+  rect(ctx, 49, 20, 14, 12, '#1e6f50');
+  rect(ctx, 51, 17, 10, 6, '#38b764');
+  const aCol = u.axe > 0 ? '#e2e8f0' : '#334155';
+  rect(ctx, 54, 7, 2, 9, u.axe > 0 ? '#b45309' : '#1e293b');
+  rect(ctx, 55, 6, 6, 5, aCol);
+  if (u.axe >= 2) rect(ctx, 59, 6, 2, 5, '#fbbf24');
+}
+
 export function renderDetailedPixelPortrait(
   ctx: CanvasRenderingContext2D,
   context: UpgradeHubContext,
@@ -659,6 +705,8 @@ export function renderDetailedPixelPortrait(
     drawPlotPortrait(ctx, state, context.plotId, timeSec);
   } else if (context.mode === 'extraction') {
     drawExtractionPortrait(ctx, state, stats, timeSec);
+  } else if (context.mode === 'utilities') {
+    drawUtilitiesPortrait(ctx, state, timeSec);
   } else {
     drawCorporatePortrait(ctx, state, timeSec);
   }

@@ -1,21 +1,42 @@
 import { useEffect, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { BulletinItem } from '../game/newsBulletins';
+
+export const BULLETIN_VISIBLE_MS = 5 * 60 * 1000;
+export const BULLETIN_COOLDOWN_MS = 5 * 60 * 1000;
+export const BULLETIN_FADE_MS = 4000;
 
 interface NewsBulletinBarProps {
   bulletin: BulletinItem;
   cycleKey: number;
+  remainingMs: number;
+  totalDurationMs?: number;
+  fadeOutMs?: number;
   compact?: boolean;
   onNext: () => void;
+}
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export function NewsBulletinBar({
   bulletin,
   cycleKey,
+  remainingMs,
+  totalDurationMs = BULLETIN_VISIBLE_MS,
+  fadeOutMs = BULLETIN_FADE_MS,
   compact = false,
   onNext,
 }: NewsBulletinBarProps) {
   const iconCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const glitchTimerRef = useRef(0.38);
+
+  useEffect(() => {
+    glitchTimerRef.current = 0.38;
+  }, [bulletin.id, cycleKey]);
 
   useEffect(() => {
     const canvas = iconCanvasRef.current;
@@ -31,6 +52,9 @@ export function NewsBulletinBar({
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       tick += dt;
+      if (glitchTimerRef.current > 0) {
+        glitchTimerRef.current = Math.max(0, glitchTimerRef.current - dt);
+      }
 
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 18, 14);
@@ -68,11 +92,9 @@ export function NewsBulletinBar({
         ctx.fillStyle = '#be185d';
         ctx.fillRect(1, 10, 16, 3);
         ctx.fillStyle = '#fde047';
-        // Center pixel star
         ctx.fillRect(8, 4, 2, 6);
         ctx.fillRect(6, 6, 6, 2);
         ctx.fillRect(7, 5, 4, 4);
-        // Animated camera flash sparkles
         if (fastBlink) {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(3, 4, 2, 1);
@@ -92,7 +114,6 @@ export function NewsBulletinBar({
         ctx.fillRect(3, 5, 3, 4);
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(4, 6, 1, 1);
-        // Animated waveform
         const bars = [
           2 + (Math.floor(tick * 9) % 4),
           2 + (Math.floor(tick * 9 + 1) % 4),
@@ -107,31 +128,35 @@ export function NewsBulletinBar({
         // Satirical News Desk + Animated Pixel Anchor
         ctx.fillStyle = '#0e7490';
         ctx.fillRect(1, 10, 16, 3);
-        // Suit & tie
         ctx.fillStyle = '#334155';
         ctx.fillRect(4, 8, 6, 2);
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(6, 8, 2, 2);
-        // Hair & Head
         ctx.fillStyle = '#3a261e';
         ctx.fillRect(5, 3, 4, 2);
         ctx.fillStyle = '#f4ccb8';
         ctx.fillRect(5, 5, 4, 3);
-        // Talking mouth animation
         if (fastBlink) {
           ctx.fillStyle = '#181e28';
           ctx.fillRect(6, 7, 2, 1);
         }
-        // Live ticker graphic on right side of TV screen
         ctx.fillStyle = '#22d3ee';
         ctx.fillRect(11, 5, 5, 1);
         ctx.fillStyle = blink ? '#a7f070' : '#475569';
         ctx.fillRect(11, 7, 4, 1);
-        // Blinking red LIVE dot
         if (blink) {
           ctx.fillStyle = '#ef4444';
           ctx.fillRect(2, 4, 2, 2);
         }
+      }
+
+      // Brief TV static / digital glitch interference when message switches
+      if (glitchTimerRef.current > 0) {
+        const gt = Math.floor(tick * 45);
+        ctx.fillStyle = gt % 2 === 0 ? 'rgba(115, 239, 247, 0.72)' : 'rgba(244, 114, 182, 0.72)';
+        ctx.fillRect(1, 4 + (gt % 7), 16, 1);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.fillRect(2 + ((gt * 3) % 8), 3 + ((gt * 5) % 9), 5, 1);
       }
 
       rafId = window.requestAnimationFrame(drawIcon);
@@ -155,12 +180,36 @@ export function NewsBulletinBar({
       ? 'border-[#ef4444]/55'
       : 'border-[#22d3ee]/40';
 
+  const progress = Math.max(0, Math.min(1, remainingMs / Math.max(1, totalDurationMs)));
+  const fadeOpacity =
+    remainingMs <= fadeOutMs ? Math.max(0, remainingMs / Math.max(1, fadeOutMs)) : 1;
+
+  const radius = 8.5;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - progress);
+
+  const ringStroke =
+    remainingMs <= 30_000
+      ? '#fbbf24'
+      : bulletin.tone === 'farandula'
+      ? '#f472b6'
+      : bulletin.tone === 'alerta'
+      ? '#ef4444'
+      : '#22d3ee';
+
+  const countdownLabel = formatCountdown(remainingMs);
+
   return (
     <button
       type="button"
       onClick={onNext}
-      title="Boletín informativo · Clic para ver otro anuncio"
-      className={`pointer-events-auto hud-glass ${borderTone} text-left flex items-center gap-2.5 overflow-hidden relative group cursor-pointer ${
+      title={`Boletín informativo · Desaparece en ${countdownLabel} · Clic para ver otro`}
+      style={{
+        opacity: fadeOpacity,
+        transform:
+          fadeOpacity < 1 ? `translateY(${((1 - fadeOpacity) * 4).toFixed(1)}px)` : undefined,
+      }}
+      className={`bulletin-timer-shell pointer-events-auto hud-glass ${borderTone} text-left flex items-center gap-2.5 overflow-hidden relative group cursor-pointer ${
         compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
       }`}
     >
@@ -168,6 +217,13 @@ export function NewsBulletinBar({
       <span
         aria-hidden="true"
         className="bulletin-scanline pointer-events-none absolute inset-0"
+      />
+
+      {/* Digital glitch tear slice on new bulletin */}
+      <span
+        key={`glitch-${bulletin.id}-${cycleKey}`}
+        aria-hidden="true"
+        className="bulletin-glitch-slice pointer-events-none absolute left-0 right-0 top-0 h-[3px]"
       />
 
       {/* Animated Pixel TV Reporter / Paparazzi / Alert Sprite */}
@@ -182,7 +238,7 @@ export function NewsBulletinBar({
       {/* Animated Headline Content */}
       <div
         key={`${bulletin.id}-${cycleKey}`}
-        className="bulletin-enter min-w-0 flex-1 flex flex-col gap-0.5"
+        className="bulletin-enter bulletin-bar-glitch min-w-0 flex-1 flex flex-col gap-0.5"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span
@@ -217,7 +273,45 @@ export function NewsBulletinBar({
         </p>
       </div>
 
-      <ChevronRight className="w-4 h-4 text-[#9fb0c7] group-hover:text-[#73eff7] shrink-0 transition-transform group-hover:translate-x-0.5" />
+      {/* Circular Countdown Timer Ring */}
+      <div
+        className="shrink-0 flex flex-col items-center justify-center gap-0.5 pl-1"
+        aria-label={`Desaparece en ${countdownLabel}`}
+      >
+        <svg
+          width={compact ? 20 : 22}
+          height={compact ? 20 : 22}
+          viewBox="0 0 22 22"
+          className="block"
+        >
+          <circle
+            cx="11"
+            cy="11"
+            r={radius}
+            fill="rgba(7, 12, 20, 0.72)"
+            stroke="rgba(148, 163, 184, 0.25)"
+            strokeWidth="2.4"
+          />
+          <circle
+            cx="11"
+            cy="11"
+            r={radius}
+            fill="none"
+            stroke={ringStroke}
+            strokeWidth="2.4"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            strokeLinecap="butt"
+            transform="rotate(-90 11 11)"
+            style={{ transition: 'stroke-dashoffset 220ms linear, stroke 200ms ease' }}
+          />
+          {/* Small stopwatch center dot */}
+          <circle cx="11" cy="11" r="1.4" fill={ringStroke} />
+        </svg>
+        <span className="text-[11px] leading-none text-[#9fb0c7] tabular-nums">
+          {countdownLabel}
+        </span>
+      </div>
     </button>
   );
 }

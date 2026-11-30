@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import {
-  Cpu,
   Droplets,
   Lock,
   Megaphone,
@@ -35,6 +34,7 @@ import {
   UpgradeHubContext,
   UpgradeId,
   UPGRADES,
+  WORLD_OBSTACLES,
 } from '../game/types';
 
 interface UpgradeHubModalProps {
@@ -241,7 +241,20 @@ export function UpgradeHubModal({
       ? `${activePlotCfg.name} · ${activePlot ? getPlotStageLabel(activePlot) : ''}`
       : context.mode === 'extraction'
       ? 'Cuenca y Extracción Hídrica'
+      : context.mode === 'utilities'
+      ? 'Utilidades · Herramientas de Campo'
       : 'Tienda · Corporativo y Greenwashing';
+
+  const removedSet = new Set(gameState.removedObstacles || []);
+  const remainingGrass = WORLD_OBSTACLES.filter(
+    (o) => o.kind === 'tall_grass' && !removedSet.has(o.id)
+  ).length;
+  const remainingRocks = WORLD_OBSTACLES.filter(
+    (o) => o.kind === 'rock' && !removedSet.has(o.id)
+  ).length;
+  const remainingTrees = WORLD_OBSTACLES.filter(
+    (o) => o.kind === 'tree' && !removedSet.has(o.id)
+  ).length;
 
   return (
     <div
@@ -263,6 +276,8 @@ export function UpgradeHubModal({
               <Server className="w-4 h-4 text-[#f59e0b] shrink-0" />
             ) : context.mode === 'extraction' ? (
               <Droplets className="w-4 h-4 text-[#22d3ee] shrink-0" />
+            ) : context.mode === 'utilities' ? (
+              <Wrench className="w-4 h-4 text-[#a3e635] shrink-0" />
             ) : (
               <Megaphone className="w-4 h-4 text-[#34d399] shrink-0" />
             )}
@@ -289,7 +304,7 @@ export function UpgradeHubModal({
         </div>
 
         {/* Context Switcher Bar (sin sección de Parcelas: solo clicando cada parcela en el mapa) */}
-        <div className="shrink-0 grid grid-cols-3 gap-1.5 px-3 py-2 bg-[#070b11]/95 border-b border-[#243346]">
+        <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5 px-3 py-2 bg-[#070b11]/95 border-b border-[#243346]">
           <button
             type="button"
             onClick={() => onChangeContext({ mode: 'operator' })}
@@ -328,6 +343,19 @@ export function UpgradeHubModal({
             <Megaphone className="w-3.5 h-3.5 shrink-0" />
             <span>Corporativo y PR</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeContext({ mode: 'utilities' })}
+            className={`px-2.5 py-1.5 text-sm sm:text-base border cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              context.mode === 'utilities'
+                ? 'bg-[#1b2b12] text-[#a3e635] border-[#a3e635]'
+                : 'bg-transparent text-[#9fb0c7] border-transparent hover:text-white'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5 shrink-0" />
+            <span>Utilidades</span>
+          </button>
         </div>
 
         {/* Modal Body */}
@@ -355,6 +383,13 @@ export function UpgradeHubModal({
                   <>
                     {renderGlobalNode('tears', '#34d399', '1')}
                     {renderGlobalNode('greenwash', '#34d399', '2')}
+                  </>
+                )}
+
+                {context.mode === 'utilities' && (
+                  <>
+                    {renderGlobalNode('scythe', '#a3e635', '1')}
+                    {renderGlobalNode('pickaxe', '#cbd5e1', '2')}
                   </>
                 )}
 
@@ -524,6 +559,17 @@ export function UpgradeHubModal({
                     </div>
                   </div>
                 )}
+
+                {context.mode === 'utilities' && (
+                  <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
+                    <div className="text-sm text-[#a3e635]">
+                      Grama: {remainingGrass} · Piedras: {remainingRocks} · Árboles: {remainingTrees}
+                    </div>
+                    <div className="text-xs text-[#9fb0c7] mt-0.5">
+                      Haz clic sobre cualquier obstáculo del mapa para despejarlo.
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* RIGHT SURROUNDING UPGRADES */}
@@ -572,6 +618,20 @@ export function UpgradeHubModal({
                             : `Lanzar PR ($${fmt(stats.prCampaignCost)})`}
                         </span>
                       </button>
+                    </div>
+                  </>
+                )}
+
+                {context.mode === 'utilities' && (
+                  <>
+                    {renderGlobalNode('axe', '#fbbf24', '3')}
+                    <div className="border border-[#a3e635]/35 bg-[#121a0f]/92 p-3 flex flex-col gap-1.5">
+                      <div className="font-pixel-title text-[10px] text-[#bef264]">
+                        Despeje del Campus
+                      </div>
+                      <p className="text-sm text-[#cbd5e1] leading-snug">
+                        La grama alta frena al operador al cruzar las zonas verdes, mientras que rocas y árboles bloquean rutas directas.
+                      </p>
                     </div>
                   </>
                 )}

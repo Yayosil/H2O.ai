@@ -323,6 +323,63 @@ class RetroAudioEngine {
       osc.stop(t + 0.1);
     });
   }
+
+  public playGrassSlash(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.085);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  }
+
+  public playRockBreak(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    [195, 130].forEach((freq, i) => {
+      const t = now + i * 0.045;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(68, t + 0.08);
+      gain.gain.setValueAtTime(0.095, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.09);
+    });
+  }
+
+  public playTreeChop(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    [240, 175, 115].forEach((freq, i) => {
+      const t = now + i * 0.055;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(70, t + 0.09);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.1);
+    });
+  }
 }
 
 export const retroAudio = new RetroAudioEngine();

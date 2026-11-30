@@ -182,6 +182,78 @@
   }
 }
 
+@keyframes bulletinGlitchBar {
+  0% {
+    transform: translate(0, 0);
+    filter: brightness(1.35) contrast(1.25);
+  }
+  18% {
+    transform: translate(-2px, 0);
+    filter: brightness(1.15);
+  }
+  36% {
+    transform: translate(2px, -1px);
+  }
+  54% {
+    transform: translate(-1px, 1px);
+    filter: brightness(1.2);
+  }
+  75% {
+    transform: translate(1px, 0);
+  }
+  100% {
+    transform: translate(0, 0);
+    filter: none;
+  }
+}
+
+@keyframes bulletinGlitchText {
+  0% {
+    opacity: 0.15;
+    transform: translateX(-4px) skewX(-6deg);
+    text-shadow: -2px 0 #22d3ee, 2px 0 #f472b6;
+  }
+  22% {
+    opacity: 0.95;
+    transform: translateX(3px) skewX(4deg);
+    text-shadow: 2px 0 #73eff7, -2px 0 #fb7185;
+  }
+  44% {
+    opacity: 0.65;
+    transform: translateX(-2px);
+    text-shadow: -2px 0 #22d3ee, 1px 0 #f472b6;
+  }
+  68% {
+    opacity: 1;
+    transform: translateX(1px);
+    text-shadow: 1px 0 #73eff7, -1px 0 #f472b6;
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(0);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  }
+}
+
+@keyframes bulletinGlitchSlice {
+  0% {
+    opacity: 0.85;
+    transform: translateY(10%);
+  }
+  30% {
+    opacity: 0.65;
+    transform: translateY(68%);
+  }
+  60% {
+    opacity: 0.45;
+    transform: translateY(28%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+}
+
 @keyframes liveDotPulse {
   0%,
   49% {
@@ -203,7 +275,23 @@
 }
 
 .bulletin-enter {
-  animation: bulletinSlideIn 260ms steps(4, end) forwards;
+  animation:
+    bulletinSlideIn 260ms steps(4, end) forwards,
+    bulletinGlitchText 380ms steps(2, end);
+}
+
+.bulletin-bar-glitch {
+  animation: bulletinGlitchBar 320ms steps(2, end);
+}
+
+.bulletin-glitch-slice {
+  background: linear-gradient(
+    90deg,
+    rgba(34, 211, 238, 0.24) 0%,
+    rgba(244, 114, 182, 0.2) 50%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  animation: bulletinGlitchSlice 360ms steps(4, end) forwards;
 }
 
 .live-dot-pulse {
@@ -218,5 +306,9 @@
     transparent 100%
   );
   animation: bulletinScan 4.2s linear infinite;
+}
+
+.bulletin-timer-shell {
+  transition: opacity 220ms linear, transform 220ms linear;
 }
 

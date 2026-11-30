@@ -10,9 +10,9 @@ import {
   Footprints,
   Map as MapIcon,
   Maximize2,
-  MessageSquare,
   Minimize2,
   Monitor,
+  Moon,
   RefreshCw,
   Rocket,
   RotateCcw,
@@ -24,7 +24,12 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { NewsBulletinBar } from './components/NewsBulletinBar';
+import {
+  BULLETIN_COOLDOWN_MS,
+  BULLETIN_FADE_MS,
+  BULLETIN_VISIBLE_MS,
+  NewsBulletinBar,
+} from './components/NewsBulletinBar';
 import { UpgradeHubModal } from './components/UpgradeHubModal';
 import { retroAudio } from './game/audio';
 import {
@@ -46,8 +51,10 @@ import {
   FloatingPopup,
   GameSettings,
   GameState,
+  getDayPhase,
   getHaulerSpecs,
   getNpcDialogue,
+  getObstacleToolId,
   getPlotCoolingCost,
   getPlotHardwareCost,
   getPlotTankCost,
@@ -87,8 +94,11 @@ import {
   UPGRADES,
   WeatherState,
   WORLD_H,
+  WORLD_OBSTACLE_MAP,
+  WORLD_OBSTACLES,
   WORLD_W,
   WorldHoverTarget,
+  WorldObstacleDef,
 } from './game/types';
 
 function formatNum(value: number): string {
@@ -159,6 +169,14 @@ function loadSavedState(): GameState {
         ? Math.min(weatherDuration, rawW.timer)
         : weatherDuration;
 
+    const removedObstacles = Array.isArray(parsed.removedObstacles)
+      ? parsed.removedObstacles.filter((id): id is string => typeof id === 'string')
+      : [];
+    const dayTime =
+      typeof parsed.dayTime === 'number' && Number.isFinite(parsed.dayTime)
+        ? ((parsed.dayTime % 1) + 1) % 1
+        : fallback.dayTime;
+
     return {
       ...fallback,
       ...parsed,
@@ -169,6 +187,8 @@ function loadSavedState(): GameState {
         timer: weatherTimer,
         duration: weatherDuration,
       },
+      dayTime,
+      removedObstacles,
       plots,
       publicOpinion:
         typeof parsed.publicOpinion === 'number' ? parsed.publicOpinion : fallback.publicOpinion,
@@ -200,7 +220,7 @@ function detectActiveStation(
   return { zone: 'none', plotId: null };
 }
 
-function isBlocked(x: number, y: number): boolean {
+function isBlocked(x: number, y: number, removedSet: Set<string>): boolean {
   const r = 6;
   for (const rect of SOLID_RECTS) {
     if (
@@ -212,14 +232,45 @@ function isBlocked(x: number, y: number): boolean {
       return true;
     }
   }
+  for (const obs of WORLD_OBSTACLES) {
+    if (obs.kind === 'tall_grass' || removedSet.has(obs.id)) continue;
+    if (
+      x + r > obs.x + 2 &&
+      x - r < obs.x + obs.w - 2 &&
+      y + r > obs.y + 2 &&
+      y - r < obs.y + obs.h - 2
+    ) {
+      return true;
+    }
+  }
   return false;
 }
 
-function moveWithSlide(av: PlayerAvatarState, nx: number, ny: number): void {
+function moveWithSlide(
+  av: PlayerAvatarState,
+  nx: number,
+  ny: number,
+  removedSet: Set<string>
+): void {
   const cx = Math.max(20, Math.min(WORLD_W - 20, nx));
   const cy = Math.max(22, Math.min(WORLD_H - 20, ny));
-  if (!isBlocked(cx, av.y)) av.x = cx;
-  if (!isBlocked(av.x, cy)) av.y = cy;
+  if (!isBlocked(cx, av.y, removedSet)) av.x = cx;
+  if (!isBlocked(av.x, cy, removedSet)) av.y = cy;
+}
+
+function detectTallGrassOverlap(x: number, y: number, removedSet: Set<string>): boolean {
+  for (const obs of WORLD_OBSTACLES) {
+    if (obs.kind !== 'tall_grass' || removedSet.has(obs.id)) continue;
+    if (
+      x + 4 > obs.x &&
+      x - 4 < obs.x + obs.w &&
+      y + 4 > obs.y &&
+      y - 4 < obs.y + obs.h
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function detectNearbyNpc(
@@ -252,7 +303,6 @@ export default function App() {
   const [isHoverInteractive, setIsHoverInteractive] = useState(false);
   const [activeZone, setActiveZone] = useState<ActiveZone>('none');
   const [activePlotId, setActivePlotId] = useState<PlotId | null>(null);
-  const [nearbyNpc, setNearbyNpc] = useState<ActiveNpcDialogue | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [prCooldown, setPrCooldown] = useState(0);
   const [attackingCount, setAttackingCount] = useState(0);
@@ -279,6 +329,8 @@ export default function App() {
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [activeBulletin, setActiveBulletin] = useState<BulletinItem>(() => NEWS_BULLETINS[0]);
   const [bulletinCycleKey, setBulletinCycleKey] = useState(0);
+  const [bulletinPhase, setBulletinPhase] = useState<'visible' | 'cooldown'>('visible');
+  const [bulletinRemainingMs, setBulletinRemainingMs] = useState<number>(BULLETIN_VISIBLE_MS);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const topHudRef = useRef<HTMLElement | null>(null);
@@ -302,7 +354,8 @@ export default function App() {
   const rainPopupAccumRef = useRef(0);
   const attackingCountRef = useRef(0);
   const recentBulletinsRef = useRef<string[]>([NEWS_BULLETINS[0].id]);
-  const prevProgressSigRef = useRef<string>('');
+  const bulletinPhaseRef = useRef<'visible' | 'cooldown'>('visible');
+  const bulletinPhaseEndAtRef = useRef<number>(Date.now() + BULLETIN_VISIBLE_MS);
 
   const keysRef = useRef<{
     up: boolean;
@@ -327,9 +380,10 @@ export default function App() {
   const deliverPulseAccumRef = useRef(0);
   const serverFxAccumRef = useRef(0);
   const fullNoticeAccumRef = useRef(0);
+  const grassNoticeAccumRef = useRef(0);
+  const pendingObstacleIdRef = useRef<string | null>(null);
   const prevZoneRef = useRef<ActiveZone>('none');
   const prevPlotRef = useRef<PlotId | null>(null);
-  const prevNpcKeyRef = useRef<string>('');
 
   stateRef.current = gameState;
   settingsRef.current = settings;
@@ -456,6 +510,7 @@ export default function App() {
     settings.showMapHints,
     gameState.upgrades.fastnav,
     canvasDiag.cssW,
+    bulletinPhase,
   ]);
 
   useEffect(() => {
@@ -544,6 +599,106 @@ export default function App() {
       ) {
         spawnPopup(avatarRef.current.x - 22, avatarRef.current.y - 22, `VER ${label}!`, '#ffcd75');
       }
+    },
+    [spawnPopup]
+  );
+
+  const performClearObstacle = useCallback(
+    (obs: WorldObstacleDef, baseState: GameState): { updated: GameState; count: number } => {
+      const toolId = getObstacleToolId(obs.kind);
+      const toolLvl = baseState.upgrades[toolId] || 0;
+      if (toolLvl < 1) return { updated: baseState, count: 0 };
+
+      const removedSet = new Set(baseState.removedObstacles || []);
+      if (removedSet.has(obs.id)) return { updated: baseState, count: 0 };
+
+      const aoeRadius =
+        obs.kind === 'tall_grass'
+          ? toolLvl >= 3
+            ? 54
+            : toolLvl === 2
+            ? 36
+            : 0
+          : toolLvl >= 3
+          ? 44
+          : toolLvl === 2
+          ? 28
+          : 0;
+
+      const cx = obs.x + obs.w / 2;
+      const cy = obs.y + obs.h / 2;
+      const toRemove: WorldObstacleDef[] = [obs];
+      if (aoeRadius > 0) {
+        for (const other of WORLD_OBSTACLES) {
+          if (other.id === obs.id || other.kind !== obs.kind || removedSet.has(other.id)) continue;
+          const ox = other.x + other.w / 2;
+          const oy = other.y + other.h / 2;
+          if (Math.hypot(ox - cx, oy - cy) <= aoeRadius) {
+            toRemove.push(other);
+          }
+        }
+      }
+
+      const nextRemoved = [...(baseState.removedObstacles || [])];
+      let salvageBonus = 0;
+      const perBonus =
+        obs.kind === 'rock'
+          ? toolLvl >= 3
+            ? 6
+            : toolLvl === 2
+            ? 3
+            : 0
+          : obs.kind === 'tree'
+          ? toolLvl >= 3
+            ? 10
+            : toolLvl === 2
+            ? 5
+            : 0
+          : toolLvl >= 3
+          ? 1
+          : 0;
+
+      for (const item of toRemove) {
+        nextRemoved.push(item.id);
+        salvageBonus += perBonus;
+        rendererRef.current.spawnObstacleDebris(
+          item.x + item.w / 2,
+          item.y + item.h / 2,
+          item.kind
+        );
+      }
+
+      if (obs.kind === 'tall_grass') retroAudio.playGrassSlash();
+      else if (obs.kind === 'rock') retroAudio.playRockBreak();
+      else retroAudio.playTreeChop();
+
+      const label =
+        obs.kind === 'tall_grass'
+          ? toRemove.length > 1
+            ? `PODADA x${toRemove.length}`
+            : 'GRAMA PODADA'
+          : obs.kind === 'rock'
+          ? toRemove.length > 1
+            ? `ROCAS x${toRemove.length}`
+            : 'PIEDRA ROTA'
+          : toRemove.length > 1
+          ? `TALA x${toRemove.length}`
+          : 'ÁRBOL TALADO';
+
+      spawnPopup(
+        cx - 18,
+        cy - 12,
+        salvageBonus > 0 ? `${label} +$${salvageBonus}` : label,
+        obs.kind === 'tall_grass' ? '#a3e635' : obs.kind === 'rock' ? '#cbd5e1' : '#fcd34d'
+      );
+
+      const updated: GameState = {
+        ...baseState,
+        money: baseState.money + salvageBonus,
+        removedObstacles: nextRemoved,
+        lastSavedAt: Date.now(),
+      };
+      return { updated, count: toRemove.length };
     },
     [spawnPopup]
   );
@@ -735,6 +890,10 @@ export default function App() {
           const map: UpgradeId[] = ['tears', 'greenwash', 'subsidy'];
           const id = map[Number(key) - 1];
           if (id) handleBuyUpgrade(id);
+        } else if (activeHub.mode === 'utilities') {
+          const map: UpgradeId[] = ['scythe', 'pickaxe', 'axe'];
+          const id = map[Number(key) - 1];
+          if (id) handleBuyUpgrade(id);
         } else if (activeHub.mode === 'plot') {
           const p = stateRef.current.plots[activeHub.plotId];
           if (p?.built) {
@@ -790,18 +949,23 @@ export default function App() {
       const av = avatarRef.current;
       const k = keysRef.current;
 
-      // 1. 2D Top-Down Character Movement
-      const speed = 94 * stats.avatarSpeedMult;
+      // 1. 2D Top-Down Character Movement (slowed & hindered in tall grass)
+      const removedSet = new Set(cur.removedObstacles || []);
+      const inTallGrass = detectTallGrassOverlap(av.x, av.y, removedSet);
+      const speed = 94 * stats.avatarSpeedMult * (inTallGrass ? 0.36 : 1);
       let mx = (k.right ? 1 : 0) - (k.left ? 1 : 0);
       let my = (k.down ? 1 : 0) - (k.up ? 1 : 0);
 
       if (mx !== 0 || my !== 0) {
         av.targetX = null;
         av.targetY = null;
+        pendingObstacleIdRef.current = null;
         const len = Math.hypot(mx, my);
         mx /= len;
         my /= len;
-        moveWithSlide(av, av.x + mx * speed * dt, av.y + my * speed * dt);
+        const wobbleX = inTallGrass ? Math.sin(av.walkTime * 15) * 16 * dt * -my : 0;
+        const wobbleY = inTallGrass ? Math.sin(av.walkTime * 15) * 16 * dt * mx : 0;
+        moveWithSlide(av, av.x + mx * speed * dt + wobbleX, av.y + my * speed * dt + wobbleY, removedSet);
         if (mx < 0) av.facing = 'left';
         if (mx > 0) av.facing = 'right';
         av.walking = true;
@@ -817,7 +981,14 @@ export default function App() {
         } else {
           const prevX = av.x;
           const prevY = av.y;
-          moveWithSlide(av, av.x + (dx / dist) * speed * dt, av.y + (dy / dist) * speed * dt);
+          const wobbleX = inTallGrass ? Math.sin(av.walkTime * 15) * 14 * dt * (-dy / dist) : 0;
+          const wobbleY = inTallGrass ? Math.sin(av.walkTime * 15) * 14 * dt * (dx / dist) : 0;
+          moveWithSlide(
+            av,
+            av.x + (dx / dist) * speed * dt + wobbleX,
+            av.y + (dy / dist) * speed * dt + wobbleY,
+            removedSet
+          );
           if (Math.hypot(av.x - prevX, av.y - prevY) < 0.05) {
             av.targetX = null;
             av.targetY = null;
@@ -831,6 +1002,39 @@ export default function App() {
         }
       } else {
         av.walking = false;
+      }
+
+      if (inTallGrass && av.walking) {
+        grassNoticeAccumRef.current += dt;
+        if (grassNoticeAccumRef.current >= 2.8) {
+          grassNoticeAccumRef.current = 0;
+          spawnPopup(av.x - 16, av.y - 18, '¡Grama espesa!', '#a3e635');
+        }
+      } else {
+        grassNoticeAccumRef.current = Math.max(0, grassNoticeAccumRef.current - dt);
+      }
+
+      let curAfterObstacle = cur;
+      if (pendingObstacleIdRef.current) {
+        const pendingObs = WORLD_OBSTACLE_MAP[pendingObstacleIdRef.current];
+        if (!pendingObs || removedSet.has(pendingObs.id)) {
+          pendingObstacleIdRef.current = null;
+        } else {
+          const ocx = pendingObs.x + pendingObs.w / 2;
+          const ocy = pendingObs.y + pendingObs.h / 2;
+          const reach = Math.max(pendingObs.w, pendingObs.h) / 2 + 24;
+          if (Math.hypot(av.x - ocx, av.y - ocy) <= reach) {
+            const cleared = performClearObstacle(pendingObs, curAfterObstacle);
+            if (cleared.count > 0) {
+              curAfterObstacle = cleared.updated;
+              localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(curAfterObstacle));
+            }
+            pendingObstacleIdRef.current = null;
+            av.targetX = null;
+            av.targetY = null;
+            av.walking = false;
+          }
+        }
       }
 
       // 2. Detect active station
@@ -1267,18 +1471,20 @@ export default function App() {
 
       const nextOpinion = Math.max(
         -100,
-        Math.min(100, cur.publicOpinion + stats.netOpinionPerSec * dt + manualOpinionDelta)
+        Math.min(100, curAfterObstacle.publicOpinion + stats.netOpinionPerSec * dt + manualOpinionDelta)
       );
+      const nextDayTime = ((curAfterObstacle.dayTime ?? 0.28) + dt / 180) % 1;
 
       const nextState: GameState = {
-        ...cur,
-        liters: cur.liters + totalLitersGained,
-        totalLitersAllTime: cur.totalLitersAllTime + totalLitersGained,
-        money: cur.money + moneyGained,
+        ...curAfterObstacle,
+        liters: curAfterObstacle.liters + totalLitersGained,
+        totalLitersAllTime: curAfterObstacle.totalLitersAllTime + totalLitersGained,
+        money: curAfterObstacle.money + moneyGained,
         tankWater: nextTank,
         carriedWater: nextCarried,
         riverWaterPct: nextRiverPct,
         weather: nextWeather,
+        dayTime: nextDayTime,
         plots: nextPlots,
         heat: nextHeat,
         publicOpinion: nextOpinion,
@@ -1312,11 +1518,6 @@ export default function App() {
       }
 
       const npcDialog = detectNearbyNpc(av.x, av.y, nextState, stats);
-      const npcKey = npcDialog ? `${npcDialog.id}:${npcDialog.text}` : '';
-      if (npcKey !== prevNpcKeyRef.current) {
-        prevNpcKeyRef.current = npcKey;
-        setNearbyNpc(npcDialog);
-      }
 
       const insets = hudInsetsRef.current;
       const curSet = settingsRef.current;
@@ -1372,7 +1573,7 @@ export default function App() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [spawnPopup]);
+  }, [spawnPopup, performClearObstacle]);
 
   const stats = useMemo(() => computeDerivedStats(gameState), [gameState]);
 
@@ -1381,6 +1582,11 @@ export default function App() {
     // 1. Operator avatar (check first so clicking the character opens Operator upgrades even near stations)
     if (Math.hypot(worldX - av.x, worldY - (av.y - 5)) <= 15) {
       return { kind: 'operator' };
+    }
+
+    // 1.5 Tiny waterfall plaque beside Río Churupitono cascade (x: 167, y: 42)
+    if (worldX >= 156 && worldX <= 186 && worldY >= 32 && worldY <= 62) {
+      return { kind: 'waterfall_sign' };
     }
 
     // 2. Any of the 10 individual Data Center plots (buildings/pads; walk circles stay 28px below)
@@ -1412,6 +1618,20 @@ export default function App() {
       (u.aquifer >= 1 && worldX >= 164 && worldX <= 190 && worldY >= 344 && worldY <= 390)
     ) {
       return { kind: 'extraction' };
+    }
+
+    // 5. Green-zone Obstacles (tall grass, rocks, trees)
+    const removedSet = new Set(stateRef.current.removedObstacles || []);
+    for (const obs of WORLD_OBSTACLES) {
+      if (removedSet.has(obs.id)) continue;
+      if (
+        worldX >= obs.x - 3 &&
+        worldX <= obs.x + obs.w + 3 &&
+        worldY >= obs.y - 4 &&
+        worldY <= obs.y + obs.h + 3
+      ) {
+        return { kind: 'obstacle', obstacleId: obs.id };
+      }
     }
 
     return null;
@@ -1450,9 +1670,47 @@ export default function App() {
     if (!coords) return;
     const { worldX, worldY } = coords;
 
-    // 1. Open contextual radial Pixel-Art Upgrade Hub when clicking Operator, Plots, Extraction or Tienda
+    // 1. Open contextual radial Pixel-Art Upgrade Hub, clear green-zone obstacle, or show plaque
     const target = detectHoverTarget(worldX, worldY);
     if (target) {
+      if (target.kind === 'waterfall_sign') {
+        rendererRef.current.triggerWaterfallSign();
+        return;
+      }
+      if (target.kind === 'obstacle') {
+        const obs = WORLD_OBSTACLE_MAP[target.obstacleId];
+        if (!obs) return;
+        const cur = stateRef.current;
+        const toolId = getObstacleToolId(obs.kind);
+        if ((cur.upgrades[toolId] || 0) < 1) {
+          setHubContext({ mode: 'utilities' });
+          const reqLabel =
+            obs.kind === 'tall_grass'
+              ? 'Compra Machete'
+              : obs.kind === 'rock'
+              ? 'Compra Pico'
+              : 'Compra Hacha';
+          spawnPopup(obs.x, obs.y - 6, reqLabel, '#fcd34d');
+          return;
+        }
+        const ocx = obs.x + obs.w / 2;
+        const ocy = obs.y + obs.h / 2;
+        const reach = Math.max(obs.w, obs.h) / 2 + 24;
+        if (Math.hypot(avatarRef.current.x - ocx, avatarRef.current.y - ocy) <= reach) {
+          const cleared = performClearObstacle(obs, cur);
+          if (cleared.count > 0) {
+            stateRef.current = cleared.updated;
+            setGameState(cleared.updated);
+            localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(cleared.updated));
+          }
+          pendingObstacleIdRef.current = null;
+        } else {
+          pendingObstacleIdRef.current = obs.id;
+          avatarRef.current.targetX = ocx;
+          avatarRef.current.targetY = ocy;
+        }
+        return;
+      }
       if (target.kind === 'operator') {
         setHubContext({ mode: 'operator' });
       } else if (target.kind === 'plot') {
@@ -1466,6 +1724,7 @@ export default function App() {
     }
 
     // 2. Otherwise walk avatar to nearest station or clicked coordinate
+    pendingObstacleIdRef.current = null;
     let tx = Math.max(20, Math.min(WORLD_W - 20, worldX));
     let ty = Math.max(22, Math.min(WORLD_H - 20, worldY));
 
@@ -1538,6 +1797,7 @@ export default function App() {
     stateRef.current = updated;
     setGameState(updated);
     setHubContext(null);
+    pendingObstacleIdRef.current = null;
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
     haulersRef.current = [];
@@ -1586,6 +1846,7 @@ export default function App() {
     stateRef.current = fresh;
     setGameState(fresh);
     setHubContext(null);
+    pendingObstacleIdRef.current = null;
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
     haulersRef.current = [];
@@ -1625,8 +1886,19 @@ export default function App() {
     : 'ESTABLE';
 
   const weatherKind = gameState.weather?.kind ?? 'clear';
+  const dayPhase = getDayPhase(gameState.dayTime ?? 0.28);
   const weatherShortLabel =
-    weatherKind === 'rain' ? 'LLUVIA +RÍO' : weatherKind === 'cloudy' ? 'NUBLADO' : 'SOL';
+    weatherKind === 'rain'
+      ? 'LLUVIA +RÍO'
+      : weatherKind === 'cloudy'
+      ? 'NUBLADO'
+      : dayPhase === 'night'
+      ? 'NOCHE'
+      : dayPhase === 'dusk'
+      ? 'OCASO'
+      : dayPhase === 'dawn'
+      ? 'ALBA'
+      : 'SOL';
   const waterStatusLabel =
     weatherKind === 'rain'
       ? 'LLUVIA +RÍO'
@@ -1704,7 +1976,7 @@ export default function App() {
 
   const isCompactHud = settings.hudStyle === 'compact';
 
-  const advanceBulletin = useCallback(() => {
+  const showNextBulletin = useCallback(() => {
     const cur = stateRef.current;
     const curStats = computeDerivedStats(cur);
     const ctx = buildBulletinContext(cur, curStats, attackingCountRef.current);
@@ -1712,51 +1984,31 @@ export default function App() {
     recentBulletinsRef.current = [...recentBulletinsRef.current.slice(-14), next.id];
     setActiveBulletin(next);
     setBulletinCycleKey((k) => k + 1);
+    bulletinPhaseRef.current = 'visible';
+    bulletinPhaseEndAtRef.current = Date.now() + BULLETIN_VISIBLE_MS;
+    setBulletinPhase('visible');
+    setBulletinRemainingMs(BULLETIN_VISIBLE_MS);
   }, []);
 
   useEffect(() => {
-    advanceBulletin();
-    const timer = window.setInterval(advanceBulletin, 7400);
+    showNextBulletin();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const rem = Math.max(0, bulletinPhaseEndAtRef.current - now);
+      if (bulletinPhaseRef.current === 'visible') {
+        setBulletinRemainingMs(rem);
+        if (rem <= 0) {
+          bulletinPhaseRef.current = 'cooldown';
+          bulletinPhaseEndAtRef.current = now + BULLETIN_COOLDOWN_MS;
+          setBulletinPhase('cooldown');
+          setBulletinRemainingMs(0);
+        }
+      } else if (now >= bulletinPhaseEndAtRef.current) {
+        showNextBulletin();
+      }
+    }, 200);
     return () => window.clearInterval(timer);
-  }, [advanceBulletin]);
-
-  // Immediately adapt headline when player unlocks new upgrades/stages/weather/crisis
-  let maxPlotIf = 1;
-  let maxPlotCool = 0;
-  let maxPlotHaul = 0;
-  for (const cfg of SERVER_PLOTS) {
-    const p = gameState.plots[cfg.id];
-    if (!p?.built) continue;
-    if (p.hardwareLevel > maxPlotIf) maxPlotIf = p.hardwareLevel;
-    if (p.coolingLevel > maxPlotCool) maxPlotCool = p.coolingLevel;
-    if (p.tankLevel > maxPlotHaul) maxPlotHaul = p.tankLevel;
-  }
-  const progressSignature = [
-    weatherKind,
-    stats.builtPlotCount,
-    maxPlotIf,
-    maxPlotCool,
-    maxPlotHaul,
-    gameState.upgrades.harvest,
-    gameState.upgrades.pipe > 0 ? 1 : 0,
-    gameState.upgrades.aquifer > 0 ? 1 : 0,
-    gameState.upgrades.greenwash > 0 ? 1 : 0,
-    gameState.upgrades.subsidy > 0 ? 1 : 0,
-    gameState.upgrades.fastnav > 0 ? 1 : 0,
-    gameState.prestigeCount,
-    attackingCount > 0 ? 1 : 0,
-  ].join('|');
-
-  useEffect(() => {
-    if (!prevProgressSigRef.current) {
-      prevProgressSigRef.current = progressSignature;
-      return;
-    }
-    if (prevProgressSigRef.current !== progressSignature) {
-      prevProgressSigRef.current = progressSignature;
-      advanceBulletin();
-    }
-  }, [progressSignature, advanceBulletin]);
+  }, [showNextBulletin]);
 
   // Collision-free coordinates for floating alerts & bottom docks based on minimapPosition
   const mmPos = settings.minimapPosition;
@@ -1892,6 +2144,8 @@ export default function App() {
                     <CloudRain className="w-3.5 h-3.5 text-[#73eff7] shrink-0" />
                   ) : weatherKind === 'cloudy' ? (
                     <Cloud className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" />
+                  ) : dayPhase === 'night' || dayPhase === 'dusk' ? (
+                    <Moon className="w-3.5 h-3.5 text-[#a5b4fc] shrink-0" />
                   ) : (
                     <Sun className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
                   )}
@@ -1988,8 +2242,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Floating Alerts, Save Notice, Prestige Banner & NPC Dialogue */}
-        {(hasAlert || nearbyNpc || saveNotice || canPrestige) && (
+        {/* Floating Alerts, Save Notice & Prestige Banner */}
+        {(hasAlert || saveNotice || canPrestige) && (
           <div
             style={{
               top: `${alertsTopPx}px`,
@@ -2058,22 +2312,6 @@ export default function App() {
               </div>
             )}
 
-            {nearbyNpc && (
-              <div className="pointer-events-auto hud-glass border-[#ffcd75]/70 bg-[#151a24]/88 px-3 py-2 flex items-start gap-2.5">
-                <MessageSquare className="w-4 h-4 text-[#ffcd75] shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="font-pixel-title text-[10px] text-[#ffcd75]">
-                      {nearbyNpc.name}
-                    </span>
-                    <span className="text-sm text-[#9fb0c7]">· {nearbyNpc.role}</span>
-                  </div>
-                  <p className="text-lg text-[#f4f4f4] leading-tight mt-0.5">
-                    &ldquo;{nearbyNpc.text}&rdquo;
-                  </p>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
@@ -2155,20 +2393,23 @@ export default function App() {
             {serverAlertText}
           </div>
 
-          {settings.showMapHints && !isWideBulletin && (
+          {settings.showMapHints && bulletinPhase === 'visible' && !isWideBulletin && (
             <div className="mt-1 w-full">
               <NewsBulletinBar
                 bulletin={activeBulletin}
                 cycleKey={bulletinCycleKey}
+                remainingMs={bulletinRemainingMs}
+                totalDurationMs={BULLETIN_VISIBLE_MS}
+                fadeOutMs={BULLETIN_FADE_MS}
                 compact
-                onNext={advanceBulletin}
+                onNext={showNextBulletin}
               />
             </div>
           )}
         </div>
 
         {/* 3. BOTTOM-RIGHT ANIMATED SATIRICAL & FARÁNDULA NEWS BULLETIN (Wide viewports) */}
-        {settings.showMapHints && isWideBulletin && (
+        {settings.showMapHints && bulletinPhase === 'visible' && isWideBulletin && (
           <div
             ref={bulletinDockRef}
             style={{
@@ -2181,7 +2422,10 @@ export default function App() {
             <NewsBulletinBar
               bulletin={activeBulletin}
               cycleKey={bulletinCycleKey}
-              onNext={advanceBulletin}
+              remainingMs={bulletinRemainingMs}
+              totalDurationMs={BULLETIN_VISIBLE_MS}
+              fadeOutMs={BULLETIN_FADE_MS}
+              onNext={showNextBulletin}
             />
           </div>
         )}

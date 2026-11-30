@@ -4,10 +4,13 @@ import {
   DerivedStats,
   FloatingPopup,
   GameState,
+  getDayPhase,
+  getObstacleToolId,
   HaulerEntity,
   isPlotBuyUnlocked,
   MinimapPosition,
   NPCS,
+  ObstacleKind,
   PlayerAvatarState,
   PLOT_CONFIG_MAP,
   PlotConfig,
@@ -18,6 +21,7 @@ import {
   UpgradeEffect,
   WeatherState,
   WORLD_H,
+  WORLD_OBSTACLES,
   WORLD_W,
   WorldHoverTarget,
 } from './types';
@@ -139,6 +143,12 @@ const SPRITE_SMALL_BONE = ['W.W', '.W.', 'W.W'];
 const SPRITE_FEATHER = ['W.', '.S'];
 const SPRITE_PROTEST_SIGN = ['RRRRR', 'RWWWR', 'RRRRR', '..T..', '..T..'];
 
+const SPRITE_GULL_FLY1 = ['W......W', '.W....W.', '..WWWW..', '.SSWWWF.'];
+const SPRITE_GULL_FLY2 = ['..WWWW..', '.SSWWWF.', '.W....W.', 'S......S'];
+const SPRITE_GULL_GLIDE = ['W..WW..W', '.WWWWWFW', '..SSSS..'];
+const SPRITE_GULL_PERCH_R = ['..WW..', '.WWWF.', '.SSSS.', '..FF..'];
+const SPRITE_GULL_FALLEN = ['.S.WW..', 'SWWWWF.', '..SS...'];
+
 const AVATAR_IDLE_R = [
   '..HHHHHH..',
   '.HHHHHHHH.',
@@ -204,6 +214,7 @@ const AVATAR_IDLE_L = flipMatrix(AVATAR_IDLE_R);
 const AVATAR_WALK1_L = flipMatrix(AVATAR_WALK1_R);
 const AVATAR_WALK2_L = flipMatrix(AVATAR_WALK2_R);
 const AVATAR_WORK_L = flipMatrix(AVATAR_WORK_R);
+const SPRITE_GULL_PERCH_L = flipMatrix(SPRITE_GULL_PERCH_R);
 
 function drawMatrix(
   ctx: CanvasRenderingContext2D,
@@ -254,6 +265,7 @@ interface SteamParticle {
   life: number;
   maxLife: number;
   tint?: string;
+  alpha?: number;
 }
 
 interface LakeBubble {
@@ -304,10 +316,105 @@ export interface CameraState {
   y: number;
 }
 
-const TREE_SPOTS: [number, number][] = [
-  [22, 34], [254, 34], [392, 36], [566, 36], [732, 34], [876, 38],
-  [22, 224], [24, 412], [204, 488], [336, 486], [472, 488],
-  [880, 290], [876, 434], [262, 384], [434, 212],
+const PACO_TRIP_INTERVAL_SEC = 15 * 60; // 15 minutes internal timer
+
+type PacoTripPhase =
+  | 'idle'
+  | 'to_pier'
+  | 'boarding'
+  | 'sail_out'
+  | 'cast_net'
+  | 'fishing_wait'
+  | 'haul_net'
+  | 'sail_back'
+  | 'disembark'
+  | 'to_home';
+
+interface PacoTripState {
+  timer: number;
+  phase: PacoTripPhase;
+  phaseTime: number;
+  pacoX: number;
+  pacoY: number;
+  pacoFacing: 'left' | 'right';
+  boatX: number;
+  boatY: number;
+  boatFacing: 'left' | 'right';
+  netProgress: number;
+  netTargetX: number;
+  netTargetY: number;
+  caughtFish: number;
+}
+
+type FamilyMemberPhase = 'inside' | 'exiting' | 'strolling' | 'pausing' | 'returning';
+
+interface MateoFamilyMember {
+  id: 'wife' | 'kid1' | 'kid2';
+  isChild: boolean;
+  shirtColor: string;
+  hairColor: string;
+  umbrellaColor: string;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  facing: 'left' | 'right';
+  phase: FamilyMemberPhase;
+  timer: number;
+  strollsLeft: number;
+  animTime: number;
+}
+
+interface FountainKid {
+  angle: number;
+  speed: number;
+  radiusX: number;
+  radiusY: number;
+  phase: number;
+  shirtColor: string;
+  hairColor: string;
+  capColor?: string;
+  restX: number;
+  restY: number;
+}
+
+// Decorative trees on the far-west cliff bank across Río Churupitono (non-blocking)
+const WEST_CLIFF_TREES: [number, number][] = [
+  [14, 178],
+  [14, 376],
+];
+
+interface SeagullEntity {
+  x: number;
+  y: number;
+  alt: number;
+  vx: number;
+  vy: number;
+  mode: 'fly' | 'perch' | 'falling' | 'fallen';
+  modeTimer: number;
+  perchX: number;
+  perchY: number;
+  fallTargetX: number;
+  fallTargetY: number;
+  riverPatrol: boolean;
+  fallThreshold: number;
+  facing: 'left' | 'right';
+  phase: number;
+}
+
+const GULL_PERCHES: [number, number][] = [
+  [152, 92],
+  [156, 118],
+  [164, 152],
+  [163, 212],
+  [164, 248],
+  [164, 304],
+  [164, 356],
+  [162, 412],
+  [164, 468],
+  [44, 134],
+  [43, 280],
+  [44, 422],
 ];
 
 export class PixelSceneRenderer {
@@ -347,17 +454,137 @@ export class PixelSceneRenderer {
     { x: 244, y: 426, vx: 6, vy: 0, phase: 0.5 },
     { x: 846, y: 54, vx: -5, vy: 0, phase: 2.7 },
   ];
-  private birds: WildlifeEntity[] = [
-    { x: 120, y: 110, vx: 22, vy: 6, phase: 0.0 },
-    { x: 350, y: 190, vx: 18, vy: -8, phase: 1.3 },
-    { x: 620, y: 120, vx: -20, vy: 7, phase: 2.6 },
-    { x: 740, y: 390, vx: -17, vy: -6, phase: 3.9 },
-    { x: 180, y: 370, vx: 19, vy: -5, phase: 5.1 },
+  private seagulls: SeagullEntity[] = Array.from({ length: 14 }, (_, idx) => {
+    const riverPatrol = idx < 8;
+    const perchedInitially = idx % 3 === 0;
+    const perch = GULL_PERCHES[idx % GULL_PERCHES.length];
+    return {
+      x: perchedInitially ? perch[0] : riverPatrol ? 64 + (idx % 4) * 22 : 210 + idx * 45,
+      y: perchedInitially ? perch[1] : 76 + ((idx * 53) % 410),
+      alt: perchedInitially ? 0 : 14 + (idx % 4) * 4,
+      vx: (idx % 2 === 0 ? 1 : -1) * (riverPatrol ? 15 + (idx % 3) * 4 : 24 + (idx % 4) * 4),
+      vy: (idx % 3 === 0 ? 1 : -1) * (riverPatrol ? 18 + (idx % 3) * 4 : 11 + (idx % 3) * 4),
+      mode: perchedInitially ? 'perch' : 'fly',
+      modeTimer: 4 + (idx % 5) * 2.1,
+      perchX: perch[0],
+      perchY: perch[1],
+      fallTargetX: 72 + ((idx * 19) % 140),
+      fallTargetY: 84 + ((idx * 41) % 390),
+      riverPatrol,
+      fallThreshold: 0.1 + idx * 0.028,
+      facing: idx % 2 === 0 ? 'right' : 'left',
+      phase: idx * 0.85,
+    };
+  });
+  private pacoTrip: PacoTripState = {
+    timer: 0,
+    phase: 'idle',
+    phaseTime: 0,
+    pacoX: 184,
+    pacoY: 112,
+    pacoFacing: 'left',
+    boatX: 136,
+    boatY: 106,
+    boatFacing: 'left',
+    netProgress: 0,
+    netTargetX: 78,
+    netTargetY: 198,
+    caughtFish: 0,
+  };
+  private mateoFamily: MateoFamilyMember[] = [
+    {
+      id: 'wife',
+      isChild: false,
+      shirtColor: '#ec4899',
+      hairColor: '#451a03',
+      umbrellaColor: '#e11d48',
+      x: 824,
+      y: 464,
+      targetX: 816,
+      targetY: 478,
+      facing: 'left',
+      phase: 'inside',
+      timer: 2.5,
+      strollsLeft: 2,
+      animTime: 0,
+    },
+    {
+      id: 'kid1',
+      isChild: true,
+      shirtColor: '#38bdf8',
+      hairColor: '#78350f',
+      umbrellaColor: '#f59e0b',
+      x: 824,
+      y: 464,
+      targetX: 842,
+      targetY: 476,
+      facing: 'right',
+      phase: 'inside',
+      timer: 6.0,
+      strollsLeft: 3,
+      animTime: 1.2,
+    },
+    {
+      id: 'kid2',
+      isChild: true,
+      shirtColor: '#a7f070',
+      hairColor: '#1e293b',
+      umbrellaColor: '#22d3ee',
+      x: 824,
+      y: 464,
+      targetX: 804,
+      targetY: 482,
+      facing: 'left',
+      phase: 'inside',
+      timer: 10.5,
+      strollsLeft: 3,
+      animTime: 2.4,
+    },
+  ];
+  private fountainKids: FountainKid[] = [
+    {
+      angle: 0.4,
+      speed: 1.35,
+      radiusX: 22,
+      radiusY: 16,
+      phase: 0.0,
+      shirtColor: '#38bdf8',
+      hairColor: '#3a261e',
+      capColor: '#ef4444',
+      restX: 641,
+      restY: 464,
+    },
+    {
+      angle: 2.5,
+      speed: 1.35,
+      radiusX: 24,
+      radiusY: 17,
+      phase: 2.1,
+      shirtColor: '#fde047',
+      hairColor: '#78350f',
+      restX: 678,
+      restY: 463,
+    },
+    {
+      angle: 4.6,
+      speed: 1.35,
+      radiusX: 21,
+      radiusY: 15,
+      phase: 4.2,
+      shirtColor: '#4ade80',
+      hairColor: '#1e293b',
+      capColor: '#a855f7',
+      restX: 654,
+      restY: 467,
+    },
   ];
   private pipeOffset = 0;
   private blinkTimer = 0;
   private pumpFlash = 0;
   private shakeTimer = 0;
+  private waterfallSignTimer = 0;
+  private readonly waterfallSignDuration = 8.5;
+  private currentWeatherKind: WeatherState['kind'] = 'clear';
 
   public setViewportSize(width: number, height: number, scale = 3): void {
     this.viewW = Math.max(200, Math.round(width));
@@ -390,6 +617,43 @@ export class PixelSceneRenderer {
     this.shakeTimer = 0.25;
   }
 
+  public triggerWaterfallSign(): void {
+    this.waterfallSignTimer = this.waterfallSignDuration;
+  }
+
+  public spawnObstacleDebris(x: number, y: number, kind: ObstacleKind): void {
+    const colors =
+      kind === 'tall_grass'
+        ? ['#a3e635', '#38b764', '#22c55e']
+        : kind === 'rock'
+        ? ['#94a3b8', '#64748b', '#cbd5e1']
+        : ['#7a444a', '#38b764', '#a7f070'];
+    const count = kind === 'tall_grass' ? 12 : 16;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 16 + Math.random() * 28;
+      this.trailParticles.push({
+        x: x + Math.cos(ang) * 3,
+        y: y + Math.sin(ang) * 3,
+        color: colors[i % colors.length],
+        size: kind === 'tall_grass' ? 2 : i % 3 === 0 ? 3 : 2,
+        life: 0,
+        maxLife: 0.32 + Math.random() * 0.25,
+      });
+      this.steam.push({
+        x,
+        y: y - 2,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 10,
+        kind: 'sm',
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.18,
+        tint: colors[i % colors.length],
+        alpha: 0.9,
+      });
+    }
+  }
+
   public update(
     dt: number,
     state: GameState,
@@ -400,8 +664,12 @@ export class PixelSceneRenderer {
     weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 }
   ): void {
     this.blinkTimer += dt;
+    this.currentWeatherKind = weather.kind;
     if (this.pumpFlash > 0) this.pumpFlash = Math.max(0, this.pumpFlash - dt);
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    if (this.waterfallSignTimer > 0) {
+      this.waterfallSignTimer = Math.max(0, this.waterfallSignTimer - dt);
+    }
 
     // Smooth camera follow centered in the unobstructed HUD playfield
     const playW = Math.max(120, this.viewW - insets.left - insets.right);
@@ -484,11 +752,11 @@ export class PixelSceneRenderer {
           f.x = maxFishX;
           f.vx = -Math.abs(f.vx);
         }
-        if (f.y < 72) {
-          f.y = 72;
+        if (f.y < 58) {
+          f.y = 58;
           f.vy = Math.abs(f.vy);
-        } else if (f.y > 452) {
-          f.y = 452;
+        } else if (f.y > 524) {
+          f.y = 524;
           f.vy = -Math.abs(f.vy);
         }
       }
@@ -500,8 +768,8 @@ export class PixelSceneRenderer {
         d.y += d.vy * dt;
         if (d.x < minFishX) { d.x = minFishX; d.vx = Math.abs(d.vx); }
         else if (d.x > maxFishX) { d.x = maxFishX; d.vx = -Math.abs(d.vx); }
-        if (d.y < 85) { d.y = 85; d.vy = Math.abs(d.vy); }
-        else if (d.y > 440) { d.y = 440; d.vy = -Math.abs(d.vy); }
+        if (d.y < 66) { d.y = 66; d.vy = Math.abs(d.vy); }
+        else if (d.y > 512) { d.y = 512; d.vy = -Math.abs(d.vy); }
       }
     }
 
@@ -524,15 +792,7 @@ export class PixelSceneRenderer {
       }
     }
 
-    for (const b of this.birds) {
-      b.phase += dt * 2;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt + Math.sin(b.phase) * 4 * dt;
-      if (b.x < 36) { b.x = 36; b.vx = Math.abs(b.vx); }
-      else if (b.x > WORLD_W - 36) { b.x = WORLD_W - 36; b.vx = -Math.abs(b.vx); }
-      if (b.y < 32) { b.y = 32; b.vy = Math.abs(b.vy); }
-      else if (b.y > WORLD_H - 36) { b.y = WORLD_H - 36; b.vy = -Math.abs(b.vy); }
-    }
+    this.updateSeagulls(dt, riverPct, state.dayTime ?? 0.28, weather);
 
     // Lake bubbles (also boosted when rain hits the river)
     if (riverPct > 0.06) {
@@ -541,7 +801,7 @@ export class PixelSceneRenderer {
       if (Math.random() < bubbleRate * dt) {
         const nearIntake = isActivelyPumping && Math.random() < 0.45;
         const bx = 102 + (Math.random() * 2 - 1) * Math.max(4, halfWaterW - 5);
-        const by = nearIntake ? 256 + Math.random() * 28 : 70 + Math.random() * 380;
+        const by = nearIntake ? 256 + Math.random() * 28 : 58 + Math.random() * 468;
         this.lakeBubbles.push({
           x: bx,
           y: by,
@@ -562,45 +822,67 @@ export class PixelSceneRenderer {
       }
     }
 
-    // Per-plot steam emission driven gently by built plots' individual heat
-    const ventPositions: Array<{ x: number; y: number; heat: number; tint?: string }> = [];
+    // Per-plot subtle smoke/steam wisps emitted when built plots are active & generating heat
+    const ventPositions: Array<{ x: number; y: number; heat: number; tint?: string; subtle?: boolean }> = [];
     for (const cfg of SERVER_PLOTS) {
       const plot = state.plots[cfg.id];
       if (!plot.built) continue;
-      if (plot.heat >= 14 || this.pumpFlash > 0) {
+      const plotHeatRate = stats.plotStats[cfg.id]?.heatPerSec ?? 0;
+      if (plot.heat >= 2 || plotHeatRate > 0 || this.pumpFlash > 0) {
         ventPositions.push({
           x: cfg.x + Math.floor(cfg.w / 2),
           y: cfg.y + 8,
           heat: plot.heat,
+          subtle: true,
         });
+        if (plot.hardwareLevel >= 2 && plot.heat >= 22) {
+          ventPositions.push({
+            x: cfg.x + cfg.w - 13,
+            y: cfg.y + 9,
+            heat: plot.heat * 0.85,
+            subtle: true,
+          });
+        }
       }
     }
     if (state.upgrades.turbine >= 3) {
       ventPositions.push({ x: 268, y: 244, heat: 35, tint: '#73eff7' });
     }
+    // Subtle forge & bakery chimney smoke in Villa Cuenca (fades if river collapses)
+    if (riverPct >= 0.2) {
+      ventPositions.push({ x: 459, y: 422, heat: 26, tint: '#94a3b8', subtle: true });
+      if (riverPct >= 0.35) {
+        ventPositions.push({ x: 517, y: 425, heat: 18, tint: '#e2e8f0', subtle: true });
+      }
+    }
 
     for (const vent of ventPositions) {
-      const hNorm = vent.heat / 100;
-      const emitRate = (vent.tint ? 2.5 : 0.7 + hNorm * 6.5) + (this.pumpFlash > 0 ? 1.5 : 0);
+      const hNorm = Math.max(0.08, Math.min(1, vent.heat / 100));
+      const emitRate = vent.tint
+        ? 1.8
+        : (0.75 + hNorm * 6.0) + (this.pumpFlash > 0 ? 1.2 : 0);
       if (Math.random() < emitRate * dt) {
         const kind: 'sm' | 'md' | 'lg' = vent.tint
           ? 'sm'
           : hNorm > 0.78
-          ? Math.random() < 0.55
+          ? Math.random() < 0.5
             ? 'lg'
             : 'md'
-          : hNorm > 0.45
-          ? 'md'
+          : hNorm > 0.42
+          ? Math.random() < 0.45
+            ? 'md'
+            : 'sm'
           : 'sm';
         this.steam.push({
           x: vent.x + Math.floor(Math.random() * 9) - 4,
           y: vent.y,
-          vx: -4 + Math.random() * 10,
-          vy: -10 - hNorm * 12 - Math.random() * 4,
+          vx: -2.5 + Math.random() * 6,
+          vy: -6.5 - hNorm * 11 - Math.random() * 3,
           kind,
           life: 0,
-          maxLife: 1.2 + hNorm * 0.9 + Math.random() * 0.4,
+          maxLife: 1.05 + hNorm * 0.85 + Math.random() * 0.35,
           tint: vent.tint,
+          alpha: vent.subtle ? Math.min(0.85, 0.32 + hNorm * 0.52) : 0.85,
         });
       }
     }
@@ -615,7 +897,309 @@ export class PixelSceneRenderer {
       }
     }
 
+    this.updatePacoTrip(dt, riverPct);
+    this.updateMateoFamily(dt, riverPct);
+    this.updateFountainKids(dt, riverPct);
     this.updateRain(dt, weather);
+  }
+
+  private updateMateoFamily(dt: number, riverPct: number): void {
+    const doorX = 824;
+    const doorY = 465;
+    const porchY = 472;
+
+    const pickTarget = (isChild: boolean): { x: number; y: number } => {
+      if (riverPct < 0.24) {
+        return {
+          x: 806 + Math.random() * 36,
+          y: 469 + Math.random() * 8,
+        };
+      }
+      const xMin = isChild ? 774 : 788;
+      const xMax = isChild ? 892 : 872;
+      const yMin = 470;
+      const yMax = isChild ? 496 : 490;
+      return {
+        x: xMin + Math.random() * (xMax - xMin),
+        y: yMin + Math.random() * (yMax - yMin),
+      };
+    };
+
+    const moveStep = (m: MateoFamilyMember, tx: number, ty: number, speed: number): boolean => {
+      const dx = tx - m.x;
+      const dy = ty - m.y;
+      const dist = Math.hypot(dx, dy);
+      if (Math.abs(dx) > 0.3) m.facing = dx >= 0 ? 'right' : 'left';
+      const step = speed * dt;
+      if (dist <= Math.max(1, step)) {
+        m.x = tx;
+        m.y = ty;
+        return true;
+      }
+      m.x += (dx / dist) * step;
+      m.y += (dy / dist) * step;
+      m.animTime += dt;
+      return false;
+    };
+
+    const rainSpeedMult = this.currentWeatherKind === 'rain' ? 1.18 : 1;
+
+    for (const m of this.mateoFamily) {
+      switch (m.phase) {
+        case 'inside': {
+          m.x = doorX;
+          m.y = doorY;
+          m.timer -= dt;
+          if (m.timer <= 0) {
+            m.phase = 'exiting';
+            m.targetX = doorX + (Math.random() * 6 - 3);
+            m.targetY = porchY;
+            m.strollsLeft = riverPct < 0.25 ? 1 : 2 + Math.floor(Math.random() * 2);
+          }
+          break;
+        }
+        case 'exiting': {
+          if (moveStep(m, m.targetX, m.targetY, 16 * rainSpeedMult)) {
+            const next = pickTarget(m.isChild);
+            m.targetX = next.x;
+            m.targetY = next.y;
+            m.phase = 'strolling';
+          }
+          break;
+        }
+        case 'strolling': {
+          const spd = (m.isChild ? 20 : 15) * rainSpeedMult;
+          if (moveStep(m, m.targetX, m.targetY, spd)) {
+            m.phase = 'pausing';
+            m.timer = 1.4 + Math.random() * 2.2;
+          }
+          break;
+        }
+        case 'pausing': {
+          m.timer -= dt;
+          if (m.timer <= 0) {
+            if (m.strollsLeft > 0) {
+              m.strollsLeft -= 1;
+              const next = pickTarget(m.isChild);
+              m.targetX = next.x;
+              m.targetY = next.y;
+              m.phase = 'strolling';
+            } else {
+              m.targetX = doorX;
+              m.targetY = porchY;
+              m.phase = 'returning';
+            }
+          }
+          break;
+        }
+        case 'returning': {
+          if (moveStep(m, doorX, doorY, 17 * rainSpeedMult)) {
+            m.phase = 'inside';
+            m.timer = (riverPct < 0.25 ? 14 : 6) + Math.random() * 10;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  private updateFountainKids(dt: number, riverPct: number): void {
+    const speedMult = riverPct >= 0.55 ? 1.0 : riverPct >= 0.30 ? 0.35 : 0;
+    for (const k of this.fountainKids) {
+      if (speedMult > 0) {
+        k.angle = (k.angle + k.speed * speedMult * dt) % (Math.PI * 2);
+        k.phase += dt * (riverPct >= 0.55 ? 7 : 3);
+      } else {
+        k.phase += dt * 1.5;
+      }
+    }
+  }
+
+  private updatePacoTrip(dt: number, riverPct: number): void {
+    const pt = this.pacoTrip;
+    const waterW = Math.max(riverPct > 0.02 ? 6 : 0, Math.round(112 * riverPct));
+    const waterX = Math.round(102 - waterW / 2);
+    const dockBoatX =
+      riverPct >= 0.18
+        ? Math.max(waterX + 9, Math.min(138, waterX + waterW - 10))
+        : 136;
+    const dockBoatY = 106;
+    const fishSpotX = Math.max(waterX + 12, Math.min(waterX + waterW - 12, 104));
+    const fishSpotY = 192;
+    pt.netTargetX = Math.max(waterX + 8, fishSpotX - 18);
+    pt.netTargetY = 204;
+
+    const moveToward = (
+      cx: number,
+      cy: number,
+      tx: number,
+      ty: number,
+      speed: number
+    ): { x: number; y: number; done: boolean } => {
+      const dx = tx - cx;
+      const dy = ty - cy;
+      const dist = Math.hypot(dx, dy);
+      const step = speed * dt;
+      if (dist <= Math.max(1.2, step)) {
+        return { x: tx, y: ty, done: true };
+      }
+      return {
+        x: cx + (dx / dist) * step,
+        y: cy + (dy / dist) * step,
+        done: false,
+      };
+    };
+
+    pt.phaseTime += dt;
+
+    switch (pt.phase) {
+      case 'idle': {
+        pt.pacoX = 184;
+        pt.pacoY = 112;
+        pt.pacoFacing = 'left';
+        pt.boatX = dockBoatX;
+        pt.boatY = dockBoatY;
+        pt.boatFacing = 'left';
+        pt.netProgress = 0;
+        pt.caughtFish = 0;
+        pt.timer += dt;
+        if (pt.timer >= PACO_TRIP_INTERVAL_SEC) {
+          if (riverPct >= 0.2) {
+            pt.timer = 0;
+            pt.phase = 'to_pier';
+            pt.phaseTime = 0;
+          } else {
+            pt.timer = PACO_TRIP_INTERVAL_SEC - 15;
+          }
+        }
+        break;
+      }
+      case 'to_pier': {
+        pt.boatX = dockBoatX;
+        pt.boatY = dockBoatY;
+        pt.pacoFacing = 'left';
+        const res = moveToward(pt.pacoX, pt.pacoY, 154, 106, 22);
+        pt.pacoX = res.x;
+        pt.pacoY = res.y;
+        if (res.done) {
+          pt.phase = 'boarding';
+          pt.phaseTime = 0;
+        }
+        break;
+      }
+      case 'boarding': {
+        pt.boatX = dockBoatX;
+        pt.boatY = dockBoatY;
+        const t = Math.min(1, pt.phaseTime / 0.7);
+        pt.pacoX = 154 + (dockBoatX - 154) * t;
+        pt.pacoY = 106 + (dockBoatY - 106) * t;
+        if (pt.phaseTime >= 0.7) {
+          pt.phase = 'sail_out';
+          pt.phaseTime = 0;
+        }
+        break;
+      }
+      case 'sail_out': {
+        const res = moveToward(pt.boatX, pt.boatY, fishSpotX, fishSpotY, 26);
+        pt.boatFacing = fishSpotX < pt.boatX - 0.5 ? 'left' : 'right';
+        pt.boatX = res.x;
+        pt.boatY = res.y;
+        pt.pacoX = res.x;
+        pt.pacoY = res.y;
+        pt.pacoFacing = pt.boatFacing;
+        if (res.done) {
+          pt.phase = 'cast_net';
+          pt.phaseTime = 0;
+          pt.boatFacing = 'left';
+          pt.pacoFacing = 'left';
+        }
+        break;
+      }
+      case 'cast_net': {
+        pt.boatX = fishSpotX;
+        pt.boatY = fishSpotY;
+        pt.pacoX = fishSpotX;
+        pt.pacoY = fishSpotY;
+        pt.netProgress = Math.min(1, pt.phaseTime / 1.45);
+        if (pt.phaseTime >= 2.1) {
+          pt.netProgress = 1;
+          pt.phase = 'fishing_wait';
+          pt.phaseTime = 0;
+        }
+        break;
+      }
+      case 'fishing_wait': {
+        pt.boatX = fishSpotX;
+        pt.boatY = fishSpotY;
+        pt.pacoX = fishSpotX;
+        pt.pacoY = fishSpotY;
+        pt.netProgress = 1;
+        if (pt.phaseTime >= 4.5) {
+          pt.caughtFish = riverPct >= 0.4 ? 3 : 1;
+          pt.phase = 'haul_net';
+          pt.phaseTime = 0;
+        }
+        break;
+      }
+      case 'haul_net': {
+        pt.boatX = fishSpotX;
+        pt.boatY = fishSpotY;
+        pt.pacoX = fishSpotX;
+        pt.pacoY = fishSpotY;
+        pt.netProgress = Math.max(0, 1 - pt.phaseTime / 2.2);
+        if (pt.phaseTime >= 2.4) {
+          pt.netProgress = 0;
+          pt.phase = 'sail_back';
+          pt.phaseTime = 0;
+          pt.boatFacing = 'right';
+          pt.pacoFacing = 'right';
+        }
+        break;
+      }
+      case 'sail_back': {
+        const res = moveToward(pt.boatX, pt.boatY, dockBoatX, dockBoatY, 26);
+        pt.boatFacing = 'right';
+        pt.boatX = res.x;
+        pt.boatY = res.y;
+        pt.pacoX = res.x;
+        pt.pacoY = res.y;
+        pt.pacoFacing = 'right';
+        if (res.done) {
+          pt.phase = 'disembark';
+          pt.phaseTime = 0;
+        }
+        break;
+      }
+      case 'disembark': {
+        pt.boatX = dockBoatX;
+        pt.boatY = dockBoatY;
+        const t = Math.min(1, pt.phaseTime / 0.7);
+        pt.pacoX = dockBoatX + (154 - dockBoatX) * t;
+        pt.pacoY = dockBoatY + (106 - dockBoatY) * t;
+        pt.pacoFacing = 'right';
+        if (pt.phaseTime >= 0.7) {
+          pt.phase = 'to_home';
+          pt.phaseTime = 0;
+        }
+        break;
+      }
+      case 'to_home': {
+        pt.boatX = dockBoatX;
+        pt.boatY = dockBoatY;
+        pt.boatFacing = 'left';
+        pt.pacoFacing = 'right';
+        const res = moveToward(pt.pacoX, pt.pacoY, 184, 112, 22);
+        pt.pacoX = res.x;
+        pt.pacoY = res.y;
+        if (res.done) {
+          pt.phase = 'idle';
+          pt.phaseTime = 0;
+          pt.pacoFacing = 'left';
+          pt.caughtFish = 0;
+        }
+        break;
+      }
+    }
   }
 
   private updateRain(dt: number, weather: WeatherState): void {
@@ -663,6 +1247,153 @@ export class PixelSceneRenderer {
     }
   }
 
+  private updateSeagulls(
+    dt: number,
+    riverPct: number,
+    dayTime: number,
+    weather: WeatherState
+  ): void {
+    const dayPhase = getDayPhase(dayTime);
+    const roostPreferred = dayPhase === 'night' || dayPhase === 'dusk' || weather.kind === 'rain';
+
+    for (let idx = 0; idx < this.seagulls.length; idx++) {
+      const g = this.seagulls[idx];
+      g.phase += dt * 3.2;
+
+      // Drought fall threshold: as river dries out, gulls drop onto riverbed or dry ground
+      if (riverPct < g.fallThreshold) {
+        if (g.mode === 'fly' || g.mode === 'perch') {
+          g.mode = 'falling';
+          // Prefer dropping onto the drying riverbed or nearby dry shoreline
+          const dropInRiver = idx % 2 === 0;
+          g.fallTargetX = dropInRiver
+            ? 56 + ((idx * 17) % 92)
+            : Math.max(46, Math.min(340, g.x + ((idx % 3) - 1) * 28));
+          g.fallTargetY = Math.max(64, Math.min(WORLD_H - 34, g.y + ((idx % 2) * 2 - 1) * 20));
+          g.alt = Math.max(g.alt, 8);
+        }
+      } else if (riverPct >= g.fallThreshold + 0.06 && (g.mode === 'fallen' || g.mode === 'falling')) {
+        g.mode = 'fly';
+        g.alt = 6;
+        g.modeTimer = 6 + Math.random() * 8;
+        g.vx = (Math.random() < 0.5 ? -1 : 1) * 22;
+        g.vy = (Math.random() < 0.5 ? -1 : 1) * 16;
+      }
+
+      if (g.mode === 'falling') {
+        const dx = g.fallTargetX - g.x;
+        const dy = g.fallTargetY - g.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 2) {
+          const spiral = Math.sin(g.phase * 3) * 14;
+          g.x += ((dx / dist) * 28 + spiral) * dt;
+          g.y += (dy / dist) * 28 * dt;
+        }
+        g.alt = Math.max(0, g.alt - 16 * dt);
+        if (g.alt <= 0.4) {
+          g.alt = 0;
+          g.mode = 'fallen';
+          this.trailParticles.push({
+            x: g.x,
+            y: g.y,
+            color: '#e2e8f0',
+            size: 2,
+            life: 0,
+            maxLife: 0.45,
+          });
+        }
+        continue;
+      }
+
+      if (g.mode === 'fallen') {
+        continue;
+      }
+
+      g.modeTimer -= dt;
+
+      if (g.mode === 'perch') {
+        const dx = g.perchX - g.x;
+        const dy = g.perchY - g.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.5) {
+          const step = Math.min(dist, 34 * dt);
+          g.x += (dx / dist) * step;
+          g.y += (dy / dist) * step;
+          g.facing = dx >= 0 ? 'right' : 'left';
+          g.alt = Math.max(0, g.alt - 14 * dt);
+        } else {
+          g.alt = 0;
+          if (Math.random() < 0.4 * dt) {
+            g.facing = g.facing === 'left' ? 'right' : 'left';
+          }
+          if (g.modeTimer <= 0) {
+            const keepRoosting = roostPreferred && idx >= 2;
+            if (keepRoosting) {
+              g.modeTimer = 6 + Math.random() * 8;
+            } else {
+              g.mode = 'fly';
+              g.modeTimer = roostPreferred ? 4 + Math.random() * 4 : 7 + Math.random() * 10;
+              const spd = g.riverPatrol ? 18 : 26;
+              const ang = Math.random() * Math.PI * 2;
+              g.vx = Math.cos(ang) * spd;
+              g.vy = Math.sin(ang) * spd;
+            }
+          }
+        }
+        continue;
+      }
+
+      // mode === 'fly'
+      const targetAlt = g.riverPatrol ? 15 + Math.sin(g.phase * 0.5) * 3 : 21 + Math.sin(g.phase * 0.4) * 4;
+      g.alt += (targetAlt - g.alt) * Math.min(1, 2.5 * dt);
+
+      if (roostPreferred && idx >= 2 && g.modeTimer > 1.5) {
+        g.modeTimer = Math.min(g.modeTimer, 1.5);
+      }
+
+      if (g.modeTimer <= 0) {
+        const shouldPerch = roostPreferred || Math.random() < (g.riverPatrol ? 0.62 : 0.42);
+        if (shouldPerch) {
+          const perch = GULL_PERCHES[Math.floor(Math.random() * GULL_PERCHES.length)];
+          g.perchX = perch[0] + (Math.random() * 8 - 4);
+          g.perchY = perch[1] + (Math.random() * 10 - 5);
+          g.mode = 'perch';
+          g.modeTimer = roostPreferred ? 10 + Math.random() * 10 : 5 + Math.random() * 8;
+          continue;
+        } else {
+          g.modeTimer = 6 + Math.random() * 8;
+          const ang = Math.random() * Math.PI * 2;
+          const spd = g.riverPatrol ? 19 : 27;
+          g.vx = Math.cos(ang) * spd;
+          g.vy = Math.sin(ang) * spd;
+        }
+      }
+
+      // Circular/patrol steering
+      const turn = Math.sin(g.phase * 0.35 + idx) * 14 * dt;
+      g.x += g.vx * dt + turn * 0.3;
+      g.y += g.vy * dt;
+      g.facing = g.vx >= 0 ? 'right' : 'left';
+
+      const minX = 36;
+      const maxX = g.riverPatrol ? 205 : WORLD_W - 36;
+      if (g.x < minX) {
+        g.x = minX;
+        g.vx = Math.abs(g.vx);
+      } else if (g.x > maxX) {
+        g.x = maxX;
+        g.vx = -Math.abs(g.vx);
+      }
+      if (g.y < 36) {
+        g.y = 36;
+        g.vy = Math.abs(g.vy);
+      } else if (g.y > WORLD_H - 36) {
+        g.y = WORLD_H - 36;
+        g.vy = -Math.abs(g.vy);
+      }
+    }
+  }
+
   public render(
     ctx: CanvasRenderingContext2D,
     state: GameState,
@@ -704,8 +1435,8 @@ export class PixelSceneRenderer {
     ctx.save();
     ctx.translate(-camX, -camY);
 
-    // Layer 1: Terrain, avenues, expansion pads, Villa Cuenca plaza, trees
-    this.renderTerrainLayer(ctx, state, riverPct);
+    // Layer 1: Terrain, avenues, expansion pads, Villa Cuenca plaza, animated grass, rocks, trees
+    this.renderTerrainLayer(ctx, state, riverPct, avatar, hoverTarget);
 
     // Layer 2: River basin, shoreline wildlife, aquifer drill
     this.renderWaterLayer(ctx, state, riverPct);
@@ -745,8 +1476,8 @@ export class PixelSceneRenderer {
 
     ctx.restore();
 
-    // Weather atmospheric layer (clouds, rain tint & pixel raindrops)
-    this.renderWeatherOverlay(ctx, weather);
+    // Weather & Day/Night atmospheric layer (sky tint, twinkling stars, clouds & pixel raindrops)
+    this.renderWeatherOverlay(ctx, weather, state.dayTime ?? 0.28, camX, camY);
 
     // Layer 6: Off-screen arrows & Minimap
     this.renderScreenHUDLayer(
@@ -766,7 +1497,72 @@ export class PixelSceneRenderer {
     ctx.restore();
   }
 
-  private renderWeatherOverlay(ctx: CanvasRenderingContext2D, weather: WeatherState): void {
+  private renderWeatherOverlay(
+    ctx: CanvasRenderingContext2D,
+    weather: WeatherState,
+    dayTime: number,
+    camX: number,
+    camY: number
+  ): void {
+    const t = ((dayTime % 1) + 1) % 1;
+    const phase = getDayPhase(t);
+
+    if (phase === 'dawn') {
+      const k = 1 - Math.abs((t - 0.15) / 0.07);
+      ctx.fillStyle = `rgba(251, 146, 60, ${(0.12 * Math.max(0.2, k)).toFixed(3)})`;
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+    } else if (phase === 'dusk') {
+      const p = (t - 0.68) / 0.14;
+      const warmA = Math.max(0, 1 - p * 1.4) * 0.16;
+      const coolA = Math.max(0, p) * 0.24;
+      if (warmA > 0.01) {
+        ctx.fillStyle = `rgba(217, 119, 6, ${warmA.toFixed(3)})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      }
+      if (coolA > 0.01) {
+        ctx.fillStyle = `rgba(17, 24, 58, ${coolA.toFixed(3)})`;
+        ctx.fillRect(0, 0, this.viewW, this.viewH);
+      }
+    } else if (phase === 'night') {
+      ctx.fillStyle = 'rgba(10, 16, 42, 0.34)';
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // Warm window/lantern glows around key landmarks so night feels cozy and readable
+      const lights: [number, number, number][] = [
+        [216, 90, 18],   // Pescaderia lantern
+        [784, 114, 24],  // Tienda sign
+        [478, 456, 20],  // Herreria forge glow
+        [534, 456, 18],  // Panaderia oven glow
+        [592, 456, 16],  // Casa Carmen
+        [718, 456, 18],  // Bar El Grifo Seco
+        [772, 456, 16],  // Fruteria
+        [826, 452, 22],  // Granja Mateo
+        [660, 450, 22],  // Plaza fountain lamp
+      ];
+      for (const [lx, ly, rad] of lights) {
+        const sx = Math.round(lx - camX);
+        const sy = Math.round(ly - camY);
+        if (sx < -40 || sx > this.viewW + 40 || sy < -40 || sy > this.viewH + 40) continue;
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.11)';
+        ctx.fillRect(sx - rad, sy - Math.round(rad * 0.65), rad * 2, Math.round(rad * 1.3));
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.fillRect(sx - Math.round(rad * 0.5), sy - Math.round(rad * 0.35), rad, Math.round(rad * 0.7));
+      }
+
+      // Subtle fireflies/starlight glints on clear nights
+      if (weather.kind === 'clear') {
+        for (let i = 0; i < 14; i++) {
+          const sx = ((i * 73 + 29) % (this.viewW - 20)) + 10;
+          const sy = ((i * 47 + 17) % (this.viewH - 20)) + 10;
+          const tw = Math.sin(this.blinkTimer * 3 + i * 1.4);
+          if (tw > 0.35) {
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(186, 230, 253, 0.45)';
+            ctx.fillRect(sx, sy, 1, 1);
+          }
+        }
+      }
+    }
+
     if (weather.kind === 'cloudy') {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
       ctx.fillRect(0, 0, this.viewW, this.viewH);
@@ -845,7 +1641,9 @@ export class PixelSceneRenderer {
   private renderTerrainLayer(
     ctx: CanvasRenderingContext2D,
     state: GameState,
-    riverPct: number
+    riverPct: number,
+    avatar: PlayerAvatarState,
+    hoverTarget: WorldHoverTarget | null
   ): void {
     const u = state.upgrades;
 
@@ -910,27 +1708,116 @@ export class PixelSceneRenderer {
     }
 
     // Poblado "Villa Cuenca" Cobblestone Plaza & Connecting Street (SE)
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(668, 356, 40, 66); // Street down from South Avenue
-    ctx.fillStyle = '#3f4756';
-    ctx.fillRect(560, 422, 288, 74);
-    ctx.fillStyle = '#525e70';
-    for (let cy = 426; cy < 492; cy += 8) {
-      for (let cx = 566; cx < 842; cx += 12) {
+    ctx.fillStyle = riverPct >= 0.45 ? '#475569' : '#57534e';
+    ctx.fillRect(668, 356, 40, 64); // Street down from South Avenue
+    ctx.fillStyle = riverPct >= 0.5 ? '#3f4756' : riverPct >= 0.25 ? '#4b4946' : '#4a3d33';
+    ctx.fillRect(444, 420, 474, 88);
+    ctx.fillStyle = riverPct >= 0.5 ? '#525e70' : riverPct >= 0.25 ? '#645f57' : '#635143';
+    for (let cy = 424; cy < 504; cy += 8) {
+      for (let cx = 448; cx < 912; cx += 12) {
         ctx.fillRect(cx + ((cy * 3) % 5), cy, 5, 3);
       }
     }
+    // Progressive plaza pavement cracks & dust as the river dries
+    if (riverPct < 0.65) {
+      ctx.fillStyle = '#292524';
+      for (let cr = 0; cr < 7; cr++) {
+        const crX = 468 + cr * 62;
+        const crY = 472 + ((cr * 11) % 20);
+        ctx.fillRect(crX, crY, 8, 1);
+        ctx.fillRect(crX + 3, crY + 1, 1, 4);
+        if (riverPct < 0.35) {
+          ctx.fillRect(crX + 18, crY - 6, 9, 1);
+          ctx.fillRect(crX + 21, crY - 5, 1, 5);
+        }
+      }
+    }
 
-    // Village Vegetable Garden ("Huerta de Mateo")
-    ctx.fillStyle = '#3f2a1d';
-    ctx.fillRect(782, 472, 46, 20);
-    for (let gx = 786; gx < 824; gx += 9) {
-      for (let gy = 476; gy < 488; gy += 6) {
-        ctx.fillStyle = riverPct > 0.55 ? '#38b764' : riverPct > 0.3 ? '#a16207' : '#573b2c';
-        ctx.fillRect(gx, gy, 5, 4);
-        if (riverPct > 0.65) {
-          ctx.fillStyle = '#e43b44';
-          ctx.fillRect(gx + 2, gy + 1, 2, 2);
+    // Granja de Mateo: Huerta de Zanahorias y Cebollas (no signs or labels!)
+    const huertaX = 804;
+    const huertaY = 470;
+    const huertaW = 104;
+    const huertaH = 34;
+    // Wooden garden perimeter fence
+    ctx.fillStyle = riverPct >= 0.35 ? '#78350f' : '#573b2c';
+    ctx.fillRect(huertaX - 2, huertaY - 1, huertaW + 4, 2);
+    ctx.fillRect(huertaX - 2, huertaY + huertaH, huertaW + 4, 2);
+    ctx.fillRect(huertaX + huertaW, huertaY - 1, 2, huertaH + 3);
+    for (let fx = huertaX; fx <= huertaX + huertaW; fx += 12) {
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(fx, huertaY - 3, 2, 4);
+      ctx.fillRect(fx, huertaY + huertaH - 1, 2, 4);
+    }
+
+    // Soil beds (rich moist soil -> cracked dusty soil)
+    ctx.fillStyle = riverPct >= 0.55 ? '#3f2a1d' : riverPct >= 0.28 ? '#5c4332' : '#6e5642';
+    ctx.fillRect(huertaX + 4, huertaY + 3, 44, 28); // Left patch: Zanahorias
+    ctx.fillRect(huertaX + 54, huertaY + 3, 44, 28); // Right patch: Cebollas
+    if (riverPct < 0.32) {
+      ctx.fillStyle = '#24160e';
+      ctx.fillRect(huertaX + 10, huertaY + 14, 14, 1);
+      ctx.fillRect(huertaX + 64, huertaY + 18, 12, 1);
+    }
+
+    // Carrots (Zanahorias) on left 2 soil rows (x: 810..848) - subtle, zero text signs
+    for (let row = 0; row < 2; row++) {
+      const ry = huertaY + 9 + row * 12;
+      ctx.fillStyle = riverPct >= 0.55 ? '#2d1c12' : '#4a3525';
+      ctx.fillRect(huertaX + 6, ry + 2, 40, 2);
+      for (let col = 0; col < 5; col++) {
+        const cx = huertaX + 9 + col * 8;
+        if (riverPct >= 0.58) {
+          const sway = Math.round(Math.sin(this.blinkTimer * 2.5 + col + row) * 0.6);
+          // Feathery green carrot leaves + bright orange root shoulder peeking from soil
+          ctx.fillStyle = '#38b764';
+          ctx.fillRect(cx + sway, ry - 4, 3, 3);
+          ctx.fillStyle = '#a7f070';
+          ctx.fillRect(cx + 1 + sway, ry - 5, 1, 2);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(cx, ry - 1, 3, 3);
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(cx + 1, ry - 1, 1, 2);
+        } else if (riverPct >= 0.30) {
+          // Wilting olive tops & smaller pale carrot tops
+          ctx.fillStyle = '#84a93c';
+          ctx.fillRect(cx + 1, ry - 3, 2, 2);
+          ctx.fillStyle = '#ea580c';
+          ctx.fillRect(cx, ry, 2, 2);
+        } else {
+          // Dried withered stems
+          ctx.fillStyle = '#785a40';
+          ctx.fillRect(cx + 1, ry - 1, 2, 2);
+        }
+      }
+    }
+
+    // Onions (Cebollas) on right 2 soil rows (x: 860..898) - subtle, zero text signs
+    for (let row = 0; row < 2; row++) {
+      const ry = huertaY + 9 + row * 12;
+      ctx.fillStyle = riverPct >= 0.55 ? '#2d1c12' : '#4a3525';
+      ctx.fillRect(huertaX + 56, ry + 2, 40, 2);
+      for (let col = 0; col < 5; col++) {
+        const cx = huertaX + 59 + col * 8;
+        const isPurple = (col + row) % 2 === 1;
+        if (riverPct >= 0.58) {
+          const sway = Math.round(Math.sin(this.blinkTimer * 2.2 + col * 1.3) * 0.6);
+          // Slender green onion stalks
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(cx + 1 + sway, ry - 6, 1, 5);
+          ctx.fillRect(cx + 2 + sway, ry - 5, 1, 4);
+          // Plump onion bulb (white or purple)
+          ctx.fillStyle = isPurple ? '#c084fc' : '#f1f5f9';
+          ctx.fillRect(cx, ry - 2, 3, 3);
+          ctx.fillStyle = isPurple ? '#9333ea' : '#cbd5e1';
+          ctx.fillRect(cx + 2, ry - 1, 1, 2);
+        } else if (riverPct >= 0.30) {
+          ctx.fillStyle = '#a3a338';
+          ctx.fillRect(cx + 1, ry - 3, 2, 2);
+          ctx.fillStyle = isPurple ? '#a855f7' : '#d6d3d1';
+          ctx.fillRect(cx, ry - 1, 2, 2);
+        } else {
+          ctx.fillStyle = '#6b5344';
+          ctx.fillRect(cx + 1, ry, 2, 2);
         }
       }
     }
@@ -983,18 +1870,113 @@ export class PixelSceneRenderer {
       ctx.fillRect(242, 282, 52, 2);
     }
 
-    // Prestige glaciers in NW sector
+    // Prestige glaciers flanking the waterfall gorge in NW sector
     if (state.prestigeCount > 0) {
-      drawMatrix(ctx, SPRITE_GLACIER, 54, 20);
-      drawMatrix(ctx, SPRITE_GLACIER, 134, 22);
+      drawMatrix(ctx, SPRITE_GLACIER, 22, 20);
+      drawMatrix(ctx, SPRITE_GLACIER, 168, 22);
     }
 
-    // Scattered top-down trees around outer campus
-    for (const [tx, ty] of TREE_SPOTS) {
-      if (riverPct > 0.36) {
-        drawMatrix(ctx, SPRITE_TREE_TOP_LUSH, tx, ty);
+    // Far-west decorative cliffside trees (across the river)
+    for (const [tx, ty] of WEST_CLIFF_TREES) {
+      drawMatrix(ctx, riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY, tx, ty);
+    }
+
+    // Green-zone interactive obstacles (animated tall grass, rocks, and trees)
+    const removedSet = new Set(state.removedObstacles || []);
+    const windSpeed = this.currentWeatherKind === 'rain' ? 5.2 : 2.8;
+    const camX = Math.round(this.camera.x);
+    const camY = Math.round(this.camera.y);
+    const viewRight = camX + this.viewW + 10;
+    const viewBottom = camY + this.viewH + 10;
+    for (const obs of WORLD_OBSTACLES) {
+      if (removedSet.has(obs.id)) continue;
+      if (
+        obs.x + obs.w < camX - 10 ||
+        obs.x > viewRight ||
+        obs.y + obs.h < camY - 10 ||
+        obs.y > viewBottom
+      ) {
+        continue;
+      }
+
+      if (obs.kind === 'tall_grass') {
+        const distToPlayer = Math.hypot(
+          avatar.x - (obs.x + obs.w / 2),
+          avatar.y - (obs.y + obs.h / 2)
+        );
+        const rustle = distToPlayer < 24;
+        const baseColor = riverPct > 0.35 ? '#166534' : '#57534e';
+        const midColor = riverPct > 0.35 ? '#22c55e' : '#84a93c';
+        const tipColor = riverPct > 0.35 ? '#a3e635' : '#ca8a04';
+
+        ctx.fillStyle = riverPct > 0.35 ? 'rgba(20, 83, 45, 0.55)' : 'rgba(68, 64, 60, 0.5)';
+        ctx.fillRect(obs.x + 1, obs.y + 2, obs.w - 2, obs.h - 3);
+
+        const padX = obs.w < 12 ? 2 : 3;
+        const startY = obs.y + (obs.h < 12 ? 3 : 4);
+        for (let gy = startY; gy < obs.y + obs.h - 1; gy += 6) {
+          for (let gx = obs.x + padX; gx < obs.x + obs.w - padX; gx += 6) {
+            const phase = gx * 0.25 + gy * 0.17;
+            const amp = rustle ? 2.2 : 1.1;
+            const spd = rustle ? 14 : windSpeed;
+            const sway = Math.round(Math.sin(this.blinkTimer * spd + phase) * amp);
+            // Shadow base
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(gx, gy + 1, 3, 2);
+            // Swaying grass blades (3px tall pixel blades)
+            ctx.fillStyle = midColor;
+            ctx.fillRect(gx + sway, gy - 2, 1, 3);
+            ctx.fillRect(gx + 2 + sway, gy - 3, 1, 4);
+            ctx.fillStyle = tipColor;
+            ctx.fillRect(gx + sway, gy - 3, 1, 1);
+            ctx.fillRect(gx + 2 + sway, gy - 4, 1, 1);
+          }
+        }
+      } else if (obs.kind === 'rock') {
+        const rx = obs.x;
+        const ry = obs.y;
+        // Ground shadow + faceted pixel rock boulder
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.fillRect(rx + 2, ry + obs.h - 3, obs.w - 2, 4);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(rx + 2, ry + 3, obs.w - 4, obs.h - 5);
+        ctx.fillRect(rx + 4, ry + 1, obs.w - 8, obs.h - 2);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(rx + 3, ry + 2, obs.w - 7, obs.h - 6);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(rx + 4, ry + 3, 6, 3);
+        ctx.fillRect(rx + 5, ry + 2, 4, 2);
+        // Subtle moss specks when river is healthy
+        if (riverPct >= 0.45) {
+          ctx.fillStyle = '#38b764';
+          ctx.fillRect(rx + 4, ry + obs.h - 5, 3, 2);
+          ctx.fillRect(rx + obs.w - 7, ry + 4, 2, 2);
+        }
       } else {
-        drawMatrix(ctx, SPRITE_TREE_TOP_DRY, tx, ty);
+        // Tree obstacle
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fillRect(obs.x + 5, obs.y + obs.h - 3, 12, 4);
+        const treeMatrix = riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY;
+        const sway = Math.round(Math.sin(this.blinkTimer * 1.9 + obs.x * 0.1) * 0.6);
+        drawMatrix(ctx, treeMatrix, obs.x + 6 + sway, obs.y + 6);
+      }
+
+      if (hoverTarget?.kind === 'obstacle' && hoverTarget.obstacleId === obs.id) {
+        const toolId = getObstacleToolId(obs.kind);
+        const hasTool = (state.upgrades[toolId] || 0) >= 1;
+        const tag = hasTool
+          ? obs.kind === 'tall_grass'
+            ? 'PODAR GRAMA'
+            : obs.kind === 'rock'
+            ? 'PICAR PIEDRA'
+            : 'TALAR ÁRBOL'
+          : obs.kind === 'tall_grass'
+          ? 'REQ. MACHETE'
+          : obs.kind === 'rock'
+          ? 'REQ. PICO'
+          : 'REQ. HACHA';
+        const color = hasTool ? '#a3e635' : '#fcd34d';
+        this.drawCornerBrackets(ctx, obs.x - 2, obs.y - 2, obs.w + 4, obs.h + 4, color, tag);
       }
     }
   }
@@ -1005,22 +1987,22 @@ export class PixelSceneRenderer {
     riverPct: number
   ): void {
     const basinX = 46;
-    const basinY = 54;
+    const basinY = 48;
     const basinW = 112;
-    const basinH = 416;
+    const basinH = WORLD_H - basinY; // Extends cleanly to the bottom edge of the map (540)
 
-    // Sandy/muddy outer rim
+    // Sandy/muddy outer banks running from waterfall base to the bottom edge of the map
     ctx.fillStyle = '#785a40';
-    ctx.fillRect(basinX - 4, basinY - 4, basinW + 8, basinH + 8);
+    ctx.fillRect(basinX - 4, basinY, basinW + 8, basinH);
     // Dry riverbed mud
     ctx.fillStyle = '#523828';
     ctx.fillRect(basinX, basinY, basinW, basinH);
     ctx.fillStyle = '#3f2a1d';
-    ctx.fillRect(basinX + 12, basinY + 12, basinW - 24, basinH - 24);
+    ctx.fillRect(basinX + 12, basinY, basinW - 24, basinH);
 
-    // Cracked dry mud patterns
+    // Cracked dry mud patterns along the banks
     ctx.fillStyle = '#24160e';
-    for (let cy = basinY + 14; cy < basinY + basinH - 16; cy += 36) {
+    for (let cy = basinY + 18; cy < WORLD_H - 16; cy += 36) {
       const leftX = basinX + 8 + ((cy * 5) % 14);
       const rightX = basinX + basinW - 24 - ((cy * 3) % 10);
       ctx.fillRect(leftX, cy, 14, 1);
@@ -1029,29 +2011,53 @@ export class PixelSceneRenderer {
       ctx.fillRect(rightX + 4, cy + 6, 1, 5);
     }
 
-    // Shrinking water channel centered at x = 102
-    const waterW = Math.round(basinW * riverPct);
-    const waterH = Math.round(basinH * (0.35 + 0.65 * riverPct));
+    // Continuous river channel from waterfall base (y = 46) all the way to map end (y = WORLD_H)
+    const waterW = Math.max(riverPct > 0.02 ? 6 : 0, Math.round(basinW * riverPct));
+    const waterH = WORLD_H - 46;
     const waterX = Math.round(102 - waterW / 2);
-    const waterY = Math.round(basinY + (basinH - waterH) / 2);
+    const waterY = 46;
 
-    if (waterW > 4 && waterH > 8) {
+    if (waterW > 4) {
       ctx.fillStyle = '#1f6fb2';
       ctx.fillRect(waterX, waterY, waterW, waterH);
       ctx.fillStyle = '#2992d6';
-      ctx.fillRect(waterX + 3, waterY + 3, Math.max(1, waterW - 6), Math.max(1, waterH - 6));
+      ctx.fillRect(waterX + 3, waterY, Math.max(1, waterW - 6), waterH);
 
-      ctx.fillStyle = '#73eff7';
-      const wavePhase = Math.floor(this.blinkTimer * 5);
-      for (let ry = waterY + 8; ry < waterY + waterH - 8; ry += 18) {
-        const rx = waterX + 5 + ((ry + wavePhase * 3) % Math.max(4, waterW - 14));
-        ctx.fillRect(rx, ry, Math.min(6, Math.max(2, waterW - 10)), 1);
+      // Animated downward flowing current streaks & chevrons reaching the bottom edge
+      const flowSpeed = 24 + 14 * riverPct;
+      const flowY = Math.floor(this.blinkTimer * flowSpeed);
+      const laneW = Math.max(1, waterW - 8);
+      for (let seg = -24; seg < waterH + 24; seg += 20) {
+        for (let col = 0; col < 3; col++) {
+          if (waterW < 14 && col > 0) continue;
+          const xSpread =
+            waterW <= 18
+              ? Math.floor(laneW / 2)
+              : Math.floor(((col + 0.5) / 3) * Math.max(4, laneW - 6));
+          const sx = waterX + 4 + xSpread + ((col % 2 === 0 ? 1 : -1) * ((seg >> 4) % 2));
+          const sy = waterY + ((seg + flowY + col * 7) % (waterH + 16));
+          if (sy >= waterY + 6 && sy < WORLD_H - 1) {
+            ctx.fillStyle = col === 1 ? '#73eff7' : '#38bdf8';
+            ctx.fillRect(sx, sy, 1, Math.min(5, WORLD_H - sy));
+            ctx.fillStyle = col === 1 ? '#bae6fd' : '#73eff7';
+            if (sy + 4 < WORLD_H) ctx.fillRect(sx + (col === 2 ? -1 : 1), sy + 3, 1, 2);
+          }
+        }
+      }
+
+      // Subtle bank foam shimmer along inner water edges flowing downward
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+      if (waterW >= 16) {
+        for (let ey = waterY + (flowY % 18); ey < WORLD_H; ey += 18) {
+          ctx.fillRect(waterX + 2, ey, 1, Math.min(6, WORLD_H - ey));
+          ctx.fillRect(waterX + waterW - 3, (ey + 9) < WORLD_H ? ey + 9 : ey, 1, 5);
+        }
       }
 
       if (riverPct >= 0.4 && waterW > 22) {
         for (const f of this.fish) {
           const clampedX = Math.max(waterX + 3, Math.min(waterX + waterW - 9, f.x));
-          const clampedY = Math.max(waterY + 6, Math.min(waterY + waterH - 10, f.y));
+          const clampedY = Math.max(waterY + 14, Math.min(WORLD_H - 12, f.y));
           const goingRight = f.vx >= 0;
           const sprite = f.blue
             ? goingRight
@@ -1067,16 +2073,112 @@ export class PixelSceneRenderer {
       if (riverPct >= 0.65 && waterW > 22) {
         for (const d of this.ducks) {
           const clampedX = Math.max(waterX + 3, Math.min(waterX + waterW - 8, d.x));
-          const clampedY = Math.max(waterY + 8, Math.min(waterY + waterH - 10, d.y));
+          const clampedY = Math.max(waterY + 18, Math.min(WORLD_H - 16, d.y));
           drawMatrix(ctx, d.vx >= 0 ? SPRITE_DUCK_R : SPRITE_DUCK_L, clampedX, clampedY);
         }
       }
 
       for (const b of this.lakeBubbles) {
-        if (b.x >= waterX && b.x <= waterX + waterW - 2 && b.y >= waterY && b.y <= waterY + waterH - 2) {
+        if (b.x >= waterX && b.x <= waterX + waterW - 2 && b.y >= waterY + 6 && b.y <= WORLD_H - 2) {
           ctx.fillStyle = b.size > 1 ? '#ffffff' : '#73eff7';
           ctx.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size);
         }
+      }
+    }
+
+    // Bottom bank stone culvert curbs so the river visibly exits past the bottom wall
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(basinX - 7, WORLD_H - 14, 5, 14);
+    ctx.fillRect(basinX + basinW + 2, WORLD_H - 14, 5, 14);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(basinX - 6, WORLD_H - 14, 2, 14);
+    ctx.fillRect(basinX + basinW + 4, WORLD_H - 14, 2, 14);
+
+    // =========================================================================
+    // TOP WATERFALL CLIFF & CASCADE (x = 40..164, y = 0..56) feeding the river
+    // =========================================================================
+    // Rocky gorge walls flanking the waterfall chute
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(38, 0, 128, 16);
+    ctx.fillRect(38, 0, 14, 52);
+    ctx.fillRect(152, 0, 14, 52);
+    // Highlighted granite ledges
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(40, 12, 12, 38);
+    ctx.fillRect(152, 12, 12, 38);
+    ctx.fillRect(42, 2, 120, 10);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(42, 10, 14, 4);
+    ctx.fillRect(148, 10, 14, 4);
+    ctx.fillRect(44, 22, 8, 4);
+    ctx.fillRect(152, 26, 8, 4);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(44, 14, 6, 2);
+    ctx.fillRect(154, 14, 6, 2);
+
+    // Waterfall chute matching current river stream width
+    const fallW = Math.max(riverPct > 0.02 ? 6 : 0, Math.min(basinW - 8, waterW));
+    const fallX = Math.round(102 - fallW / 2);
+    // Dark wet rock behind cascade
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(52, 12, 100, 38);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(54, 14, 96, 34);
+
+    if (fallW > 2) {
+      // Top intake river stream pouring into the cliff crest (y = 0..14)
+      ctx.fillStyle = '#1f6fb2';
+      ctx.fillRect(fallX, 0, fallW, 14);
+      ctx.fillStyle = '#2992d6';
+      ctx.fillRect(fallX + 2, 0, Math.max(1, fallW - 4), 14);
+
+      // Vertical waterfall sheet (y = 14..50)
+      ctx.fillStyle = '#1f6fb2';
+      ctx.fillRect(fallX, 14, fallW, 36);
+      ctx.fillStyle = '#2992d6';
+      ctx.fillRect(fallX + 2, 14, Math.max(1, fallW - 4), 36);
+
+      // Animated fast downward waterfall foam streaks
+      const fallShift = Math.floor(this.blinkTimer * 56);
+      for (let fx = fallX + 1; fx < fallX + fallW - 1; fx += 4) {
+        const stripeOffset = (fx * 7) % 12;
+        for (let fy = 12; fy < 50; fy += 10) {
+          const drawY = 12 + ((fy - 12 + fallShift + stripeOffset) % 38);
+          ctx.fillStyle = (fx + fy) % 3 === 0 ? '#ffffff' : '#73eff7';
+          ctx.fillRect(fx, drawY, 2, Math.min(5, 51 - drawY));
+        }
+      }
+
+      // Frothy crest lip where water spills over the cliff edge (y = 11..15)
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(fallX, 11, fallW, 3);
+      ctx.fillStyle = '#ffffff';
+      const lipTick = Math.floor(this.blinkTimer * 10);
+      for (let lx = fallX; lx < fallX + fallW - 2; lx += 5) {
+        if ((lx + lipTick) % 2 === 0) {
+          ctx.fillRect(lx, 12, 3, 2);
+        }
+      }
+
+      // Turbulent white/cyan splash foam pool at waterfall base (y = 46..57)
+      const splashW = Math.min(basinW, fallW + 10);
+      const splashX = Math.round(102 - splashW / 2);
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(splashX, 47, splashW, 4);
+      const foamTick = Math.floor(this.blinkTimer * 12);
+      for (let sx = splashX; sx < splashX + splashW - 2; sx += 3) {
+        const bob = (sx + foamTick) % 3 === 0 ? -1 : (sx + foamTick) % 2;
+        ctx.fillStyle = (sx + foamTick) % 4 === 0 ? '#ffffff' : '#bae6fd';
+        ctx.fillRect(sx, 48 + bob, 2, 3);
+        if ((sx + foamTick) % 5 === 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(sx, 44 - (foamTick % 2), 1, 1);
+        }
+      }
+      // Subtle mist ripple extending slightly downstream
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+      for (let rx = splashX + 2; rx < splashX + splashW - 4; rx += 7) {
+        ctx.fillRect(rx + (foamTick % 2), 53 + ((rx + foamTick) % 3), 4, 1);
       }
     }
 
@@ -1924,7 +3026,23 @@ export class PixelSceneRenderer {
     ctx.fillRect(787, 105, 15, 12);
     drawMatrix(ctx, SPRITE_ECO_STICKER, 781, 80);
 
-    if (hoverTarget?.kind === 'extraction') {
+    // 5.5 Tiny interactive wooden sign beside Río Churupitono waterfall (x: 167, y: 42)
+    ctx.fillStyle = '#0f141c';
+    ctx.fillRect(168, 44, 8, 9);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(170, 47, 2, 5); // Post
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(167, 42, 8, 5); // Board frame
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(168, 43, 6, 3); // Wood plaque
+    ctx.fillStyle = Math.floor(this.blinkTimer * 3) % 4 === 0 ? '#73eff7' : '#fef3c7';
+    ctx.fillRect(169, 44, 4, 1);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(169, 45, 3, 1);
+
+    if (hoverTarget?.kind === 'waterfall_sign') {
+      this.drawCornerBrackets(ctx, 164, 39, 14, 15, '#73eff7', 'LETRERO');
+    } else if (hoverTarget?.kind === 'extraction') {
       this.drawCornerBrackets(ctx, 186, 238, 36, 28, '#73eff7', 'EXTRACCIÓN');
     } else if (hoverTarget?.kind === 'corporate') {
       this.drawCornerBrackets(ctx, 755, 83, 60, 56, '#34d399', 'TIENDA / PR');
@@ -1980,23 +3098,41 @@ export class PixelSceneRenderer {
     trimCol: string,
     riverPct: number
   ): void {
+    const dry = riverPct < 0.35;
+    const stressed = riverPct < 0.62;
     ctx.fillStyle = '#0f141c';
     ctx.fillRect(x + 2, y + 2, w, h);
-    ctx.fillStyle = roofCol;
+    ctx.fillStyle = dry ? '#57534e' : roofCol;
     ctx.fillRect(x, y, w, h - 14);
-    ctx.fillStyle = trimCol;
+    ctx.fillStyle = dry ? '#78716c' : trimCol;
     ctx.fillRect(x, y + Math.floor((h - 14) / 2), w, 2);
     ctx.fillStyle = '#4d2b32';
     ctx.fillRect(x + 5, y + 3, 6, 6);
-    ctx.fillStyle = '#d6c3a5';
+    ctx.fillStyle = dry ? '#a89a84' : stressed ? '#c4b196' : '#d6c3a5';
     ctx.fillRect(x, y + h - 14, w, 14);
     ctx.fillStyle = '#7a444a';
     ctx.fillRect(x + Math.floor(w / 2) - 4, y + h - 10, 8, 10);
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = dry ? '#1e293b' : stressed ? '#0ea5e9' : '#38bdf8';
     ctx.fillRect(x + 5, y + h - 10, 6, 5);
     ctx.fillRect(x + w - 11, y + h - 10, 6, 5);
-    ctx.fillStyle = riverPct > 0.5 ? '#38b764' : '#785a40';
+    // Gradual facade cracks & wilted flowerbox
+    if (stressed) {
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(x + 12, y + h - 12, 1, 5);
+      ctx.fillRect(x + 13, y + h - 9, 2, 1);
+    }
+    if (dry) {
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(x + w - 15, y + h - 13, 1, 7);
+      ctx.fillRect(x + w - 16, y + h - 8, 3, 1);
+    }
+    ctx.fillStyle = riverPct >= 0.65 ? '#38b764' : riverPct >= 0.35 ? '#a16207' : '#573b2c';
     ctx.fillRect(x + 4, y + h - 4, 8, 2);
+    if (riverPct >= 0.65) {
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(x + 5, y + h - 5, 2, 1);
+      ctx.fillRect(x + 9, y + h - 5, 2, 1);
+    }
   }
 
   private renderVillageAndWildlifeProps(
@@ -2004,41 +3140,422 @@ export class PixelSceneRenderer {
     riverPct: number,
     maxHeat: number
   ): void {
-    // NW Fisherman Shack (204, 74, 30, 26)
+    // Wooden Fisherman Pier extending over riverbank edge (148..188, 98..112)
+    ctx.fillStyle = '#0f141c';
+    ctx.fillRect(149, 111, 38, 3);
+    // Support pilings
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(150, 108, 3, 6);
+    ctx.fillRect(162, 108, 3, 6);
+    // Plank deck
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(148, 99, 40, 12);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(148, 99, 40, 9);
+    ctx.fillStyle = '#451a03';
+    for (let px = 152; px < 186; px += 5) {
+      ctx.fillRect(px, 99, 1, 12);
+    }
+    // Mooring bollard post on pier tip
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(149, 101, 3, 6);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(149, 100, 3, 2);
+
+    // NW Fisherman Pescaderia Shack (204, 74, 30, 26)
     ctx.fillStyle = '#0f141c';
     ctx.fillRect(206, 76, 30, 26);
-    ctx.fillStyle = '#7a444a';
-    ctx.fillRect(204, 74, 30, 16);
-    ctx.fillStyle = '#4d2b32';
+    // Roof base (dark nautical slate blue)
+    ctx.fillStyle = riverPct >= 0.35 ? '#1e3a5f' : '#334155';
+    ctx.fillRect(204, 74, 30, 11);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(204, 74, 30, 2);
+    // Nautical blue & white striped Pescaderia awning (y = 85..90)
+    for (let sx = 0; sx < 30; sx += 3) {
+      ctx.fillStyle = (sx / 3) % 2 === 0 ? (riverPct >= 0.35 ? '#0284c7' : '#64748b') : '#f8fafc';
+      ctx.fillRect(204 + sx, 85, Math.min(3, 30 - sx), 5);
+    }
+    ctx.fillStyle = '#0369a1';
+    ctx.fillRect(204, 89, 30, 1);
+    // Weathered timber front wall
+    ctx.fillStyle = riverPct >= 0.4 ? '#d6c3a5' : '#a89a84';
     ctx.fillRect(204, 90, 30, 10);
-    ctx.fillStyle = '#24160e';
-    ctx.fillRect(216, 93, 6, 7);
-
-    // Poblado "Villa Cuenca" Houses
-    this.drawVillageHouse(ctx, 574, 432, 44, 36, '#b45309', '#f59e0b', riverPct);
-    this.drawVillageHouse(ctx, 704, 430, 50, 38, '#334155', '#64748b', riverPct);
-    this.drawVillageHouse(ctx, 784, 432, 44, 36, '#991b1b', '#ef4444', riverPct);
-
-    // Bar Neon Sign
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(204, 98, 30, 2);
+    // Wooden doorway
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(206, 92, 6, 8);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(210, 96, 1, 1);
+    // Fishmonger iced display counter window
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(715, 435, 28, 6);
-    ctx.fillStyle = riverPct < 0.45 ? '#ef4444' : '#22d3ee';
-    ctx.fillRect(717, 437, 24, 2);
+    ctx.fillRect(214, 91, 18, 7);
+    if (riverPct >= 0.35) {
+      ctx.fillStyle = '#bae6fd'; // crushed ice bed
+      ctx.fillRect(215, 95, 16, 3);
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(216, 95, 14, 1);
+      // Fresh fish displayed on ice
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(217, 94, 4, 2);
+      if (riverPct >= 0.55) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(223, 94, 4, 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(228, 94, 3, 2);
+      }
+    }
+    // Roof fish signboard
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(211, 68, 16, 7);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(212, 69, 14, 5);
+    ctx.fillStyle = riverPct >= 0.35 ? '#73eff7' : '#94a3b8';
+    ctx.fillRect(216, 71, 5, 2);
+    ctx.fillRect(221, 70, 1, 3);
+    ctx.fillRect(215, 71, 1, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(217, 71, 1, 1);
+    // Hanging drying fishing net & iced fish crate beside entrance
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(203, 90, 2, 5);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(202, 92, 2, 4);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(230, 97, 6, 4);
+    if (riverPct >= 0.35) {
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(231, 97, 4, 1);
+    }
 
-    // Village Stone Fountain (650, 442, 24, 22)
-    ctx.fillStyle = '#0f141c';
-    ctx.fillRect(652, 444, 24, 22);
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(650, 442, 24, 22);
-    ctx.fillStyle = riverPct >= 0.45 ? '#2992d6' : '#3f2a1d';
-    ctx.fillRect(653, 445, 18, 16);
-    if (riverPct >= 0.45) {
-      ctx.fillStyle = Math.floor(this.blinkTimer * 6) % 2 === 0 ? '#73eff7' : '#ffffff';
-      ctx.fillRect(660, 451, 4, 4);
-    } else {
-      ctx.fillStyle = '#24160e';
-      ctx.fillRect(657, 451, 9, 1);
-      ctx.fillRect(661, 452, 1, 6);
+    // =========================================================================
+    // POBLADO "VILLA CUENCA" BUILDINGS (SE) - Reacting to riverPct deterioration
+    // =========================================================================
+
+    // 1. Herrería "El Yunque" (454, 430, 48, 36)
+    {
+      const hx = 454;
+      const hy = 430;
+      const hw = 48;
+      const hh = 36;
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(hx + 2, hy + 2, hw, hh);
+      // Brick chimney on left
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(hx + 3, hy - 7, 7, 10);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(hx + 2, hy - 8, 9, 2);
+      // Dark iron roof
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(hx, hy, hw, 18);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(hx, hy + 8, hw, 2);
+      // Stone workshop wall
+      ctx.fillStyle = riverPct >= 0.35 ? '#64748b' : '#57534e';
+      ctx.fillRect(hx, hy + 18, hw, 18);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(hx, hy + 34, hw, 2);
+      if (riverPct < 0.55) {
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(hx + 28, hy + 21, 1, 7);
+        ctx.fillRect(hx + 29, hy + 25, 3, 1);
+      }
+      // Forge glowing furnace arch on left
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(hx + 4, hy + 21, 14, 13);
+      const coalPulse = Math.floor(this.blinkTimer * 7) % 2 === 0;
+      if (riverPct >= 0.25) {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(hx + 6, hy + 28, 10, 5);
+        ctx.fillStyle = coalPulse ? '#f97316' : '#feae34';
+        ctx.fillRect(hx + 7, hy + 26, 8, 4);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(hx + 9, hy + 28, 4, 2);
+      } else {
+        ctx.fillStyle = '#44403c'; // cold ash in severe drought
+        ctx.fillRect(hx + 6, hy + 29, 10, 4);
+      }
+      // Hanging tools / horseshoe rack on right wall
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(hx + 22, hy + 21, 18, 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(hx + 24, hy + 23, 2, 7); // tongs/blade
+      ctx.fillRect(hx + 30, hy + 23, 3, 3); // horseshoe
+      ctx.fillRect(hx + 35, hy + 23, 2, 6);
+      // Wooden workshop door
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(hx + 22, hy + 28, 8, 8);
+      // Quenching water barrel beside door
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(hx + 41, hy + 27, 6, 8);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(hx + 41, hy + 30, 6, 1);
+      ctx.fillStyle =
+        riverPct >= 0.55 ? '#22d3ee' : riverPct >= 0.28 ? '#64748b' : '#24160e';
+      ctx.fillRect(hx + 42, hy + 27, 4, 2);
+      // Small anvil emblem on roof
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(hx + 20, hy + 4, 8, 3);
+      ctx.fillRect(hx + 22, hy + 7, 4, 2);
+    }
+
+    // 2. Panadería "La Espiga" (512, 432, 46, 34)
+    {
+      const px = 512;
+      const py = 432;
+      const pw = 46;
+      const ph = 34;
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(px + 2, py + 2, pw, ph);
+      // Brick oven chimney
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(px + 4, py - 6, 6, 8);
+      // Warm terracotta roof
+      ctx.fillStyle = riverPct >= 0.35 ? '#b45309' : '#78716c';
+      ctx.fillRect(px, py, pw, 15);
+      ctx.fillStyle = riverPct >= 0.35 ? '#d97706' : '#a8a29e';
+      ctx.fillRect(px, py + 7, pw, 2);
+      // Bakery awning (striped amber & cream)
+      for (let ax = 0; ax < pw; ax += 4) {
+        ctx.fillStyle = (ax / 4) % 2 === 0 ? (riverPct >= 0.35 ? '#f59e0b' : '#9ca3af') : '#fef3c7';
+        ctx.fillRect(px + ax, py + 15, Math.min(4, pw - ax), 4);
+      }
+      // Cream plaster front wall (weathers & cracks in drought)
+      ctx.fillStyle = riverPct >= 0.6 ? '#f5e6d3' : riverPct >= 0.35 ? '#d6c3a5' : '#a89a84';
+      ctx.fillRect(px, py + 19, pw, 15);
+      if (riverPct < 0.55) {
+        ctx.fillStyle = '#57534e';
+        ctx.fillRect(px + 18, py + 20, 1, 6);
+        ctx.fillRect(px + 19, py + 24, 3, 1);
+      }
+      // Doorway
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(px + 6, py + 23, 8, 11);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(px + 12, py + 28, 1, 1);
+      // Display window with warm bread loaves
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px + 20, py + 21, 21, 9);
+      ctx.fillStyle = riverPct >= 0.4 ? '#fef08a' : '#334155';
+      ctx.fillRect(px + 21, py + 22, 19, 7);
+      if (riverPct >= 0.35) {
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(px + 23, py + 26, 5, 3);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(px + 24, py + 25, 3, 2);
+        if (riverPct >= 0.58) {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(px + 30, py + 26, 4, 3);
+          ctx.fillRect(px + 35, py + 25, 4, 4);
+        }
+      }
+      // Bread basket outside door
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(px + 14, py + 30, 5, 4);
+      if (riverPct >= 0.45) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(px + 15, py + 29, 3, 2);
+      }
+      // Golden baguette/wheat emblem on roof
+      ctx.fillStyle = riverPct >= 0.4 ? '#fcd34d' : '#9ca3af';
+      ctx.fillRect(px + 19, py + 3, 8, 3);
+    }
+
+    // 3. Casa de Doña Carmen (570, 432, 44, 34)
+    this.drawVillageHouse(ctx, 570, 432, 44, 34, '#b45309', '#f59e0b', riverPct);
+
+    // 4. Detailed Village Stone Fountain (646, 438, 28, 24)
+    {
+      const fx = 646;
+      const fy = 438;
+      const fw = 28;
+      const fh = 24;
+      // Outer stone shadow & stepped octagon base
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(fx + 2, fy + 2, fw, fh);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(fx, fy + 2, fw, fh - 4);
+      ctx.fillRect(fx + 2, fy, fw - 4, fh);
+      // Carved highlight stone rim & 4 corner stone pillars
+      ctx.fillStyle = riverPct >= 0.4 ? '#94a3b8' : '#78716c';
+      ctx.fillRect(fx + 2, fy + 1, fw - 4, fh - 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(fx + 2, fy + 1, 3, 3);
+      ctx.fillRect(fx + fw - 5, fy + 1, 3, 3);
+      ctx.fillRect(fx + 2, fy + fh - 4, 3, 3);
+      ctx.fillRect(fx + fw - 5, fy + fh - 4, 3, 3);
+      // Inner basin pool
+      ctx.fillStyle =
+        riverPct >= 0.45 ? '#1f6fb2' : riverPct >= 0.25 ? '#4d3b2c' : '#3f2a1d';
+      ctx.fillRect(fx + 4, fy + 4, fw - 8, fh - 8);
+      if (riverPct >= 0.45) {
+        ctx.fillStyle = '#2992d6';
+        ctx.fillRect(fx + 5, fy + 5, fw - 10, fh - 10);
+      } else if (riverPct < 0.28) {
+        // Cracked dry mud basin
+        ctx.fillStyle = '#24160e';
+        ctx.fillRect(fx + 7, fy + 9, 12, 1);
+        ctx.fillRect(fx + 13, fy + 10, 1, 7);
+        ctx.fillRect(fx + 10, fy + 14, 7, 1);
+      }
+      // Center sculpted pedestal & upper bowl
+      const cx = fx + 14;
+      const cy = fy + 12;
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx - 3, cy - 3, 6, 7);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(cx - 4, cy - 4, 8, 3);
+      ctx.fillRect(cx - 1, cy - 6, 2, 2);
+
+      // Animated water jet & concentric basin ripples
+      if (riverPct >= 0.55) {
+        const tick = Math.floor(this.blinkTimer * 9);
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(cx - 1, cy - 9 - (tick % 2), 2, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx - 3, cy - 7 + (tick % 2), 1, 2);
+        ctx.fillRect(cx + 2, cy - 7 + ((tick + 1) % 2), 1, 2);
+        // Sparkling basin ripples
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.8)';
+        const rOff = tick % 3;
+        ctx.fillRect(cx - 6 - rOff, cy + 2, 2, 1);
+        ctx.fillRect(cx + 5 + rOff, cy + 2, 2, 1);
+        ctx.fillRect(cx - 3, cy + 5 + (rOff % 2), 6, 1);
+      } else if (riverPct >= 0.30) {
+        // Weak sputter trickle
+        if (Math.floor(this.blinkTimer * 4) % 2 === 0) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(cx, cy - 6, 1, 2);
+        }
+      }
+    }
+
+    // 5. Bar "El Grifo Seco" (696, 430, 46, 36)
+    this.drawVillageHouse(ctx, 696, 430, 46, 36, '#334155', '#64748b', riverPct);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(705, 435, 28, 6);
+    ctx.fillStyle = riverPct < 0.45 ? '#ef4444' : '#22d3ee';
+    ctx.fillRect(707, 437, 24, 2);
+
+    // 6. Frutería del Valle (752, 432, 40, 34) - adjacent to Mateo's farm
+    {
+      const fx = 752;
+      const fy = 432;
+      const fw = 40;
+      const fh = 34;
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(fx + 2, fy + 2, fw, fh);
+      // Timber roof
+      ctx.fillStyle = riverPct >= 0.35 ? '#15803d' : '#57534e';
+      ctx.fillRect(fx, fy, fw, 14);
+      ctx.fillStyle = riverPct >= 0.35 ? '#22c55e' : '#78716c';
+      ctx.fillRect(fx, fy + 6, fw, 2);
+      // Green & white striped market awning
+      for (let sx = 0; sx < fw; sx += 4) {
+        ctx.fillStyle = (sx / 4) % 2 === 0 ? (riverPct >= 0.35 ? '#16a34a' : '#6b7280') : '#f8fafc';
+        ctx.fillRect(fx + sx, fy + 14, Math.min(4, fw - sx), 4);
+      }
+      // Shopfront wall
+      ctx.fillStyle = riverPct >= 0.45 ? '#e7d6be' : '#a89a84';
+      ctx.fillRect(fx, fy + 18, fw, 16);
+      // Doorway
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(fx + 4, fy + 22, 7, 12);
+      // Stepped wooden fruit display crates out front
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(fx + 14, fy + 22, 24, 12);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(fx + 15, fy + 23, 10, 4);
+      ctx.fillRect(fx + 27, fy + 23, 10, 4);
+      ctx.fillRect(fx + 15, fy + 29, 10, 4);
+      ctx.fillRect(fx + 27, fy + 29, 10, 4);
+      // Colorful pixel fruits (healthy -> sparse -> empty dusty crates)
+      if (riverPct >= 0.58) {
+        ctx.fillStyle = '#ef4444'; // manzanas
+        ctx.fillRect(fx + 16, fy + 22, 2, 2);
+        ctx.fillRect(fx + 20, fy + 22, 2, 2);
+        ctx.fillRect(fx + 18, fy + 24, 2, 2);
+        ctx.fillStyle = '#f97316'; // naranjas
+        ctx.fillRect(fx + 28, fy + 22, 2, 2);
+        ctx.fillRect(fx + 32, fy + 22, 2, 2);
+        ctx.fillRect(fx + 30, fy + 24, 2, 2);
+        ctx.fillStyle = '#fde047'; // plátanos
+        ctx.fillRect(fx + 16, fy + 28, 4, 2);
+        ctx.fillRect(fx + 21, fy + 29, 3, 2);
+        ctx.fillStyle = '#16a34a'; // sandías
+        ctx.fillRect(fx + 28, fy + 28, 4, 3);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(fx + 33, fy + 28, 3, 3);
+      } else if (riverPct >= 0.30) {
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(fx + 17, fy + 23, 2, 2);
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(fx + 29, fy + 23, 2, 2);
+      }
+      // Tiny apple pixel emblem on roof
+      ctx.fillStyle = riverPct >= 0.4 ? '#ef4444' : '#78716c';
+      ctx.fillRect(fx + 18, fy + 3, 4, 3);
+      ctx.fillStyle = riverPct >= 0.4 ? '#4ade80' : '#78716c';
+      ctx.fillRect(fx + 20, fy + 2, 2, 1);
+    }
+
+    // 7. Granja más grande de Granjero Mateo (804, 424, 58, 42)
+    {
+      const mx = 804;
+      const my = 424;
+      const mw = 58;
+      const mh = 42;
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(mx + 2, my + 2, mw, mh);
+      // Farmhouse roof (left 38px) + Attached barn roof (right 20px)
+      ctx.fillStyle = riverPct >= 0.35 ? '#991b1b' : '#57534e';
+      ctx.fillRect(mx, my, 38, 22);
+      ctx.fillStyle = riverPct >= 0.35 ? '#ef4444' : '#78716c';
+      ctx.fillRect(mx, my + 10, 38, 2);
+      ctx.fillStyle = riverPct >= 0.35 ? '#7c2d12' : '#44403c';
+      ctx.fillRect(mx + 38, my + 6, 20, 16);
+      // Chimney
+      ctx.fillStyle = '#4d2b32';
+      ctx.fillRect(mx + 6, my + 2, 6, 7);
+      // Farmhouse & Barn lower facade
+      ctx.fillStyle = riverPct >= 0.55 ? '#e7d6be' : riverPct >= 0.3 ? '#c4b196' : '#9c8b75';
+      ctx.fillRect(mx, my + 22, 38, 20);
+      ctx.fillStyle = riverPct >= 0.4 ? '#92400e' : '#6b5344';
+      ctx.fillRect(mx + 38, my + 22, 20, 20);
+      // Farmhouse door (at x=820..828, y=456 — family exits here!)
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(mx + 16, my + 30, 8, 12);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(mx + 22, my + 36, 1, 1);
+      // Farmhouse windows & flowerboxes
+      ctx.fillStyle = riverPct >= 0.35 ? '#38bdf8' : '#1e293b';
+      ctx.fillRect(mx + 5, my + 28, 7, 6);
+      ctx.fillRect(mx + 28, my + 28, 7, 6);
+      ctx.fillStyle = riverPct >= 0.6 ? '#38b764' : '#785a40';
+      ctx.fillRect(mx + 4, my + 35, 9, 2);
+      if (riverPct >= 0.65) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(mx + 5, my + 34, 2, 1);
+        ctx.fillRect(mx + 9, my + 34, 2, 1);
+      }
+      // Barn double doors + hayloft window + farm water trough
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(mx + 42, my + 28, 12, 14);
+      ctx.fillStyle = '#fde68a'; // hay peeking in loft
+      ctx.fillRect(mx + 45, my + 14, 6, 5);
+      // Farm water trough outside barn
+      ctx.fillStyle = '#573b2c';
+      ctx.fillRect(mx + 41, my + 40, 14, 4);
+      if (riverPct >= 0.45) {
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(mx + 42, my + 41, 12, 2);
+      }
+      // Cracks on walls during drought
+      if (riverPct < 0.5) {
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(mx + 13, my + 24, 1, 6);
+        ctx.fillRect(mx + 26, my + 36, 2, 5);
+      }
     }
 
     if (riverPct < 0.55) {
@@ -2164,21 +3681,190 @@ export class PixelSceneRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // NPCs
-    for (const npc of NPCS) {
-      const nx = Math.round(npc.x - 4);
-      const ny = Math.round(npc.y - 10 + Math.round(Math.sin(this.blinkTimer * 3 + npc.x * 0.05) * 0.6));
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(Math.round(npc.x - 3), Math.round(npc.y + 1), 6, 2);
-      ctx.fillStyle = npc.hairColor;
-      ctx.fillRect(nx + 1, ny, 6, 3);
+    // Don Paco's river boat + fishing net + Don Paco boat/pier animation
+    this.renderPacoBoatAndNet(ctx, riverPct);
+
+    // Mateo's Family (wife + 2 kids exiting farmhouse, walking around, carrying umbrellas when raining)
+    for (const m of this.mateoFamily) {
+      if (m.phase === 'inside') continue;
+      const fx = Math.round(m.x);
+      const fy = Math.round(m.y);
+      const moving = m.phase === 'exiting' || m.phase === 'strolling' || m.phase === 'returning';
+      const stride = moving ? Math.round(Math.sin(m.animTime * 11) * 1) : 0;
+      const bodyTop = fy - (m.isChild ? 8 : 10);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(fx - 3, fy + 1, 6, 2);
+
+      // Hair + face
+      ctx.fillStyle = m.hairColor;
+      ctx.fillRect(fx - 2, bodyTop, 5, 2);
       ctx.fillStyle = '#f4ccb8';
-      ctx.fillRect(nx + 2, ny + 2, 4, 3);
-      ctx.fillStyle = npc.shirtColor;
-      ctx.fillRect(nx + 1, ny + 5, 6, 4);
+      ctx.fillRect(fx - 2, bodyTop + 2, 4, 2);
+      // Shirt/dress
+      ctx.fillStyle = m.shirtColor;
+      ctx.fillRect(fx - 2, bodyTop + 4, 5, m.isChild ? 3 : 4);
+      // Legs
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(nx + 2, ny + 9, 2, 2);
-      ctx.fillRect(nx + 4, ny + 9, 2, 2);
+      ctx.fillRect(fx - 2 + stride, fy - 1, 2, 2);
+      ctx.fillRect(fx + 1 - stride, fy - 1, 2, 2);
+
+      // Umbrella whenever it is raining!
+      if (this.currentWeatherKind === 'rain') {
+        const ux = fx;
+        const uy = bodyTop - 4;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(ux + 2, uy + 2, 1, 4); // umbrella handle
+        ctx.fillStyle = m.umbrellaColor;
+        ctx.fillRect(ux - 3, uy, 7, 2);
+        ctx.fillRect(ux - 2, uy - 1, 5, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ux - 1, uy - 1, 1, 1);
+      }
+    }
+
+    // Children playing around the detailed Villa Cuenca fountain (660, 450)
+    for (const k of this.fountainKids) {
+      const joyful = riverPct >= 0.55;
+      const sluggish = riverPct >= 0.30 && riverPct < 0.55;
+      const kx = joyful || sluggish
+        ? Math.round(660 + Math.cos(k.angle) * k.radiusX)
+        : k.restX;
+      const ky = joyful || sluggish
+        ? Math.round(450 + Math.sin(k.angle) * k.radiusY)
+        : k.restY;
+      const hop = joyful ? Math.max(0, Math.round(Math.abs(Math.sin(k.phase)) * 2.5)) : 0;
+      const stride = joyful || sluggish ? Math.round(Math.sin(k.phase * 1.4) * 1) : 0;
+      const topY = ky - 8 - hop + (joyful || sluggish ? 0 : 2);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(kx - 2, ky + 1, 5, 1);
+
+      // Head / cap
+      ctx.fillStyle = k.capColor ?? k.hairColor;
+      ctx.fillRect(kx - 2, topY, 4, 2);
+      ctx.fillStyle = '#f4ccb8';
+      ctx.fillRect(kx - 2, topY + 2, 4, 2);
+      // Shirt
+      ctx.fillStyle = k.shirtColor;
+      ctx.fillRect(kx - 2, topY + 4, 4, 3);
+      // Animated arms waving when joyful
+      if (joyful) {
+        const wave = Math.floor(k.phase) % 2 === 0 ? -1 : 0;
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(kx - 3, topY + 4 + wave, 1, 2);
+        ctx.fillRect(kx + 2, topY + 4 - wave, 1, 2);
+      }
+      // Legs
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(kx - 2 + stride, ky - 1 - hop, 1, 2);
+      ctx.fillRect(kx + 1 - stride, ky - 1 - hop, 1, 2);
+    }
+
+    // NPCs (with custom blacksmith hammering, baker hat, greengrocer apron, farmer hat)
+    for (const npc of NPCS) {
+      if (npc.id === 'paco' && this.pacoTrip.phase !== 'idle') {
+        continue; // Rendered dynamically via renderPacoBoatAndNet during fishing trip
+      }
+      const nx = Math.round(npc.x - 4);
+      const bobIdle = npc.id === 'bruno' ? 0 : Math.round(Math.sin(this.blinkTimer * 3 + npc.x * 0.05) * 0.6);
+      const ny = Math.round(npc.y - 10 + bobIdle);
+
+      if (npc.id === 'bruno') {
+        // Iron Anvil (yunque) right beside Herrero Bruno
+        const ax = Math.round(npc.x - 11);
+        const ay = Math.round(npc.y - 3);
+        ctx.fillStyle = '#0f141c';
+        ctx.fillRect(ax - 1, ay + 4, 9, 2);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(ax + 1, ay + 2, 5, 3); // base
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(ax - 1, ay, 8, 2); // horn & face
+        ctx.fillRect(ax - 2, ay, 2, 1);
+
+        // Animated hammer cycle + glowing hot iron + flying sparks!
+        const cycle = (this.blinkTimer * 3.6) % 1;
+        const strike = cycle < 0.22;
+        if (riverPct >= 0.2) {
+          ctx.fillStyle = strike ? '#fef08a' : '#f97316';
+          ctx.fillRect(ax + 2, ay - 1, 3, 1);
+        }
+        // Bruno shadow & body
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.fillRect(Math.round(npc.x - 3), Math.round(npc.y + 1), 6, 2);
+        ctx.fillStyle = npc.hairColor;
+        ctx.fillRect(nx + 1, ny, 6, 3);
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(nx + 2, ny + 2, 4, 3);
+        ctx.fillStyle = npc.shirtColor;
+        ctx.fillRect(nx + 1, ny + 5, 6, 4);
+        ctx.fillStyle = '#451a03'; // leather blacksmith apron
+        ctx.fillRect(nx + 2, ny + 5, 4, 4);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(nx + 2, ny + 9, 2, 2);
+        ctx.fillRect(nx + 4, ny + 9, 2, 2);
+
+        // Swinging hammer arm
+        const hammerY = strike ? ay - 3 : cycle < 0.65 ? ny + 1 : ny + 3;
+        const hammerX = strike ? ax + 2 : nx - 2;
+        ctx.fillStyle = '#78350f'; // wooden handle
+        ctx.fillRect(hammerX + 1, hammerY + 2, 3, 1);
+        ctx.fillStyle = '#cbd5e1'; // iron hammer head
+        ctx.fillRect(hammerX - 1, hammerY, 3, 3);
+
+        // Sparks on anvil impact
+        if (strike) {
+          const spShift = Math.floor(cycle * 20);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(ax - 1 - (spShift % 3), ay - 2 - (spShift % 2), 1, 1);
+          ctx.fillRect(ax + 5 + (spShift % 2), ay - 3, 1, 1);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(ax + 1, ay - 4, 1, 1);
+          ctx.fillRect(ax + 6, ay - 1, 1, 1);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(Math.round(npc.x - 3), Math.round(npc.y + 1), 6, 2);
+
+        if (npc.id === 'rosa') {
+          // Tall white baker toque
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(nx + 1, ny - 2, 6, 3);
+          ctx.fillStyle = npc.hairColor;
+          ctx.fillRect(nx + 1, ny + 1, 6, 1);
+        } else if (npc.id === 'mateo') {
+          // Wide straw farmer hat
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(nx, ny + 1, 8, 1);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(nx + 1, ny - 1, 6, 2);
+        } else {
+          ctx.fillStyle = npc.hairColor;
+          ctx.fillRect(nx + 1, ny, 6, 3);
+        }
+
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(nx + 2, ny + 2, 4, 3);
+        ctx.fillStyle = npc.shirtColor;
+        ctx.fillRect(nx + 1, ny + 5, 6, 4);
+
+        if (npc.id === 'rosa') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(nx + 2, ny + 6, 4, 3);
+        } else if (npc.id === 'sofia') {
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(nx + 2, ny + 6, 4, 3);
+        } else if (npc.id === 'mateo') {
+          ctx.fillStyle = '#78350f'; // wooden garden hoe held beside Mateo
+          ctx.fillRect(nx + 7, ny + 3, 1, 8);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(nx + 6, ny + 10, 3, 1);
+        }
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(nx + 2, ny + 9, 2, 2);
+        ctx.fillRect(nx + 4, ny + 9, 2, 2);
+      }
 
       if (!nearbyNpc || nearbyNpc.id !== npc.id) {
         const bob = Math.round(Math.sin(this.blinkTimer * 4 + npc.y * 0.05) * 1);
@@ -2445,24 +4131,12 @@ export class PixelSceneRenderer {
       this.drawCornerBrackets(ctx, drawAx - 3, drawAy - 2, 16, 16, '#73eff7', 'OPERADOR');
     }
 
-    const showCrows = riverPct < 0.45 || state.overheated;
-    const showSongbirds = riverPct >= 0.52 && !state.overheated;
-    if (showSongbirds || showCrows) {
-      for (const b of this.birds) {
-        const flap = Math.floor(this.blinkTimer * 9 + b.phase) % 2 === 0;
-        const bSprite = showCrows
-          ? flap
-            ? SPRITE_CROW_1
-            : SPRITE_CROW_2
-          : flap
-          ? SPRITE_BIRD_1
-          : SPRITE_BIRD_2;
-        drawMatrix(ctx, bSprite, b.x, b.y);
-      }
-    }
+    this.renderSeagulls(ctx);
 
     for (const p of this.steam) {
       const progress = p.life / p.maxLife;
+      const baseAlpha = p.alpha ?? 0.85;
+      ctx.globalAlpha = Math.max(0.05, baseAlpha * (1 - progress * 0.88));
       let tint: string | undefined = p.tint;
       if (!tint) {
         if (state.overheated && progress < 0.4) {
@@ -2479,9 +4153,10 @@ export class PixelSceneRenderer {
         drawMatrix(ctx, SPRITE_STEAM_MD, p.x - 3, p.y - 2, tint);
       } else {
         ctx.fillStyle = tint ?? '#f4f4f4';
-        ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
       }
     }
+    ctx.globalAlpha = 1;
 
     for (const fx of upgradeEffects) {
       const p = fx.life / fx.maxLife;
@@ -2529,6 +4204,237 @@ export class PixelSceneRenderer {
       ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
     }
     ctx.globalAlpha = 1;
+  }
+
+  private renderSeagulls(ctx: CanvasRenderingContext2D): void {
+    for (const g of this.seagulls) {
+      const gx = Math.round(g.x);
+      const gy = Math.round(g.y);
+      const drawY = Math.round(g.y - g.alt);
+
+      if (g.mode === 'fallen') {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.fillRect(gx - 3, gy + 1, 7, 2);
+        drawMatrix(ctx, SPRITE_GULL_FALLEN, gx - 3, gy - 2);
+        continue;
+      }
+
+      if (g.mode === 'perch' && g.alt <= 1) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fillRect(gx - 2, gy + 1, 5, 2);
+        const hop = Math.sin(this.blinkTimer * 5 + g.phase) > 0.92 ? -1 : 0;
+        drawMatrix(
+          ctx,
+          g.facing === 'right' ? SPRITE_GULL_PERCH_R : SPRITE_GULL_PERCH_L,
+          gx - 3,
+          gy - 4 + hop
+        );
+        continue;
+      }
+
+      // Ground altitude shadow underneath flying or falling gull
+      if (g.alt > 2) {
+        ctx.fillStyle = 'rgba(9, 13, 20, 0.26)';
+        ctx.fillRect(gx - 2, gy + 1, 5, 2);
+      }
+
+      if (g.mode === 'falling') {
+        const flutter = Math.floor(this.blinkTimer * 14 + g.phase) % 2 === 0;
+        drawMatrix(ctx, flutter ? SPRITE_GULL_FLY1 : SPRITE_GULL_FLY2, gx - 4, drawY - 3);
+        continue;
+      }
+
+      const cycle = (this.blinkTimer * 6 + g.phase) % 6;
+      const sprite =
+        cycle < 2.2 ? SPRITE_GULL_GLIDE : Math.floor(cycle * 2) % 2 === 0 ? SPRITE_GULL_FLY1 : SPRITE_GULL_FLY2;
+      drawMatrix(ctx, sprite, gx - 4, drawY - 3);
+    }
+  }
+
+  private renderPacoBoatAndNet(ctx: CanvasRenderingContext2D, riverPct: number): void {
+    const pt = this.pacoTrip;
+    const bob = riverPct >= 0.18 ? Math.round(Math.sin(this.blinkTimer * 3.2) * 0.8) : 0;
+    const bx = Math.round(pt.boatX);
+    const by = Math.round(pt.boatY + bob);
+    const sailing = pt.phase === 'sail_out' || pt.phase === 'sail_back';
+    const aboard =
+      pt.phase === 'boarding' ||
+      pt.phase === 'sail_out' ||
+      pt.phase === 'cast_net' ||
+      pt.phase === 'fishing_wait' ||
+      pt.phase === 'haul_net' ||
+      pt.phase === 'sail_back' ||
+      pt.phase === 'disembark';
+
+    // Water wake ripples when sailing
+    if (sailing && riverPct >= 0.18) {
+      const wakeDir = pt.boatFacing === 'left' ? 1 : -1;
+      const wStep = Math.floor(this.blinkTimer * 10) % 4;
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+      ctx.fillRect(bx + wakeDir * (9 + wStep), by - 3, 3, 1);
+      ctx.fillRect(bx + wakeDir * (9 + wStep), by + 3, 3, 1);
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(bx + wakeDir * (12 + ((wStep + 2) % 4)), by - 1, 4, 2);
+    }
+
+    // Mooring rope from pier bollard (150, 104) to boat bow when docked
+    if (
+      pt.phase === 'idle' ||
+      pt.phase === 'to_pier' ||
+      pt.phase === 'to_home'
+    ) {
+      const rx0 = bx + 7;
+      const ry0 = by;
+      const rx1 = 150;
+      const ry1 = 104;
+      ctx.fillStyle = '#fde68a';
+      const steps = Math.max(4, Math.abs(rx1 - rx0));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = Math.round(rx0 + (rx1 - rx0) * t);
+        const py = Math.round(ry0 + (ry1 - ry0) * t + Math.sin(t * Math.PI) * 1.5);
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+
+    // Wooden skiff shadow/ripple ring
+    ctx.fillStyle = riverPct >= 0.18 ? 'rgba(15, 23, 42, 0.38)' : 'rgba(0, 0, 0, 0.45)';
+    ctx.fillRect(bx - 8, by + 2, 16, 4);
+    if (riverPct >= 0.18 && Math.floor(this.blinkTimer * 3) % 2 === 0) {
+      ctx.fillStyle = 'rgba(115, 239, 247, 0.45)';
+      ctx.fillRect(bx - 9, by + 3, 2, 1);
+      ctx.fillRect(bx + 8, by + 3, 2, 1);
+    }
+
+    // Boat hull (point toward boatFacing)
+    const dir = pt.boatFacing === 'left' ? -1 : 1;
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(bx - 7, by - 3, 14, 7);
+    ctx.fillRect(bx + dir * 8 - (dir < 0 ? 1 : 0), by - 2, 2, 5);
+    ctx.fillRect(bx + dir * 9 - (dir < 0 ? 0 : 0), by - 1, 1, 3);
+    // Inner plank deck
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(bx - 6, by - 2, 12, 5);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(bx - 4, by - 1, 8, 3);
+    // Cross thwart bench & coiled rope at bow
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(bx - 1, by - 2, 2, 5);
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(bx + dir * 5, by - 1, 2, 2);
+
+    // Caught fish glinting inside boat crate on return
+    if (pt.caughtFish > 0 && (pt.phase === 'haul_net' || pt.phase === 'sail_back' || pt.phase === 'disembark')) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(bx - dir * 5, by - 2, 3, 3);
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(bx - dir * 5, by - 2, 2, 2);
+      ctx.fillStyle = '#ffffff';
+      if (Math.floor(this.blinkTimer * 8) % 2 === 0) {
+        ctx.fillRect(bx - dir * 4, by - 2, 1, 1);
+      }
+    }
+
+    // Animated rowing oars when sailing
+    if (sailing) {
+      const rowWave = Math.round(Math.sin(this.blinkTimer * 10) * 2);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(bx - 1 + rowWave, by - 6, 1, 4);
+      ctx.fillRect(bx - 1 + rowWave, by + 3, 1, 4);
+      ctx.fillStyle = '#73eff7';
+      if (Math.abs(rowWave) >= 1) {
+        ctx.fillRect(bx - 2 + rowWave, by - 7, 3, 1);
+        ctx.fillRect(bx - 2 + rowWave, by + 7, 3, 1);
+      }
+    }
+
+    // Cast Fishing Net (when netProgress > 0)
+    if (pt.netProgress > 0.02) {
+      const p = pt.netProgress;
+      const arcLift = pt.phase === 'cast_net' ? Math.sin(p * Math.PI) * 11 : 0;
+      const nx = Math.round(bx + (pt.netTargetX - bx) * p);
+      const ny = Math.round(by + (pt.netTargetY - by) * p - arcLift);
+
+      // Tow line from Don Paco's hands to the net
+      ctx.fillStyle = '#e2e8f0';
+      const lineSteps = Math.max(6, Math.round(Math.hypot(nx - bx, ny - by)));
+      for (let i = 1; i < lineSteps; i++) {
+        const t = i / lineSteps;
+        ctx.fillRect(
+          Math.round(bx + (nx - bx) * t),
+          Math.round(by - 4 + (ny - (by - 4)) * t - Math.sin(t * Math.PI) * (arcLift * 0.35)),
+          1,
+          1
+        );
+      }
+
+      // Splash ripples once net lands in river
+      if (p >= 0.85) {
+        const rippleTick = Math.floor(this.blinkTimer * 8) % 3;
+        const rad = 6 + rippleTick * 2;
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(nx - rad, ny, 2, 1);
+        ctx.fillRect(nx + rad - 1, ny, 2, 1);
+        ctx.fillRect(nx, ny - Math.round(rad * 0.6), 2, 1);
+        ctx.fillRect(nx, ny + Math.round(rad * 0.6), 2, 1);
+      }
+
+      // Pixel diamond/grid mesh net with orange cork floats
+      const nSize = Math.max(3, Math.round(3 + 6 * p));
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      for (let dy = -nSize + 2; dy <= nSize - 2; dy += 2) {
+        for (let dx = -nSize + 2; dx <= nSize - 2; dx += 2) {
+          if (Math.abs(dx) + Math.abs(dy) <= nSize + 1) {
+            ctx.fillRect(nx + dx, ny + dy, 1, 1);
+          }
+        }
+      }
+      // Cork floats on net perimeter
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(nx - nSize + 1, ny, 2, 2);
+      ctx.fillRect(nx + nSize - 2, ny, 2, 2);
+      ctx.fillRect(nx, ny - nSize + 2, 2, 2);
+      ctx.fillRect(nx, ny + nSize - 2, 2, 2);
+
+      // Fish glinting inside net during wait & haul
+      if (pt.phase === 'fishing_wait' || pt.phase === 'haul_net') {
+        const twinkle = Math.floor(this.blinkTimer * 9) % 3;
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(nx - 2 + twinkle, ny - 1, 2, 1);
+        if (pt.caughtFish >= 2 || twinkle !== 1) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(nx + 1 - twinkle, ny + 1, 2, 1);
+        }
+      }
+    }
+
+    // Draw Don Paco himself when walking on pier or seated in boat
+    if (pt.phase !== 'idle') {
+      const px = Math.round(pt.pacoX);
+      const py = Math.round(aboard ? by - 7 : pt.pacoY - 10);
+      if (!aboard) {
+        const stride = Math.round(Math.sin(this.blinkTimer * 10) * 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(px - 3, Math.round(pt.pacoY + 1), 6, 2);
+        // Legs walking
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px - 2 + stride, py + 9, 2, 2);
+        ctx.fillRect(px + 1 - stride, py + 9, 2, 2);
+      }
+      // Hair + Fisherman cap brim + Head + Shirt
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(px - 3, py, 6, 3);
+      ctx.fillStyle = '#f4ccb8';
+      ctx.fillRect(px - 2, py + 2, 4, 3);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px - 3, py + 5, 6, aboard ? 3 : 4);
+      // Animated arms casting/hauling net
+      if (pt.phase === 'cast_net' || pt.phase === 'haul_net') {
+        const armUp = Math.floor(this.blinkTimer * 8) % 2 === 0;
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(px - 4, py + (armUp ? 2 : 5), 2, 2);
+      }
+    }
   }
 
   private renderScreenHUDLayer(
@@ -2714,6 +4620,11 @@ export class PixelSceneRenderer {
       ctx.fillText(text, bx + 4, by - 1);
     }
 
+    // 2.5 Animated Río Churupitono Waterfall Plaque Popup
+    if (this.waterfallSignTimer > 0) {
+      this.renderWaterfallSignPopup(ctx, camX, camY, leftBound, rightBound, topBound, bottomBound);
+    }
+
     // 3. Compact Top-Down Minimap placed in selected non-overlapping HUD corner
     if (!showMinimap) return;
 
@@ -2728,25 +4639,35 @@ export class PixelSceneRenderer {
     ctx.fillRect(mmX, mmY, 1, mmH);
     ctx.fillRect(mmX + mmW - 1, mmY, 1, mmH);
 
-    // River on minimap
+    // River + top waterfall on minimap (full north-to-south channel)
     ctx.fillStyle = '#1f6fb2';
     ctx.fillRect(
       mmX + Math.round(46 * sx),
-      mmY + Math.round(54 * sy),
+      mmY + 1,
       Math.round(112 * sx),
-      Math.round(416 * sy)
+      mmH - 2
     );
+    ctx.fillStyle = '#73eff7';
+    ctx.fillRect(mmX + Math.round(54 * sx), mmY + Math.round(46 * sy), Math.round(96 * sx), 1);
 
     if (state.upgrades.turbine > 0) {
       ctx.fillStyle = '#22d3ee';
       ctx.fillRect(mmX + Math.round(268 * sx) - 1, mmY + Math.round(260 * sy) - 1, 2, 2);
     }
 
-    // Poblado houses on minimap
+    // Poblado buildings on minimap (Herreria, Panaderia, Carmen, Bar, Fruteria, Granja de Mateo)
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(mmX + Math.round(454 * sx), mmY + Math.round(430 * sy), 4, 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(mmX + Math.round(512 * sx), mmY + Math.round(432 * sy), 3, 2);
     ctx.fillStyle = '#b45309';
-    ctx.fillRect(mmX + Math.round(574 * sx), mmY + Math.round(432 * sy), 3, 2);
-    ctx.fillRect(mmX + Math.round(704 * sx), mmY + Math.round(430 * sy), 3, 2);
-    ctx.fillRect(mmX + Math.round(784 * sx), mmY + Math.round(432 * sy), 3, 2);
+    ctx.fillRect(mmX + Math.round(570 * sx), mmY + Math.round(432 * sy), 3, 2);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(mmX + Math.round(696 * sx), mmY + Math.round(430 * sy), 3, 2);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(mmX + Math.round(752 * sx), mmY + Math.round(432 * sy), 3, 2);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(mmX + Math.round(804 * sx), mmY + Math.round(424 * sy), 5, 3);
 
     // 10 Plots on minimap
     for (const cfg of SERVER_PLOTS) {
@@ -2803,5 +4724,97 @@ export class PixelSceneRenderer {
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(mmX + Math.round(avatar.x * sx) - 1, mmY + Math.round(avatar.y * sy) - 1, 2, 2);
+  }
+
+  private renderWaterfallSignPopup(
+    ctx: CanvasRenderingContext2D,
+    camX: number,
+    camY: number,
+    leftBound: number,
+    rightBound: number,
+    topBound: number,
+    bottomBound: number
+  ): void {
+    const elapsed = this.waterfallSignDuration - this.waterfallSignTimer;
+    const fadeIn = Math.min(1, elapsed / 0.25);
+    const fadeOut = Math.min(1, this.waterfallSignTimer / 0.65);
+    const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
+    if (alpha <= 0.01) return;
+
+    const title = 'RÍO CHURUPITONO';
+    const line1 = '¡De los ríos más grandes del país!';
+    const line2 = '(50.000 L cúbicos de agua)';
+
+    const totalChars = title.length + line1.length + line2.length;
+    const revealed = Math.min(totalChars, Math.floor(elapsed * 42));
+    const tStr = title.slice(0, revealed);
+    const l1Str = revealed > title.length ? line1.slice(0, revealed - title.length) : '';
+    const l2Str =
+      revealed > title.length + line1.length
+        ? line2.slice(0, revealed - title.length - line1.length)
+        : '';
+
+    const bw = 186;
+    const bh = 42;
+    const signScreenX = Math.round(171 - camX);
+    const signScreenY = Math.round(42 - camY);
+    const bob = Math.round(Math.sin(elapsed * 4.2) * 1.5);
+    const slideY = Math.round((1 - fadeIn) * 6);
+
+    const bx = Math.max(leftBound, Math.min(rightBound - bw, signScreenX + 8));
+    const by = Math.max(topBound, Math.min(bottomBound - bh, signScreenY - 12 + bob + slideY));
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Drop shadow & dark ocean panel
+    ctx.fillStyle = 'rgba(4, 9, 17, 0.94)';
+    ctx.fillRect(bx + 2, by + 2, bw, bh);
+    ctx.fillStyle = 'rgba(10, 22, 38, 0.96)';
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Animated shimmer cyan border
+    const shimmer = Math.floor(elapsed * 12) % 2 === 0;
+    ctx.fillStyle = shimmer ? '#73eff7' : '#22d3ee';
+    ctx.fillRect(bx, by, bw, 1);
+    ctx.fillRect(bx, by + bh - 1, bw, 1);
+    ctx.fillRect(bx, by, 1, bh);
+    ctx.fillRect(bx + bw - 1, by, 1, bh);
+
+    // Animated water-wave strip along the bottom
+    for (let wx = 2; wx < bw - 2; wx += 3) {
+      const waveH = Math.sin(elapsed * 7 + wx * 0.35) > 0 ? 2 : 1;
+      ctx.fillStyle = (wx + Math.floor(elapsed * 10)) % 6 === 0 ? '#73eff7' : '#1f6fb2';
+      ctx.fillRect(bx + wx, by + bh - 2 - waveH, 2, waveH);
+    }
+
+    // Little animated droplet icon next to title
+    const dropBob = Math.floor(elapsed * 6) % 2;
+    ctx.fillStyle = '#73eff7';
+    ctx.fillRect(bx + 7, by + 6 + dropBob, 2, 4);
+    ctx.fillRect(bx + 6, by + 8 + dropBob, 4, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx + 7, by + 7 + dropBob, 1, 1);
+
+    ctx.font = 'bold 5px "Press Start 2P", monospace';
+    ctx.fillStyle = '#73eff7';
+    ctx.fillText(tStr, bx + 14, by + 11);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(l1Str, bx + 7, by + 22);
+
+    ctx.fillStyle = '#ffcd75';
+    ctx.fillText(l2Str, bx + 7, by + 32);
+
+    // Blinking cursor while typing
+    if (revealed < totalChars && Math.floor(elapsed * 14) % 2 === 0) {
+      const curStr = l2Str ? l2Str : l1Str ? l1Str : tStr;
+      const curY = l2Str ? by + 27 : l1Str ? by + 17 : by + 6;
+      const curX = (l2Str || l1Str ? bx + 7 : bx + 14) + curStr.length * 5 + 1;
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(Math.min(bx + bw - 6, curX), curY, 3, 5);
+    }
+
+    ctx.restore();
   }
 }
