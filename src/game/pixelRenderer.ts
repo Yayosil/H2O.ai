@@ -1578,14 +1578,25 @@ export class PixelSceneRenderer {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
       ctx.fillRect(0, 0, this.viewW, this.viewH);
 
-      // Slow drifting ground cloud shadows
-      ctx.fillStyle = 'rgba(10, 15, 26, 0.14)';
-      for (let i = 0; i < 3; i++) {
-        const span = this.viewW + 160;
-        const cx = ((Math.floor(this.blinkTimer * (12 + i * 3)) + i * 190) % span) - 110;
-        const cy = 54 + i * Math.max(70, Math.floor(this.viewH * 0.26));
-        ctx.fillRect(cx, cy, 96, 26);
-        ctx.fillRect(cx + 18, cy - 8, 60, 42);
+      // Terrain-anchored cloud shadows (static in world coordinates so camera movement never drags them)
+      const terrainClouds: ReadonlyArray<[number, number, number, number]> = [
+        [52, 74, 108, 30],
+        [318, 42, 126, 34],
+        [632, 66, 118, 32],
+        [178, 242, 112, 30],
+        [498, 266, 134, 34],
+        [734, 386, 116, 32],
+        [114, 410, 104, 28],
+      ];
+      for (const [wx, wy, cw, ch] of terrainClouds) {
+        const sx = Math.round(wx - camX);
+        const sy = Math.round(wy - camY);
+        if (sx + cw < -12 || sx > this.viewW + 12 || sy + ch < -12 || sy > this.viewH + 12) continue;
+        ctx.fillStyle = 'rgba(8, 13, 24, 0.16)';
+        ctx.fillRect(sx, sy, cw, ch);
+        ctx.fillRect(sx + Math.round(cw * 0.18), sy - 7, Math.round(cw * 0.64), ch + 14);
+        ctx.fillStyle = 'rgba(8, 13, 24, 0.09)';
+        ctx.fillRect(sx + Math.round(cw * 0.28), sy - 11, Math.round(cw * 0.44), ch + 22);
       }
     } else if (weather.kind === 'rain' || this.raindrops.length > 0) {
       if (weather.kind === 'rain') {
@@ -2213,15 +2224,24 @@ export class PixelSceneRenderer {
       }
     }
 
-    // Subterranean Aquifer Drill Rig (at 168, 366)
+    // Subterranean Aquifer Drill Rig (at 168, 366) — scales visually Lv.1..8
     const aqLvl = state.upgrades.aquifer;
     if (aqLvl > 0) {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(166, 362, 22, 22);
       ctx.fillStyle = '#334155';
       ctx.fillRect(167, 363, 20, 20);
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = aqLvl >= 5 ? '#475569' : '#64748b';
       ctx.fillRect(170, 359, 14, 12);
+
+      // Bolted pad rivets (Lv.2+)
+      if (aqLvl >= 2) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(168, 364, 1, 1);
+        ctx.fillRect(185, 364, 1, 1);
+        ctx.fillRect(168, 381, 1, 1);
+        ctx.fillRect(185, 381, 1, 1);
+      }
 
       const drillJitter = Math.floor(this.blinkTimer * (8 + aqLvl * 2)) % 2;
       ctx.fillStyle = '#94a3b8';
@@ -2230,22 +2250,58 @@ export class PixelSceneRenderer {
       ctx.fillRect(175, 371, 4, 4);
 
       if (aqLvl >= 2) {
+        // North condenser drum
         ctx.fillStyle = '#155e75';
         ctx.fillRect(165, 347, 12, 11);
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(167, 349, 8, 2);
       }
+      if (aqLvl >= 3) {
+        // Copper pressure manifold & warning beacon
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(178, 353, 6, 5);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#feae34' : '#78350f';
+        ctx.fillRect(180, 351, 2, 2);
+      }
       if (aqLvl >= 4) {
+        // South auxiliary bore pump
         ctx.fillStyle = '#334155';
         ctx.fillRect(168, 391, 14, 14);
         ctx.fillStyle = Math.floor(this.blinkTimer * 8) % 2 === 0 ? '#73eff7' : '#1f6fb2';
         ctx.fillRect(172, 395, 6, 6);
       }
+      if (aqLvl >= 5) {
+        // Steel A-frame derrick tower over rig
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(172, 350, 2, 10);
+        ctx.fillRect(180, 350, 2, 10);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(173, 347, 8, 3);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 7) % 2 === 0 ? '#ef4444' : '#fca5a5';
+        ctx.fillRect(176, 345, 2, 2);
+      }
       if (aqLvl >= 6) {
+        // Deep north turbo-bore station
         ctx.fillStyle = '#334155';
         ctx.fillRect(168, 328, 14, 14);
         ctx.fillStyle = Math.floor(this.blinkTimer * 8 + 1) % 2 === 0 ? '#73eff7' : '#1f6fb2';
         ctx.fillRect(172, 332, 6, 6);
+      }
+      if (aqLvl >= 7) {
+        // Twin cyan stabilizer coils
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(162, 366, 4, 14);
+        ctx.fillRect(188, 366, 4, 14);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(163, 368, 2, 10);
+        ctx.fillRect(189, 368, 2, 10);
+      }
+      if (aqLvl >= 8) {
+        // Max Pleistocene Mega-Extractor crown & energized bore beam
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(167, 360, 20, 2);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 14) % 2 === 0 ? '#ffffff' : '#73eff7';
+        ctx.fillRect(176, 364, 2, 15);
       }
     }
   }
@@ -2424,9 +2480,10 @@ export class PixelSceneRenderer {
       return;
     }
 
-    // BUILT DATA CENTER — scales independently by this plot's hardwareLevel, coolingLevel
+    // BUILT DATA CENTER — scales independently by hardwareLevel (1..8), coolingLevel (0..6), tankLevel (0..6)
     const hw = plot.hardwareLevel;
     const cool = plot.coolingLevel;
+    const tank = plot.tankLevel;
 
     const sizeFrac =
       hw === 1 ? 0.56 : hw === 2 ? 0.68 : hw === 3 ? 0.8 : hw === 4 ? 0.9 : 1.0;
@@ -2454,6 +2511,8 @@ export class PixelSceneRenderer {
     ctx.fillStyle =
       u.subsidy >= 4
         ? '#475569'
+        : hw >= 7
+        ? '#26384d'
         : hw <= 2
         ? '#4d3b32'
         : hw <= 4
@@ -2461,9 +2520,18 @@ export class PixelSceneRenderer {
         : '#3b4a5e';
     ctx.fillRect(bx, by, bw, bh - facadeH);
 
-    // Roof trim (reflects cooling heat-sink upgrades or gold subsidy)
+    // Reinforced corner steel pillars (hw 6+)
+    if (hw >= 6) {
+      ctx.fillStyle = hw >= 8 ? '#ffcd75' : '#64748b';
+      ctx.fillRect(bx, by, 3, bh);
+      ctx.fillRect(bx + bw - 3, by, 3, bh);
+    }
+
+    // Roof trim (reflects cooling heat-sink upgrades, hw tier, or gold subsidy)
     ctx.fillStyle =
-      cool >= 5
+      hw >= 8
+        ? '#ffcd75'
+        : cool >= 5
         ? '#73eff7'
         : u.subsidy >= 4
         ? '#ffcd75'
@@ -2474,11 +2542,166 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(bx, by + bh - facadeH, bw, facadeH);
 
-    // Subtle passive roof exhaust grille
+    // Facade horizontal trim strip (hw 2+)
+    if (hw >= 2) {
+      ctx.fillStyle = hw >= 8 ? '#73eff7' : hw >= 5 ? '#38bdf8' : '#475569';
+      ctx.fillRect(bx + 1, by + bh - facadeH, bw - 2, 1);
+    }
+
+    // Roof vents & progressive hardware features (hw 1..8)
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(bx + Math.floor(bw / 2) - 4, by + 4, 8, 5);
     ctx.fillStyle = hw >= 4 ? '#475569' : '#334155';
     ctx.fillRect(bx + Math.floor(bw / 2) - 3, by + 5, 6, 3);
+
+    if (hw >= 2) {
+      // Side cable conduit & secondary vent
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(bx + 3, by + 5, 4, 4);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx + 4, by + 6, 2, 2);
+    }
+    if (hw >= 4) {
+      // Roof telemetry box + side heat-sink fins
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(bx + 4, by + 11, 7, 5);
+      ctx.fillStyle = Math.floor(this.blinkTimer * 5 + cfg.index) % 2 === 0 ? '#22d3ee' : '#f59e0b';
+      ctx.fillRect(bx + 5, by + 12, 2, 2);
+      ctx.fillRect(bx + 8, by + 12, 2, 2);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(bx - 1, by + 6, 2, 9);
+      ctx.fillRect(bx + bw - 1, by + 6, 2, 9);
+    }
+    if (hw >= 5) {
+      // Roof satellite/antenna mast with blinking beacon
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(bx + bw - 9, by - 4, 2, 6);
+      ctx.fillStyle = Math.floor(this.blinkTimer * 6 + cfg.index) % 2 === 0 ? '#ef4444' : '#fca5a5';
+      ctx.fillRect(bx + bw - 9, by - 5, 2, 2);
+    }
+    if (hw >= 6) {
+      // Second balanced mast on left roof
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(bx + 7, by - 4, 2, 6);
+      ctx.fillStyle = Math.floor(this.blinkTimer * 6 + cfg.index + 1) % 2 === 0 ? '#22d3ee' : '#73eff7';
+      ctx.fillRect(bx + 7, by - 5, 2, 2);
+    }
+    if (hw >= 7) {
+      // Solar / hyper-compute glass skylight grid on roof
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(bx + 13, by + 13, bw - 26, 7);
+      ctx.fillStyle = '#38bdf8';
+      for (let gx = bx + 15; gx < bx + bw - 15; gx += 6) {
+        ctx.fillRect(gx, by + 14, 4, 2);
+        ctx.fillRect(gx, by + 17, 4, 2);
+      }
+    }
+    if (hw >= 8) {
+      // Singularity 8K pulsing apex diode bar & illuminated side conduits
+      const apexCol = Math.floor(this.blinkTimer * 8 + cfg.index) % 2 === 0 ? '#73eff7' : '#ffcd75';
+      ctx.fillStyle = apexCol;
+      ctx.fillRect(bx + 10, by + 1, bw - 20, 2);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(bx + 1, by + 8, 1, bh - facadeH - 10);
+      ctx.fillRect(bx + bw - 2, by + 8, 1, bh - facadeH - 10);
+    }
+
+    // Structural cooling hardware on roof/trim (`coolingLevel` 1..6)
+    if (cool >= 1) {
+      // Passive intake louver on left wall (doubles at Lv.2)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(bx + 2, by + bh - facadeH + 3, 3, cool >= 2 ? 7 : 4);
+      ctx.fillStyle = '#73eff7';
+      ctx.fillRect(bx + 2, by + bh - facadeH + 4, 2, 1);
+      if (cool >= 2) {
+        ctx.fillRect(bx + 2, by + bh - facadeH + 7, 2, 1);
+        // Copper heat-pipe along left roof trim
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(bx + 2, by + 3, 12, 2);
+      }
+      if (cool >= 3) {
+        // Spinning roof exhaust fan unit
+        const fx = bx + 14;
+        const fy = by + 5;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(fx, fy, 7, 7);
+        ctx.fillStyle = '#73eff7';
+        if (Math.floor(this.blinkTimer * (10 + cool * 3) + cfg.index) % 2 === 0) {
+          ctx.fillRect(fx + 1, fy + 3, 5, 1);
+          ctx.fillRect(fx + 3, fy + 1, 1, 5);
+        } else {
+          ctx.fillRect(fx + 2, fy + 2, 3, 3);
+        }
+      }
+      if (cool >= 4) {
+        // Dual copper/cyan radiator fins along right roof
+        ctx.fillStyle = '#0891b2';
+        ctx.fillRect(bx + bw - 18, by + 3, 10, 3);
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(bx + bw - 17, by + 4, 8, 1);
+      }
+      if (cool >= 5) {
+        // Second high-speed roof exhaust fan
+        const fx2 = bx + bw - 21;
+        const fy2 = by + 5;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(fx2, fy2, 7, 7);
+        ctx.fillStyle = '#a5f3fc';
+        if (Math.floor(this.blinkTimer * 18 + cfg.index) % 2 === 0) {
+          ctx.fillRect(fx2 + 1, fy2 + 3, 5, 1);
+          ctx.fillRect(fx2 + 3, fy2 + 1, 1, 5);
+        } else {
+          ctx.fillRect(fx2 + 2, fy2 + 2, 3, 3);
+        }
+      }
+      if (cool >= 6) {
+        // Cryo-vapor frost rim across top roof
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(bx + 12, by + 2, Math.max(6, bw - 24), 1);
+      }
+    }
+
+    // Per-plot Water Reservoir / Cistern beside left base (`tankLevel` 1..6)
+    if (tank >= 1) {
+      const tx = Math.max(cfg.x, bx - 5);
+      const ty = by + bh - 12;
+      if (tank === 1) {
+        // Wooden water barrel
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(tx, ty + 3, 6, 8);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(tx + 1, ty + 4, 4, 6);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(tx + 2, ty + 4, 2, 2);
+      } else if (tank === 2) {
+        // Steel-banded drum
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(tx, ty + 1, 6, 10);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(tx + 1, ty + 2, 4, 8);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(tx + 2, ty + 3, 2, 3);
+      } else {
+        // Pressurized vertical cistern with live water level window (Lv.3..6)
+        const cH = tank >= 6 ? 15 : tank >= 5 ? 13 : 11;
+        const cY = by + bh - cH - 1;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(tx - 1, cY, 7, cH);
+        ctx.fillStyle = tank >= 5 ? '#0e7490' : '#1e293b';
+        ctx.fillRect(tx, cY + 1, 5, cH - 2);
+        const fillH = Math.max(1, Math.round((plot.water / 100) * (cH - 4)));
+        ctx.fillStyle = plot.water <= 20 ? '#ef4444' : '#73eff7';
+        ctx.fillRect(tx + 1, cY + cH - 2 - fillH, 3, fillH);
+        if (tank >= 4) {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(tx + 5, cY + 3, 2, 2);
+        }
+        if (tank >= 6) {
+          ctx.fillStyle = Math.floor(this.blinkTimer * 6) % 2 === 0 ? '#73eff7' : '#ffffff';
+          ctx.fillRect(tx + 1, cY - 1, 3, 1);
+        }
+      }
+    }
 
     // Per-plot Soplador NPC (`coolingLevel` 1..6): stands beside plot blowing air onto racks
     // Lv.1-2: mouth blow | Lv.3-4: folding hand fan (abanico) | Lv.5-6: rechargeable handheld fan
@@ -2575,10 +2798,13 @@ export class PixelSceneRenderer {
         if (rackH >= 9) {
           ctx.fillRect(rx + 1 + l * 3, ry + 5, 2, 2);
         }
+        if (hw >= 8 && rackH >= 11) {
+          ctx.fillRect(rx + 1 + l * 3, ry + 8, 2, 2);
+        }
       }
     }
 
-    // Per-plot Hardware Lv 3+: Floating Holo Cat badge (Gold at Lv 6+)
+    // Per-plot Hardware Lv 3+: Floating Holo Cat badge (Gold at Lv 6+, Crown halo at Lv 8)
     if (hw >= 3) {
       const bob = Math.round(Math.cos(this.blinkTimer * 4 + cfg.index) * 1.5);
       drawMatrix(
@@ -2587,6 +2813,10 @@ export class PixelSceneRenderer {
         bx + bw - 10,
         by + 6 + bob
       );
+      if (hw >= 8) {
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(bx + bw - 8, by + 4 + bob, 4, 1);
+      }
     }
 
     // Greenwash eco stickers on built plots
@@ -2679,23 +2909,42 @@ export class PixelSceneRenderer {
   private renderUpgradeStructures(ctx: CanvasRenderingContext2D, state: GameState): void {
     const u = state.upgrades;
 
-    // 1. Reverse Hydro-Turbine on Pad (242, 238, 52, 46)
+    // 1. Reverse Hydro-Turbine on Pad (242, 238, 52, 46) — scales visually Lv.1..10
     if (u.turbine >= 1) {
       const tx = 245;
       const ty = 241;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(tx + 2, ty + 2, 46, 40);
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = u.turbine >= 5 ? '#334155' : '#1e293b';
       ctx.fillRect(tx, ty, 46, 40);
-      ctx.fillStyle = '#257179';
+      ctx.fillStyle = u.turbine >= 7 ? '#0e7490' : '#257179';
       ctx.fillRect(tx + 3, ty + 3, 40, 34);
+
+      if (u.turbine >= 2) {
+        // Copper stator busbar & output meter LEDs
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(tx + 4, ty + 33, 38, 2);
+        const mLit = Math.floor(this.blinkTimer * 6) % 3;
+        ctx.fillStyle = mLit === 0 ? '#a7f070' : '#22d3ee';
+        ctx.fillRect(tx + 6, ty + 4, 4, 2);
+        ctx.fillRect(tx + 12, ty + 4, 4, 2);
+      }
+      if (u.turbine >= 5) {
+        // Twin side cyan capacitor banks
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(tx + 1, ty + 10, 3, 18);
+        ctx.fillRect(tx + 42, ty + 10, 3, 18);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(tx + 2, ty + 12, 1, 14);
+        ctx.fillRect(tx + 43, ty + 12, 1, 14);
+      }
 
       const rot = Math.floor(this.blinkTimer * (6 + u.turbine * 2)) % 2;
       const r1x = u.turbine >= 3 ? tx + 13 : tx + 23;
       const r1y = ty + 20;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(r1x - 8, r1y - 8, 16, 16);
-      ctx.fillStyle = '#73eff7';
+      ctx.fillStyle = u.turbine >= 9 ? '#ffffff' : '#73eff7';
       if (rot === 0) {
         ctx.fillRect(r1x - 6, r1y - 1, 12, 2);
         ctx.fillRect(r1x - 1, r1y - 6, 2, 12);
@@ -2726,9 +2975,27 @@ export class PixelSceneRenderer {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(r2x - 1, r2y - 1, 2, 2);
       }
+      if (u.turbine >= 7) {
+        // Glowing plasma-coolant bridge + gold rotor bolts
+        ctx.fillStyle = Math.floor(this.blinkTimer * 10) % 2 === 0 ? '#73eff7' : '#22d3ee';
+        ctx.fillRect(tx + 18, ty + 19, 10, 2);
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(tx + 4, ty + 2, 2, 2);
+        ctx.fillRect(tx + 40, ty + 2, 2, 2);
+      }
+      if (u.turbine >= 9) {
+        // Hyper-turbine top coolant vents & arc sparks
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(tx + 10, ty + 1, 8, 2);
+        ctx.fillRect(tx + 28, ty + 1, 8, 2);
+        if (Math.floor(this.blinkTimer * 14) % 2 === 0) {
+          ctx.fillStyle = '#73eff7';
+          ctx.fillRect(tx + 22, ty + 12, 2, 2);
+        }
+      }
     }
 
-    // 2. Dev Tears Collector beside Plot #1 (288, 96) & Plot #6 (288, 276)
+    // 2. Dev Tears Collector beside Plot #1 (288, 96) & Plot #6 (288, 276) — scales Lv.1..10
     if (u.tears === 1) {
       const tx = 290;
       const ty = 104;
@@ -2749,36 +3016,78 @@ export class PixelSceneRenderer {
       ctx.fillRect(tx + 4, ty + 8, 10, 10);
       ctx.fillStyle = '#73eff7';
       ctx.fillRect(tx + 6, ty + 3, 6, 3);
+      if (u.tears >= 3) {
+        // Dual glass distillery tubes & LED
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(tx + 3, ty + 4, 2, 12);
+        ctx.fillRect(tx + 13, ty + 4, 2, 12);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#73eff7' : '#0ea5e9';
+        ctx.fillRect(tx + 8, ty + 1, 2, 2);
+      }
     } else if (u.tears >= 4) {
       const tx = 282;
       const ty = 86;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(tx, ty, 24, 34);
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = u.tears >= 7 ? '#26384d' : '#1e293b';
       ctx.fillRect(tx + 1, ty + 1, 22, 32);
       ctx.fillStyle = '#1f6fb2';
       ctx.fillRect(tx + 4, ty + 13, 16, 17);
       ctx.fillStyle = '#73eff7';
       const dropY = ty + 8 + (Math.floor(this.blinkTimer * 6) % 5);
       ctx.fillRect(tx + 11, dropY, 2, 2);
+      if (u.tears >= 5) {
+        // Frosted copper cooling jacket & pressure dial
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(tx + 2, ty + 10, 20, 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(tx + 5, ty + 4, 5, 4);
+      }
+      if (u.tears >= 7) {
+        // External frost fins & digital strip
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(tx - 1, ty + 14, 2, 12);
+        ctx.fillRect(tx + 23, ty + 14, 2, 12);
+        ctx.fillStyle = '#a5f3fc';
+        ctx.fillRect(tx + 6, ty + 20, 12, 2);
+      }
+      if (u.tears >= 9) {
+        // Golden corporate crown & glowing cryo cap
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(tx + 2, ty + 1, 20, 2);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 7) % 2 === 0 ? '#e0f2fe' : '#73eff7';
+        ctx.fillRect(tx + 7, ty - 2, 10, 3);
+      }
     }
     if (u.tears >= 6) {
       const bx = 282;
       const by = 276;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(bx, by, 22, 28);
+      ctx.fillStyle = u.tears >= 8 ? '#1e3a5f' : '#1e293b';
+      ctx.fillRect(bx + 1, by + 1, 20, 26);
       ctx.fillStyle = '#1f6fb2';
       ctx.fillRect(bx + 3, by + 4, 16, 20);
       ctx.fillStyle = '#a5f3fc';
       const shimmer = Math.floor(this.blinkTimer * 5) % 4;
       ctx.fillRect(bx + 5 + shimmer, by + 10, 6, 2);
+      if (u.tears >= 9) {
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(bx + 2, by + 1, 18, 2);
+      }
     }
 
-    // 3. Greenwashing Props: Fake Potted Trees near Tienda & "100% ECO*" Billboard in courtyard
+    // 3. Greenwashing Props: Fake Potted Trees, Billboard & Eco Marquee (Lv.1..6)
     if (u.greenwash >= 1) {
       drawMatrix(ctx, SPRITE_FAKE_TREE, 736, 92);
       if (u.greenwash >= 3) {
         drawMatrix(ctx, SPRITE_FAKE_TREE, 736, 114);
+      }
+      if (u.greenwash >= 6) {
+        // Extra symmetrical plastic palm + Tienda roof illuminated eco marquee
+        drawMatrix(ctx, SPRITE_FAKE_TREE, 746, 102);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 4) % 2 === 0 ? '#a7f070' : '#34d399';
+        ctx.fillRect(764, 83, 42, 3);
       }
     }
     if (u.greenwash >= 2) {
@@ -2797,22 +3106,43 @@ export class PixelSceneRenderer {
       ctx.fillStyle = '#475569';
       ctx.fillRect(bx + 6, by + 18, 3, 6);
       ctx.fillRect(bx + 25, by + 18, 3, 6);
+      if (u.greenwash >= 5) {
+        // Illuminated spotlight trim on billboard
+        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#fef08a' : '#a7f070';
+        ctx.fillRect(bx + 2, by - 1, 5, 1);
+        ctx.fillRect(bx + 27, by - 1, 5, 1);
+      }
     }
 
-    // 4. Subsidy Sovereign Vault & Satellite Dish East of Tienda (834, 86)
+    // 4. Subsidy Sovereign Vault & Helipad East of Tienda (Lv.1..6)
     if (u.subsidy >= 1) {
       const vx = 834;
       const vy = 86;
       ctx.fillStyle = '#0f141c';
       ctx.fillRect(vx + 2, vy + 2, 36, 36);
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = u.subsidy >= 6 ? '#475569' : '#334155';
       ctx.fillRect(vx, vy, 36, 36);
       ctx.fillStyle = '#ffcd75';
-      ctx.fillRect(vx, vy, 36, 4);
+      ctx.fillRect(vx, vy, 36, u.subsidy >= 3 ? 5 : 4);
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(vx + 4, vy + 8, 14, 16);
       ctx.fillStyle = '#feae34';
       ctx.fillRect(vx + 8, vy + 12, 6, 8);
+
+      if (u.subsidy >= 2) {
+        // Vault steel door bolts & security roof beacon
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(vx + 5, vy + 10, 2, 2);
+        ctx.fillRect(vx + 5, vy + 20, 2, 2);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#34d399' : '#065f46';
+        ctx.fillRect(vx + 16, vy + 2, 3, 2);
+      }
+      if (u.subsidy >= 3) {
+        // Twin bullion/solar roof cells
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(vx + 5, vy + 27, 10, 5);
+        ctx.fillRect(vx + 20, vy + 27, 10, 5);
+      }
 
       const dx = vx + 26;
       const dy = vy + 18;
@@ -2825,6 +3155,50 @@ export class PixelSceneRenderer {
       const tipY = sweep === 1 ? 3 : sweep === 3 ? -3 : 0;
       ctx.fillStyle = '#ffcd75';
       ctx.fillRect(dx + tipX - 1, dy + tipY - 1, 3, 3);
+
+      if (u.subsidy >= 6) {
+        // Secondary sovereign dish & gilded roof crest
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(vx + 16, vy - 5, 6, 5);
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(vx + 18, vy - 7, 2, 3);
+      }
+
+      if (u.subsidy >= 5) {
+        // Parked corporate mini-helicopter on helipad (826, 184)
+        const hx = 836;
+        const hy = 196;
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(hx + 2, hy + 11, 24, 6);
+        // Landing skids
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(hx + 4, hy + 12, 18, 1);
+        ctx.fillRect(hx + 7, hy + 10, 1, 2);
+        ctx.fillRect(hx + 17, hy + 10, 1, 2);
+        // Tail boom & rear stabilizer
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(hx + 18, hy + 5, 11, 3);
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(hx + 27, hy + 2, 2, 6);
+        // Executive green/gold fuselage & cockpit glass
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(hx + 4, hy + 3, 16, 8);
+        ctx.fillStyle = '#ffcd75';
+        ctx.fillRect(hx + 5, hy + 8, 14, 2);
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(hx + 5, hy + 4, 6, 4);
+        // Main rotor mast & slow idle blade sweep
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(hx + 11, hy + 1, 2, 2);
+        const rPhase = Math.floor(this.blinkTimer * (u.subsidy >= 6 ? 10 : 3)) % 2;
+        ctx.fillStyle = u.subsidy >= 6 ? 'rgba(255,205,117,0.85)' : '#e2e8f0';
+        if (rPhase === 0) {
+          ctx.fillRect(hx - 1, hy + 1, 26, 1);
+        } else {
+          ctx.fillRect(hx + 4, hy, 16, 1);
+          ctx.fillRect(hx + 11, hy - 2, 2, 5);
+        }
+      }
     }
   }
 
@@ -2949,6 +3323,13 @@ export class PixelSceneRenderer {
           ctx.fillStyle = '#73eff7';
           ctx.fillRect(bkx + 1, bky + 1, 3, 2);
         }
+        if (hLvl >= 3) {
+          // Lantern post & iron trough trim
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(216, 244, 2, 12);
+          ctx.fillStyle = '#fcd34d';
+          ctx.fillRect(215, 242, 4, 3);
+        }
       } else {
         ctx.fillStyle = '#4d2b32';
         ctx.fillRect(180, 252, 12, 16);
@@ -2965,24 +3346,73 @@ export class PixelSceneRenderer {
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(205, 244, 4, 2);
         if (hLvl >= 5) {
+          // Reinforced steel hoist frame & overflow drum
           ctx.fillStyle = '#1f6fb2';
           ctx.fillRect(194, 260, 6, 7);
           ctx.fillStyle = '#73eff7';
           ctx.fillRect(195, 261, 4, 2);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(190, 239, 26, 3);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(192, 240, 6, 1);
+          ctx.fillRect(208, 240, 6, 1);
         }
       }
     } else {
+      // Automated Pipe Station — scales visually across pipe Lv.1..15
+      const pLvl = u.pipe;
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(193, 243, 26, 20);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(191, 241, 26, 20);
-      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(193, 243, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
+      ctx.fillStyle = pLvl >= 10 ? '#334155' : '#1e293b';
+      ctx.fillRect(191, 241, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
+      ctx.fillStyle = pLvl >= 13 ? '#73eff7' : '#22d3ee';
       ctx.fillRect(195, 245, 18, 6);
+
+      if (pLvl >= 2) {
+        // Copper intake collar & pressure gauge
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(184, 256, 7, 6);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(196, 253, 4, 4);
+      }
+      if (pLvl >= 4) {
+        // Twin piston chambers & blinking status LED
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(203, 253, 6, 6);
+        ctx.fillRect(211, 253, 6, 6);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 7) % 2 === 0 ? '#34d399' : '#065f46';
+        ctx.fillRect(192, 242, 2, 2);
+      }
+      if (pLvl >= 7) {
+        // Industrial hazard trim & cooling radiator fins
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(193, 239, 8, 2);
+        ctx.fillRect(207, 239, 8, 2);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(217, 244, 3, 14);
+      }
+      if (pLvl >= 10) {
+        // Overhead gantry beam & glowing dual cyan core meters
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(189, 237, 34, 3);
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(204, 254, 4, 4);
+        ctx.fillRect(212, 254, 4, 4);
+      }
+      if (pLvl >= 13) {
+        // Armored mega-pump twin exhaust stacks & beacon
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(195, 233, 5, 5);
+        ctx.fillRect(209, 233, 5, 5);
+        ctx.fillStyle = Math.floor(this.blinkTimer * 10) % 2 === 0 ? '#73eff7' : '#ffffff';
+        ctx.fillRect(204, 235, 2, 2);
+      }
+
       const lvY = manualPumping ? 240 + (Math.floor(this.blinkTimer * 10) % 2) * 3 : 240;
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(219, lvY, 3, 12);
+      ctx.fillRect(pLvl >= 7 ? 223 : 219, lvY, 3, 12);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(218, lvY, 5, 3);
+      ctx.fillRect(pLvl >= 7 ? 222 : 218, lvY, 5, 3);
     }
 
     if (state.upgrades.greenwash >= 3) {
@@ -3023,19 +3453,48 @@ export class PixelSceneRenderer {
     this.renderUpgradeStructures(ctx, state);
 
     // 5. Tienda / Upgrades Office Kiosk at (758, 86, 54, 50)
+    const subLvl = state.upgrades.subsidy;
     ctx.fillStyle = '#0f141c';
     ctx.fillRect(761, 89, 54, 50);
-    ctx.fillStyle = '#1e3a2f';
+    ctx.fillStyle = subLvl >= 4 ? '#14532d' : '#1e3a2f';
     ctx.fillRect(758, 86, 54, 50);
-    ctx.fillStyle = '#38b764';
+    ctx.fillStyle = subLvl >= 2 ? '#ffcd75' : '#38b764';
     ctx.fillRect(758, 86, 54, 6);
+    if (subLvl >= 2) {
+      ctx.fillStyle = '#38b764';
+      ctx.fillRect(758, 92, 54, 2);
+    }
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(765, 102, 40, 18);
+    if (subLvl >= 4) {
+      // Gold window framing & VIP doorway mat
+      ctx.fillStyle = '#feae34';
+      ctx.fillRect(764, 101, 42, 1);
+      ctx.fillRect(764, 120, 42, 1);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(776, 134, 18, 4);
+    }
     ctx.fillStyle = activeZone === 'office' ? '#a7f070' : '#34d399';
     ctx.fillRect(768, 105, 15, 6);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(787, 105, 15, 12);
+    if (subLvl >= 6) {
+      // Golden sovereign spire on Tienda roof
+      ctx.fillStyle = '#ffcd75';
+      ctx.fillRect(783, 74, 4, 6);
+      ctx.fillStyle = Math.floor(this.blinkTimer * 6) % 2 === 0 ? '#73eff7' : '#ffffff';
+      ctx.fillRect(784, 72, 2, 2);
+    }
     drawMatrix(ctx, SPRITE_ECO_STICKER, 781, 80);
+    if (state.upgrades.greenwash >= 4) {
+      // Decorative plastic planters flanking Tienda entrance (rendered above Tienda base)
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(760, 132, 6, 5);
+      ctx.fillRect(804, 132, 6, 5);
+      ctx.fillStyle = '#38b764';
+      ctx.fillRect(761, 129, 4, 4);
+      ctx.fillRect(805, 129, 4, 4);
+    }
 
     // 5.5 Tiny interactive wooden sign beside Río Churupitono waterfall (x: 167, y: 42)
     ctx.fillStyle = '#0f141c';
