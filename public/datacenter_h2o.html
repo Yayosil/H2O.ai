@@ -239,14 +239,135 @@
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .hub-grid-10 { grid-template-columns: 1fr; }
     }
+
+    .hud-root.hidden { display: none; }
+    .screen-overlay {
+      position: fixed; inset: 0; z-index: 35;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; overflow: hidden;
+    }
+    .screen-overlay.open { display: flex; }
+    .screen-overlay.exit-bg { background: #06090f; z-index: 45; }
+    .menu-vignette {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(4, 8, 15, 0.14) 0%, rgba(4, 8, 15, 0.34) 58%, rgba(4, 8, 15, 0.64) 100%);
+    }
+    .menu-cinema-curtain {
+      position: absolute; inset: 0; pointer-events: none; background: #04070c;
+      animation: menuCinemaCurtain 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .menu-cinema-bar-top, .menu-cinema-bar-bottom {
+      position: absolute; left: 0; right: 0; height: 42px; pointer-events: none; background: #04070c;
+      animation: menuCinemaBarTop 1350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .menu-cinema-bar-top { top: 0; transform-origin: top center; }
+    .menu-cinema-bar-bottom { bottom: 0; transform-origin: bottom center; }
+    .menu-btn-mute-corner {
+      position: fixed; top: 14px; right: 14px; z-index: 40;
+      background: rgba(13, 23, 36, 0.85); color: #e6edf3; font-size: 15px; padding: 4px 10px;
+    }
+    .menu-clean-wrap {
+      position: relative; z-index: 10; width: 100%; max-width: 680px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    .menu-hero-enter {
+      display: flex; flex-direction: column; align-items: center;
+      animation: menuHeroEnter 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .menu-title-glitch {
+      position: relative; display: inline-block;
+      font-size: clamp(32px, 5.8vw, 68px); line-height: 1; letter-spacing: -0.02em; color: #73eff7;
+      text-shadow:
+        0 3px 0 #04080f, 0 -2px 0 #04080f, 2px 0 0 #04080f, -2px 0 0 #04080f,
+        2px 3px 0 #04080f, -2px 3px 0 #04080f, 0 8px 22px rgba(2, 6, 14, 0.92);
+      animation: menuTitleFlicker 4.2s steps(1, end) infinite;
+    }
+    .menu-title-glitch::before, .menu-title-glitch::after {
+      content: attr(data-text); position: absolute; inset: 0; pointer-events: none;
+    }
+    .menu-title-glitch::before {
+      color: #22d3ee; text-shadow: -2px 0 #04080f, 0 2px 0 #04080f;
+      animation: menuGlitchSliceA 4.2s steps(1, end) infinite;
+    }
+    .menu-title-glitch::after {
+      color: #fb7185; text-shadow: 2px 0 #04080f, 0 2px 0 #04080f;
+      animation: menuGlitchSliceB 4.2s steps(1, end) infinite;
+    }
+    .menu-subtitle-clean {
+      margin-top: 12px; font-size: clamp(20px, 2.4vw, 30px); line-height: 1.2; color: #f1f5f9;
+      text-shadow: 0 2px 0 #04080f, 0 -1px 0 #04080f, 2px 0 0 #04080f, -2px 0 0 #04080f, 0 4px 14px rgba(2, 6, 14, 0.96);
+    }
+    .menu-nav-clean {
+      margin-top: 22px; width: 100%; max-width: 350px;
+      display: flex; flex-direction: column; gap: 8px;
+      animation: menuActionsEnter 650ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+    }
+    .menu-action-btn {
+      width: 100%; padding: 8px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+    }
+    .menu-card {
+      max-width: 480px; width: 100%; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .menu-top-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid #243346; padding-bottom: 10px; font-size: 16px; color: var(--muted);
+    }
+    @keyframes menuCinemaCurtain { 0% { opacity: 0.92; } 100% { opacity: 0; } }
+    @keyframes menuCinemaBarTop { 0% { transform: scaleY(1); opacity: 0.96; } 75% { transform: scaleY(0.18); opacity: 0.72; } 100% { transform: scaleY(0); opacity: 0; } }
+    @keyframes menuHeroEnter {
+      0% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      35% { opacity: 0.72; transform: translateY(2px) scale(1.01); }
+      58% { opacity: 0.38; transform: translateX(-2px); }
+      80% { opacity: 0.96; transform: translateX(1px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes menuActionsEnter { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes menuTitleFlicker {
+      0%, 18%, 22%, 56%, 60%, 89%, 93%, 100% { opacity: 1; transform: translate(0, 0); }
+      19% { opacity: 0.78; transform: translate(-1px, 0); }
+      20% { opacity: 0.42; transform: translate(2px, 0); }
+      21% { opacity: 0.94; transform: translate(-1px, 0); }
+      57% { opacity: 0.85; transform: translate(1px, 0); }
+      58.5% { opacity: 0.32; transform: translate(-3px, 1px); }
+      90.5% { opacity: 0.65; transform: translate(2px, -1px); }
+      91.5% { opacity: 0.92; transform: translate(-1px, 0); }
+    }
+    @keyframes menuGlitchSliceA {
+      0%, 17%, 23%, 55%, 61%, 88%, 94%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(0 0 100% 0); }
+      18.5% { opacity: 0.85; transform: translate(-4px, -1px); clip-path: inset(12% 0 58% 0); }
+      20.5% { opacity: 0.9; transform: translate(3px, 1px); clip-path: inset(46% 0 22% 0); }
+      56.5% { opacity: 0.82; transform: translate(4px, 0); clip-path: inset(24% 0 45% 0); }
+      59% { opacity: 0.75; transform: translate(-3px, 1px); clip-path: inset(64% 0 10% 0); }
+      90% { opacity: 0.88; transform: translate(-4px, 0); clip-path: inset(32% 0 38% 0); }
+    }
+    @keyframes menuGlitchSliceB {
+      0%, 17%, 23%, 55%, 61%, 88%, 94%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(100% 0 0 0); }
+      19% { opacity: 0.82; transform: translate(4px, 1px); clip-path: inset(56% 0 14% 0); }
+      21.5% { opacity: 0.72; transform: translate(-3px, -1px); clip-path: inset(18% 0 60% 0); }
+      57.5% { opacity: 0.86; transform: translate(-4px, 0); clip-path: inset(48% 0 20% 0); }
+      91% { opacity: 0.82; transform: translate(3px, 1px); clip-path: inset(15% 0 55% 0); }
+    }
+    @media (max-height: 600px) {
+      .menu-cinema-bar-top, .menu-cinema-bar-bottom { height: 28px; }
+      .menu-nav-clean { margin-top: 16px; gap: 7px; }
+      .menu-action-btn { padding: 7px 12px; }
+      .menu-card { padding: 14px 16px; gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .menu-cinema-curtain, .menu-cinema-bar-top, .menu-cinema-bar-bottom,
+      .menu-hero-enter, .menu-actions-enter, .menu-title-glitch,
+      .menu-title-glitch::before, .menu-title-glitch::after { animation: none !important; }
+    }
   </style>
 </head>
 <body>
   <canvas id="game-canvas" width="1920" height="1080"></canvas>
 
-  <div class="hud-root">
+  <div id="hud-root" class="hud-root hidden">
     <header id="top-hud" class="hud-glass top-hud">
       <div class="brand-group" style="align-items:center;">
+        <button id="btn-menu" class="pixel-btn btn-sm" style="background:#162332;color:#e6edf3;font-size:15px;padding:3px 8px;" type="button" title="Volver al Menú Principal">⌂ Menú</button>
         <button id="btn-options" class="pixel-btn btn-sm" style="background:#162332;color:#73eff7;font-size:15px;padding:3px 8px;" type="button" title="Abrir Opciones">⚙ Opciones</button>
         <span class="brand font-title">H2O.AI</span>
         <span class="header-meta tabular">
@@ -379,7 +500,10 @@
       <div id="opt-body" class="opt-body"></div>
       <div class="opt-foot">
         <button id="btn-opt-defaults" class="pixel-btn btn-sm" style="background:#273244;color:#fcd34d;" type="button">Restaurar valores por defecto</button>
-        <button id="btn-opt-done" class="pixel-btn btn-sm" style="background:#0e7490;" type="button">Listo</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btn-opt-menu" class="pixel-btn btn-sm" style="display:none;background:#162332;color:#e6edf3;" type="button">Menú Principal</button>
+          <button id="btn-opt-done" class="pixel-btn btn-sm" style="background:#0e7490;" type="button">Listo</button>
+        </div>
       </div>
     </div>
   </div>
@@ -393,6 +517,84 @@
       <div class="modal-actions">
         <button id="btn-cancel-reset" class="pixel-btn btn-sm" type="button">Cancelar</button>
         <button id="btn-confirm-reset" class="pixel-btn btn-sm" style="background:#b91c1c;" type="button">Borrar y reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-menu-overlay" class="screen-overlay open" role="dialog" aria-modal="true" aria-label="Menú Principal de H2O.AI">
+    <div aria-hidden="true" class="menu-vignette"></div>
+    <div id="menu-cinema-curtain" aria-hidden="true" class="menu-cinema-curtain"></div>
+    <div id="menu-cinema-bar-top" aria-hidden="true" class="menu-cinema-bar-top"></div>
+    <div id="menu-cinema-bar-bottom" aria-hidden="true" class="menu-cinema-bar-bottom"></div>
+
+    <button id="menu-btn-mute" class="pixel-btn btn-sm menu-btn-mute-corner" type="button">Audio ON</button>
+
+    <div class="menu-clean-wrap">
+      <div id="menu-hero-enter" class="menu-hero-enter">
+        <h1 class="font-title menu-title-glitch" data-text="H2O.AI" style="margin:0;">H2O.AI</h1>
+        <p class="menu-subtitle-clean" style="margin:12px 0 0;">
+          Salvando el planeta, <span style="color:#a7f070;">un río a la vez.</span>
+        </p>
+      </div>
+
+      <nav id="menu-nav-clean" class="menu-nav-clean" aria-label="Acciones principales">
+        <button id="menu-btn-continue" class="pixel-btn menu-action-btn" style="display:none;background:rgba(14,116,144,0.95);" type="button">
+          <div style="min-width:0;">
+            <div class="font-title" style="font-size:11px;color:#fff;">▶ Continuar</div>
+            <div id="menu-continue-summary" class="tabular" style="font-size:15px;color:#cffafe;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">IA v1.0 · 0 L</div>
+          </div>
+        </button>
+
+        <button id="menu-btn-new" class="pixel-btn menu-action-btn" style="background:rgba(14,116,144,0.95);" type="button">
+          <span class="font-title" style="font-size:11px;">✦ Nueva Partida</span>
+        </button>
+
+        <button id="menu-btn-options" class="pixel-btn menu-action-btn" style="background:rgba(15,26,40,0.92);" type="button">
+          <span class="font-title" style="font-size:11px;color:#e6edf3;">⚙ Opciones</span>
+        </button>
+
+        <button id="menu-btn-exit" class="pixel-btn menu-action-btn" style="background:rgba(46,22,29,0.92);color:#fecaca;" type="button">
+          <span class="font-title" style="font-size:11px;">⏻ Salir del Juego</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="newgame-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-glass modal-card" style="max-width:460px;">
+      <div class="font-title" style="font-size:12px;color:#fcd34d;">¿Triturar progreso anterior?</div>
+      <p id="ng-confirm-summary" style="font-size:19px;color:#cbd5e1;margin:12px 0 0;line-height:1.2;">
+        Ya existe una operación guardada en este navegador.
+      </p>
+      <p style="font-size:16px;color:#9fb0c7;margin:8px 0 0;line-height:1.2;">
+        Al iniciar una Nueva Partida se sobrescribirá de inmediato el archivo guardado actual.
+      </p>
+      <div class="modal-actions">
+        <button id="btn-cancel-ng" class="pixel-btn btn-sm" type="button">Cancelar</button>
+        <button id="btn-confirm-ng" class="pixel-btn btn-sm" style="background:#b91c1c;" type="button">Sobrescribir e iniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="exit-overlay" class="screen-overlay exit-bg" role="dialog" aria-modal="true">
+    <div class="modal-glass menu-card" style="max-width:480px;">
+      <div class="menu-top-row">
+        <span class="font-title" style="font-size:10px;color:#fca5a5;">SESIÓN TERMINADA</span>
+        <span>MODO AHORRO DE RÍO</span>
+      </div>
+      <div>
+        <div class="font-title" style="font-size:14px;color:#73eff7;line-height:1.5;">Desconectando servidores &ldquo;verdes&rdquo;</div>
+        <p style="font-size:19px;color:#cbd5e1;margin:8px 0 0;line-height:1.2;">
+          Todos los bucles de bombeo e intervalos de monetización han sido detenidos.
+        </p>
+      </div>
+      <div class="opt-box" style="font-size:17px;color:#9fb0c7;gap:6px;">
+        <div>Río Churupitono puesto temporalmente en pausa ecológica.</div>
+        <div>Becarios enviados a casa con dos cubetas corporativas de recuerdo.</div>
+        <div style="color:#fcd34d;">El navegador bloqueó el cierre automático de la pestaña; puedes cerrarla manualmente o volver al menú.</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btn-exit-return" class="pixel-btn btn-sm" style="background:#0e7490;padding:8px 14px;font-size:18px;" type="button">↺ Volver al Menú Principal</button>
       </div>
     </div>
   </div>
@@ -1034,6 +1236,67 @@
         } catch { return fb; }
       }
 
+      function getSavedSummary() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return null;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object' || typeof p.liters !== 'number' || !isFinite(p.liters) || typeof p.money !== 'number' || !isFinite(p.money) || !p.plots || typeof p.plots !== 'object') return null;
+          const builtPlots = PLOT_IDS.filter((pid) => pid === 'plot_1' || !!p.plots[pid]?.built).length;
+          const fbRiver = Math.max(0, Math.min(100, 100 - (Math.max(0, p.liters) / PRESTIGE_GOAL) * 100));
+          const riverHealthPct = typeof p.riverWaterPct === 'number' && isFinite(p.riverWaterPct) ? Math.max(0, Math.min(100, p.riverWaterPct)) : fbRiver;
+          return {
+            iaVersion: (typeof p.prestigeCount === 'number' && isFinite(p.prestigeCount) ? Math.max(0, Math.floor(p.prestigeCount)) : 0) + 1,
+            liters: Math.max(0, p.liters),
+            money: Math.max(0, p.money),
+            builtPlots,
+            riverHealthPct
+          };
+        } catch { return null; }
+      }
+
+      function createMenuPreviewState() {
+        const b = defaultState();
+        b.plots.plot_1 = { id: 'plot_1', built: true, water: 82, heat: 34, hardwareLevel: 5, coolingLevel: 3, tankLevel: 2 };
+        b.plots.plot_2 = { id: 'plot_2', built: true, water: 70, heat: 48, hardwareLevel: 4, coolingLevel: 2, tankLevel: 1 };
+        b.plots.plot_3 = { id: 'plot_3', built: true, water: 76, heat: 42, hardwareLevel: 3, coolingLevel: 2, tankLevel: 1 };
+        b.plots.plot_4 = { id: 'plot_4', built: true, water: 84, heat: 28, hardwareLevel: 3, coolingLevel: 1, tankLevel: 0 };
+        b.plots.plot_5 = { id: 'plot_5', built: true, water: 64, heat: 55, hardwareLevel: 4, coolingLevel: 2, tankLevel: 1 };
+        b.plots.plot_6 = { id: 'plot_6', built: true, water: 79, heat: 36, hardwareLevel: 2, coolingLevel: 1, tankLevel: 1 };
+        b.plots.plot_7 = { id: 'plot_7', built: true, water: 74, heat: 44, hardwareLevel: 2, coolingLevel: 1, tankLevel: 0 };
+        b.liters = 12450; b.money = 3840; b.riverWaterPct = 86; b.dayTime = 0.30;
+        b.upgrades.harvest = 4; b.upgrades.pipe = 1; b.upgrades.turbine = 3; b.upgrades.greenwash = 3;
+        return b;
+      }
+
+      const MENU_PANORAMA_WAYPOINTS = [
+        { x: 245, y: 150 },
+        { x: 475, y: 158 },
+        { x: 690, y: 185 },
+        { x: 645, y: 340 },
+        { x: 425, y: 360 },
+        { x: 235, y: 305 }
+      ];
+      function getMenuPanoramicFocus(t) {
+        const pts = MENU_PANORAMA_WAYPOINTS, n = pts.length, cyc = 36;
+        const u = (((t % cyc) + cyc) % cyc) / cyc, sc = u * n, i1 = Math.floor(sc) % n, s = sc - Math.floor(sc);
+        const p0 = pts[(i1 - 1 + n) % n], p1 = pts[i1], p2 = pts[(i1 + 1) % n], p3 = pts[(i1 + 2) % n];
+        const s2 = s * s, s3 = s2 * s;
+        const cat = (v0, v1, v2, v3) => 0.5 * (2 * v1 + (-v0 + v2) * s + (2 * v0 - 5 * v1 + 4 * v2 - v3) * s2 + (-v0 + 3 * v1 - 3 * v2 + v3) * s3);
+        return { x: cat(p0.x, p1.x, p2.x, p3.x), y: cat(p0.y, p1.y, p2.y, p3.y) };
+      }
+      function snapMenuCameraStart() {
+        const f = getMenuPanoramicFocus(0);
+        const minCX = -8, maxCX = Math.max(minCX, WORLD_W - 8 - Math.max(120, CANVAS_W - 16));
+        const minCY = -8, maxCY = Math.max(minCY, WORLD_H - 8 - Math.max(100, CANVAS_H - 16));
+        camera.x = CANVAS_W - 16 >= WORLD_W ? (WORLD_W - (CANVAS_W - 16)) / 2 - 8 : Math.max(minCX, Math.min(maxCX, f.x - CANVAS_W / 2));
+        camera.y = CANVAS_H - 16 >= WORLD_H ? (WORLD_H - (CANVAS_H - 16)) / 2 - 8 : Math.max(minCY, Math.min(maxCY, f.y - CANVAS_H / 2));
+      }
+
+      let appScreen = 'MAIN_MENU', rafHandle = 0, saveIntervalId = null, bulletinIntervalId = null, menuClock = 0;
+      const menuPreviewState = createMenuPreviewState();
+      const menuHaulers = [];
+
       let state = loadState(), hubContext = null, hoverTarget = null, activeZone = 'none', activePlotId = null;
       let nearbyNpc = null, spaceHeld = false, prCooldown = 0, attackedPlotId = null, pendingObstacleId = null;
       const keys = { up: false, down: false, left: false, right: false, space: false };
@@ -1195,6 +1458,31 @@
           g.gain.setValueAtTime(0.065, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
           o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.1);
         });
+      }
+      function sfxUiClick() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(660, n); o.frequency.exponentialRampToValueAtTime(880, n + 0.045);
+        g.gain.setValueAtTime(0.05, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.055);
+        o.connect(g); g.connect(sfxGain); o.start(n); o.stop(n + 0.06);
+      }
+      function sfxShutdown() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime;
+        [523.25, 392, 293.66, 196].forEach((fr, i) => {
+          const t = n + i * 0.075, o = c.createOscillator(), g = c.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(fr, t);
+          g.gain.setValueAtTime(0.075, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.15);
+        });
+      }
+      function suspendAudio() {
+        if (ambTimer) { clearInterval(ambTimer); ambTimer = null; }
+        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+      }
+      function resumeAudio() {
+        if (settings.muted) return;
+        if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume().then(syncAudioGains); else syncAudioGains(); }
       }
 
       const fmt = (v) => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.floor(v).toLocaleString('es-ES');
@@ -2807,6 +3095,7 @@
       }
 
       canvas.addEventListener('mousemove', (e) => {
+        if (appScreen !== 'PLAYING') return;
         const { wx, wy } = toWorld(e);
         hoverTarget = detectHoverTarget(wx, wy);
         canvas.classList.toggle('hovering', !!hoverTarget);
@@ -2814,6 +3103,7 @@
       canvas.addEventListener('mouseleave', () => { hoverTarget = null; canvas.classList.remove('hovering'); });
 
       canvas.addEventListener('click', (e) => {
+        if (appScreen !== 'PLAYING') return;
         const { wx, wy } = toWorld(e);
         const tgt = detectHoverTarget(wx, wy);
         if (tgt) {
@@ -2977,21 +3267,155 @@
         }
       }
 
-      $('btn-options').onclick = () => { optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); renderOptionsModal(); };
+      function refreshMainMenuUI() {
+        const sum = getSavedSummary();
+        const contBtn = $('menu-btn-continue'), contText = $('menu-continue-summary');
+        const newBtn = $('menu-btn-new');
+        if (sum) {
+          contBtn.style.display = 'flex';
+          contText.textContent = `IA v${sum.iaVersion}.0 · ${fmt(sum.liters)} L · $${fmt(sum.money)} · ${sum.builtPlots}/10 · Río ${Math.round(sum.riverHealthPct)}%`;
+          newBtn.style.background = 'rgba(15,26,40,0.92)';
+        } else {
+          contBtn.style.display = 'none';
+          newBtn.style.background = 'rgba(14,116,144,0.95)';
+        }
+        $('menu-btn-mute').textContent = settings.muted ? 'Audio OFF' : 'Audio ON';
+        const om = $('btn-opt-menu');
+        if (om) om.style.display = appScreen === 'PLAYING' ? 'inline-block' : 'none';
+      }
+
+      function replayMenuOpeningAnimation() {
+        ['menu-cinema-curtain', 'menu-cinema-bar-top', 'menu-cinema-bar-bottom', 'menu-hero-enter', 'menu-nav-clean'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+      }
+
+      function stopGameplayIntervals() {
+        if (saveIntervalId) { clearInterval(saveIntervalId); saveIntervalId = null; }
+        if (bulletinIntervalId) { clearInterval(bulletinIntervalId); bulletinIntervalId = null; }
+      }
+
+      function startGameplayIntervals() {
+        stopGameplayIntervals();
+        saveIntervalId = setInterval(save, 3000);
+        showNextBulletin();
+        bulletinIntervalId = setInterval(tickBulletinLifecycle, 200);
+      }
+
+      function resetWorldSession(nextState) {
+        state = nextState;
+        hubContext = null; hoverTarget = null; pendingObstacleId = null; nearbyNpc = null;
+        popups.length = 0; upgradeEffects.length = 0; protesters.length = 0; haulers.length = 0;
+        prCooldown = 0; attackingNow = 0; attackedPlotId = null; activeZone = 'none'; activePlotId = null;
+        keys.up = keys.down = keys.left = keys.right = keys.space = false; spaceHeld = false;
+        avatar.x = 264; avatar.y = 266; avatar.targetX = null; avatar.targetY = null; avatar.facing = 'right'; avatar.walking = false; avatar.working = false; avatar.walkTime = 0;
+        renderUpgradeHubModal();
+      }
+
+      function enterPlaying(nextState) {
+        appScreen = 'PLAYING';
+        $('main-menu-overlay').classList.remove('open');
+        $('exit-overlay').classList.remove('open');
+        $('newgame-confirm-modal').classList.remove('open');
+        optionsOpen = false; $('options-modal').classList.remove('open');
+        $('hud-root').classList.remove('hidden');
+        resetWorldSession(nextState);
+        syncViewport();
+        const playW = Math.max(120, CANVAS_W - hudInsets.left - hudInsets.right), playH = Math.max(100, CANVAS_H - hudInsets.top - hudInsets.bottom);
+        camera.x = playW >= WORLD_W ? (WORLD_W - playW) / 2 - hudInsets.left : Math.max(-hudInsets.left, Math.min(WORLD_W - hudInsets.left - playW, avatar.x - (hudInsets.left + playW / 2)));
+        camera.y = playH >= WORLD_H ? (WORLD_H - playH) / 2 - hudInsets.top : Math.max(-hudInsets.top, Math.min(WORLD_H - hudInsets.top - playH, avatar.y - (hudInsets.top + playH / 2)));
+        syncUI();
+        startGameplayIntervals();
+        refreshMainMenuUI();
+      }
+
+      function startNewGameImmediate() {
+        const fresh = defaultState();
+        fresh.lastSavedAt = Date.now();
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(fresh)); } catch {}
+        enterPlaying(fresh);
+      }
+
+      function enterMainMenu() {
+        if (appScreen === 'PLAYING') save();
+        stopGameplayIntervals();
+        appScreen = 'MAIN_MENU';
+        menuClock = 0; menuHaulers.length = 0;
+        hubContext = null; hoverTarget = null;
+        keys.up = keys.down = keys.left = keys.right = keys.space = false; spaceHeld = false;
+        optionsOpen = false; $('options-modal').classList.remove('open');
+        $('reset-modal').classList.remove('open');
+        $('newgame-confirm-modal').classList.remove('open');
+        $('exit-overlay').classList.remove('open');
+        $('hud-root').classList.add('hidden');
+        $('main-menu-overlay').classList.add('open');
+        snapMenuCameraStart();
+        replayMenuOpeningAnimation();
+        resumeAudio();
+        refreshMainMenuUI();
+        if (!rafHandle) { lastT = performance.now(); rafHandle = requestAnimationFrame(loop); }
+      }
+
+      function enterExitScreen() {
+        if (appScreen === 'PLAYING') save();
+        stopGameplayIntervals();
+        appScreen = 'EXITED';
+        if (rafHandle) { cancelAnimationFrame(rafHandle); rafHandle = 0; }
+        optionsOpen = false; $('options-modal').classList.remove('open');
+        $('newgame-confirm-modal').classList.remove('open');
+        $('hud-root').classList.add('hidden');
+        $('main-menu-overlay').classList.remove('open');
+        $('exit-overlay').classList.add('open');
+        suspendAudio();
+        try { window.close(); } catch {}
+      }
+
+      $('btn-options').onclick = () => { sfxUiClick(); optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); refreshMainMenuUI(); renderOptionsModal(); };
+      $('btn-menu').onclick = () => { sfxUiClick(); enterMainMenu(); };
+      $('btn-opt-menu').onclick = () => { sfxUiClick(); enterMainMenu(); };
       $('btn-close-options').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
       $('btn-opt-done').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
       $('options-modal').onclick = (e) => { if (e.target === $('options-modal')) { optionsOpen = false; $('options-modal').classList.remove('open'); } };
       document.querySelectorAll('.opt-tab').forEach((b) => b.onclick = () => { activeOptTab = b.dataset.opttab; renderOptionsModal(); });
-      $('btn-opt-defaults').onclick = () => { settings = { ...DEF_SETTINGS }; saveSettings(); syncAudioGains(); applyHudTheme(); syncViewport(); syncUI(); resizeMsg = 'Valores restaurados'; renderOptionsModal(); };
+      $('btn-opt-defaults').onclick = () => { settings = { ...DEF_SETTINGS }; saveSettings(); syncAudioGains(); applyHudTheme(); syncViewport(); syncUI(); resizeMsg = 'Valores restaurados'; renderOptionsModal(); refreshMainMenuUI(); };
+
+      $('menu-btn-mute').onclick = () => { sfxUiClick(); settings.muted = !settings.muted; saveSettings(); syncAudioGains(); syncUI(); refreshMainMenuUI(); };
+      $('menu-btn-continue').onclick = () => {
+        sfxUiClick();
+        if (!getSavedSummary()) { refreshMainMenuUI(); return; }
+        enterPlaying(loadState());
+      };
+      $('menu-btn-new').onclick = () => {
+        sfxUiClick();
+        const sum = getSavedSummary();
+        if (sum) {
+          $('ng-confirm-summary').textContent = `Ya existe una operación guardada (IA v${sum.iaVersion}.0 · ${fmt(sum.liters)} L · $${fmt(sum.money)} · ${sum.builtPlots}/10 parcelas).`;
+          $('newgame-confirm-modal').classList.add('open');
+        } else {
+          startNewGameImmediate();
+        }
+      };
+      $('btn-cancel-ng').onclick = () => { sfxUiClick(); $('newgame-confirm-modal').classList.remove('open'); };
+      $('btn-confirm-ng').onclick = () => { sfxUiClick(); startNewGameImmediate(); };
+      $('newgame-confirm-modal').onclick = (e) => { if (e.target === $('newgame-confirm-modal')) $('newgame-confirm-modal').classList.remove('open'); };
+      $('menu-btn-options').onclick = () => { sfxUiClick(); optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); refreshMainMenuUI(); renderOptionsModal(); };
+      $('menu-btn-exit').onclick = () => { sfxShutdown(); setTimeout(enterExitScreen, 120); };
+      $('btn-exit-return').onclick = () => { resumeAudio(); sfxUiClick(); enterMainMenu(); };
 
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
         if (k === 'escape') {
           if (optionsOpen) { optionsOpen = false; $('options-modal').classList.remove('open'); return; }
-          if (hubContext) { hubContext = null; renderUpgradeHubModal(); }
+          if ($('newgame-confirm-modal').classList.contains('open')) { $('newgame-confirm-modal').classList.remove('open'); return; }
+          if ($('reset-modal').classList.contains('open')) { $('reset-modal').classList.remove('open'); return; }
+          if (appScreen === 'PLAYING' && hubContext) { hubContext = null; renderUpgradeHubModal(); }
           return;
         }
-        if (optionsOpen) return;
+        if (appScreen !== 'PLAYING' || optionsOpen || $('newgame-confirm-modal').classList.contains('open') || $('reset-modal').classList.contains('open')) return;
         if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
         if (k === 'w' || k === 'arrowup') keys.up = true;
         if (k === 's' || k === 'arrowdown') keys.down = true;
@@ -3019,12 +3443,71 @@
         if (e.code === 'Space') { keys.space = false; spaceHeld = false; }
       });
 
-      setInterval(save, 3000);
-      setInterval(tickBulletinLifecycle, 200);
-
       let lastT = performance.now();
       function loop(now) {
+        if (appScreen === 'EXITED') { rafHandle = 0; return; }
         const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; blinkT += dt;
+        if (appScreen === 'MAIN_MENU') {
+          menuClock += dt;
+          const hasSave = !!getSavedSummary();
+          const savedState = state, savedSettingsMm = settings.minimapPosition, savedLbl = settings.showMapLabels, savedHnt = settings.showMapHints;
+          const savedHover = hoverTarget, savedNpc = nearbyNpc, savedHub = hubContext, savedHaulers = haulers.slice();
+          const savedAvX = avatar.x, savedAvY = avatar.y, savedWalk = avatar.walking, savedWork = avatar.working, savedFace = avatar.facing;
+          try {
+            state = hasSave ? savedState : { ...menuPreviewState, dayTime: 0.29 + Math.sin(menuClock * 0.05) * 0.06 };
+            settings.minimapPosition = 'hidden'; settings.showMapLabels = false; settings.showMapHints = false;
+            hoverTarget = null; nearbyNpc = null; hubContext = null;
+            avatar.x = 264; avatar.y = 266; avatar.walking = false; avatar.working = false; avatar.facing = 'right';
+
+            for (let i = menuHaulers.length - 1; i >= 0; i--) { const hp = state.plots[menuHaulers[i].plotId]; if (!hp || !hp.built || hp.tankLevel < 1) menuHaulers.splice(i, 1); }
+            SERVER_PLOTS.forEach((cfg) => {
+              const p = state.plots[cfg.id];
+              if (p?.built && p.tankLevel >= 1 && !menuHaulers.some((h) => h.plotId === cfg.id)) {
+                menuHaulers.push({ plotId: cfg.id, x: cfg.stationX, y: cfg.stationY, facing: 'left', phase: 'to_river', scoopTimer: 0, carried: 0, animTime: Math.random() * 4 });
+              }
+            });
+            menuHaulers.forEach((h) => {
+              const cfg = PLOT_MAP[h.plotId], p = state.plots[h.plotId]; if (!cfg || !p) return;
+              const sp = getHaulerSpecs(p.tankLevel), lane = ((cfg.index % 3) - 1) * 4;
+              const rX = 206 + lane, rY = 274 + lane, cX = 206 + lane, cY = cfg.stationY + lane, pX = cfg.stationX, pY = cfg.stationY + lane;
+              const mv = (tx, ty) => { const dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy), st = sp.speed * dt; if (d <= Math.max(2, st)) { h.x = tx; h.y = ty; return true; } h.x += (dx / d) * st; h.y += (dy / d) * st; if (Math.abs(dx) > 0.25) h.facing = dx > 0 ? 'right' : 'left'; return false; };
+              if (h.phase === 'to_river') { h.animTime += dt; if (Math.abs(h.y - cY) <= 8 && h.x > cX + 3) mv(cX, cY); else if (mv(rX, rY)) { h.phase = 'scooping'; h.scoopTimer = 0.45; } }
+              else if (h.phase === 'scooping') { h.facing = 'left'; h.scoopTimer -= dt; if (h.scoopTimer <= 0) { h.carried = sp.carry; h.phase = 'to_plot'; } }
+              else { h.animTime += dt; if (h.x < cX + 5 && Math.abs(h.y - cY) > 4) mv(cX, cY); else if (mv(pX, pY)) { h.carried = 0; h.phase = 'to_river'; } }
+            });
+            haulers.length = 0; menuHaulers.forEach((h) => haulers.push(h));
+
+            const ms = computeStats(), mrPct = ms.riverPct / 100, hw = Math.max(8, Math.round(50 * mrPct)), mnX = 102 - hw + 4, mxX = 102 + hw - 10;
+            if (mrPct >= 0.4) fish.forEach((f) => { f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < mnX) { f.x = mnX; f.vx = Math.abs(f.vx); } else if (f.x > mxX) { f.x = mxX; f.vx = -Math.abs(f.vx); } if (f.y < 58) { f.y = 58; f.vy = Math.abs(f.vy); } else if (f.y > 524) { f.y = 524; f.vy = -Math.abs(f.vy); } });
+            if (mrPct >= 0.65) ducks.forEach((d) => { d.x += d.vx * dt; d.y += d.vy * dt; if (d.x < mnX) { d.x = mnX; d.vx = Math.abs(d.vx); } else if (d.x > mxX) { d.x = mxX; d.vx = -Math.abs(d.vx); } if (d.y < 66) { d.y = 66; d.vy = Math.abs(d.vy); } else if (d.y > 512) { d.y = 512; d.vy = -Math.abs(d.vy); } });
+            if (typeof updateSeagulls === 'function') updateSeagulls(dt, mrPct, state.dayTime ?? 0.29);
+            if (ms.lps > 0) pipeOffset = (pipeOffset + dt * 32) % 1000;
+            if (mrPct > 0.06 && Math.random() < 7 * mrPct * dt) { const bx = 102 + (Math.random() * 2 - 1) * Math.max(4, hw - 5), by = 58 + Math.random() * 468; lakeBubbles.push({ x: bx, y: by, vy: -12, size: 1, ph: Math.random() * 6.28, maxY: by - 16 }); }
+            for (let i = lakeBubbles.length - 1; i >= 0; i--) { lakeBubbles[i].y += lakeBubbles[i].vy * dt; if (lakeBubbles[i].y <= lakeBubbles[i].maxY || mrPct <= 0.05) lakeBubbles.splice(i, 1); }
+            const fkSpd = mrPct >= 0.55 ? 1 : mrPct >= 0.30 ? 0.35 : 0;
+            fountainKids.forEach((k) => { if (fkSpd > 0) { k.ang = (k.ang + k.spd * fkSpd * dt) % (Math.PI * 2); k.ph += dt * (mrPct >= 0.55 ? 7 : 3); } else k.ph += dt * 1.5; });
+            SERVER_PLOTS.forEach((cfg) => {
+              const p = state.plots[cfg.id], hn = Math.max(0.12, Math.min(1, p.heat / 100));
+              if (p.built && Math.random() < (0.8 + hn * 4.5) * dt) steam.push({ x: cfg.x + 30 + Math.floor(Math.random() * 9) - 4, y: cfg.y + 8, vx: -2 + Math.random() * 5, vy: -7 - hn * 9, kind: hn > 0.45 ? 'md' : 'sm', life: 0, maxLife: 1.15, alpha: 0.48 });
+            });
+            for (let i = steam.length - 1; i >= 0; i--) { steam[i].life += dt; steam[i].x += steam[i].vx * dt; steam[i].y += steam[i].vy * dt; if (steam[i].life >= steam[i].maxLife) steam.splice(i, 1); }
+            const focus = getMenuPanoramicFocus(menuClock);
+            const minCX = -8, maxCX = Math.max(minCX, WORLD_W - 8 - Math.max(120, CANVAS_W - 16)), minCY = -8, maxCY = Math.max(minCY, WORLD_H - 8 - Math.max(100, CANVAS_H - 16));
+            const tCX = CANVAS_W - 16 >= WORLD_W ? (WORLD_W - (CANVAS_W - 16)) / 2 - 8 : Math.max(minCX, Math.min(maxCX, focus.x - CANVAS_W / 2));
+            const tCY = CANVAS_H - 16 >= WORLD_H ? (WORLD_H - (CANVAS_H - 16)) / 2 - 8 : Math.max(minCY, Math.min(maxCY, focus.y - CANVAS_H / 2));
+            const lp = 1 - Math.exp(-5.5 * dt); camera.x += (tCX - camera.x) * lp; camera.y += (tCY - camera.y) * lp;
+            ctx.imageSmoothingEnabled = false;
+            renderScene(ms, false);
+          } finally {
+            state = savedState;
+            settings.minimapPosition = savedSettingsMm; settings.showMapLabels = savedLbl; settings.showMapHints = savedHnt;
+            hoverTarget = savedHover; nearbyNpc = savedNpc; hubContext = savedHub;
+            haulers.length = 0; savedHaulers.forEach((h) => haulers.push(h));
+            avatar.x = savedAvX; avatar.y = savedAvY; avatar.walking = savedWalk; avatar.working = savedWork; avatar.facing = savedFace;
+          }
+          rafHandle = requestAnimationFrame(loop);
+          return;
+        }
         if (bulletinGlitchT > 0) bulletinGlitchT = Math.max(0, bulletinGlitchT - dt);
         if (pumpFlash > 0) pumpFlash = Math.max(0, pumpFlash - dt);
         if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
@@ -3393,14 +3876,14 @@
           if (pc) renderDetailedPortrait(pc, hubContext, s, blinkT);
         }
         uiAcc += dt; if (uiAcc >= 0.066) { uiAcc = 0; syncUI(); }
-        requestAnimationFrame(loop);
+        rafHandle = requestAnimationFrame(loop);
       }
 
       applyHudTheme();
-      showNextBulletin();
       syncViewport();
-      syncUI();
-      requestAnimationFrame(loop);
+      snapMenuCameraStart();
+      refreshMainMenuUI();
+      rafHandle = requestAnimationFrame(loop);
     })();
   </script>
 </body>

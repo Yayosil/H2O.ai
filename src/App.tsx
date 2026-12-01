@@ -8,6 +8,7 @@ import {
   Eye,
   Flame,
   Footprints,
+  Home,
   Map as MapIcon,
   Maximize2,
   Minimize2,
@@ -24,6 +25,12 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import {
+  ExitScreenOverlay,
+  MainMenuOverlay,
+  NewGameConfirmModal,
+  SavedGameSummary,
+} from './components/MainMenuOverlay';
 import {
   BULLETIN_COOLDOWN_MS,
   BULLETIN_FADE_MS,
@@ -108,6 +115,125 @@ function formatNum(value: number): string {
 
 function getPlotShortName(id: PlotId): string {
   return PLOT_CONFIG_MAP[id]?.shortLabel ?? 'S1';
+}
+
+type AppScreen = 'MAIN_MENU' | 'PLAYING' | 'EXITED';
+
+function readSavedGameSummary(): SavedGameSummary | null {
+  try {
+    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GameState>;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.liters !== 'number' ||
+      !Number.isFinite(parsed.liters) ||
+      typeof parsed.money !== 'number' ||
+      !Number.isFinite(parsed.money) ||
+      !parsed.plots ||
+      typeof parsed.plots !== 'object'
+    ) {
+      return null;
+    }
+
+    const builtPlots = PLOT_IDS.filter(
+      (pid) => pid === 'plot_1' || Boolean(parsed.plots?.[pid]?.built)
+    ).length;
+    const fallbackRiver = Math.max(
+      0,
+      Math.min(100, 100 - (Math.max(0, parsed.liters) / PRESTIGE_LITERS_GOAL) * 100)
+    );
+    const riverHealthPct =
+      typeof parsed.riverWaterPct === 'number' && Number.isFinite(parsed.riverWaterPct)
+        ? Math.max(0, Math.min(100, parsed.riverWaterPct))
+        : fallbackRiver;
+
+    return {
+      iaVersion:
+        (typeof parsed.prestigeCount === 'number' && Number.isFinite(parsed.prestigeCount)
+          ? Math.max(0, Math.floor(parsed.prestigeCount))
+          : 0) + 1,
+      liters: Math.max(0, parsed.liters),
+      money: Math.max(0, parsed.money),
+      builtPlots,
+      riverHealthPct,
+      lastSavedAt:
+        typeof parsed.lastSavedAt === 'number' && Number.isFinite(parsed.lastSavedAt)
+          ? parsed.lastSavedAt
+          : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function createMenuPreviewState(): GameState {
+  const base = createInitialState();
+  const plots = { ...base.plots };
+  plots.plot_1 = { id: 'plot_1', built: true, water: 82, heat: 34, hardwareLevel: 5, coolingLevel: 3, tankLevel: 2 };
+  plots.plot_2 = { id: 'plot_2', built: true, water: 70, heat: 48, hardwareLevel: 4, coolingLevel: 2, tankLevel: 1 };
+  plots.plot_3 = { id: 'plot_3', built: true, water: 76, heat: 42, hardwareLevel: 3, coolingLevel: 2, tankLevel: 1 };
+  plots.plot_4 = { id: 'plot_4', built: true, water: 84, heat: 28, hardwareLevel: 3, coolingLevel: 1, tankLevel: 0 };
+  plots.plot_5 = { id: 'plot_5', built: true, water: 64, heat: 55, hardwareLevel: 4, coolingLevel: 2, tankLevel: 1 };
+  plots.plot_6 = { id: 'plot_6', built: true, water: 79, heat: 36, hardwareLevel: 2, coolingLevel: 1, tankLevel: 1 };
+  plots.plot_7 = { id: 'plot_7', built: true, water: 74, heat: 44, hardwareLevel: 2, coolingLevel: 1, tankLevel: 0 };
+  return {
+    ...base,
+    liters: 12450,
+    money: 3840,
+    riverWaterPct: 86,
+    dayTime: 0.30,
+    plots,
+    upgrades: {
+      ...base.upgrades,
+      harvest: 4,
+      pipe: 1,
+      turbine: 3,
+      greenwash: 3,
+    },
+  };
+}
+
+const MENU_PANORAMA_WAYPOINTS: ReadonlyArray<{ x: number; y: number }> = [
+  { x: 245, y: 150 }, // Grand opening: Waterfall, Río Churupitono & West Data Center
+  { x: 475, y: 158 }, // North Data Center Hall (Plots 1-5 steaming racks)
+  { x: 690, y: 185 }, // East Wing + Corporate Store
+  { x: 645, y: 340 }, // South Data Center Hall + Mateo's Farm
+  { x: 425, y: 360 }, // Villa Cuenca Fountain, Blacksmith & Bakery + Plots 6-7
+  { x: 235, y: 305 }, // Don Paco's Fishery + Intake & Pipe Bridge
+];
+
+function getMenuPanoramicFocus(t: number): { x: number; y: number } {
+  const pts = MENU_PANORAMA_WAYPOINTS;
+  const n = pts.length;
+  const cycleSec = 36;
+  const u = (((t % cycleSec) + cycleSec) % cycleSec) / cycleSec;
+  const scaled = u * n;
+  const i1 = Math.floor(scaled) % n;
+  const s = scaled - Math.floor(scaled);
+  const i0 = (i1 - 1 + n) % n;
+  const i2 = (i1 + 1) % n;
+  const i3 = (i1 + 2) % n;
+
+  const p0 = pts[i0];
+  const p1 = pts[i1];
+  const p2 = pts[i2];
+  const p3 = pts[i3];
+  const s2 = s * s;
+  const s3 = s2 * s;
+
+  const catmull = (v0: number, v1: number, v2: number, v3: number) =>
+    0.5 *
+    (2 * v1 +
+      (-v0 + v2) * s +
+      (2 * v0 - 5 * v1 + 4 * v2 - v3) * s2 +
+      (-v0 + 3 * v1 - 3 * v2 + v3) * s3);
+
+  return {
+    x: catmull(p0.x, p1.x, p2.x, p3.x),
+    y: catmull(p0.y, p1.y, p2.y, p3.y),
+  };
 }
 
 function loadSavedState(): GameState {
@@ -297,6 +423,11 @@ function detectNearbyNpc(
 }
 
 export default function App() {
+  const [screen, setScreen] = useState<AppScreen>('MAIN_MENU');
+  const [savedSummary, setSavedSummary] = useState<SavedGameSummary | null>(() =>
+    readSavedGameSummary()
+  );
+  const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [gameState, setGameState] = useState<GameState>(() => loadSavedState());
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [hubContext, setHubContext] = useState<UpgradeHubContext | null>(null);
@@ -337,6 +468,10 @@ export default function App() {
   const bottomDockRef = useRef<HTMLDivElement | null>(null);
   const bulletinDockRef = useRef<HTMLDivElement | null>(null);
 
+  const screenRef = useRef<AppScreen>(screen);
+  const menuPreviewRef = useRef<GameState>(createMenuPreviewState());
+  const menuPreviewHaulersRef = useRef<HaulerEntity[]>([]);
+  const menuPreviewClockRef = useRef<number>(0);
   const stateRef = useRef<GameState>(gameState);
   const settingsRef = useRef<GameSettings>(settings);
   const hubContextRef = useRef<UpgradeHubContext | null>(hubContext);
@@ -385,6 +520,7 @@ export default function App() {
   const prevZoneRef = useRef<ActiveZone>('none');
   const prevPlotRef = useRef<PlotId | null>(null);
 
+  screenRef.current = screen;
   stateRef.current = gameState;
   settingsRef.current = settings;
   hubContextRef.current = hubContext;
@@ -503,6 +639,7 @@ export default function App() {
     };
   }, [
     syncViewportAndInsets,
+    screen,
     settings.resolutionPreset,
     settings.scaleMode,
     settings.hudStyle,
@@ -523,7 +660,11 @@ export default function App() {
   }, [settings.muted, settings.masterVolume, settings.sfxVolume, settings.ambientVolume]);
 
   useEffect(() => {
-    const unlock = () => retroAudio.unlockOnGesture();
+    const unlock = () => {
+      if (screenRef.current !== 'EXITED') {
+        retroAudio.unlockOnGesture();
+      }
+    };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
     return () => {
@@ -545,6 +686,7 @@ export default function App() {
   }, [syncViewportAndInsets]);
 
   useEffect(() => {
+    if (screen !== 'PLAYING') return;
     const saveInterval = window.setInterval(() => {
       try {
         const snapshot: GameState = {
@@ -557,7 +699,7 @@ export default function App() {
       }
     }, 3000);
     return () => window.clearInterval(saveInterval);
-  }, []);
+  }, [screen]);
 
   const spawnPopup = useCallback((x: number, y: number, text: string, color: string) => {
     popupsRef.current.push({
@@ -851,17 +993,28 @@ export default function App() {
           setShowOptionsModal(false);
           return;
         }
+        if (showNewGameConfirm) {
+          setShowNewGameConfirm(false);
+          return;
+        }
         if (showResetModal) {
           setShowResetModal(false);
           return;
         }
-        if (hubContextRef.current) {
+        if (screenRef.current === 'PLAYING' && hubContextRef.current) {
           setHubContext(null);
         }
         return;
       }
 
-      if (showResetModal || showOptionsModal) return;
+      if (
+        screenRef.current !== 'PLAYING' ||
+        showResetModal ||
+        showOptionsModal ||
+        showNewGameConfirm
+      ) {
+        return;
+      }
 
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
         e.preventDefault();
@@ -932,13 +1085,178 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [handleBuyUpgrade, handleBuildPlot, handleUpgradePlot, showResetModal, showOptionsModal]);
+  }, [
+    handleBuyUpgrade,
+    handleBuildPlot,
+    handleUpgradePlot,
+    showResetModal,
+    showOptionsModal,
+    showNewGameConfirm,
+  ]);
 
   // Main 60fps simulation + top-down movement + smooth camera + layered render loop
   useEffect(() => {
+    if (screen === 'EXITED') {
+      return;
+    }
+
     let rafId = 0;
     let lastTime = performance.now();
     let uiSyncAccum = 0;
+
+    if (screen === 'MAIN_MENU') {
+      const menuInsets: HudInsets = { top: 8, right: 8, bottom: 8, left: 8, edgePad: 8 };
+      const menuDisplayOpts: RenderDisplayOptions = {
+        showMapLabels: false,
+        showMapHints: false,
+        minimapPosition: 'hidden',
+      };
+      const menuAvatar: PlayerAvatarState = {
+        x: 264,
+        y: 266,
+        targetX: null,
+        targetY: null,
+        facing: 'right',
+        walking: false,
+        working: false,
+        walkTime: 0,
+      };
+      const openingFocus = getMenuPanoramicFocus(menuPreviewClockRef.current);
+      rendererRef.current.snapCameraFocus(openingFocus.x, openingFocus.y, menuInsets);
+
+      const tickMenu = (now: number) => {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+        menuPreviewClockRef.current += dt;
+        const t = menuPreviewClockRef.current;
+
+        const hasValidSave = Boolean(readSavedGameSummary());
+        const basePreview = hasValidSave ? stateRef.current : menuPreviewRef.current;
+        const previewState: GameState = hasValidSave
+          ? basePreview
+          : {
+              ...basePreview,
+              dayTime: 0.29 + Math.sin(t * 0.05) * 0.06,
+            };
+        const previewStats = computeDerivedStats(previewState);
+
+        // Sync and animate preview haulers along the infrastructure lanes (read-only visual)
+        menuPreviewHaulersRef.current = menuPreviewHaulersRef.current.filter((h) => {
+          const p = previewState.plots[h.plotId];
+          return Boolean(p?.built && p.tankLevel >= 1);
+        });
+        for (const cfg of SERVER_PLOTS) {
+          const p = previewState.plots[cfg.id];
+          if (!p?.built || p.tankLevel < 1) continue;
+          if (!menuPreviewHaulersRef.current.some((h) => h.plotId === cfg.id)) {
+            menuPreviewHaulersRef.current.push({
+              plotId: cfg.id,
+              x: cfg.stationX,
+              y: cfg.stationY,
+              facing: 'left',
+              phase: 'to_river',
+              scoopTimer: 0,
+              carriedLiters: 0,
+              animTime: Math.random() * 4,
+            });
+          }
+        }
+        for (const h of menuPreviewHaulersRef.current) {
+          const cfg = PLOT_CONFIG_MAP[h.plotId];
+          const p = previewState.plots[h.plotId];
+          if (!cfg || !p) continue;
+          const specs = getHaulerSpecs(p.tankLevel);
+          const lane = ((cfg.index % 3) - 1) * 4;
+          const riverPtX = 206 + lane;
+          const riverPtY = 274 + lane;
+          const cornerPtX = 206 + lane;
+          const cornerPtY = cfg.stationY + lane;
+          const plotPtX = cfg.stationX;
+          const plotPtY = cfg.stationY + lane;
+          const stepToward = (tx: number, ty: number): boolean => {
+            const dx = tx - h.x;
+            const dy = ty - h.y;
+            const dist = Math.hypot(dx, dy);
+            const step = specs.speed * dt;
+            if (dist <= Math.max(2, step)) {
+              h.x = tx;
+              h.y = ty;
+              return true;
+            }
+            h.x += (dx / dist) * step;
+            h.y += (dy / dist) * step;
+            if (Math.abs(dx) > 0.25) h.facing = dx > 0 ? 'right' : 'left';
+            return false;
+          };
+          if (h.phase === 'to_river') {
+            h.animTime += dt;
+            if (Math.abs(h.y - cornerPtY) <= 8 && h.x > cornerPtX + 3) {
+              stepToward(cornerPtX, cornerPtY);
+            } else if (stepToward(riverPtX, riverPtY)) {
+              h.phase = 'scooping';
+              h.scoopTimer = 0.45;
+            }
+          } else if (h.phase === 'scooping') {
+            h.facing = 'left';
+            h.scoopTimer -= dt;
+            if (h.scoopTimer <= 0) {
+              h.carriedLiters = specs.carryLiters;
+              h.phase = 'to_plot';
+            }
+          } else {
+            h.animTime += dt;
+            if (h.x < cornerPtX + 5 && Math.abs(h.y - cornerPtY) > 4) {
+              stepToward(cornerPtX, cornerPtY);
+            } else if (stepToward(plotPtX, plotPtY)) {
+              h.carriedLiters = 0;
+              h.phase = 'to_river';
+            }
+          }
+        }
+
+        const focus = getMenuPanoramicFocus(t);
+
+        rendererRef.current.update(
+          dt,
+          previewState,
+          previewStats,
+          menuAvatar,
+          false,
+          menuInsets,
+          previewState.weather,
+          focus
+        );
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.imageSmoothingEnabled = false;
+            rendererRef.current.render(
+              ctx,
+              previewState,
+              previewStats,
+              [],
+              [],
+              menuAvatar,
+              'none',
+              null,
+              [],
+              false,
+              null,
+              menuInsets,
+              menuDisplayOpts,
+              null,
+              previewState.weather,
+              menuPreviewHaulersRef.current
+            );
+          }
+        }
+        rafId = window.requestAnimationFrame(tickMenu);
+      };
+
+      rafId = window.requestAnimationFrame(tickMenu);
+      return () => window.cancelAnimationFrame(rafId);
+    }
 
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - lastTime) / 1000);
@@ -1573,7 +1891,7 @@ export default function App() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [spawnPopup, performClearObstacle]);
+  }, [screen, spawnPopup, performClearObstacle]);
 
   const stats = useMemo(() => computeDerivedStats(gameState), [gameState]);
 
@@ -1650,6 +1968,7 @@ export default function App() {
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (screenRef.current !== 'PLAYING') return;
     const coords = toWorldCoords(e.clientX, e.clientY);
     if (!coords) return;
     const target = detectHoverTarget(coords.worldX, coords.worldY);
@@ -1666,6 +1985,7 @@ export default function App() {
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (screenRef.current !== 'PLAYING') return;
     const coords = toWorldCoords(e.clientX, e.clientY);
     if (!coords) return;
     const { worldX, worldY } = coords;
@@ -1840,18 +2160,149 @@ export default function App() {
     window.setTimeout(() => setResizeNotice(null), 2400);
   };
 
-  const handleConfirmReset = () => {
-    const fresh = createInitialState();
-    fresh.muted = settingsRef.current.muted;
-    stateRef.current = fresh;
-    setGameState(fresh);
+  const resetSessionWorld = useCallback((nextState: GameState) => {
+    stateRef.current = nextState;
+    setGameState(nextState);
     setHubContext(null);
+    setShowResetModal(false);
+    setShowOptionsModal(false);
+    setShowNewGameConfirm(false);
+    keysRef.current = { up: false, down: false, left: false, right: false, space: false };
+    setSpaceHeld(false);
+    hoverTargetRef.current = null;
+    setIsHoverInteractive(false);
     pendingObstacleIdRef.current = null;
+    popupsRef.current = [];
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
     haulersRef.current = [];
-    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(fresh));
+    prCooldownRef.current = 0;
+    setPrCooldown(0);
+    attackingCountRef.current = 0;
+    setAttackingCount(0);
+    setAttackedPlotId(null);
+    prevZoneRef.current = 'none';
+    prevPlotRef.current = null;
+    setActiveZone('none');
+    setActivePlotId(null);
+    avatarRef.current = {
+      x: 264,
+      y: 266,
+      targetX: null,
+      targetY: null,
+      facing: 'right',
+      walking: false,
+      working: false,
+      walkTime: 0,
+    };
+    rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+  }, []);
+
+  const startNewGameImmediate = useCallback(() => {
+    const fresh = createInitialState();
+    fresh.muted = settingsRef.current.muted;
+    fresh.lastSavedAt = Date.now();
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // Ignore storage quota errors
+    }
+    setSavedSummary(readSavedGameSummary());
+    resetSessionWorld(fresh);
+    setScreen('PLAYING');
+    setSaveNotice('Nueva operación iniciada · Archivo guardado');
+    window.setTimeout(() => setSaveNotice(null), 3000);
+  }, [resetSessionWorld]);
+
+  const handleRequestNewGame = useCallback(() => {
+    const latest = readSavedGameSummary();
+    setSavedSummary(latest);
+    if (latest) {
+      setShowNewGameConfirm(true);
+    } else {
+      startNewGameImmediate();
+    }
+  }, [startNewGameImmediate]);
+
+  const handleContinueGame = useCallback(() => {
+    const latest = readSavedGameSummary();
+    if (!latest) {
+      setSavedSummary(null);
+      return;
+    }
+    const loaded = loadSavedState();
+    resetSessionWorld(loaded);
+    setScreen('PLAYING');
+  }, [resetSessionWorld]);
+
+  const handleReturnToMenu = useCallback(() => {
+    if (screenRef.current === 'PLAYING') {
+      try {
+        const snapshot: GameState = {
+          ...stateRef.current,
+          lastSavedAt: Date.now(),
+        };
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+    setSavedSummary(readSavedGameSummary());
+    setHubContext(null);
     setShowResetModal(false);
+    setShowOptionsModal(false);
+    setShowNewGameConfirm(false);
+    keysRef.current = { up: false, down: false, left: false, right: false, space: false };
+    setSpaceHeld(false);
+    hoverTargetRef.current = null;
+    setIsHoverInteractive(false);
+    menuPreviewClockRef.current = 0;
+    menuPreviewHaulersRef.current = [];
+    retroAudio.resumeAudio();
+    setScreen('MAIN_MENU');
+  }, []);
+
+  const handleExitGame = useCallback(() => {
+    if (screenRef.current === 'PLAYING') {
+      try {
+        const snapshot: GameState = {
+          ...stateRef.current,
+          lastSavedAt: Date.now(),
+        };
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
+      } catch {
+        // Ignore storage quota errors
+      }
+      setSavedSummary(readSavedGameSummary());
+    }
+    setHubContext(null);
+    setShowResetModal(false);
+    setShowOptionsModal(false);
+    setShowNewGameConfirm(false);
+    keysRef.current = { up: false, down: false, left: false, right: false, space: false };
+    setSpaceHeld(false);
+    hoverTargetRef.current = null;
+    setIsHoverInteractive(false);
+    retroAudio.suspendAudio();
+    setScreen('EXITED');
+    try {
+      window.close();
+    } catch {
+      // Browser blocked automatic tab close; ExitScreenOverlay handles fallback UI
+    }
+  }, []);
+
+  const handleConfirmReset = () => {
+    const fresh = createInitialState();
+    fresh.muted = settingsRef.current.muted;
+    fresh.lastSavedAt = Date.now();
+    resetSessionWorld(fresh);
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // Ignore storage quota errors
+    }
+    setSavedSummary(readSavedGameSummary());
     setSaveNotice('Partida reiniciada desde cero');
     window.setTimeout(() => setSaveNotice(null), 3000);
   };
@@ -1991,6 +2442,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (screen !== 'PLAYING') return;
     showNextBulletin();
     const timer = window.setInterval(() => {
       const now = Date.now();
@@ -2008,7 +2460,7 @@ export default function App() {
       }
     }, 200);
     return () => window.clearInterval(timer);
-  }, [showNextBulletin]);
+  }, [screen, showNextBulletin]);
 
   // Collision-free coordinates for floating alerts & bottom docks based on minimapPosition
   const mmPos = settings.minimapPosition;
@@ -2047,7 +2499,8 @@ export default function App() {
         className={`pixel-canvas z-0 ${isHoverInteractive ? 'cursor-pointer' : 'cursor-crosshair'}`}
       />
 
-      {/* Non-blocking Floating HUD Root */}
+      {/* Non-blocking Floating HUD Root (PLAYING only) */}
+      {screen === 'PLAYING' && (
       <div className="fixed inset-0 pointer-events-none z-10">
         {/* 1. TOP HUD BAR */}
         <header
@@ -2057,11 +2510,26 @@ export default function App() {
           }`}
         >
           <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
-            {/* Top-Left: Discrete Options Button + Brand Title & Version */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            {/* Top-Left: Discrete Menu & Options Buttons + Brand Title */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
+                  retroAudio.playUiClick();
+                  handleReturnToMenu();
+                }}
+                title="Volver al Menú Principal (conserva tu partida guardada)"
+                aria-label="Volver al Menú Principal"
+                className="pixel-btn bg-[#162332] text-[#e6edf3] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Home className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
+                <span className="hidden sm:inline">Menú</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  retroAudio.playUiClick();
                   setFullscreenError(null);
                   setShowOptionsModal(true);
                 }}
@@ -2430,9 +2898,10 @@ export default function App() {
           </div>
         )}
       </div>
+      )}
 
       {/* Contextual Orbital Pixel-Art Upgrade Hub (opened by clicking plots, operator, river or tienda) */}
-      {hubContext && (
+      {screen === 'PLAYING' && hubContext && (
         <UpgradeHubModal
           context={hubContext}
           gameState={gameState}
@@ -2448,6 +2917,27 @@ export default function App() {
           onWalkToPlot={walkToPlotId}
           onWalkToStation={(stationId) => walkToStationId(stationId)}
         />
+      )}
+
+      {/* Satirical Main Menu Screen */}
+      {screen === 'MAIN_MENU' && (
+        <MainMenuOverlay
+          savedSummary={savedSummary}
+          muted={settings.muted}
+          onContinue={handleContinueGame}
+          onRequestNewGame={handleRequestNewGame}
+          onOpenOptions={() => {
+            setFullscreenError(null);
+            setShowOptionsModal(true);
+          }}
+          onExitGame={handleExitGame}
+          onToggleMute={handleToggleMute}
+        />
+      )}
+
+      {/* Satirical Exit / Disconnected Screen */}
+      {screen === 'EXITED' && (
+        <ExitScreenOverlay onReturnToMenu={handleReturnToMenu} />
       )}
 
       {/* Options Modal */}
@@ -2951,13 +3441,28 @@ export default function App() {
                 <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>Restaurar valores por defecto</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setShowOptionsModal(false)}
-                className="pixel-btn bg-[#0e7490] text-white px-4 py-1.5 text-base cursor-pointer"
-              >
-                Listo
-              </button>
+              <div className="flex items-center gap-2">
+                {screen === 'PLAYING' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      retroAudio.playUiClick();
+                      handleReturnToMenu();
+                    }}
+                    className="pixel-btn bg-[#162332] text-[#e6edf3] px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Home className="w-4 h-4 text-[#fcd34d] shrink-0" />
+                    <span>Menú Principal</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowOptionsModal(false)}
+                  className="pixel-btn bg-[#0e7490] text-white px-4 py-1.5 text-base cursor-pointer"
+                >
+                  Listo
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2996,6 +3501,15 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* New Game Overwrite Confirmation Modal */}
+      {showNewGameConfirm && savedSummary && (
+        <NewGameConfirmModal
+          savedSummary={savedSummary}
+          onCancel={() => setShowNewGameConfirm(false)}
+          onConfirm={startNewGameImmediate}
+        />
       )}
     </div>
   );

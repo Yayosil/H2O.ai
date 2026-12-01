@@ -312,3 +312,267 @@
   transition: opacity 220ms linear, transform 220ms linear;
 }
 
+/* Main Menu: Cinematic Opening & Glitched H2O.AI Title (no background box) */
+.menu-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(4, 8, 15, 0.14) 0%,
+    rgba(4, 8, 15, 0.34) 58%,
+    rgba(4, 8, 15, 0.64) 100%
+  );
+}
+
+@keyframes menuCinemaCurtain {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes menuCinemaBarTop {
+  0% {
+    transform: scaleY(1);
+    opacity: 0.96;
+  }
+  75% {
+    transform: scaleY(0.18);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+
+@keyframes menuHeroEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  35% {
+    opacity: 0.72;
+    transform: translateY(2px) scale(1.01);
+  }
+  58% {
+    opacity: 0.38;
+    transform: translateX(-2px);
+  }
+  80% {
+    opacity: 0.96;
+    transform: translateX(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes menuActionsEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes menuTitleFlicker {
+  0%,
+  18%,
+  22%,
+  56%,
+  60%,
+  89%,
+  93%,
+  100% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  19% {
+    opacity: 0.78;
+    transform: translate(-1px, 0);
+  }
+  20% {
+    opacity: 0.42;
+    transform: translate(2px, 0);
+  }
+  21% {
+    opacity: 0.94;
+    transform: translate(-1px, 0);
+  }
+  57% {
+    opacity: 0.85;
+    transform: translate(1px, 0);
+  }
+  58.5% {
+    opacity: 0.32;
+    transform: translate(-3px, 1px);
+  }
+  90.5% {
+    opacity: 0.65;
+    transform: translate(2px, -1px);
+  }
+  91.5% {
+    opacity: 0.92;
+    transform: translate(-1px, 0);
+  }
+}
+
+@keyframes menuGlitchSliceA {
+  0%,
+  17%,
+  23%,
+  55%,
+  61%,
+  88%,
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+    clip-path: inset(0 0 100% 0);
+  }
+  18.5% {
+    opacity: 0.85;
+    transform: translate(-4px, -1px);
+    clip-path: inset(12% 0 58% 0);
+  }
+  20.5% {
+    opacity: 0.9;
+    transform: translate(3px, 1px);
+    clip-path: inset(46% 0 22% 0);
+  }
+  56.5% {
+    opacity: 0.82;
+    transform: translate(4px, 0);
+    clip-path: inset(24% 0 45% 0);
+  }
+  59% {
+    opacity: 0.75;
+    transform: translate(-3px, 1px);
+    clip-path: inset(64% 0 10% 0);
+  }
+  90% {
+    opacity: 0.88;
+    transform: translate(-4px, 0);
+    clip-path: inset(32% 0 38% 0);
+  }
+}
+
+@keyframes menuGlitchSliceB {
+  0%,
+  17%,
+  23%,
+  55%,
+  61%,
+  88%,
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+    clip-path: inset(100% 0 0 0);
+  }
+  19% {
+    opacity: 0.82;
+    transform: translate(4px, 1px);
+    clip-path: inset(56% 0 14% 0);
+  }
+  21.5% {
+    opacity: 0.72;
+    transform: translate(-3px, -1px);
+    clip-path: inset(18% 0 60% 0);
+  }
+  57.5% {
+    opacity: 0.86;
+    transform: translate(-4px, 0);
+    clip-path: inset(48% 0 20% 0);
+  }
+  91% {
+    opacity: 0.82;
+    transform: translate(3px, 1px);
+    clip-path: inset(15% 0 55% 0);
+  }
+}
+
+.menu-cinema-curtain {
+  animation: menuCinemaCurtain 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.menu-cinema-bar-top {
+  transform-origin: top center;
+  animation: menuCinemaBarTop 1350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.menu-cinema-bar-bottom {
+  transform-origin: bottom center;
+  animation: menuCinemaBarTop 1350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.menu-hero-enter {
+  animation: menuHeroEnter 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.menu-actions-enter {
+  animation: menuActionsEnter 650ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+}
+
+.menu-title-glitch {
+  position: relative;
+  display: inline-block;
+  color: #73eff7;
+  text-shadow:
+    0 3px 0 #04080f,
+    0 -2px 0 #04080f,
+    2px 0 0 #04080f,
+    -2px 0 0 #04080f,
+    2px 3px 0 #04080f,
+    -2px 3px 0 #04080f,
+    0 8px 22px rgba(2, 6, 14, 0.92);
+  animation: menuTitleFlicker 4.2s steps(1, end) infinite;
+}
+
+.menu-title-glitch::before,
+.menu-title-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.menu-title-glitch::before {
+  color: #22d3ee;
+  text-shadow: -2px 0 #04080f, 0 2px 0 #04080f;
+  animation: menuGlitchSliceA 4.2s steps(1, end) infinite;
+}
+
+.menu-title-glitch::after {
+  color: #fb7185;
+  text-shadow: 2px 0 #04080f, 0 2px 0 #04080f;
+  animation: menuGlitchSliceB 4.2s steps(1, end) infinite;
+}
+
+.menu-subtitle-clean {
+  text-shadow:
+    0 2px 0 #04080f,
+    0 -1px 0 #04080f,
+    2px 0 0 #04080f,
+    -2px 0 0 #04080f,
+    0 4px 14px rgba(2, 6, 14, 0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-cinema-curtain,
+  .menu-cinema-bar-top,
+  .menu-cinema-bar-bottom,
+  .menu-hero-enter,
+  .menu-actions-enter,
+  .menu-title-glitch,
+  .menu-title-glitch::before,
+  .menu-title-glitch::after {
+    animation: none !important;
+  }
+}
+

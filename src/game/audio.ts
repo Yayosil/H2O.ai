@@ -380,6 +380,66 @@ class RetroAudioEngine {
       osc.stop(t + 0.1);
     });
   }
+
+  public playUiClick(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.045);
+    gain.gain.setValueAtTime(0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  public playShutdown(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 392.0, 293.66, 196.0];
+    notes.forEach((freq, i) => {
+      const t = now + i * 0.075;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    });
+  }
+
+  public suspendAudio(): void {
+    this.stopAmbientScheduler();
+    if (this.ctx && this.ctx.state === 'running') {
+      void this.ctx.suspend().catch(() => {
+        // Ignore suspend errors
+      });
+    }
+  }
+
+  public resumeAudio(): void {
+    if (this.muted) return;
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().then(() => {
+          this.syncGains();
+        });
+      } else {
+        this.syncGains();
+      }
+    }
+  }
 }
 
 export const retroAudio = new RetroAudioEngine();
+

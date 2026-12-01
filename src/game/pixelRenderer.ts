@@ -592,7 +592,11 @@ export class PixelSceneRenderer {
     this.renderScale = Math.max(1, scale);
   }
 
-  public snapCameraClamp(avatar: PlayerAvatarState, insets: HudInsets = DEFAULT_INSETS): void {
+  public snapCameraFocus(
+    focusX: number,
+    focusY: number,
+    insets: HudInsets = DEFAULT_INSETS
+  ): void {
     const playW = Math.max(120, this.viewW - insets.left - insets.right);
     const playH = Math.max(100, this.viewH - insets.top - insets.bottom);
     const minCamX = -insets.left;
@@ -602,11 +606,15 @@ export class PixelSceneRenderer {
     this.camera.x =
       playW >= WORLD_W
         ? (WORLD_W - playW) / 2 - insets.left
-        : Math.max(minCamX, Math.min(maxCamX, avatar.x - (insets.left + playW / 2)));
+        : Math.max(minCamX, Math.min(maxCamX, focusX - (insets.left + playW / 2)));
     this.camera.y =
       playH >= WORLD_H
         ? (WORLD_H - playH) / 2 - insets.top
-        : Math.max(minCamY, Math.min(maxCamY, avatar.y - (insets.top + playH / 2)));
+        : Math.max(minCamY, Math.min(maxCamY, focusY - (insets.top + playH / 2)));
+  }
+
+  public snapCameraClamp(avatar: PlayerAvatarState, insets: HudInsets = DEFAULT_INSETS): void {
+    this.snapCameraFocus(avatar.x, avatar.y, insets);
   }
 
   public triggerPumpEffect(): void {
@@ -661,7 +669,8 @@ export class PixelSceneRenderer {
     avatar: PlayerAvatarState,
     manualPumping: boolean,
     insets: HudInsets = DEFAULT_INSETS,
-    weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 }
+    weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 },
+    cameraFocus?: { x: number; y: number }
   ): void {
     this.blinkTimer += dt;
     this.currentWeatherKind = weather.kind;
@@ -678,15 +687,17 @@ export class PixelSceneRenderer {
     const maxCamX = Math.max(minCamX, WORLD_W - insets.left - playW);
     const minCamY = -insets.top;
     const maxCamY = Math.max(minCamY, WORLD_H - insets.top - playH);
+    const focusX = cameraFocus ? cameraFocus.x : avatar.x;
+    const focusY = cameraFocus ? cameraFocus.y : avatar.y;
 
     const targetCamX =
       playW >= WORLD_W
         ? (WORLD_W - playW) / 2 - insets.left
-        : Math.max(minCamX, Math.min(maxCamX, avatar.x - (insets.left + playW / 2)));
+        : Math.max(minCamX, Math.min(maxCamX, focusX - (insets.left + playW / 2)));
     const targetCamY =
       playH >= WORLD_H
         ? (WORLD_H - playH) / 2 - insets.top
-        : Math.max(minCamY, Math.min(maxCamY, avatar.y - (insets.top + playH / 2)));
+        : Math.max(minCamY, Math.min(maxCamY, focusY - (insets.top + playH / 2)));
 
     const lerp = 1 - Math.exp(-9 * dt);
     this.camera.x += (targetCamX - this.camera.x) * lerp;
