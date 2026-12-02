@@ -4073,7 +4073,7 @@ export class PixelSceneRenderer {
     }
 
     // 4. Detailed Village Stone Fountain (646, 438, 28, 24)
-    {
+    if (!this.conceptArt.fountain(ctx, riverPct, this.blinkTimer)) {
       const fx = 646;
       const fy = 438;
       const fw = 28;
@@ -4490,7 +4490,22 @@ export class PixelSceneRenderer {
       const nx = Math.round(npc.x - 4);
       const bobIdle = npc.id === 'bruno' ? 0 : Math.round(Math.sin(this.blinkTimer * 3 + npc.x * 0.05) * 0.6);
       const ny = Math.round(npc.y - 10 + bobIdle);
-
+      const illustratedNpc = this.conceptArt.villager(ctx, npc.id, npc.x, npc.y + bobIdle);
+      if (illustratedNpc && npc.id === 'bruno') {
+        const ax = Math.round(npc.x - 15);
+        const ay = Math.round(npc.y - 4);
+        ctx.fillStyle = '#27303b';
+        ctx.fillRect(ax, ay + 3, 8, 3);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(ax - 1, ay, 10, 3);
+        if (riverPct >= 0.2 && (this.blinkTimer * 3.6) % 1 < 0.22) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(ax + 3, ay - 1, 4, 1);
+          ctx.fillRect(ax + 1, ay - 4, 1, 2);
+          ctx.fillRect(ax + 7, ay - 6, 1, 1);
+        }
+      }
+      if (!illustratedNpc) {
       if (npc.id === 'bruno') {
         // Iron Anvil (yunque) right beside Herrero Bruno
         const ax = Math.round(npc.x - 11);
@@ -4607,8 +4622,9 @@ export class PixelSceneRenderer {
         ctx.fillRect(nx + 3, ny + 8, 2, 1);
       }
 
+      } // original villager fallback
       if (!nearbyNpc || nearbyNpc.id !== npc.id) {
-        const bob = Math.round(Math.sin(this.blinkTimer * 4 + npc.y * 0.05) * 1);
+        const bob = Math.round(Math.sin(this.blinkTimer * 4 + npc.y * 0.05) * 1) - (illustratedNpc ? 15 : 0);
         ctx.fillStyle = 'rgba(13, 17, 23, 0.85)';
         ctx.fillRect(Math.round(npc.x - 4), ny - 8 + bob, 9, 6);
         ctx.fillStyle = '#ffcd75';
@@ -4785,28 +4801,31 @@ export class PixelSceneRenderer {
       sprite = avatar.facing === 'right' ? AVATAR_IDLE_R : AVATAR_IDLE_L;
     }
 
-    const drawAx = Math.round(avatar.x - 5);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(Math.round(avatar.x), Math.round(avatar.y + 1), 7, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const illustratedHero = this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
+    const drawAx = Math.round(avatar.x - (illustratedHero ? 8 : 5));
     const drawAy = Math.round(
       avatar.y - 11 - (avatar.walking ? Math.abs(Math.sin(avatar.walkTime * 10)) * 1 : 0)
     );
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.fillRect(Math.round(avatar.x - 4), Math.round(avatar.y + 1), 8, 2);
-    drawMatrix(ctx, sprite, drawAx, drawAy);
+    if (!illustratedHero) drawMatrix(ctx, sprite, drawAx, drawAy);
 
     if (u.boots > 0) {
       ctx.fillStyle =
         u.boots >= 5 ? '#ffcd75' : u.boots >= 4 ? '#a7f070' : u.boots >= 3 ? '#73eff7' : u.boots >= 2 ? '#22d3ee' : '#38bdf8';
       ctx.fillRect(drawAx + 2, drawAy + 11, 2, 1);
-      ctx.fillRect(drawAx + 6, drawAy + 11, 2, 1);
+      ctx.fillRect(drawAx + (illustratedHero ? 11 : 6), drawAy + 11, 2, 1);
     }
 
     if (u.gloves > 0) {
       const gloveCol =
         u.gloves >= 5 ? '#ffcd75' : u.gloves >= 4 ? '#a7f070' : u.gloves >= 3 ? '#73eff7' : u.gloves >= 2 ? '#22d3ee' : '#38bdf8';
       ctx.fillStyle = gloveCol;
-      const handY = avatar.working ? drawAy + 6 : drawAy + 7;
+      const handY = (avatar.working ? drawAy + 6 : drawAy + 7) - (illustratedHero ? 5 : 0);
       ctx.fillRect(drawAx + 1, handY, 2, 2);
-      ctx.fillRect(drawAx + 7, handY, 2, 2);
+      ctx.fillRect(drawAx + (illustratedHero ? 13 : 7), handY, 2, 2);
     }
 
     // Manual Carry Tool on Avatar (Lv 1 Hands -> Lv 2-3 Buckets -> Lv 4-5 Wheelbarrow)
@@ -4827,8 +4846,8 @@ export class PixelSceneRenderer {
         ctx.fillRect(Math.round(avatar.x + dirSign * 5), drawAy + 4 - (splashStep % 2), 1, 1);
       }
       if (hasWater) {
-        const hx = avatar.facing === 'right' ? drawAx + 8 : drawAx - 1;
-        const hy = drawAy + 6;
+        const hx = avatar.facing === 'right' ? drawAx + (illustratedHero ? 15 : 8) : drawAx - 1;
+        const hy = drawAy + (illustratedHero ? 2 : 6);
         ctx.fillStyle = '#22d3ee';
         ctx.fillRect(hx, hy, 3, 3);
         ctx.fillStyle = '#73eff7';
@@ -4840,21 +4859,21 @@ export class PixelSceneRenderer {
       }
     } else if ((hLvl === 2 || hLvl === 3) && showTool) {
       const bkCol = hLvl >= 3 ? '#cbd5e1' : '#7a444a';
-      const frontX = avatar.facing === 'right' ? drawAx + 8 : drawAx - 2;
+      const frontX = avatar.facing === 'right' ? drawAx + (illustratedHero ? 15 : 8) : drawAx - 2;
       const bkY = drawAy + 7;
       ctx.fillStyle = bkCol;
       ctx.fillRect(frontX, bkY, 4, 4);
       ctx.fillStyle = hasWater ? (carryFrac > 0.6 ? '#73eff7' : '#22d3ee') : '#0f172a';
       ctx.fillRect(frontX + 1, bkY + (hasWater ? 0 : 1), 2, 2);
       if (hLvl >= 3) {
-        const backX = avatar.facing === 'right' ? drawAx - 2 : drawAx + 8;
+        const backX = avatar.facing === 'right' ? drawAx - 2 : drawAx + (illustratedHero ? 15 : 8);
         ctx.fillStyle = bkCol;
         ctx.fillRect(backX, bkY, 4, 4);
         ctx.fillStyle = hasWater ? (carryFrac > 0.4 ? '#73eff7' : '#22d3ee') : '#0f172a';
         ctx.fillRect(backX + 1, bkY + (hasWater ? 0 : 1), 2, 2);
       }
     } else if (hLvl >= 4 && showTool) {
-      const wx = avatar.facing === 'right' ? drawAx + 9 : drawAx - 10;
+      const wx = avatar.facing === 'right' ? drawAx + (illustratedHero ? 16 : 9) : drawAx - 10;
       const wy = drawAy + 5;
       const roll = avatar.walking ? Math.floor(avatar.walkTime * 12) % 2 : 0;
       ctx.fillStyle = hLvl >= 5 ? '#94a3b8' : '#7a444a';
@@ -4879,7 +4898,7 @@ export class PixelSceneRenderer {
 
     if (hasWater) {
       const gx = Math.round(avatar.x - 7);
-      const gy = drawAy - 5;
+      const gy = drawAy - (illustratedHero ? 22 : 5);
       const gw = Math.max(1, Math.round(12 * carryFrac));
       ctx.fillStyle = '#090c10';
       ctx.fillRect(gx, gy, 14, 4);
@@ -4901,7 +4920,7 @@ export class PixelSceneRenderer {
     }
 
     if (hoverTarget?.kind === 'operator') {
-      this.drawCornerBrackets(ctx, drawAx - 3, drawAy - 2, 16, 16, '#73eff7', 'OPERADOR');
+      this.drawCornerBrackets(ctx, drawAx - 3, drawAy - (illustratedHero ? 19 : 2), illustratedHero ? 23 : 16, illustratedHero ? 33 : 16, '#73eff7', 'OPERADOR');
     }
 
     this.renderSeagulls(ctx);
