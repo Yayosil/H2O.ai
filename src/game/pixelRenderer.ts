@@ -4969,7 +4969,19 @@ export class PixelSceneRenderer {
     for (const pop of popups) {
       const alpha = Math.max(0, 1 - pop.life / pop.maxLife);
       ctx.globalAlpha = alpha;
+      // Short deterministic reward burst; no extra persistent particle objects.
+      const progress = 1 - alpha;
+      if (progress < 0.55 && pop.text.startsWith('+')) {
+        ctx.fillStyle = pop.color;
+        for (let i = 0; i < 6; i++) {
+          const angle = i * Math.PI / 3;
+          const radius = 3 + progress * 22;
+          ctx.fillRect(Math.round(pop.x + Math.cos(angle) * radius), Math.round(pop.y - 4 + Math.sin(angle) * radius), 1, 1);
+        }
+      }
       ctx.fillStyle = '#090c10';
+      ctx.fillText(pop.text, Math.round(pop.x) - 1, Math.round(pop.y));
+      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y) - 1);
       ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
