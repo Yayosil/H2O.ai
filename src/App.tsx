@@ -742,7 +742,7 @@ export default function App() {
     if (curSettings.scaleMode === 'wide_view') {
       viewH = isLandscape ? 440 : Math.max(360, Math.round(330 / aspect));
     } else {
-      viewH = isLandscape ? 360 : Math.max(320, Math.round(280 / aspect));
+      viewH = isLandscape ? 320 : Math.max(320, Math.round(280 / aspect));
     }
     const viewW = isLandscape ? Math.max(320, Math.round(viewH * aspect)) : Math.round(viewH * aspect);
 
