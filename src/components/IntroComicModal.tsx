@@ -269,7 +269,7 @@ function drawKid(
   ctx.fillStyle = '#f4ccb8';
   ctx.fillRect(x - 5, y - 5, 10, 9);
 
-  ctx.fillStyle = '#ef4444';
+  ctx.fillStyle = '#783f28';
   if (pose === 'shock') {
     const hop = Math.round(Math.abs(Math.sin(t * 10)) * 3);
     ctx.fillRect(x - 7, y - 10 - hop, 10, 4);
@@ -305,6 +305,16 @@ function drawKid(
     ctx.fillRect(x - 1, y + 1, 3, 1);
   }
 
+  // Signature goggles and backpack connect the child to the playable founder.
+  if (pose === 'happy') {
+    ctx.fillStyle = '#172554';
+    ctx.fillRect(x - 5, y - 4, 10, 4);
+    ctx.fillStyle = '#73eff7';
+    ctx.fillRect(x - 4, y - 3, 3, 2);
+    ctx.fillRect(x + 1, y - 3, 3, 2);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(x - 7, y + 5, 2, 7);
+  }
   ctx.fillStyle = '#f4ccb8';
   if (pose === 'happy') {
     ctx.fillRect(x + 5, y + 6, 4, 3);
@@ -372,7 +382,12 @@ function drawToyRobot(
   ctx.fillStyle = '#475569';
   ctx.fillRect(x - 7, y + 1, 14, 10);
   ctx.fillStyle = '#ef4444';
-  ctx.fillRect(x - 2, y + 4, 4, 3);
+  ctx.fillRect(x - 3, y + 4, 2, 2);
+  ctx.fillRect(x + 1, y + 4, 2, 2);
+  ctx.fillRect(x - 2, y + 5, 4, 2);
+  ctx.fillRect(x - 1, y + 7, 2, 1);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(x - 6, y + 2, 1, 7);
   ctx.fillStyle = '#94a3b8';
   ctx.fillRect(x - 10, y + 2, 3, 6);
   ctx.fillRect(x + 7, y + 2, 3, 6);
@@ -476,6 +491,18 @@ function renderPanelCanvas(
       const yy = 92 + ((ry + sh) % 84);
       ctx.fillRect(244, yy, 2, 5);
       ctx.fillRect(280, yy + 3, 2, 5);
+    }
+
+    // World-anchored meadow details, behind all actors.
+    for (let i = 0; i < 48; i++) {
+      const gx = 4 + (i * 47) % 204;
+      const gy = 96 + (i * 31) % 80;
+      ctx.fillStyle = i % 3 === 0 ? '#68a65a' : '#347a45';
+      ctx.fillRect(gx, gy, 2, 2);
+      if (i % 5 === 0) {
+        ctx.fillStyle = i % 2 ? '#f6ce69' : '#eaa0bd';
+        ctx.fillRect(gx, gy - 1, 2, 1);
+      }
     }
 
     // Background Parents having a lively BBQ picnic by the riverbank
@@ -1026,6 +1053,16 @@ function renderPanelCanvas(
     ctx.fillStyle = '#22d3ee';
     ctx.fillRect(225, 119 + bob, 14, 4);
   }
+  // Subtle cinematic fade and vignette, applied to every panel.
+  const vignette = ctx.createRadialGradient(W / 2, H / 2, 65, W / 2, H / 2, 185);
+  vignette.addColorStop(0, 'rgba(5,8,15,0)');
+  vignette.addColorStop(1, 'rgba(5,8,15,0.38)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
+  if (elapsed < 0.45) {
+    ctx.fillStyle = 'rgba(5,8,15,' + (1 - elapsed / 0.45) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
 }
 
 export function IntroComicModal({ onComplete }: IntroComicModalProps) {
@@ -1267,6 +1304,15 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
             </div>
           );
         })}
+
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-[#090c10]/80 px-2 py-1" aria-label={`Viñeta ${panelIndex + 1} de ${COMIC_PANELS.length}`}>
+          {COMIC_PANELS.map((p, i) => (
+            <span key={p.id} className={`h-1.5 w-3 ${i === panelIndex ? 'bg-[#fef08a]' : i < panelIndex ? 'bg-[#73eff7]' : 'bg-[#475569]'}`} />
+          ))}
+        </div>
+        <button type="button" onClick={onComplete} className="absolute bottom-2 left-2 z-30 border border-[#64748b] bg-[#090c10]/90 px-2 py-1 text-xs text-white hover:bg-[#334155]">
+          Saltar intro
+        </button>
 
         {/* Next-Panel Arrow Button (appears once all dialogues of the current panel have finished) */}
         {canAdvance && (
