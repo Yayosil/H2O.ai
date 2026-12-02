@@ -3655,6 +3655,31 @@ export class PixelSceneRenderer {
     }
   }
 
+  // Decorative roof tiles, clipped to the existing building footprint.
+  private drawVillageRoofDetail(
+    ctx: CanvasRenderingContext2D,
+    x: number, y: number, w: number, h: number, riverPct: number
+  ): void {
+    ctx.save();
+    ctx.fillStyle = 'rgba(24, 18, 22, 0.24)';
+    for (let row = 4; row < h - 1; row += 5) {
+      ctx.fillRect(x, y + row, w, 1);
+      for (let col = 3 + (row % 2) * 3; col < w - 1; col += 7) {
+        ctx.fillRect(x + col, y + row - 3, 1, 3);
+      }
+    }
+    ctx.fillStyle = 'rgba(255, 236, 193, 0.22)';
+    ctx.fillRect(x + 1, y + 1, w - 2, 1);
+    ctx.fillStyle = 'rgba(24, 18, 22, 0.38)';
+    ctx.fillRect(x, y + h - 2, w, 2);
+    if (riverPct < 0.35) {
+      ctx.fillStyle = '#40362f';
+      ctx.fillRect(x + w - 10, y + 3, 5, 2);
+      ctx.fillRect(x + w - 8, y + 5, 1, 3);
+    }
+    ctx.restore();
+  }
+
   private drawVillageHouse(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -3673,6 +3698,7 @@ export class PixelSceneRenderer {
     ctx.fillRect(x, y, w, h - 14);
     ctx.fillStyle = dry ? '#78716c' : trimCol;
     ctx.fillRect(x, y + Math.floor((h - 14) / 2), w, 2);
+    this.drawVillageRoofDetail(ctx, x, y, w, h - 14, riverPct);
     ctx.fillStyle = '#4d2b32';
     ctx.fillRect(x + 5, y + 3, 6, 6);
     ctx.fillStyle = dry ? '#a89a84' : stressed ? '#c4b196' : '#d6c3a5';
@@ -3682,6 +3708,15 @@ export class PixelSceneRenderer {
     ctx.fillStyle = dry ? '#1e293b' : stressed ? '#0ea5e9' : '#38bdf8';
     ctx.fillRect(x + 5, y + h - 10, 6, 5);
     ctx.fillRect(x + w - 11, y + h - 10, 6, 5);
+    // Window frames, lintels and warm plaster edge.
+    ctx.fillStyle = dry ? '#66594b' : '#f4dfb8';
+    for (const wx of [x + 5, x + w - 11]) {
+      ctx.fillRect(wx - 1, y + h - 11, 8, 1);
+      ctx.fillRect(wx + 2, y + h - 10, 1, 5);
+      ctx.fillRect(wx - 1, y + h - 5, 8, 1);
+    }
+    ctx.fillStyle = '#b18b64';
+    ctx.fillRect(x, y + h - 1, w, 1);
     // Gradual facade cracks & wilted flowerbox
     if (stressed) {
       ctx.fillStyle = '#44403c';
@@ -3737,6 +3772,7 @@ export class PixelSceneRenderer {
     ctx.fillRect(204, 74, 30, 11);
     ctx.fillStyle = '#334155';
     ctx.fillRect(204, 74, 30, 2);
+    this.drawVillageRoofDetail(ctx, 204, 74, 30, 11, riverPct);
     // Nautical blue & white striped Pescaderia awning (y = 85..90)
     for (let sx = 0; sx < 30; sx += 3) {
       ctx.fillStyle = (sx / 3) % 2 === 0 ? (riverPct >= 0.35 ? '#0284c7' : '#64748b') : '#f8fafc';
@@ -3817,6 +3853,7 @@ export class PixelSceneRenderer {
       ctx.fillRect(hx, hy, hw, 18);
       ctx.fillStyle = '#475569';
       ctx.fillRect(hx, hy + 8, hw, 2);
+      this.drawVillageRoofDetail(ctx, hx, hy, hw, 18, riverPct);
       // Stone workshop wall
       ctx.fillStyle = riverPct >= 0.35 ? '#64748b' : '#57534e';
       ctx.fillRect(hx, hy + 18, hw, 18);
@@ -3826,6 +3863,10 @@ export class PixelSceneRenderer {
         ctx.fillStyle = '#292524';
         ctx.fillRect(hx + 28, hy + 21, 1, 7);
         ctx.fillRect(hx + 29, hy + 25, 3, 1);
+      }
+      ctx.fillStyle = 'rgba(35, 28, 24, 0.20)';
+      for (let row = 20; row < 34; row += 5) {
+        ctx.fillRect(hx, hy + row, hw, 1);
       }
       // Forge glowing furnace arch on left
       ctx.fillStyle = '#0f172a';
@@ -3882,6 +3923,7 @@ export class PixelSceneRenderer {
       ctx.fillRect(px, py, pw, 15);
       ctx.fillStyle = riverPct >= 0.35 ? '#d97706' : '#a8a29e';
       ctx.fillRect(px, py + 7, pw, 2);
+      this.drawVillageRoofDetail(ctx, px, py, pw, 15, riverPct);
       // Bakery awning (striped amber & cream)
       for (let ax = 0; ax < pw; ax += 4) {
         ctx.fillStyle = (ax / 4) % 2 === 0 ? (riverPct >= 0.35 ? '#f59e0b' : '#9ca3af') : '#fef3c7';
@@ -3965,6 +4007,12 @@ export class PixelSceneRenderer {
         ctx.fillRect(fx + 13, fy + 10, 1, 7);
         ctx.fillRect(fx + 10, fy + 14, 7, 1);
       }
+      // Stone joints around the fountain rim.
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.38)';
+      for (let offset = 6; offset < fw - 5; offset += 5) {
+        ctx.fillRect(fx + offset, fy + 1, 1, 3);
+        ctx.fillRect(fx + offset, fy + fh - 4, 1, 3);
+      }
       // Center sculpted pedestal & upper bowl
       const cx = fx + 14;
       const cy = fy + 12;
@@ -4017,6 +4065,7 @@ export class PixelSceneRenderer {
       ctx.fillRect(fx, fy, fw, 14);
       ctx.fillStyle = riverPct >= 0.35 ? '#22c55e' : '#78716c';
       ctx.fillRect(fx, fy + 6, fw, 2);
+      this.drawVillageRoofDetail(ctx, fx, fy, fw, 14, riverPct);
       // Green & white striped market awning
       for (let sx = 0; sx < fw; sx += 4) {
         ctx.fillStyle = (sx / 4) % 2 === 0 ? (riverPct >= 0.35 ? '#16a34a' : '#6b7280') : '#f8fafc';
@@ -4084,6 +4133,8 @@ export class PixelSceneRenderer {
       // Chimney
       ctx.fillStyle = '#4d2b32';
       ctx.fillRect(mx + 6, my + 2, 6, 7);
+      this.drawVillageRoofDetail(ctx, mx, my, 38, 22, riverPct);
+      this.drawVillageRoofDetail(ctx, mx + 38, my + 6, 20, 16, riverPct);
       // Farmhouse & Barn lower facade
       ctx.fillStyle = riverPct >= 0.55 ? '#e7d6be' : riverPct >= 0.3 ? '#c4b196' : '#9c8b75';
       ctx.fillRect(mx, my + 22, 38, 20);
