@@ -75,23 +75,25 @@ const PALETTE: Record<string, string> = {
 };
 
 const SPRITE_TREE_TOP_LUSH = [
-  '..GGGGGG..',
-  '.GGLLLLGG.',
-  'GLLGGGGLLG',
-  'GGGGGGGGGG',
-  'GGGGDDDDGG',
-  '.GGDDDDGG.',
-  '..GGDDGG..',
+  '..DGGGDD..',
+  '.DGLGLGGD.',
+  'DGLGGLLGGD',
+  'GLLGGGLGGD',
+  'DGGGLGGDDD',
+  '.DGGDDGGD.',
+  '..DDGDDD..',
   '....TT....',
 ];
 
 const SPRITE_TREE_TOP_DRY = [
-  '..TT..TT..',
-  '.T..TT..T.',
-  '..TTTTTT..',
-  '.TT.TT.TT.',
-  '....TT....',
+  '..T...T...',
+  '.TT..TT.T.',
+  '...TTT.T..',
+  '.TT.TTT...',
+  '...TT..TT.',
   '....TK....',
+  '....TK....',
+  '...TTK....',
 ];
 
 const SPRITE_FAKE_TREE = [
@@ -1988,9 +1990,9 @@ export class PixelSceneRenderer {
           avatar.y - (obs.y + obs.h / 2)
         );
         const rustle = distToPlayer < 24;
-        const baseColor = riverPct > 0.35 ? '#166534' : '#57534e';
-        const midColor = riverPct > 0.35 ? '#22c55e' : '#84a93c';
-        const tipColor = riverPct > 0.35 ? '#a3e635' : '#ca8a04';
+        const baseColor = riverPct > 0.35 ? '#27613b' : '#665039';
+        const midColor = riverPct > 0.35 ? '#54a74d' : '#a18b48';
+        const tipColor = riverPct > 0.35 ? '#b7d96b' : '#c2a05b';
 
         ctx.fillStyle = riverPct > 0.35 ? 'rgba(20, 83, 45, 0.55)' : 'rgba(68, 64, 60, 0.5)';
         ctx.fillRect(obs.x + 1, obs.y + 2, obs.w - 2, obs.h - 3);
@@ -1999,6 +2001,8 @@ export class PixelSceneRenderer {
         const startY = obs.y + (obs.h < 12 ? 3 : 4);
         for (let gy = startY; gy < obs.y + obs.h - 1; gy += 6) {
           for (let gx = obs.x + padX; gx < obs.x + obs.w - padX; gx += 6) {
+            const seed = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
+            if (seed % 7 === 0) continue;
             const phase = gx * 0.25 + gy * 0.17;
             const amp = rustle ? 2.2 : 1.1;
             const spd = rustle ? 14 : windSpeed;
@@ -2013,6 +2017,11 @@ export class PixelSceneRenderer {
             ctx.fillStyle = tipColor;
             ctx.fillRect(gx + sway, gy - 3, 1, 1);
             ctx.fillRect(gx + 2 + sway, gy - 4, 1, 1);
+            if (riverPct > 0.5 && seed % 17 === 0) {
+              ctx.fillStyle = seed % 2 === 0 ? '#f5cc69' : '#eaa0bd';
+              ctx.fillRect(gx + sway - 1, gy - 4, 3, 1);
+              ctx.fillRect(gx + sway, gy - 5, 1, 3);
+            }
           }
         }
       } else if (obs.kind === 'rock') {
@@ -2105,6 +2114,27 @@ export class PixelSceneRenderer {
       ctx.fillRect(waterX, waterY, waterW, waterH);
       ctx.fillStyle = '#2992d6';
       ctx.fillRect(waterX + 3, waterY, Math.max(1, waterW - 6), waterH);
+
+      // Layered turquoise shallows and world-anchored surface reflections.
+      // All decoration stays within the existing water channel.
+      if (waterW >= 16) {
+        const edge = Math.min(5, Math.floor(waterW / 4));
+        ctx.fillStyle = riverPct >= 0.5 ? '#36b7c5' : '#568f92';
+        ctx.fillRect(waterX + 1, waterY, edge, waterH);
+        ctx.fillRect(waterX + waterW - edge - 1, waterY, edge, waterH);
+        const rippleTick = Math.floor(this.blinkTimer * 8);
+        for (let y = waterY + 8; y < WORLD_H - 3; y += 13) {
+          const span = waterW - 2 * edge - 6;
+          if (span <= 0) continue;
+          const x = waterX + edge + 1 + ((y * 17) % span);
+          ctx.fillStyle = riverPct >= 0.5 ? '#48b8df' : '#6da0a4';
+          ctx.fillRect(x, y, 4, 1);
+          if ((y + rippleTick) % 5 === 0) {
+            ctx.fillStyle = '#b8f1eb';
+            ctx.fillRect(x + 1, y, 2, 1);
+          }
+        }
+      }
 
       // Animated downward flowing current streaks & chevrons reaching the bottom edge
       const flowSpeed = 24 + 14 * riverPct;
@@ -2220,6 +2250,12 @@ export class PixelSceneRenderer {
       ctx.fillRect(fallX, 14, fallW, 36);
       ctx.fillStyle = '#2992d6';
       ctx.fillRect(fallX + 2, 14, Math.max(1, fallW - 4), 36);
+
+      // Contrasting vertical ribbons give the cascade depth.
+      for (let fx = fallX + 2; fx < fallX + fallW - 3; fx += 7) {
+        ctx.fillStyle = fx % 2 === 0 ? '#46c4dc' : '#2588bd';
+        ctx.fillRect(fx, 15, 2, 33);
+      }
 
       // Animated fast downward waterfall foam streaks
       const fallShift = Math.floor(this.blinkTimer * 56);
