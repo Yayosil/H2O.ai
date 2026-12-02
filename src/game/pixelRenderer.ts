@@ -1713,6 +1713,8 @@ export class PixelSceneRenderer {
       'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
     const palette = (dry: number[], stressed: number[], lush: number[]): string =>
       water < 0.5 ? blend(dry, stressed, water * 2) : blend(stressed, lush, (water - 0.5) * 2);
+    const landscapeReady = this.conceptArt.landscape(ctx, WORLD_W, WORLD_H, riverPct);
+    if (!landscapeReady) {
     const grassBase = palette([121, 86, 59], [117, 107, 64], [52, 122, 69]);
     const grassAlt = palette([137, 100, 71], [133, 118, 74], [67, 139, 76]);
     ctx.fillStyle = grassBase;
@@ -1749,7 +1751,7 @@ export class PixelSceneRenderer {
       }
     }
 
-    // Previous repeating atlas disabled in the conceptual reboot.
+    } // procedural ground fallback only
 
     // Greenwash Lv 4+: Fake bright-green astro-turf strips painted near river & courtyard
     if (u.greenwash >= 4) {
@@ -1775,6 +1777,7 @@ export class PixelSceneRenderer {
     ctx.fillRect(WORLD_W - 12, 10, 2, WORLD_H - 20);
 
     // Paved Campus Avenues connecting River Pump <-> 10 Server Plots <-> Tienda <-> Villa Cuenca
+    if (!landscapeReady) {
     ctx.fillStyle = '#334155';
     ctx.fillRect(192, 152, 28, 204); // West avenue by River Pump
     ctx.fillRect(192, 152, 606, 24); // North avenue (Plots 1..5 -> Tienda)
@@ -1790,6 +1793,8 @@ export class PixelSceneRenderer {
     // Dirt path & Fisherman's Pier (NW)
     ctx.fillStyle = '#6b5344';
     ctx.fillRect(176, 98, 44, 54);
+    }
+    // Pier remains visible over either ground style.
     ctx.fillStyle = '#7a444a';
     ctx.fillRect(152, 98, 36, 14);
     ctx.fillStyle = '#4d2b32';
@@ -1798,6 +1803,7 @@ export class PixelSceneRenderer {
     }
 
     // Top-Left One-Way Entrance Dirt Trail & Locked Wooden Gate (from Town Entrance)
+    if (!landscapeReady) {
     ctx.fillStyle = '#6b5344';
     ctx.fillRect(240, 12, 26, 140);
     ctx.fillStyle = '#574133';
@@ -1807,6 +1813,7 @@ export class PixelSceneRenderer {
       ctx.fillStyle = '#856a58';
       ctx.fillRect(245 + (sy % 7), sy, 3, 2);
       ctx.fillRect(256 - (sy % 5), sy + 6, 2, 2);
+    }
     }
     // Closed wooden barrier blocking any return up the trail
     ctx.fillStyle = '#451a03';
@@ -1821,6 +1828,7 @@ export class PixelSceneRenderer {
     ctx.fillRect(252, 12, 2, 2);
 
     // Poblado "Villa Cuenca" Cobblestone Plaza & Connecting Street (SE)
+    if (!landscapeReady) {
     ctx.fillStyle = riverPct >= 0.45 ? '#475569' : '#57534e';
     ctx.fillRect(668, 356, 40, 64); // Street down from South Avenue
     ctx.fillStyle = riverPct >= 0.5 ? '#8c8075' : riverPct >= 0.25 ? '#756b5e' : '#665044';
@@ -1831,7 +1839,7 @@ export class PixelSceneRenderer {
         ctx.fillRect(cx + ((cy * 3) % 5), cy, 5, 3);
       }
     }
-    // Plaza retains its original geometry until the new paving artwork is ready.
+    } // legacy plaza fallback
     // Progressive plaza pavement cracks & dust as the river dries
     if (riverPct < 0.65) {
       ctx.fillStyle = '#292524';
@@ -2027,6 +2035,7 @@ export class PixelSceneRenderer {
       }
 
       if (obs.kind === 'tall_grass') {
+        if (!this.conceptArt.grass(ctx, obs.x, obs.y, obs.w, obs.h, riverPct, this.blinkTimer)) {
         const distToPlayer = Math.hypot(
           avatar.x - (obs.x + obs.w / 2),
           avatar.y - (obs.y + obs.h / 2)
@@ -2036,8 +2045,7 @@ export class PixelSceneRenderer {
         const midColor = riverPct > 0.35 ? '#54a74d' : '#a18b48';
         const tipColor = riverPct > 0.35 ? '#b7d96b' : '#c2a05b';
 
-        ctx.fillStyle = riverPct > 0.35 ? 'rgba(20, 83, 45, 0.55)' : 'rgba(68, 64, 60, 0.5)';
-        ctx.fillRect(obs.x + 1, obs.y + 2, obs.w - 2, obs.h - 3);
+        // No rectangular backing; even fallback grass has an organic silhouette.
 
         const padX = obs.w < 12 ? 2 : 3;
         const startY = obs.y + (obs.h < 12 ? 3 : 4);
@@ -2066,7 +2074,9 @@ export class PixelSceneRenderer {
             }
           }
         }
+        }
       } else if (obs.kind === 'rock') {
+        if (!this.conceptArt.rock(ctx, obs.x, obs.y, obs.w, obs.h, riverPct)) {
         const rx = obs.x;
         const ry = obs.y;
         // Ground shadow + faceted pixel rock boulder
@@ -2085,6 +2095,7 @@ export class PixelSceneRenderer {
           ctx.fillStyle = '#38b764';
           ctx.fillRect(rx + 4, ry + obs.h - 5, 3, 2);
           ctx.fillRect(rx + obs.w - 7, ry + 4, 2, 2);
+        }
         }
       } else {
         // Tree obstacle
@@ -4056,9 +4067,9 @@ export class PixelSceneRenderer {
       ctx.fillRect(px + 19, py + 3, 8, 3);
     }
 
-    // 3. Casa de Doña Carmen (570, 432, 44, 34)
-    if (!this.conceptArt.building(ctx, 'carmen', 570, 432, 44, 34, riverPct)) {
-      this.drawVillageHouse(ctx, 570, 432, 44, 34, '#b45309', '#f59e0b', riverPct);
+    // 3. Casa de Doña Carmen, on the south side of the plaza (582, 472, 44, 34)
+    if (!this.conceptArt.building(ctx, 'carmen', 582, 472, 44, 34, riverPct)) {
+      this.drawVillageHouse(ctx, 582, 472, 44, 34, '#b45309', '#f59e0b', riverPct);
     }
 
     // 4. Detailed Village Stone Fountain (646, 438, 28, 24)
@@ -5457,7 +5468,7 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(mmX + Math.round(512 * sx), mmY + Math.round(432 * sy), 3, 2);
     ctx.fillStyle = '#b45309';
-    ctx.fillRect(mmX + Math.round(570 * sx), mmY + Math.round(432 * sy), 3, 2);
+    ctx.fillRect(mmX + Math.round(582 * sx), mmY + Math.round(472 * sy), 3, 2);
     ctx.fillStyle = '#475569';
     ctx.fillRect(mmX + Math.round(696 * sx), mmY + Math.round(430 * sy), 3, 2);
     ctx.fillStyle = '#22c55e';
