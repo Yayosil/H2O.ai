@@ -33,6 +33,44 @@ export interface BulletinContext {
 }
 
 export const NEWS_BULLETINS: BulletinItem[] = [
+  {
+    id: 'vo_pr_01',
+    section: 'early_manual',
+    tone: 'satira',
+    tag: 'GREENWASHING',
+    text: 'H2O.AI imprime su compromiso ambiental en papel verde. El departamento de sostenibilidad da el asunto por resuelto.',
+  },
+  {
+    id: 'vo_pr_02',
+    section: 'if_code',
+    tone: 'satira',
+    tag: 'INNOVACIÓN',
+    text: 'La IA genera un informe sobre ahorro de agua. El informe recomienda generar otro informe.',
+    boostIf: (c) => c.maxIfLevel >= 3,
+  },
+  {
+    id: 'vo_pr_03',
+    section: 'industrial_extraction',
+    tone: 'satira',
+    tag: 'RESULTADOS',
+    text: 'Accionistas celebran el crecimiento de la empresa. Vecinos preguntan si pueden beber los dividendos.',
+    boostIf: (c) => c.stats.builtPlotCount >= 4,
+  },
+  {
+    id: 'vo_pr_04',
+    section: 'weather_river',
+    tone: 'satira',
+    tag: 'COMUNICADO OFICIAL',
+    text: 'La directiva anuncia que el agua que queda en el río será considerada una oportunidad de crecimiento.',
+  },
+  {
+    id: 'vo_pr_05',
+    section: 'late_prestige',
+    tone: 'satira',
+    tag: 'SOSTENIBILIDAD',
+    text: 'Nuevo objetivo corporativo: alcanzar cero emisiones de disculpas antes del próximo trimestre.',
+  },
+
   // =========================================================================
   // 1. EARLY GAME MANUAL (22 anuncios) — Manos, cubetas, mini-racks modestos
   // =========================================================================
