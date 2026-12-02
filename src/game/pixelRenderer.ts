@@ -1508,6 +1508,20 @@ export class PixelSceneRenderer {
     // Weather & Day/Night atmospheric layer (sky tint, twinkling stars, clouds & pixel raindrops)
     this.renderWeatherOverlay(ctx, weather, state.dayTime ?? 0.28, camX, camY);
 
+    // Sparse airborne dust in dry weather; drawn before HUD for legibility.
+    if (riverPct < 0.35 && weather.kind !== 'rain') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(219, 184, 132, 0.28)';
+      const dustCount = Math.floor((0.35 - Math.max(0, riverPct)) * 70);
+      const drift = Math.floor(this.blinkTimer * 9);
+      for (let i = 0; i < dustCount; i++) {
+        const x = ((i * 97 + drift - camX) % this.viewW + this.viewW) % this.viewW;
+        const y = ((i * 53 - camY) % this.viewH + this.viewH) % this.viewH;
+        ctx.fillRect(Math.round(x), Math.round(y), 2 + i % 2, 1);
+      }
+      ctx.restore();
+    }
+
     // Layer 6: Off-screen arrows & Minimap
     this.renderScreenHUDLayer(
       ctx,
@@ -1688,8 +1702,14 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
 
     // Base biome grass -> parched earth as river dries
-    const grassBase = riverPct > 0.5 ? '#347a45' : riverPct > 0.22 ? '#756b40' : '#79563b';
-    const grassAlt = riverPct > 0.5 ? '#438b4c' : riverPct > 0.22 ? '#85764a' : '#896447';
+    // Interpolate visual colors only; simulation thresholds remain unchanged.
+    const water = Math.max(0, Math.min(1, riverPct));
+    const blend = (a: number[], b: number[], t: number): string =>
+      'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+    const palette = (dry: number[], stressed: number[], lush: number[]): string =>
+      water < 0.5 ? blend(dry, stressed, water * 2) : blend(stressed, lush, (water - 0.5) * 2);
+    const grassBase = palette([121, 86, 59], [117, 107, 64], [52, 122, 69]);
+    const grassAlt = palette([137, 100, 71], [133, 118, 74], [67, 139, 76]);
     ctx.fillStyle = grassBase;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
@@ -1709,16 +1729,17 @@ export class PixelSceneRenderer {
         const y = gy + (seed >>> 8) % 11;
         ctx.fillStyle = groundColors[(seed >>> 16) % groundColors.length];
         ctx.fillRect(x, y, 2 + seed % 4, 2);
-        if (healthy && seed % 13 === 0) {
+        if (healthy && seed % 13 === 0 && (seed >>> 12) % 100 < Math.round((water - 0.5) * 200)) {
           ctx.fillStyle = '#347443';
           ctx.fillRect(x + 1, y - 2, 1, 4);
           ctx.fillStyle = seed % 2 === 0 ? '#f6ce69' : '#eaa0bd';
           ctx.fillRect(x, y - 3, 3, 1);
           ctx.fillRect(x + 1, y - 4, 1, 3);
-        } else if (severe && seed % 5 === 0) {
+        } else if (water < 0.5 && seed % 5 === 0 && (seed >>> 12) % 100 < Math.round((0.5 - water) * 200)) {
           ctx.fillStyle = '#493529';
           ctx.fillRect(x, y, 5, 1);
           ctx.fillRect(x + 2, y + 1, 1, 3);
+          if (severe) ctx.fillRect(x + 3, y + 3, 3, 1);
         }
       }
     }
@@ -1815,6 +1836,17 @@ export class PixelSceneRenderer {
           ctx.fillRect(crX + 18, crY - 6, 9, 1);
           ctx.fillRect(crX + 21, crY - 5, 1, 5);
         }
+      }
+    }
+
+    // Dust deposits accumulate on the plaza before the existing farm is drawn.
+    if (riverPct < 0.5) {
+      ctx.fillStyle = 'rgba(194, 157, 108, 0.30)';
+      const count = Math.floor((0.5 - water) * 100);
+      for (let i = 0; i < count; i++) {
+        const x = 448 + (i * 73) % 460;
+        const y = 424 + (i * 29) % 78;
+        ctx.fillRect(x, y, 3 + i % 4, 1);
       }
     }
 
