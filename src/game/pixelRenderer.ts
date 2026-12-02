@@ -2460,6 +2460,16 @@ export class PixelSceneRenderer {
     if (horiz) ctx.fillRect(x, y - halfOut, len, outer);
     else ctx.fillRect(x - halfOut, y, outer, len);
 
+    // Metallic edge highlights and couplings, without changing the flow channel.
+    ctx.fillStyle = '#64748b';
+    if (horiz) ctx.fillRect(x, y - halfOut, len, 1);
+    else ctx.fillRect(x - halfOut, y, 1, len);
+    ctx.fillStyle = '#475569';
+    for (let d = 6; d + 2 <= len; d += 18) {
+      if (horiz) ctx.fillRect(x + d, y - halfOut, 2, outer);
+      else ctx.fillRect(x - halfOut, y + d, outer, 2);
+    }
+
     ctx.fillStyle = '#0f172a';
     if (horiz) ctx.fillRect(x, y - halfIn, len, inner);
     else ctx.fillRect(x - halfIn, y, inner, len);
@@ -2649,6 +2659,20 @@ export class PixelSceneRenderer {
         : '#3b4a5e';
     ctx.fillRect(bx, by, bw, bh - facadeH);
 
+    // Recessed roof panels: early hardware uses weathered sheet metal,
+    // later tiers use precision-machined panels with cool metallic highlights.
+    const roofH = bh - facadeH;
+    ctx.fillStyle = hw <= 2 ? '#6b5140' : '#52677d';
+    ctx.fillRect(bx + 2, by + 3, bw - 4, 1);
+    ctx.fillStyle = 'rgba(9, 16, 26, 0.32)';
+    for (let py = 8; py < roofH - 2; py += 7) {
+      ctx.fillRect(bx + 2, by + py, bw - 4, 1);
+    }
+    ctx.fillStyle = 'rgba(192, 222, 239, 0.18)';
+    for (let px = 5; px < bw - 3; px += 9) {
+      ctx.fillRect(bx + px, by + 4, 1, Math.max(0, roofH - 7));
+    }
+
     // Reinforced corner steel pillars (hw 6+)
     if (hw >= 6) {
       ctx.fillStyle = hw >= 8 ? '#ffcd75' : '#64748b';
@@ -2671,10 +2695,28 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(bx, by + bh - facadeH, bw, facadeH);
 
+    // Facade depth and recessed equipment bays, underneath existing devices.
+    ctx.fillStyle = '#111b29';
+    ctx.fillRect(bx + 1, by + bh - 2, bw - 2, 2);
+    ctx.fillStyle = hw >= 5 ? '#536d83' : '#394653';
+    ctx.fillRect(bx + 1, by + bh - facadeH + 1, 1, facadeH - 3);
+    ctx.fillStyle = 'rgba(8, 15, 25, 0.32)';
+    for (let px = 7; px < bw - 5; px += 8) {
+      ctx.fillRect(bx + px, by + bh - facadeH + 2, 1, facadeH - 4);
+    }
+
     // Facade horizontal trim strip (hw 2+)
     if (hw >= 2) {
       ctx.fillStyle = hw >= 8 ? '#73eff7' : hw >= 5 ? '#38bdf8' : '#475569';
       ctx.fillRect(bx + 1, by + bh - facadeH, bw - 2, 1);
+    }
+
+    // Tier-dependent edge lighting, kept inside the existing footprint.
+    if (hw >= 5) {
+      ctx.fillStyle = hw >= 8 ? '#ffcd75' : '#38bdf8';
+      for (let px = 5; px < bw - 4; px += 8) {
+        ctx.fillRect(bx + px, by + bh - facadeH + 1, 2, 1);
+      }
     }
 
     // Roof vents & progressive hardware features (hw 1..8)
