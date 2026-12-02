@@ -72,6 +72,9 @@ const PALETTE: Record<string, string> = {
   H: '#3a261e',
   N: '#22d3ee',
   U: '#1e293b',
+  V: '#485078',
+  A: '#9b6240',
+  J: '#d89a82',
 };
 
 const SPRITE_TREE_TOP_LUSH = [
@@ -135,7 +138,7 @@ const SPRITE_STEAM_MD = ['.WWWW..', 'WWWWWW.', 'WWSSSW.', '.CCCC..'];
 const SPRITE_DUCK_R = ['.WW..', 'WWWWY', '.WW..'];
 const SPRITE_DUCK_L = ['..WW.', 'YWWWW', '..WW.'];
 const SPRITE_FROG = ['G.G', 'LGL', 'G.G'];
-const SPRITE_RABBIT = ['.WW.', 'WWWW', '.SS.'];
+const SPRITE_RABBIT = ['W.W.', 'WPWB', 'SWW.'];
 const SPRITE_DEER_R = ['..T..T.', '..TTT..', 'TTTTTT.', '.T..T..'];
 const SPRITE_DEER_L = ['.T..T..', '..TTT..', '.TTTTTT', '..T..T.'];
 const SPRITE_BIRD_1 = ['I.I', '.I.'];
@@ -154,56 +157,56 @@ const SPRITE_GULL_PERCH_R = ['..WW..', '.WWWF.', '.SSSS.', '..FF..'];
 const SPRITE_GULL_FALLEN = ['.S.WW..', 'SWWWWF.', '..SS...'];
 
 const AVATAR_IDLE_R = [
-  '..HHHHHH..',
-  '.HHHHHHHH.',
+  '..HHAAHH..',
+  '.HHAAHHHH.',
   '.HHPPPPPH.',
-  '.HHPPBPPB.',
-  '..PPPPPP..',
-  '..UUUNUU..',
-  '.UUUUWUUU.',
-  '.PUUUNUUP.',
+  '.HHBIBBIB.',
+  '..PPJPPP..',
+  '..VWWRVU..',
+  '.UVVVRVUU.',
+  '.PUUURUUP.',
   '..UUUUUU..',
   '..UU..UU..',
   '..UU..UU..',
   '..BB..BB..',
 ];
 const AVATAR_WALK1_R = [
-  '..HHHHHH..',
-  '.HHHHHHHH.',
+  '..HHAAHH..',
+  '.HHAAHHHH.',
   '.HHPPPPPH.',
-  '.HHPPBPPB.',
-  '..PPPPPP..',
-  '..UUUNUU..',
-  '.UUUUWUUU.',
-  'PUUUUNUUU.',
+  '.HHBIBBIB.',
+  '..PPJPPP..',
+  '..VWWRVU..',
+  '.UVVVRVUU.',
+  'PUUUURUUU.',
   '..UUUUUUP.',
   '..UU..UU..',
   '.UU....UU.',
   '.BB....BB.',
 ];
 const AVATAR_WALK2_R = [
-  '..HHHHHH..',
-  '.HHHHHHHH.',
+  '..HHAAHH..',
+  '.HHAAHHHH.',
   '.HHPPPPPH.',
-  '.HHPPBPPB.',
-  '..PPPPPP..',
-  '..UUUNUU..',
-  '.UUUUWUUU.',
-  '.UUUUNUUUP',
+  '.HHBIBBIB.',
+  '..PPJPPP..',
+  '..VWWRVU..',
+  '.UVVVRVUU.',
+  '.UUUURUUUP',
   '.PUUUUUU..',
   '...UUUU...',
   '..UU..UU..',
   '..BB..BB..',
 ];
 const AVATAR_WORK_R = [
-  '..HHHHHH..',
-  '.HHHHHHHH.',
+  '..HHAAHH..',
+  '.HHAAHHHH.',
   '.HHPPPPPH.',
-  '.HHPPBPPB.',
-  '..PPPPPP..',
-  '..UUUNUU..',
-  '.UUUUWUUUP',
-  '.UUUUUNUP.',
+  '.HHBIBBIB.',
+  '..PPJPPP..',
+  '..VWWRVU..',
+  '.UVVVRVUU.',
+  '.UUUUURUP.',
   '..UUUUUU..',
   '..UU..UU..',
   '..UU..UU..',
@@ -4558,6 +4561,26 @@ export class PixelSceneRenderer {
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(nx + 2, ny + 9, 2, 2);
         ctx.fillRect(nx + 4, ny + 9, 2, 2);
+      }
+
+      // Small facial and clothing details shared by the stationary villagers.
+      // Keep the existing feet, tools and dialogue anchor untouched.
+      ctx.fillStyle = '#181e28';
+      ctx.fillRect(nx + 3, ny + 3, 1, 1);
+      ctx.fillRect(nx + 5, ny + 3, 1, 1);
+      ctx.fillStyle = '#d89a82';
+      ctx.fillRect(nx + 4, ny + 4, 1, 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(nx + 1, ny + 5, 1, 3);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(nx + 2, ny + 10, 2, 1);
+      ctx.fillRect(nx + 4, ny + 10, 2, 1);
+      if (npc.id === 'bruno') {
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(nx + 3, ny + 7, 2, 1);
+      } else if (npc.id === 'rosa' || npc.id === 'sofia') {
+        ctx.fillStyle = '#e7d6be';
+        ctx.fillRect(nx + 3, ny + 8, 2, 1);
       }
 
       if (!nearbyNpc || nearbyNpc.id !== npc.id) {
