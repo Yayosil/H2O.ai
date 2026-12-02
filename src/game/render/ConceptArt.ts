@@ -145,117 +145,84 @@ export class ConceptArt {
   }
 
   waterfall(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
-    const lush = this.get('waterfall-lush');
     const dry = this.get('waterfall-dry');
-    const shallow = this.get('river-shallow');
-    const deep = this.get('river-deep');
-    if (!lush || !dry || !shallow || !deep) return false;
+    const back = this.get('falls-rock-back');
+    const front = this.get('falls-rock-front');
+    const flow = this.get('falls-flow-atlas');
+    const still = this.get('falls-water-base');
+    const foam = this.get('falls-foam');
+    const lush = this.get('waterfall-lush');
     const health = Math.max(0, Math.min(1, riverPct));
-    const cx = 102;
-    const x = 39, w = 126, h = 79;
-    const scale = Math.max(1, Math.abs(ctx.getTransform().a));
-    const snap = (v: number) => Math.round(v * scale) / scale;
+    const cx = 102, x = 39, w = 126, h = 79;
+    if (!dry || !lush) return false;
+
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(dry, x, 0, w, h);
-
-    if (health > 0.02) {
-      const riverWidth = Math.max(6, Math.round(112 * health));
-      const fallWidth = Math.min(riverWidth, Math.max(5, 55 * health));
-      const half = fallWidth / 2;
-      const top = 19, bottom = 57;
-      const flow = snap(time * (4 + 7 * health));
-
-      // Restore wet greenery on the cliff sides, without painting a fixed
-      // waterfall or a second static pool across the river.
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x, 0, 29, 65);
-      ctx.rect(x + w - 29, 0, 29, 65);
-      ctx.clip();
-      ctx.globalAlpha *= Math.min(1, health * 1.25);
-      ctx.drawImage(lush, x, 0, w, h);
+    // Keep a coherent illustrated fallback until the new layers are loaded.
+    if (!back || !front || !flow || !still || !foam ||
+        flow.naturalWidth !== 1260 || flow.naturalHeight !== 900) {
+      ctx.drawImage(health > 0.45 ? lush : dry, x, 0, w, h);
       ctx.restore();
+      return true;
+    }
 
-      // The impact pool widens into exactly the same channel and texture
-      // phase as river(), covering the old illustration's bottom edge.
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx - half, 49);
-      ctx.quadraticCurveTo(cx - half - 5, 62, cx - riverWidth / 2, 79);
-      ctx.lineTo(cx - riverWidth / 2, 86);
-      ctx.lineTo(cx + riverWidth / 2, 86);
-      ctx.lineTo(cx + riverWidth / 2, 79);
-      ctx.quadraticCurveTo(cx + half + 5, 62, cx + half, 49);
-      ctx.closePath();
-      ctx.clip();
-      this.riverTexture(ctx, shallow, cx - riverWidth / 2, 46, riverWidth, 40, flow);
-      if (riverWidth > 20) {
-        const inner = Math.min(14, riverWidth * 0.19);
-        ctx.save();
-        ctx.globalAlpha *= Math.min(1, health * 1.3);
-        this.riverTexture(ctx, deep, cx - riverWidth / 2 + inner, 46, riverWidth - inner * 2, 40, flow);
-        ctx.restore();
-      }
+    // All layers share the exact same original 315 x 300 pixel registration.
+    // Transparent water frames are already clipped by the original irregular
+    // alpha mask; no rectangle or artificial polygon replaces the artwork.
+    if (health <= 0.02) {
+      ctx.drawImage(dry, x, 0, w, h);
       ctx.restore();
+      return true;
+    }
+    const green = Math.max(0, Math.min(1, (health - 0.30) / 0.55));
+    if (green < 1) ctx.drawImage(dry, x, 0, w, h);
+    ctx.save();
+    ctx.globalAlpha *= green;
+    ctx.drawImage(back, x, 0, w, h);
+    ctx.restore();
 
-      // Use the original illustrated water as a scrolling texture, isolated
-      // from the rock and vegetation. Two mirrored strips form a continuous
-      // falling curtain; geometry is anchored to the actual river center.
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx - half, top);
-      ctx.quadraticCurveTo(cx - half * 0.88, 33, cx - half * 1.06, bottom);
-      ctx.lineTo(cx + half * 1.06, bottom);
-      ctx.quadraticCurveTo(cx + half * 0.88, 33, cx + half, top);
-      ctx.closePath();
-      ctx.clip();
-      ctx.fillStyle = '#167c9e';
-      ctx.fillRect(cx - half * 1.1, top, fallWidth * 1.1, bottom - top);
-      const sw = lush.naturalWidth * 0.34;
-      const sh = lush.naturalHeight * 0.38;
-      const sx = lush.naturalWidth * 0.32;
-      const sy = lush.naturalHeight * 0.28;
-      const stripH = 32;
-      const phase = snap(time * (20 + 20 * health)) % (stripH * 2);
-      for (let i = -1; i <= 1; i++) {
-        const yy = top + phase - stripH * 2 + i * stripH * 2;
-        ctx.drawImage(lush, sx, sy, sw, sh, cx - half * 1.1, yy, fallWidth * 1.1, stripH);
-        ctx.save();
-        ctx.translate(0, yy + stripH * 2);
-        ctx.scale(1, -1);
-        ctx.drawImage(lush, sx, sy, sw, sh, cx - half * 1.1, 0, fallWidth * 1.1, stripH);
-        ctx.restore();
-      }
-      for (let i = 0; i < 14; i++) {
-        const t = ((time * (24 + 18 * health) + i * 13) % (bottom - top)) / (bottom - top);
-        const px = cx - half * 0.88 + (i * 17 % 97) / 97 * half * 1.76;
-        ctx.fillStyle = 'rgba(205,250,255,' + (Math.sin(t * Math.PI) * 0.55) + ')';
-        ctx.fillRect(snap(px), snap(top + t * (bottom - top)), 0.8, 4 + i % 4);
-      }
-      ctx.restore();
+    // Narrow the actual illustrated water layer with the channel, never the
+    // cliff. The original pool is feathered downstream in the sprite atlas.
+    const volume = Math.max(0.055, Math.min(1, health / 0.85));
+    const waterW = w * volume;
+    const waterX = cx - waterW / 2;
+    const opacity = Math.min(1, health * 5);
+    const phase = time * (9 + health * 3);
+    const frame = Math.floor(phase) % 12;
+    const next = (frame + 1) % 12;
+    const fraction = phase - Math.floor(phase);
+    const cellW = 315, cellH = 300;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.drawImage(flow, (frame % 4) * cellW, Math.floor(frame / 4) * cellH,
+      cellW, cellH, waterX, 0, waterW, h);
+    // Small interpolation of the next registered frame, avoiding a harsh cut.
+    ctx.globalAlpha *= fraction;
+    ctx.drawImage(flow, (next % 4) * cellW, Math.floor(next / 4) * cellH,
+      cellW, cellH, waterX, 0, waterW, h);
+    ctx.restore();
 
-      // Soft, moving foam at the crest and impact, with ripples carried
-      // downstream instead of a hard horizontal line.
-      for (let i = 0; i < 26; i++) {
-        const p = (time * 0.8 + i * 0.137) % 1;
-        const spread = half + Math.min(half * 0.6, 6) * p;
-        const px = cx + Math.sin(i * 2.399) * spread;
-        const py = bottom - 3 + p * 12 + Math.cos(i * 1.7) * 2;
-        ctx.globalAlpha = Math.sin(p * Math.PI) * Math.min(0.85, health * 2);
-        ctx.fillStyle = i % 3 === 0 ? '#f0ffff' : '#a4e9ee';
-        ctx.fillRect(snap(px), snap(py), 1 + i % 3, 1.2);
-      }
-      ctx.globalAlpha = 1;
-      for (let i = 0; i < 4; i++) {
-        const p = (time * 0.48 + i / 4) % 1;
-        const radius = Math.max(1, Math.min(riverWidth / 2 - 0.5, half * (0.8 + p * 0.6)));
-        ctx.strokeStyle = 'rgba(188,244,249,' + ((1 - p) * 0.42 * health) + ')';
-        ctx.lineWidth = 0.7;
-        ctx.beginPath();
-        ctx.ellipse(cx, bottom + 4 + p * 22, radius, 1.5 + p * 2.5, 0, 0.15, Math.PI - 0.15);
-        ctx.stroke();
-      }
+    // Foam is an extracted, matching silhouette, not a solid white strip.
+    ctx.save();
+    ctx.globalAlpha *= opacity * (0.12 + 0.10 * Math.sin(time * 5));
+    ctx.drawImage(foam, waterX, 0, waterW, h);
+    ctx.restore();
+
+    // Foreground ledges and stones occlude the water in the original art.
+    ctx.save();
+    ctx.globalAlpha *= green;
+    ctx.drawImage(front, x, 0, w, h);
+    ctx.restore();
+
+    // Subtle drifting foam within the live channel, beyond the impact pool.
+    const riverWidth = Math.max(6, 112 * health);
+    for (let i = 0; i < 12; i++) {
+      const p = (time * 0.65 + i * 0.137) % 1;
+      const spread = Math.min(riverWidth * 0.32, 21 * volume) * (0.7 + p * 0.3);
+      const px = cx + Math.sin(i * 2.399) * spread;
+      const py = 68 + p * 19 + Math.cos(i * 1.7) * 1.5;
+      ctx.fillStyle = 'rgba(190,244,248,' + (Math.sin(p * Math.PI) * 0.46 * opacity) + ')';
+      ctx.fillRect(px, py, 0.8 + i % 2, 0.7);
     }
     ctx.restore();
     return true;
