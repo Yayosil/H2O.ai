@@ -54,27 +54,60 @@ export class ConceptArt {
     const name = riverPct > 0.35 ? 'grass-lush' : 'grass-dry';
     if (!this.get(name)) return false;
     // Every original obstacle is still identifiable, without a rectangular backing.
-    const columns = Math.max(1, Math.ceil(w / 12));
-    const rows = Math.max(1, Math.ceil(h / 13));
+    const columns = Math.max(1, Math.ceil(w / 20));
+    const rows = Math.max(1, Math.ceil(h / 19));
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.clip();
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
-        const seed = (Math.imul(x + i + 1, 73856093) ^ Math.imul(y + j + 1, 19349663)) >>> 0;
+        let seed = Math.imul(x * 31 + i + 1, 73856093) ^ Math.imul(y * 29 + j + 1, 19349663);
+        seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0;
+        if (i + j > 0 && seed % 4 === 0) continue;
         const cw = w / columns;
         const ch = h / rows;
-        const gx = x + (i + 0.5) * cw + (seed % 5 - 2) * 0.7;
-        const gy = y + (j + 0.8) * ch;
+        const gx = x + (i + 0.22 + (seed % 61) / 100) * cw;
+        const gy = y + (j + 0.35 + ((seed >>> 8) % 61) / 100) * ch;
         const sway = Math.sin(time * 2 + seed % 31) > 0.65 ? 1 : 0;
-        const size = Math.min(cw + 1, 7 + seed % 4);
+        const size = Math.min(cw + 1, 6 + seed % 8);
         const flower = riverPct > 0.60 && seed % 13 === 0;
         const sprite = flower && this.get('flower-lush') ? 'flower-lush' : name;
         this.draw(ctx, sprite, gx + sway, gy, size, Math.min(ch, 10));
       }
     }
     ctx.restore();
+    return true;
+  }
+
+  hero(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 'left' | 'right', walking: boolean, walkTime: number, working: boolean): boolean {
+    const frames = ['hero-idle', 'hero-walk1', 'hero-walk2', 'hero-walk3'];
+    for (const name of frames) this.get(name);
+    const frame = walking ? Math.floor(walkTime * 8) % 4 : working ? 1 : 0;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (facing === 'left') ctx.scale(-1, 1);
+    const drawn = this.draw(ctx, frames[frame], 0, 1, 25, 29);
+    ctx.restore();
+    return drawn;
+  }
+
+  villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): boolean {
+    if (!['carmen', 'bruno', 'rosa', 'sofia', 'mateo'].includes(id)) return false;
+    return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
+  }
+
+  fountain(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
+    const variants = ['fountain-lush', 'fountain-low', 'fountain-dry'];
+    for (const name of variants) this.get(name);
+    const variant = riverPct >= 0.55 ? variants[0] : riverPct >= 0.28 ? variants[1] : variants[2];
+    if (!this.draw(ctx, variant, 660, 462, 36, 38)) return false;
+    if (riverPct >= 0.55) {
+      const tick = Math.floor(time * 9);
+      ctx.fillStyle = 'rgba(206, 249, 255, 0.85)';
+      ctx.fillRect(654 + tick % 5, 451 + tick % 3, 2, 1);
+      ctx.fillRect(664 - tick % 4, 449 + tick % 4, 1, 1);
+    }
     return true;
   }
 
