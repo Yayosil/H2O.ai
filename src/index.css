@@ -576,3 +576,31 @@
   }
 }
 
+
+/* Visual overhaul: shared industrial console finish. Preserve HUD alpha and layout. */
+.hud-glass, .pixel-panel, .modal-glass {
+  background-image: linear-gradient(145deg, rgba(73, 124, 157, 0.12), transparent 55%);
+}
+.hud-card-bg {
+  background-image: linear-gradient(180deg, rgba(115, 239, 247, 0.045), transparent 70%);
+}
+.pixel-btn:focus-visible, .pixel-range:focus-visible {
+  outline: 2px solid #73eff7;
+  outline-offset: 3px;
+}
+.pixel-btn:hover:not(:disabled) {
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.24), inset -2px -2px 0 rgba(0,0,0,.35), 0 2px 0 #07090d, 0 0 8px rgba(34,211,238,.18);
+}
+.pixel-btn:active:not(:disabled) {
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,.25), 0 1px 0 #07090d;
+}
+.menu-actions-enter .pixel-btn {
+  background-image: linear-gradient(110deg, rgba(115,239,247,.09), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-btn, .hud-glass, .hud-card-bg { transition: none; }
+  .bulletin-enter, .bulletin-bar-glitch, .bulletin-glitch-slice, .bulletin-scanline, .live-dot-pulse { animation: none !important; }
+  .bulletin-glitch-slice, .bulletin-scanline { opacity: 0; }
+  .menu-cinema-curtain, .menu-cinema-bar-top, .menu-cinema-bar-bottom { opacity: 0; }
+  .menu-title-glitch::before, .menu-title-glitch::after { opacity: 0; }
+}
