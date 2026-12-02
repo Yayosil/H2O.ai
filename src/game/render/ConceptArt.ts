@@ -32,6 +32,56 @@ export class ConceptArt {
     return true;
   }
 
+  landscape(ctx: CanvasRenderingContext2D, width: number, height: number, riverPct: number): boolean {
+    const lush = this.get('landscape-lush');
+    const dry = this.get('landscape-dry');
+    const critical = this.get('landscape-critical');
+    const water = Math.max(0, Math.min(1, riverPct));
+    const lower = water >= 0.5 ? dry : critical;
+    const upper = water >= 0.5 ? lush : dry;
+    const blend = water >= 0.5 ? (water - 0.5) * 2 : water * 2;
+    if (!lower || !upper) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(lower, 0, 0, width, height);
+    ctx.globalAlpha *= blend;
+    ctx.drawImage(upper, 0, 0, width, height);
+    ctx.restore();
+    return true;
+  }
+
+  grass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, riverPct: number, time: number): boolean {
+    const name = riverPct > 0.35 ? 'grass-lush' : 'grass-dry';
+    if (!this.get(name)) return false;
+    // Every original obstacle is still identifiable, without a rectangular backing.
+    const columns = Math.max(1, Math.ceil(w / 12));
+    const rows = Math.max(1, Math.ceil(h / 13));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < columns; i++) {
+        const seed = (Math.imul(x + i + 1, 73856093) ^ Math.imul(y + j + 1, 19349663)) >>> 0;
+        const cw = w / columns;
+        const ch = h / rows;
+        const gx = x + (i + 0.5) * cw + (seed % 5 - 2) * 0.7;
+        const gy = y + (j + 0.8) * ch;
+        const sway = Math.sin(time * 2 + seed % 31) > 0.65 ? 1 : 0;
+        const size = Math.min(cw + 1, 7 + seed % 4);
+        const flower = riverPct > 0.60 && seed % 13 === 0;
+        const sprite = flower && this.get('flower-lush') ? 'flower-lush' : name;
+        this.draw(ctx, sprite, gx + sway, gy, size, Math.min(ch, 10));
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
+  rock(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, riverPct: number): boolean {
+    return this.draw(ctx, riverPct >= 0.45 ? 'rock-lush' : 'rock-dry', x + w / 2, y + h, w, h + 4);
+  }
+
   building(ctx: CanvasRenderingContext2D, name: VillageBuilding, x: number, y: number, w: number, h: number, riverPct: number): boolean {
     const threshold = name === 'smith' ? 0.25 : name === 'fruit' ? 0.30 : 0.35;
     const variant = riverPct < threshold ? 'dry' : 'lush';
