@@ -43,9 +43,12 @@ export class ConceptArt {
     if (!lower || !upper) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(lower, 0, 0, width, height);
-    ctx.globalAlpha *= blend;
-    ctx.drawImage(upper, 0, 0, width, height);
+    // Avoid a second full-screen draw at either endpoint.
+    if (blend < 1) ctx.drawImage(lower, 0, 0, width, height);
+    if (blend > 0) {
+      ctx.globalAlpha *= blend;
+      ctx.drawImage(upper, 0, 0, width, height);
+    }
     ctx.restore();
     return true;
   }
@@ -69,11 +72,18 @@ export class ConceptArt {
         const ch = h / rows;
         const gx = x + (i + 0.22 + (seed % 61) / 100) * cw;
         const gy = y + (j + 0.35 + ((seed >>> 8) % 61) / 100) * ch;
-        const sway = Math.sin(time * 2 + seed % 31) > 0.65 ? 1 : 0;
+        const sway = Math.sin(time * 2 + seed % 31) * 0.45;
         const size = Math.min(cw + 1, 6 + seed % 8);
         const flower = riverPct > 0.60 && seed % 13 === 0;
         const sprite = flower && this.get('flower-lush') ? 'flower-lush' : name;
-        this.draw(ctx, sprite, gx + sway, gy, size, Math.min(ch, 10));
+        const image = this.get(sprite);
+        if (!image) continue;
+        const scale = Math.min(size / image.naturalWidth, Math.min(ch, 10) / image.naturalHeight);
+        const dw = Math.max(1, Math.round(image.naturalWidth * scale));
+        const dh = Math.max(1, Math.round(image.naturalHeight * scale));
+        const pixelScale = Math.max(1, Math.abs(ctx.getTransform().a));
+        const drawX = Math.round((gx + sway - dw / 2) * pixelScale) / pixelScale;
+        ctx.drawImage(image, drawX, Math.round(gy - dh), dw, dh);
       }
     }
     ctx.restore();
@@ -83,13 +93,27 @@ export class ConceptArt {
   hero(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 'left' | 'right', walking: boolean, walkTime: number, working: boolean): boolean {
     const frames = ['hero-idle', 'hero-walk1', 'hero-walk2', 'hero-walk3'];
     for (const name of frames) this.get(name);
-    const frame = walking ? Math.floor(walkTime * 8) % 4 : working ? 1 : 0;
+    // A constant foot anchor and height keep separately cropped frames from
+    // changing the character's scale or jumping between the art and fallback.
+    const idle = this.get(frames[0]);
+    if (!idle) return false;
+    const phase = walkTime * 8;
+    const frame = walking ? Math.floor(phase) % 4 : 0;
+    const image = this.get(frames[frame]) ?? idle;
+    const pixelScale = Math.max(1, Math.abs(ctx.getTransform().a));
+    const snap = (value: number) => Math.round(value * pixelScale) / pixelScale;
+    const height = 29;
+    const width = height * image.naturalWidth / image.naturalHeight;
+    const bob = walking ? Math.sin(phase * Math.PI / 2) ** 2 * 0.6 : 0;
+    const lean = !walking && working ? Math.sin(walkTime * 4) * 0.25 : 0;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(snap(x), snap(y + 1 - bob));
     if (facing === 'left') ctx.scale(-1, 1);
-    const drawn = this.draw(ctx, frames[frame], 0, 1, 25, 29);
+    ctx.translate(lean, 0);
+    ctx.drawImage(image, snap(-width / 2), -height, width, height);
     ctx.restore();
-    return drawn;
+    return true;
   }
 
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): boolean {
