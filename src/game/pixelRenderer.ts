@@ -1686,16 +1686,38 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
 
     // Base biome grass -> parched earth as river dries
-    const grassBase = riverPct > 0.5 ? '#2d5a3c' : riverPct > 0.22 ? '#5d5836' : '#58402e';
-    const grassAlt = riverPct > 0.5 ? '#356946' : riverPct > 0.22 ? '#6e663f' : '#684c36';
+    const grassBase = riverPct > 0.5 ? '#347a45' : riverPct > 0.22 ? '#756b40' : '#79563b';
+    const grassAlt = riverPct > 0.5 ? '#438b4c' : riverPct > 0.22 ? '#85764a' : '#896447';
     ctx.fillStyle = grassBase;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Subtle pixel turf speckles
-    ctx.fillStyle = grassAlt;
-    for (let gy = 24; gy < WORLD_H - 20; gy += 28) {
-      for (let gx = 24; gx < WORLD_W - 20; gx += 34) {
-        ctx.fillRect(gx + ((gy * 7) % 13), gy, 4, 2);
+    // Deterministic, world-anchored ground detail. Purely decorative:
+    // roads, water and structures are painted over this layer.
+    const healthy = riverPct > 0.5;
+    const severe = riverPct <= 0.22;
+    const groundColors = healthy
+      ? [grassAlt, '#39794a', '#245b39', '#59994e']
+      : severe
+        ? [grassAlt, '#79563b', '#493529', '#98734e']
+        : [grassAlt, '#827447', '#514a30', '#9b8950'];
+    for (let gy = 16; gy < WORLD_H - 16; gy += 16) {
+      for (let gx = 16; gx < WORLD_W - 16; gx += 16) {
+        const seed = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
+        const x = gx + seed % 11;
+        const y = gy + (seed >>> 8) % 11;
+        ctx.fillStyle = groundColors[(seed >>> 16) % groundColors.length];
+        ctx.fillRect(x, y, 2 + seed % 4, 2);
+        if (healthy && seed % 13 === 0) {
+          ctx.fillStyle = '#347443';
+          ctx.fillRect(x + 1, y - 2, 1, 4);
+          ctx.fillStyle = seed % 2 === 0 ? '#f6ce69' : '#eaa0bd';
+          ctx.fillRect(x, y - 3, 3, 1);
+          ctx.fillRect(x + 1, y - 4, 1, 3);
+        } else if (severe && seed % 5 === 0) {
+          ctx.fillStyle = '#493529';
+          ctx.fillRect(x, y, 5, 1);
+          ctx.fillRect(x + 2, y + 1, 1, 3);
+        }
       }
     }
 
@@ -1771,9 +1793,9 @@ export class PixelSceneRenderer {
     // Poblado "Villa Cuenca" Cobblestone Plaza & Connecting Street (SE)
     ctx.fillStyle = riverPct >= 0.45 ? '#475569' : '#57534e';
     ctx.fillRect(668, 356, 40, 64); // Street down from South Avenue
-    ctx.fillStyle = riverPct >= 0.5 ? '#3f4756' : riverPct >= 0.25 ? '#4b4946' : '#4a3d33';
+    ctx.fillStyle = riverPct >= 0.5 ? '#8c8075' : riverPct >= 0.25 ? '#756b5e' : '#665044';
     ctx.fillRect(444, 420, 474, 88);
-    ctx.fillStyle = riverPct >= 0.5 ? '#525e70' : riverPct >= 0.25 ? '#645f57' : '#635143';
+    ctx.fillStyle = riverPct >= 0.5 ? '#c3b29a' : riverPct >= 0.25 ? '#958575' : '#94745a';
     for (let cy = 424; cy < 504; cy += 8) {
       for (let cx = 448; cx < 912; cx += 12) {
         ctx.fillRect(cx + ((cy * 3) % 5), cy, 5, 3);
