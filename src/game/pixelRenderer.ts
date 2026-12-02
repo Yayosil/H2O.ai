@@ -2138,6 +2138,8 @@ export class PixelSceneRenderer {
     const basinW = 112;
     const basinH = WORLD_H - basinY; // Extends cleanly to the bottom edge of the map (540)
 
+    const illustratedRiver = this.conceptArt.river(ctx, WORLD_H, riverPct, this.blinkTimer);
+    if (!illustratedRiver) {
     // Sandy/muddy outer banks running from waterfall base to the bottom edge of the map
     ctx.fillStyle = '#785a40';
     ctx.fillRect(basinX - 4, basinY, basinW + 8, basinH);
@@ -2158,6 +2160,8 @@ export class PixelSceneRenderer {
       ctx.fillRect(rightX + 4, cy + 6, 1, 5);
     }
 
+    } // fallback dry riverbed
+
     // Continuous river channel from waterfall base (y = 46) all the way to map end (y = WORLD_H)
     const waterW = Math.max(riverPct > 0.02 ? 6 : 0, Math.round(basinW * riverPct));
     const waterH = WORLD_H - 46;
@@ -2165,6 +2169,7 @@ export class PixelSceneRenderer {
     const waterY = 46;
 
     if (waterW > 4) {
+      if (!illustratedRiver) {
       ctx.fillStyle = '#1f6fb2';
       ctx.fillRect(waterX, waterY, waterW, waterH);
       ctx.fillStyle = '#2992d6';
@@ -2222,6 +2227,8 @@ export class PixelSceneRenderer {
         }
       }
 
+      } // fallback current and foam; wildlife remains independent of artwork
+
       if (riverPct >= 0.4 && waterW > 22) {
         for (const f of this.fish) {
           const clampedX = Math.max(waterX + 3, Math.min(waterX + waterW - 9, f.x));
@@ -2254,6 +2261,7 @@ export class PixelSceneRenderer {
       }
     }
 
+    if (!illustratedRiver) {
     // Bottom bank stone culvert curbs so the river visibly exits past the bottom wall
     ctx.fillStyle = '#334155';
     ctx.fillRect(basinX - 7, WORLD_H - 14, 5, 14);
@@ -2262,9 +2270,12 @@ export class PixelSceneRenderer {
     ctx.fillRect(basinX - 6, WORLD_H - 14, 2, 14);
     ctx.fillRect(basinX + basinW + 4, WORLD_H - 14, 2, 14);
 
+    } // fallback culvert
+
     // =========================================================================
     // TOP WATERFALL CLIFF & CASCADE (x = 40..164, y = 0..56) feeding the river
     // =========================================================================
+    if (!this.conceptArt.waterfall(ctx, riverPct, this.blinkTimer)) {
     // Rocky gorge walls flanking the waterfall chute
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(38, 0, 128, 16);
@@ -2355,6 +2366,8 @@ export class PixelSceneRenderer {
         ctx.fillRect(rx + (foamTick % 2), 53 + ((rx + foamTick) % 3), 4, 1);
       }
     }
+
+    } // fallback cascade
 
     if (riverPct < 0.6) {
       drawMatrix(ctx, SPRITE_FEATHER, 64, 210);
