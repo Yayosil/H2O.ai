@@ -697,7 +697,7 @@ export const BASE_SOLID_RECTS: WorldRect[] = [
   { x: 204, y: 74, w: 30, h: 26 },  // Fisherman Pescaderia NW
   { x: 454, y: 430, w: 48, h: 36 }, // Poblado: Herreria "El Yunque"
   { x: 512, y: 432, w: 46, h: 34 }, // Poblado: Panaderia "La Espiga"
-  { x: 570, y: 432, w: 44, h: 34 }, // Poblado: Casa de Carmen
+  { x: 582, y: 472, w: 44, h: 34 }, // Poblado: Casa de Carmen, south plaza
   { x: 646, y: 438, w: 28, h: 24 }, // Poblado: Fuente del Pueblo
   { x: 696, y: 430, w: 46, h: 36 }, // Poblado: Bar "El Grifo Seco"
   { x: 752, y: 432, w: 40, h: 34 }, // Poblado: Fruteria del Valle
@@ -729,7 +729,7 @@ export interface ActiveNpcDialogue {
 }
 
 export const NPCS: NpcDef[] = [
-  { id: 'carmen', name: 'Doña Carmen', role: 'Vecina de Villa Cuenca', x: 628, y: 464, shirtColor: '#f59e0b', hairColor: '#cbd5e1' },
+  { id: 'carmen', name: 'Doña Carmen', role: 'Vecina de Villa Cuenca', x: 640, y: 489, shirtColor: '#f59e0b', hairColor: '#cbd5e1' },
   { id: 'paco', name: 'Don Paco', role: 'Pescador del Río', x: 184, y: 112, shirtColor: '#38bdf8', hairColor: '#94a3b8' },
   { id: 'lucas', name: 'Becario Lucas', role: 'Dev Senior (Sin Sueldo)', x: 304, y: 180, shirtColor: '#a78bfa', hairColor: '#451a03' },
   { id: 'inspectora', name: 'Inspectora Solís', role: 'Auditora "Ecológica"', x: 738, y: 158, shirtColor: '#34d399', hairColor: '#1e293b' },
