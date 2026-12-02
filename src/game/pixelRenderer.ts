@@ -1,3 +1,4 @@
+import { ConceptArt } from './render/ConceptArt';
 import {
   ActiveNpcDialogue,
   ActiveZone,
@@ -425,6 +426,7 @@ const GULL_PERCHES: [number, number][] = [
 ];
 
 export class PixelSceneRenderer {
+  private readonly conceptArt = new ConceptArt();
   public camera: CameraState = { x: 60, y: 60 };
   public viewW = CANVAS_W;
   public viewH = CANVAS_H;
@@ -1695,31 +1697,6 @@ export class PixelSceneRenderer {
     }
   }
 
-  private terrainArt = new Map<string, HTMLImageElement>();
-
-  private paintTerrainArt(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, h: number): boolean {
-    let image = this.terrainArt.get(name);
-    if (!image) {
-      image = new Image();
-      image.src = import.meta.env.BASE_URL + 'art/terrain/' + name + '.png';
-      this.terrainArt.set(name, image);
-    }
-    if (!image.complete || image.naturalWidth !== 128 || image.naturalHeight !== 32) return false;
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    for (let ty = 0; ty < h; ty += 32) {
-      for (let tx = 0; tx < w; tx += 32) {
-        const seed = (Math.imul((tx >> 5) + 1, 73856093) ^ Math.imul((ty >> 5) + 1, 19349663)) >>> 0;
-        ctx.drawImage(image, (seed % 4) * 32, 0, 32, 32, x + tx, y + ty, 32, 32);
-      }
-    }
-    ctx.restore();
-    return true;
-  }
-
   private renderTerrainLayer(
     ctx: CanvasRenderingContext2D,
     state: GameState,
@@ -1772,7 +1749,7 @@ export class PixelSceneRenderer {
       }
     }
 
-    this.paintTerrainArt(ctx, riverPct > 0.5 ? 'healthy' : riverPct > 0.22 ? 'dry' : 'critical', 0, 0, WORLD_W, WORLD_H);
+    // Previous repeating atlas disabled in the conceptual reboot.
 
     // Greenwash Lv 4+: Fake bright-green astro-turf strips painted near river & courtyard
     if (u.greenwash >= 4) {
@@ -1854,10 +1831,7 @@ export class PixelSceneRenderer {
         ctx.fillRect(cx + ((cy * 3) % 5), cy, 5, 3);
       }
     }
-    if (this.paintTerrainArt(ctx, 'stone', 444, 420, 474, 88) && riverPct < 0.5) {
-      ctx.fillStyle = 'rgba(105, 68, 35, ' + ((0.5 - water) * 0.9) + ')';
-      ctx.fillRect(444, 420, 474, 88);
-    }
+    // Plaza retains its original geometry until the new paving artwork is ready.
     // Progressive plaza pavement cracks & dust as the river dries
     if (riverPct < 0.65) {
       ctx.fillStyle = '#292524';
@@ -2029,7 +2003,9 @@ export class PixelSceneRenderer {
 
     // Far-west decorative cliffside trees (across the river)
     for (const [tx, ty] of WEST_CLIFF_TREES) {
-      drawMatrix(ctx, riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY, tx, ty);
+      if (!this.conceptArt.tree(ctx, tx + 5, ty + 8, 23, riverPct, tx % 3 === 0)) {
+        drawMatrix(ctx, riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY, tx, ty);
+      }
     }
 
     // Green-zone interactive obstacles (animated tall grass, rocks, and trees)
@@ -2116,7 +2092,9 @@ export class PixelSceneRenderer {
         ctx.fillRect(obs.x + 5, obs.y + obs.h - 3, 12, 4);
         const treeMatrix = riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY;
         const sway = Math.round(Math.sin(this.blinkTimer * 1.9 + obs.x * 0.1) * 0.6);
-        drawMatrix(ctx, treeMatrix, obs.x + 6 + sway, obs.y + 6);
+        if (!this.conceptArt.tree(ctx, obs.x + obs.w / 2 + sway, obs.y + obs.h - 2, Math.max(20, obs.w + 6), riverPct, obs.x % 3 === 0)) {
+          drawMatrix(ctx, treeMatrix, obs.x + 6 + sway, obs.y + 6);
+        }
       }
 
       if (hoverTarget?.kind === 'obstacle' && hoverTarget.obstacleId === obs.id) {
@@ -3944,7 +3922,7 @@ export class PixelSceneRenderer {
     // =========================================================================
 
     // 1. Herrería "El Yunque" (454, 430, 48, 36)
-    {
+    if (!this.conceptArt.building(ctx, 'smith', 454, 430, 48, 36, riverPct)) {
       const hx = 454;
       const hy = 430;
       const hw = 48;
@@ -4016,7 +3994,7 @@ export class PixelSceneRenderer {
     }
 
     // 2. Panadería "La Espiga" (512, 432, 46, 34)
-    {
+    if (!this.conceptArt.building(ctx, 'bakery', 512, 432, 46, 34, riverPct)) {
       const px = 512;
       const py = 432;
       const pw = 46;
@@ -4079,7 +4057,9 @@ export class PixelSceneRenderer {
     }
 
     // 3. Casa de Doña Carmen (570, 432, 44, 34)
-    this.drawVillageHouse(ctx, 570, 432, 44, 34, '#b45309', '#f59e0b', riverPct);
+    if (!this.conceptArt.building(ctx, 'carmen', 570, 432, 44, 34, riverPct)) {
+      this.drawVillageHouse(ctx, 570, 432, 44, 34, '#b45309', '#f59e0b', riverPct);
+    }
 
     // 4. Detailed Village Stone Fountain (646, 438, 28, 24)
     {
@@ -4154,14 +4134,16 @@ export class PixelSceneRenderer {
     }
 
     // 5. Bar "El Grifo Seco" (696, 430, 46, 36)
-    this.drawVillageHouse(ctx, 696, 430, 46, 36, '#334155', '#64748b', riverPct);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(705, 435, 28, 6);
-    ctx.fillStyle = riverPct < 0.45 ? '#ef4444' : '#22d3ee';
-    ctx.fillRect(707, 437, 24, 2);
+    if (!this.conceptArt.building(ctx, 'tavern', 696, 430, 46, 36, riverPct)) {
+      this.drawVillageHouse(ctx, 696, 430, 46, 36, '#334155', '#64748b', riverPct);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(705, 435, 28, 6);
+      ctx.fillStyle = riverPct < 0.45 ? '#ef4444' : '#22d3ee';
+      ctx.fillRect(707, 437, 24, 2);
+    }
 
     // 6. Frutería del Valle (752, 432, 40, 34) - adjacent to Mateo's farm
-    {
+    if (!this.conceptArt.building(ctx, 'fruit', 752, 432, 40, 34, riverPct)) {
       const fx = 752;
       const fy = 432;
       const fw = 40;
@@ -4224,7 +4206,7 @@ export class PixelSceneRenderer {
     }
 
     // 7. Granja más grande de Granjero Mateo (804, 424, 58, 42)
-    {
+    if (!this.conceptArt.building(ctx, 'farm', 804, 424, 58, 42, riverPct)) {
       const mx = 804;
       const my = 424;
       const mw = 58;
