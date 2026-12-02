@@ -709,7 +709,7 @@ export class PixelSceneRenderer {
         ? (WORLD_H - playH) / 2 - insets.top
         : Math.max(minCamY, Math.min(maxCamY, focusY - (insets.top + playH / 2)));
 
-    const lerp = 1 - Math.exp(-9 * dt);
+    const lerp = 1 - Math.exp(-7 * dt);
     this.camera.x += (targetCamX - this.camera.x) * lerp;
     this.camera.y += (targetCamY - this.camera.y) * lerp;
 
@@ -1444,8 +1444,9 @@ export class PixelSceneRenderer {
     pacoTour: PacoTourGuideState | null = null,
     playerSpeech: string | null = null
   ): void {
-    const camX = Math.round(this.camera.x);
-    const camY = Math.round(this.camera.y);
+    // Snap only to physical backing pixels, not coarse world pixels.
+    const camX = Math.round(this.camera.x * this.renderScale) / this.renderScale;
+    const camY = Math.round(this.camera.y * this.renderScale) / this.renderScale;
     const riverPct = stats.riverHealthPct / 100;
     const isActivelyPumping = this.pumpFlash > 0 || manualPumping || stats.litersPerSec > 0;
 
@@ -1456,16 +1457,15 @@ export class PixelSceneRenderer {
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.scale(this.renderScale, this.renderScale);
 
-    if (this.shakeTimer > 0 || (state.overheated && Math.sin(this.blinkTimer * 28) > 0.7)) {
-      const mag = this.shakeTimer > 0 ? 2 : 1;
-      ctx.translate(
-        Math.round((Math.random() * 2 - 1) * mag),
-        Math.round((Math.random() * 2 - 1) * mag)
-      );
-    }
-
     ctx.save();
     ctx.translate(-camX, -camY);
+    // Heat warnings remain in the HUD; never shake the entire view continuously.
+    // Short explicit impact effects use a smooth, rapidly decaying displacement.
+    if (this.shakeTimer > 0) {
+      const strength = this.shakeTimer / 0.25;
+      const offset = Math.sin((0.25 - this.shakeTimer) * 38) * strength * 0.65;
+      ctx.translate(Math.round(offset * this.renderScale) / this.renderScale, 0);
+    }
 
     // Layer 1: Terrain, avenues, expansion pads, Villa Cuenca plaza, animated grass, rocks, trees
     this.renderTerrainLayer(ctx, state, riverPct, avatar, hoverTarget);
