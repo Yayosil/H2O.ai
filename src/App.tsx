@@ -1654,13 +1654,14 @@ export default function App() {
         const len = Math.hypot(mx, my);
         mx /= len;
         my /= len;
-        const wobbleX = inTallGrass ? Math.sin(av.walkTime * 15) * 16 * dt * -my : 0;
-        const wobbleY = inTallGrass ? Math.sin(av.walkTime * 15) * 16 * dt * mx : 0;
-        moveWithSlide(av, av.x + mx * speed * dt + wobbleX, av.y + my * speed * dt + wobbleY, removedSet);
+        const prevX = av.x;
+        const prevY = av.y;
+        moveWithSlide(av, av.x + mx * speed * dt, av.y + my * speed * dt, removedSet);
+        const moved = Math.hypot(av.x - prevX, av.y - prevY);
         if (mx < 0) av.facing = 'left';
         if (mx > 0) av.facing = 'right';
-        av.walking = true;
-        av.walkTime += dt;
+        av.walking = moved > 0.001;
+        if (av.walking) av.walkTime += moved / 94;
       } else if (av.targetX !== null && av.targetY !== null) {
         const dx = av.targetX - av.x;
         const dy = av.targetY - av.y;
@@ -1672,23 +1673,23 @@ export default function App() {
         } else {
           const prevX = av.x;
           const prevY = av.y;
-          const wobbleX = inTallGrass ? Math.sin(av.walkTime * 15) * 14 * dt * (-dy / dist) : 0;
-          const wobbleY = inTallGrass ? Math.sin(av.walkTime * 15) * 14 * dt * (dx / dist) : 0;
+          const step = Math.min(dist, speed * dt);
           moveWithSlide(
             av,
-            av.x + (dx / dist) * speed * dt + wobbleX,
-            av.y + (dy / dist) * speed * dt + wobbleY,
+            av.x + (dx / dist) * step,
+            av.y + (dy / dist) * step,
             removedSet
           );
-          if (Math.hypot(av.x - prevX, av.y - prevY) < 0.05) {
+          const moved = Math.hypot(av.x - prevX, av.y - prevY);
+          if (moved < 0.001 && step > 0.001) {
             av.targetX = null;
             av.targetY = null;
             av.walking = false;
           } else {
-            if (dx < -0.5) av.facing = 'left';
-            if (dx > 0.5) av.facing = 'right';
-            av.walking = true;
-            av.walkTime += dt;
+            if (av.x - prevX < -0.01) av.facing = 'left';
+            if (av.x - prevX > 0.01) av.facing = 'right';
+            av.walking = moved > 0.001;
+            if (av.walking) av.walkTime += moved / 94;
           }
         }
       } else {
