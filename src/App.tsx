@@ -1,6 +1,10 @@
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
   Cloud,
   CloudRain,
   Download,
@@ -31,6 +35,9 @@ import {
   NewGameConfirmModal,
   SavedGameSummary,
 } from './components/MainMenuOverlay';
+import { CrayonTodoList } from './components/CrayonTodoList';
+import { IntroComicModal } from './components/IntroComicModal';
+import { TownEntranceScene } from './components/TownEntranceScene';
 import {
   BULLETIN_COOLDOWN_MS,
   BULLETIN_FADE_MS,
@@ -77,6 +84,7 @@ import {
   MAX_PLOT_TANK,
   MinimapPosition,
   NPCS,
+  PacoTourGuideState,
   PlayerAvatarState,
   PLOT_CONFIG_MAP,
   PLOT_IDS,
@@ -99,6 +107,7 @@ import {
   UpgradeHubContext,
   UpgradeId,
   UPGRADES,
+  WEATHER_PHASE_DURATION_SEC,
   WeatherState,
   WORLD_H,
   WORLD_OBSTACLE_MAP,
@@ -107,6 +116,134 @@ import {
   WorldHoverTarget,
   WorldObstacleDef,
 } from './game/types';
+
+type PacoTourStep =
+  | {
+      kind: 'say';
+      durationSec: number;
+      text: string;
+      pacoFacing?: 'left' | 'right';
+      avatarFacing?: 'left' | 'right';
+    }
+  | {
+      kind: 'walk';
+      waypoints: Array<{ x: number; y: number }>;
+      speed: number;
+      pacoOnly?: boolean;
+    };
+
+const PACO_TOUR_STEPS: PacoTourStep[] = [
+  {
+    kind: 'say',
+    durationSec: 4.4,
+    text: '¿Buscas terrenos libres, muchacho? Ven, te muestro el valle; aquí vive poca gente y sobra campo.',
+    pacoFacing: 'right',
+    avatarFacing: 'left',
+  },
+  {
+    kind: 'walk',
+    waypoints: [
+      { x: 204, y: 120 },
+      { x: 204, y: 164 },
+      { x: 204, y: 268 },
+    ],
+    speed: 108,
+  },
+  {
+    kind: 'say',
+    durationSec: 4.6,
+    text: 'Este es el Río Churupitono, de aguas frescas. ¡Qué alivio vivir lejos del ruido y de drones repartiendo cafés caros!',
+    pacoFacing: 'left',
+    avatarFacing: 'left',
+  },
+  {
+    kind: 'walk',
+    waypoints: [
+      { x: 204, y: 164 },
+      { x: 395, y: 164 },
+    ],
+    speed: 112,
+  },
+  {
+    kind: 'say',
+    durationSec: 4.8,
+    text: 'Por toda esta avenida norte hay parcelas baldías y maleza alta. Nadie las trabaja desde hace años.',
+    pacoFacing: 'right',
+    avatarFacing: 'right',
+  },
+  {
+    kind: 'walk',
+    waypoints: [{ x: 758, y: 164 }],
+    speed: 120,
+  },
+  {
+    kind: 'say',
+    durationSec: 4.8,
+    text: 'Ese es el quiosco del cruce. Por suerte aquí nadie entiende esa tontería de "la nube" ni algoritmos modernos.',
+    pacoFacing: 'right',
+    avatarFacing: 'left',
+  },
+  {
+    kind: 'walk',
+    waypoints: [
+      { x: 786, y: 164 },
+      { x: 786, y: 344 },
+      { x: 618, y: 344 },
+    ],
+    speed: 120,
+  },
+  {
+    kind: 'say',
+    durationSec: 4.8,
+    text: 'Aquí abajo tienes otros terrenos desocupados junto al camino. Como somos pocos vecinos, quedan todos libres.',
+    pacoFacing: 'left',
+    avatarFacing: 'left',
+  },
+  {
+    kind: 'walk',
+    waypoints: [
+      { x: 688, y: 344 },
+      { x: 688, y: 478 },
+      { x: 656, y: 478 },
+    ],
+    speed: 112,
+  },
+  {
+    kind: 'say',
+    durationSec: 5.0,
+    text: 'Y este es Villa Cuenca: la fuente, la herrería de Bruno y la panadería. ¡Qué dicha vivir sin wifi ni pantallas!',
+    pacoFacing: 'left',
+    avatarFacing: 'right',
+  },
+  {
+    kind: 'walk',
+    waypoints: [
+      { x: 688, y: 478 },
+      { x: 688, y: 344 },
+      { x: 204, y: 344 },
+      { x: 204, y: 266 },
+      { x: 244, y: 266 },
+    ],
+    speed: 132,
+  },
+  {
+    kind: 'say',
+    durationSec: 4.8,
+    text: 'Esta parcela junto al río está disponible. Pon un huerto o un taller tranquilo, ¡solo no nos seques el río con máquinas raras! ¡Nos vemos!',
+    pacoFacing: 'right',
+    avatarFacing: 'left',
+  },
+  {
+    kind: 'walk',
+    waypoints: [
+      { x: 204, y: 266 },
+      { x: 204, y: 152 },
+      { x: 184, y: 112 },
+    ],
+    speed: 124,
+    pacoOnly: true,
+  },
+];
 
 function formatNum(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
@@ -117,7 +254,7 @@ function getPlotShortName(id: PlotId): string {
   return PLOT_CONFIG_MAP[id]?.shortLabel ?? 'S1';
 }
 
-type AppScreen = 'MAIN_MENU' | 'PLAYING' | 'EXITED';
+type AppScreen = 'MAIN_MENU' | 'INTRO_COMIC' | 'TOWN_ENTRANCE' | 'PLAYING' | 'EXITED';
 
 function readSavedGameSummary(): SavedGameSummary | null {
   try {
@@ -288,12 +425,13 @@ function loadSavedState(): GameState {
       rawW?.kind === 'clear' || rawW?.kind === 'cloudy' || rawW?.kind === 'rain'
         ? rawW.kind
         : fallback.weather.kind;
-    const weatherDuration =
-      typeof rawW?.duration === 'number' && rawW.duration > 1 ? rawW.duration : fallback.weather.duration;
+    const weatherDuration = WEATHER_PHASE_DURATION_SEC;
+    const rawWTimer =
+      typeof rawW?.timer === 'number' && rawW.timer > 0 ? rawW.timer : weatherDuration;
     const weatherTimer =
-      typeof rawW?.timer === 'number' && rawW.timer > 0
-        ? Math.min(weatherDuration, rawW.timer)
-        : weatherDuration;
+      typeof rawW?.duration === 'number' && rawW.duration > 1 && rawW.duration < weatherDuration
+        ? Math.min(weatherDuration, Math.max(1, (rawWTimer / rawW.duration) * weatherDuration))
+        : Math.min(weatherDuration, rawWTimer);
 
     const removedObstacles = Array.isArray(parsed.removedObstacles)
       ? parsed.removedObstacles.filter((id): id is string => typeof id === 'string')
@@ -302,6 +440,30 @@ function loadSavedState(): GameState {
       typeof parsed.dayTime === 'number' && Number.isFinite(parsed.dayTime)
         ? ((parsed.dayTime % 1) + 1) % 1
         : fallback.dayTime;
+
+    const rawMission = parsed.mission as Partial<GameState['mission']> | undefined;
+    const mission =
+      rawMission && typeof rawMission === 'object'
+        ? {
+            step1Suit: typeof rawMission.step1Suit === 'boolean' ? rawMission.step1Suit : true,
+            step2River: Boolean(rawMission.step2River),
+            step3PacoTour: Boolean(rawMission.step3PacoTour),
+            enteredTown:
+              typeof rawMission.enteredTown === 'boolean'
+                ? rawMission.enteredTown
+                : Boolean(rawMission.step2River),
+            enteredMainMap:
+              typeof rawMission.enteredMainMap === 'boolean'
+                ? rawMission.enteredMainMap
+                : Boolean(rawMission.step2River || rawMission.enteredTown),
+          }
+        : {
+            step1Suit: true,
+            step2River: true,
+            step3PacoTour: true,
+            enteredTown: true,
+            enteredMainMap: true,
+          };
 
     return {
       ...fallback,
@@ -315,6 +477,7 @@ function loadSavedState(): GameState {
       },
       dayTime,
       removedObstacles,
+      mission,
       plots,
       publicOpinion:
         typeof parsed.publicOpinion === 'number' ? parsed.publicOpinion : fallback.publicOpinion,
@@ -458,6 +621,8 @@ export default function App() {
     dpr: typeof window !== 'undefined' ? Number((window.devicePixelRatio || 1).toFixed(2)) : 1,
   }));
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [tourActive, setTourActive] = useState(false);
+  const [todoOpen, setTodoOpen] = useState<boolean>(() => !gameState.mission?.step3PacoTour);
   const [activeBulletin, setActiveBulletin] = useState<BulletinItem>(() => NEWS_BULLETINS[0]);
   const [bulletinCycleKey, setBulletinCycleKey] = useState(0);
   const [bulletinPhase, setBulletinPhase] = useState<'visible' | 'cooldown'>('visible');
@@ -491,6 +656,33 @@ export default function App() {
   const recentBulletinsRef = useRef<string[]>([NEWS_BULLETINS[0].id]);
   const bulletinPhaseRef = useRef<'visible' | 'cooldown'>('visible');
   const bulletinPhaseEndAtRef = useRef<number>(Date.now() + BULLETIN_VISIBLE_MS);
+  const todoDoneTimerRef = useRef<number | null>(null);
+  const playerSpeechRef = useRef<{ text: string; timer: number } | null>(null);
+  const pacoTourRuntimeRef = useRef<{
+    active: boolean;
+    stepIdx: number;
+    waypointIdx: number;
+    timer: number;
+    lastVoicedStep: number;
+    pacoX: number;
+    pacoY: number;
+    pacoFacing: 'left' | 'right';
+    pacoWalking: boolean;
+    walkTime: number;
+    speechText: string | null;
+  }>({
+    active: false,
+    stepIdx: 0,
+    waypointIdx: 0,
+    timer: 0,
+    lastVoicedStep: -1,
+    pacoX: 184,
+    pacoY: 112,
+    pacoFacing: 'left',
+    pacoWalking: false,
+    walkTime: 0,
+    speechText: null,
+  });
 
   const keysRef = useRef<{
     up: boolean;
@@ -988,6 +1180,13 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+      if (screenRef.current === 'PLAYING' && pacoTourRuntimeRef.current.active) {
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'escape'].includes(key)) {
+          e.preventDefault();
+        }
+        return;
+      }
+
       if (key === 'escape') {
         if (showOptionsModal) {
           setShowOptionsModal(false);
@@ -1096,7 +1295,7 @@ export default function App() {
 
   // Main 60fps simulation + top-down movement + smooth camera + layered render loop
   useEffect(() => {
-    if (screen === 'EXITED') {
+    if (screen === 'EXITED' || screen === 'INTRO_COMIC' || screen === 'TOWN_ENTRANCE') {
       return;
     }
 
@@ -1266,6 +1465,180 @@ export default function App() {
       const stats = computeDerivedStats(cur);
       const av = avatarRef.current;
       const k = keysRef.current;
+      const tour = pacoTourRuntimeRef.current;
+
+      // 0. Automated Don Paco Guided Tour Cutscene (locks player input & freezes plot drain/heat)
+      if (tour.active) {
+        av.targetX = null;
+        av.targetY = null;
+        av.working = false;
+        pendingObstacleIdRef.current = null;
+        hoverTargetRef.current = null;
+
+        const step = PACO_TOUR_STEPS[tour.stepIdx];
+        if (step) {
+          if (step.kind === 'say') {
+            tour.pacoWalking = false;
+            av.walking = false;
+            tour.speechText = step.text;
+            if (step.pacoFacing) tour.pacoFacing = step.pacoFacing;
+            if (step.avatarFacing) av.facing = step.avatarFacing;
+            if (tour.lastVoicedStep !== tour.stepIdx) {
+              tour.lastVoicedStep = tour.stepIdx;
+              retroAudio.playComicVoice('paco');
+            }
+            tour.timer -= dt;
+            if (tour.timer <= 0) {
+              tour.stepIdx += 1;
+              tour.waypointIdx = 0;
+              const nextStep = PACO_TOUR_STEPS[tour.stepIdx];
+              tour.timer = nextStep?.kind === 'say' ? nextStep.durationSec : 0;
+            }
+          } else {
+            tour.speechText = null;
+            const wp = step.waypoints[tour.waypointIdx];
+            if (!wp) {
+              tour.stepIdx += 1;
+              tour.waypointIdx = 0;
+              const nextStep = PACO_TOUR_STEPS[tour.stepIdx];
+              tour.timer = nextStep?.kind === 'say' ? nextStep.durationSec : 0;
+            } else {
+              const dx = wp.x - tour.pacoX;
+              const dy = wp.y - tour.pacoY;
+              const dist = Math.hypot(dx, dy);
+              const moveAmt = step.speed * dt;
+              if (Math.abs(dx) > 0.3) tour.pacoFacing = dx >= 0 ? 'right' : 'left';
+              if (dist <= Math.max(1.5, moveAmt)) {
+                tour.pacoX = wp.x;
+                tour.pacoY = wp.y;
+                tour.waypointIdx += 1;
+                if (tour.waypointIdx >= step.waypoints.length) {
+                  tour.stepIdx += 1;
+                  tour.waypointIdx = 0;
+                  const nextStep = PACO_TOUR_STEPS[tour.stepIdx];
+                  tour.timer = nextStep?.kind === 'say' ? nextStep.durationSec : 0;
+                }
+              } else {
+                tour.pacoX += (dx / dist) * moveAmt;
+                tour.pacoY += (dy / dist) * moveAmt;
+                tour.pacoWalking = true;
+                tour.walkTime += dt;
+              }
+
+              if (!step.pacoOnly) {
+                const adx = tour.pacoX - av.x;
+                const ady = tour.pacoY - av.y;
+                const aDist = Math.hypot(adx, ady);
+                if (aDist > 16) {
+                  const aMove = Math.min(aDist - 16, step.speed * 1.04 * dt);
+                  av.x += (adx / aDist) * aMove;
+                  av.y += (ady / aDist) * aMove;
+                  if (Math.abs(adx) > 0.3) av.facing = adx >= 0 ? 'right' : 'left';
+                  av.walking = true;
+                  av.walkTime += dt;
+                } else {
+                  av.walking = false;
+                }
+              } else {
+                av.walking = false;
+              }
+            }
+          }
+        }
+
+        if (tour.stepIdx >= PACO_TOUR_STEPS.length) {
+          tour.active = false;
+          tour.speechText = null;
+          tour.pacoWalking = false;
+          av.walking = false;
+          const completedState: GameState = {
+            ...cur,
+            mission: {
+              step1Suit: true,
+              step2River: true,
+              step3PacoTour: true,
+              enteredTown: true,
+              enteredMainMap: true,
+            },
+            lastSavedAt: Date.now(),
+          };
+          stateRef.current = completedState;
+          setGameState(completedState);
+          try {
+            localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(completedState));
+          } catch {
+            // Ignore storage quota errors
+          }
+          retroAudio.playCrayonCrossOff();
+          retroAudio.playUpgradeFanfare();
+          spawnPopup(av.x - 28, av.y - 22, '¡PASO 3 TACHADO!', '#34d399');
+          setTourActive(false);
+          setTodoOpen(true);
+          if (todoDoneTimerRef.current !== null) {
+            window.clearTimeout(todoDoneTimerRef.current);
+          }
+          todoDoneTimerRef.current = window.setTimeout(() => {
+            setTodoOpen(false);
+            todoDoneTimerRef.current = null;
+          }, 4500);
+        }
+
+        for (let i = popupsRef.current.length - 1; i >= 0; i--) {
+          const p = popupsRef.current[i];
+          p.life += dt;
+          p.y += p.vy * dt;
+          if (p.life >= p.maxLife) popupsRef.current.splice(i, 1);
+        }
+
+        const pacoRenderState: PacoTourGuideState | null = tour.active
+          ? {
+              active: true,
+              pacoX: tour.pacoX,
+              pacoY: tour.pacoY,
+              pacoFacing: tour.pacoFacing,
+              pacoWalking: tour.pacoWalking,
+              walkTime: tour.walkTime,
+              speechText: tour.speechText,
+            }
+          : null;
+
+        const insets = hudInsetsRef.current;
+        const curSet = settingsRef.current;
+        const displayOpts: RenderDisplayOptions = {
+          showMapLabels: curSet.showMapLabels,
+          showMapHints: curSet.showMapHints,
+          minimapPosition: curSet.minimapPosition,
+        };
+        rendererRef.current.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, undefined, true);
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.imageSmoothingEnabled = false;
+            rendererRef.current.render(
+              ctx,
+              stateRef.current,
+              stats,
+              popupsRef.current,
+              upgradeEffectsRef.current,
+              av,
+              'none',
+              null,
+              protestersRef.current,
+              false,
+              null,
+              insets,
+              displayOpts,
+              null,
+              stateRef.current.weather,
+              haulersRef.current,
+              pacoRenderState
+            );
+          }
+        }
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
 
       // 1. 2D Top-Down Character Movement (slowed & hindered in tall grass)
       const removedSet = new Set(cur.removedObstacles || []);
@@ -1699,24 +2072,32 @@ export default function App() {
         stats.effectiveMoneyPerSec * serverTokenMult * attackPenaltyMult * dt +
         deliveryMoneyBonus;
 
-      // 5B. Simple Weather Cycle (Clear -> Cloudy -> Rain) & River Recharge
+      // 5B. Simple Weather Cycle (Clear -> Cloudy -> Rain, 10 min each change) & River Recharge
       let nextWeather: WeatherState = {
         kind: cur.weather?.kind ?? 'clear',
-        timer: (cur.weather?.timer ?? 35) - dt,
-        duration: cur.weather?.duration ?? 38,
+        timer: (cur.weather?.timer ?? WEATHER_PHASE_DURATION_SEC) - dt,
+        duration: cur.weather?.duration ?? WEATHER_PHASE_DURATION_SEC,
       };
       if (nextWeather.timer <= 0) {
         if (nextWeather.kind === 'clear') {
-          const dur = 12 + Math.random() * 5;
-          nextWeather = { kind: 'cloudy', timer: dur, duration: dur };
+          nextWeather = {
+            kind: 'cloudy',
+            timer: WEATHER_PHASE_DURATION_SEC,
+            duration: WEATHER_PHASE_DURATION_SEC,
+          };
         } else if (nextWeather.kind === 'cloudy') {
-          const dur = 18 + Math.random() * 8;
-          nextWeather = { kind: 'rain', timer: dur, duration: dur };
+          nextWeather = {
+            kind: 'rain',
+            timer: WEATHER_PHASE_DURATION_SEC,
+            duration: WEATHER_PHASE_DURATION_SEC,
+          };
           rainPopupAccumRef.current = 2.6;
         } else {
-          const dur =
-            cur.riverWaterPct < 45 ? 22 + Math.random() * 12 : 32 + Math.random() * 16;
-          nextWeather = { kind: 'clear', timer: dur, duration: dur };
+          nextWeather = {
+            kind: 'clear',
+            timer: WEATHER_PHASE_DURATION_SEC,
+            duration: WEATHER_PHASE_DURATION_SEC,
+          };
         }
       }
 
@@ -1793,6 +2174,28 @@ export default function App() {
       );
       const nextDayTime = ((curAfterObstacle.dayTime ?? 0.28) + dt / 180) % 1;
 
+      // 5C. Mission To-Do List Progress (Paso 2: find river from top-left arrival, Paso 3: Don Paco Guided Tour)
+      let nextMission = curAfterObstacle.mission ?? {
+        step1Suit: true,
+        step2River: true,
+        step3PacoTour: true,
+        enteredTown: true,
+        enteredMainMap: true,
+      };
+      let missionChanged = false;
+      let step2JustDone = false;
+      if (!nextMission.enteredTown) {
+        nextMission = { ...nextMission, enteredTown: true, enteredMainMap: true };
+        missionChanged = true;
+      }
+      if (!nextMission.step2River && (av.x <= 198 || (av.x <= 214 && av.y >= 245))) {
+        nextMission = { ...nextMission, step2River: true };
+        missionChanged = true;
+        step2JustDone = true;
+        retroAudio.playCrayonCrossOff();
+        spawnPopup(av.x - 28, av.y - 22, '¡PASO 2 TACHADO!', '#38bdf8');
+      }
+
       const nextState: GameState = {
         ...curAfterObstacle,
         liters: curAfterObstacle.liters + totalLitersGained,
@@ -1803,12 +2206,69 @@ export default function App() {
         riverWaterPct: nextRiverPct,
         weather: nextWeather,
         dayTime: nextDayTime,
+        mission: nextMission,
         plots: nextPlots,
         heat: nextHeat,
         publicOpinion: nextOpinion,
         overheated: nextOverheated,
       };
       stateRef.current = nextState;
+
+      if (missionChanged) {
+        setGameState(nextState);
+        if (step2JustDone) {
+          setTodoOpen(true);
+        }
+        try {
+          localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(nextState));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      // Start Don Paco's Guided Tour when approaching him before Step 3 is completed
+      if (!nextMission.step3PacoTour && Math.hypot(av.x - 184, av.y - 112) <= 36) {
+        if (!nextMission.step2River) {
+          nextState.mission = {
+            ...nextMission,
+            enteredTown: true,
+            enteredMainMap: true,
+            step2River: true,
+          };
+          stateRef.current = nextState;
+          setTodoOpen(true);
+          retroAudio.playCrayonCrossOff();
+          spawnPopup(av.x - 28, av.y - 22, '¡PASO 2 TACHADO!', '#38bdf8');
+        }
+        const firstStep = PACO_TOUR_STEPS[0];
+        pacoTourRuntimeRef.current = {
+          active: true,
+          stepIdx: 0,
+          waypointIdx: 0,
+          timer: firstStep.kind === 'say' ? firstStep.durationSec : 0,
+          lastVoicedStep: -1,
+          pacoX: 184,
+          pacoY: 112,
+          pacoFacing: 'right',
+          pacoWalking: false,
+          walkTime: 0,
+          speechText: firstStep.kind === 'say' ? firstStep.text : null,
+        };
+        av.targetX = null;
+        av.targetY = null;
+        av.walking = false;
+        av.working = false;
+        av.facing = 'left';
+        keysRef.current = { up: false, down: false, left: false, right: false, space: false };
+        pendingObstacleIdRef.current = null;
+        hoverTargetRef.current = null;
+        setSpaceHeld(false);
+        setHubContext(null);
+        setShowOptionsModal(false);
+        setShowResetModal(false);
+        setGameState(nextState);
+        setTourActive(true);
+      }
 
       if (prCooldownRef.current > 0) {
         prCooldownRef.current = Math.max(0, prCooldownRef.current - dt);
@@ -1846,7 +2306,28 @@ export default function App() {
       };
       const selectedPlotId =
         hubContextRef.current?.mode === 'plot' ? hubContextRef.current.plotId : null;
-      rendererRef.current.update(dt, nextState, stats, av, manualPumping, insets, nextWeather);
+      const lockPacoIdle = !nextState.mission?.step3PacoTour;
+      rendererRef.current.update(
+        dt,
+        nextState,
+        stats,
+        av,
+        manualPumping,
+        insets,
+        nextWeather,
+        undefined,
+        lockPacoIdle
+      );
+      let activePlayerSpeech: string | null = null;
+      if (playerSpeechRef.current) {
+        playerSpeechRef.current.timer -= dt;
+        if (playerSpeechRef.current.timer <= 0) {
+          playerSpeechRef.current = null;
+        } else {
+          activePlayerSpeech = playerSpeechRef.current.text;
+        }
+      }
+
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -1868,7 +2349,9 @@ export default function App() {
             displayOpts,
             hoverTargetRef.current,
             nextWeather,
-            haulersRef.current
+            haulersRef.current,
+            null,
+            activePlayerSpeech
           );
         }
       }
@@ -1968,7 +2451,7 @@ export default function App() {
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (screenRef.current !== 'PLAYING') return;
+    if (screenRef.current !== 'PLAYING' || pacoTourRuntimeRef.current.active) return;
     const coords = toWorldCoords(e.clientX, e.clientY);
     if (!coords) return;
     const target = detectHoverTarget(coords.worldX, coords.worldY);
@@ -1985,10 +2468,17 @@ export default function App() {
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (screenRef.current !== 'PLAYING') return;
+    if (screenRef.current !== 'PLAYING' || pacoTourRuntimeRef.current.active) return;
     const coords = toWorldCoords(e.clientX, e.clientY);
     if (!coords) return;
     const { worldX, worldY } = coords;
+
+    if (!stateRef.current.mission?.step3PacoTour && Math.hypot(worldX - 184, worldY - 108) <= 20) {
+      pendingObstacleIdRef.current = null;
+      avatarRef.current.targetX = 202;
+      avatarRef.current.targetY = 114;
+      return;
+    }
 
     // 1. Open contextual radial Pixel-Art Upgrade Hub, clear green-zone obstacle, or show plaque
     const target = detectHoverTarget(worldX, worldY);
@@ -2167,6 +2657,15 @@ export default function App() {
     setShowResetModal(false);
     setShowOptionsModal(false);
     setShowNewGameConfirm(false);
+    pacoTourRuntimeRef.current.active = false;
+    pacoTourRuntimeRef.current.speechText = null;
+    pacoTourRuntimeRef.current.pacoWalking = false;
+    setTourActive(false);
+    setTodoOpen(!nextState.mission?.step3PacoTour);
+    if (todoDoneTimerRef.current !== null) {
+      window.clearTimeout(todoDoneTimerRef.current);
+      todoDoneTimerRef.current = null;
+    }
     keysRef.current = { up: false, down: false, left: false, right: false, space: false };
     setSpaceHeld(false);
     hoverTargetRef.current = null;
@@ -2185,18 +2684,66 @@ export default function App() {
     prevPlotRef.current = null;
     setActiveZone('none');
     setActivePlotId(null);
+    playerSpeechRef.current = null;
+    const startAtTopLeftEntry = !nextState.mission?.step2River;
     avatarRef.current = {
-      x: 264,
-      y: 266,
+      x: startAtTopLeftEntry ? 252 : 264,
+      y: startAtTopLeftEntry ? 34 : 266,
       targetX: null,
       targetY: null,
-      facing: 'right',
+      facing: startAtTopLeftEntry ? 'left' : 'right',
       walking: false,
       working: false,
       walkTime: 0,
     };
     rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
   }, []);
+
+  const handleCompleteIntroComic = useCallback(() => {
+    retroAudio.unlockOnGesture();
+    retroAudio.resumeAudio();
+    setScreen('TOWN_ENTRANCE');
+  }, []);
+
+  const handleEnterMainMapFromTown = useCallback(() => {
+    retroAudio.unlockOnGesture();
+    retroAudio.resumeAudio();
+    const cur = stateRef.current;
+    const enteredState: GameState = {
+      ...cur,
+      mission: {
+        step1Suit: cur.mission?.step1Suit ?? true,
+        step2River: cur.mission?.step2River ?? false,
+        step3PacoTour: cur.mission?.step3PacoTour ?? false,
+        enteredTown: true,
+        enteredMainMap: true,
+      },
+      lastSavedAt: Date.now(),
+    };
+    resetSessionWorld(enteredState);
+    avatarRef.current = {
+      x: 252,
+      y: 34,
+      targetX: null,
+      targetY: null,
+      facing: 'left',
+      walking: false,
+      working: false,
+      walkTime: 0,
+    };
+    rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(enteredState));
+    } catch {
+      // Ignore storage quota errors
+    }
+    setSavedSummary(readSavedGameSummary());
+    playerSpeechRef.current = { text: 'Por aquí debe estar...', timer: 4.2 };
+    retroAudio.playComicVoice('villain');
+    setScreen('PLAYING');
+    setSaveNotice('Nueva operación iniciada · Archivo guardado');
+    window.setTimeout(() => setSaveNotice(null), 3000);
+  }, [resetSessionWorld]);
 
   const startNewGameImmediate = useCallback(() => {
     const fresh = createInitialState();
@@ -2207,11 +2754,11 @@ export default function App() {
     } catch {
       // Ignore storage quota errors
     }
+    setShowNewGameConfirm(false);
     setSavedSummary(readSavedGameSummary());
     resetSessionWorld(fresh);
-    setScreen('PLAYING');
-    setSaveNotice('Nueva operación iniciada · Archivo guardado');
-    window.setTimeout(() => setSaveNotice(null), 3000);
+    retroAudio.unlockOnGesture();
+    setScreen('INTRO_COMIC');
   }, [resetSessionWorld]);
 
   const handleRequestNewGame = useCallback(() => {
@@ -2232,7 +2779,11 @@ export default function App() {
     }
     const loaded = loadSavedState();
     resetSessionWorld(loaded);
-    setScreen('PLAYING');
+    if (!loaded.mission?.enteredMainMap) {
+      setScreen('TOWN_ENTRANCE');
+    } else {
+      setScreen('PLAYING');
+    }
   }, [resetSessionWorld]);
 
   const handleReturnToMenu = useCallback(() => {
@@ -2295,6 +2846,11 @@ export default function App() {
   const handleConfirmReset = () => {
     const fresh = createInitialState();
     fresh.muted = settingsRef.current.muted;
+    fresh.mission = {
+      ...fresh.mission,
+      enteredTown: true,
+      enteredMainMap: true,
+    };
     fresh.lastSavedAt = Date.now();
     resetSessionWorld(fresh);
     try {
@@ -2409,6 +2965,22 @@ export default function App() {
     attackingCount > 0 ||
     opinionRounded < 0;
 
+  const todoDoneCount =
+    (gameState.mission.step1Suit ? 1 : 0) +
+    (gameState.mission.step2River ? 1 : 0) +
+    (gameState.mission.step3PacoTour ? 1 : 0);
+  const todoAllDone = gameState.mission.step3PacoTour;
+
+  const handleToggleTodoDropdown = useCallback(() => {
+    if (tourActive || pacoTourRuntimeRef.current.active) return;
+    if (todoDoneTimerRef.current !== null) {
+      window.clearTimeout(todoDoneTimerRef.current);
+      todoDoneTimerRef.current = null;
+    }
+    retroAudio.playUiClick();
+    setTodoOpen((prev) => !prev);
+  }, [tourActive]);
+
   const recommendedDevice = useMemo(
     () => detectRecommendedResolution(),
     [canvasDiag.cssW, canvasDiag.cssH, canvasDiag.dpr]
@@ -2496,7 +3068,9 @@ export default function App() {
         onMouseMove={handleCanvasMouseMove}
         onMouseLeave={handleCanvasMouseLeave}
         style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
-        className={`pixel-canvas z-0 ${isHoverInteractive ? 'cursor-pointer' : 'cursor-crosshair'}`}
+        className={`pixel-canvas z-0 ${
+          tourActive ? 'cursor-default' : isHoverInteractive ? 'cursor-pointer' : 'cursor-crosshair'
+        }`}
       />
 
       {/* Non-blocking Floating HUD Root (PLAYING only) */}
@@ -2514,13 +3088,15 @@ export default function App() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                disabled={tourActive}
                 onClick={() => {
+                  if (tourActive || pacoTourRuntimeRef.current.active) return;
                   retroAudio.playUiClick();
                   handleReturnToMenu();
                 }}
                 title="Volver al Menú Principal (conserva tu partida guardada)"
                 aria-label="Volver al Menú Principal"
-                className="pixel-btn bg-[#162332] text-[#e6edf3] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className={`pixel-btn bg-[#162332] text-[#e6edf3] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
               >
                 <Home className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
                 <span className="hidden sm:inline">Menú</span>
@@ -2528,14 +3104,16 @@ export default function App() {
 
               <button
                 type="button"
+                disabled={tourActive}
                 onClick={() => {
+                  if (tourActive || pacoTourRuntimeRef.current.active) return;
                   retroAudio.playUiClick();
                   setFullscreenError(null);
                   setShowOptionsModal(true);
                 }}
                 title="Abrir Opciones (Audio, Pantalla, HUD)"
                 aria-label="Opciones"
-                className="pixel-btn bg-[#162332] text-[#73eff7] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className={`pixel-btn bg-[#162332] text-[#73eff7] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
               >
                 <Settings className="w-3.5 h-3.5 shrink-0" />
                 <span>Opciones</span>
@@ -2676,8 +3254,12 @@ export default function App() {
               <a
                 href="/datacenter_h2o.html"
                 download="datacenter_h2o.html"
+                aria-disabled={tourActive}
+                onClick={(e) => {
+                  if (tourActive || pacoTourRuntimeRef.current.active) e.preventDefault();
+                }}
                 title="Descargar versión HTML independiente"
-                className="pixel-btn bg-[#162332] text-[#73eff7] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className={`pixel-btn bg-[#162332] text-[#73eff7] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden xl:inline">Backup HTML</span>
@@ -2686,8 +3268,12 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={handleToggleMute}
-                className="pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                disabled={tourActive}
+                onClick={() => {
+                  if (tourActive || pacoTourRuntimeRef.current.active) return;
+                  handleToggleMute();
+                }}
+                className={`pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
                 aria-label={settings.muted ? 'Activar audio 8-bit' : 'Silenciar audio 8-bit'}
               >
                 {settings.muted ? (
@@ -2700,8 +3286,12 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setShowResetModal(true)}
-                className="pixel-btn bg-[#3b1d24] text-[#fca5a5] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                disabled={tourActive}
+                onClick={() => {
+                  if (tourActive || pacoTourRuntimeRef.current.active) return;
+                  setShowResetModal(true);
+                }}
+                className={`pixel-btn bg-[#3b1d24] text-[#fca5a5] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Reiniciar</span>
@@ -2710,16 +3300,48 @@ export default function App() {
           </div>
         </header>
 
-        {/* Floating Alerts, Save Notice & Prestige Banner */}
-        {(hasAlert || saveNotice || canPrestige) && (
-          <div
-            style={{
-              top: `${alertsTopPx}px`,
-              left: `${alertsLeftPx}px`,
-              right: `${alertsRightPx}px`,
-            }}
-            className="pointer-events-none fixed z-20 flex flex-col gap-2 max-w-[600px] max-h-[42vh] overflow-y-auto"
-          >
+        {/* Top-Left TO-DO Dropdown Button + Floating Alerts, Save Notice & Prestige Banner */}
+        <div
+          style={{
+            top: `${alertsTopPx}px`,
+            left: `${alertsLeftPx}px`,
+            right: `${alertsRightPx}px`,
+          }}
+          className="pointer-events-none fixed z-20 flex flex-col items-start gap-1.5 max-w-[600px]"
+        >
+          <div className="pointer-events-auto flex flex-col items-start">
+            <button
+              type="button"
+              disabled={tourActive}
+              aria-expanded={todoOpen}
+              onClick={handleToggleTodoDropdown}
+              className={`pixel-btn px-2 py-0.5 text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                todoAllDone
+                  ? 'bg-[#14532d] text-[#bbf7d0]'
+                  : 'bg-[#78350f] text-[#fef3c7]'
+              } ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
+              title="Mostrar u ocultar lista TO-DO de primeros pasos"
+            >
+              <ClipboardList className="w-3 h-3 shrink-0" />
+              <span className="font-bold tracking-wide">TO-DO</span>
+              <span className="inline-flex items-center gap-0.5 px-1 py-0 bg-[#090c10]/45 border border-[#090c10]/70 text-[11px] tabular-nums">
+                {todoAllDone && <Check className="w-2.5 h-2.5 text-[#4ade80]" />}
+                {todoDoneCount}/3
+              </span>
+              {todoOpen ? (
+                <ChevronUp className="w-3 h-3 shrink-0" />
+              ) : (
+                <ChevronDown className="w-3 h-3 shrink-0" />
+              )}
+            </button>
+
+            {todoOpen && (
+              <div className="pt-2.5 pl-2.5 pr-2 pb-1">
+                <CrayonTodoList progress={gameState.mission} variant="hud" />
+              </div>
+            )}
+          </div>
+
             {saveNotice && (
               <div className="pointer-events-auto hud-glass border-[#34d399]/60 bg-[#0d241c]/88 px-3 py-1.5 text-base text-[#a7f070]">
                 {saveNotice}
@@ -2781,7 +3403,6 @@ export default function App() {
             )}
 
           </div>
-        )}
 
         {/* 2. MINIMAL BOTTOM-LEFT HUD (Text only, no background) + Late-Game Fast Nav */}
         <div
@@ -2793,7 +3414,7 @@ export default function App() {
           }}
           className="pointer-events-none fixed z-20 flex flex-col items-start gap-1"
         >
-          {hasFastNav && (
+          {hasFastNav && !tourActive && (
             <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap mb-1">
               <button
                 type="button"
@@ -2901,7 +3522,7 @@ export default function App() {
       )}
 
       {/* Contextual Orbital Pixel-Art Upgrade Hub (opened by clicking plots, operator, river or tienda) */}
-      {screen === 'PLAYING' && hubContext && (
+      {screen === 'PLAYING' && !tourActive && hubContext && (
         <UpgradeHubModal
           context={hubContext}
           gameState={gameState}
@@ -2933,6 +3554,16 @@ export default function App() {
           onExitGame={handleExitGame}
           onToggleMute={handleToggleMute}
         />
+      )}
+
+      {/* Satirical Comic Origin Intro on New Game */}
+      {screen === 'INTRO_COMIC' && (
+        <IntroComicModal onComplete={handleCompleteIntroComic} />
+      )}
+
+      {/* Temporary Bus Arrival & Left-Walking Town Entrance Scene (One-way) */}
+      {screen === 'TOWN_ENTRANCE' && (
+        <TownEntranceScene onEnterMainMap={handleEnterMainMapFromTown} />
       )}
 
       {/* Satirical Exit / Disconnected Screen */}

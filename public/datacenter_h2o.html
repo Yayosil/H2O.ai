@@ -72,8 +72,18 @@
     .btn-reset { background: #3b1d24; color: #fca5a5; }
 
     .mid-alerts {
-      position: fixed; top: 80px; left: 12px; right: 12px; max-width: 600px; max-height: 42vh; overflow-y: auto; z-index: 20;
-      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+      position: fixed; top: 80px; left: 12px; right: 12px; max-width: 600px; z-index: 20;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none;
+    }
+    .todo-drop-wrap { display: flex; flex-direction: column; align-items: flex-start; pointer-events: auto; }
+    .todo-toggle-btn {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+      font-size: 14px; font-weight: 700; background: #78350f; color: #fef3c7; white-space: nowrap;
+    }
+    .todo-toggle-btn.done { background: #14532d; color: #bbf7d0; }
+    .todo-badge {
+      display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; font-size: 12px;
+      background: rgba(9, 12, 16, 0.45); border: 1px solid rgba(9, 12, 16, 0.75);
     }
     .alert-bar, .prestige-banner {
       display: none; pointer-events: auto; padding: 6px 12px;
@@ -359,6 +369,115 @@
       .menu-hero-enter, .menu-actions-enter, .menu-title-glitch,
       .menu-title-glitch::before, .menu-title-glitch::after { animation: none !important; }
     }
+    .comic-fullscreen {
+      position: fixed; inset: 0; z-index: 65; width: 100vw; height: 100vh;
+      background: #05080f; display: none; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .comic-fullscreen.open { display: flex; }
+    .comic-stage {
+      position: relative; overflow: hidden; border: 4px solid #090c10; background: #070b11;
+      width: min(100vw, 177.78vh); height: min(100vh, 56.25vw);
+    }
+    .comic-narration-box {
+      position: absolute; top: 16px; left: 20px; max-width: min(86%, 680px);
+      background: #fef08a; color: #090c10; border: 3px solid #090c10; padding: 10px 16px;
+      box-shadow: 5px 5px 0 #090c10; pointer-events: none;
+      animation: bulletinSlideIn 260ms ease-out;
+    }
+    .comic-narration-text { font-size: clamp(18px, 2.2vw, 27px); font-weight: 700; line-height: 1.15; margin: 0; }
+    .comic-sfx-stamp {
+      position: absolute; top: 16px; right: 20px; transform: rotate(-4deg);
+      background: #ef4444; color: #fef08a; border: 3px solid #090c10; padding: 6px 12px;
+      font-size: clamp(10px, 1.1vw, 14px); box-shadow: 4px 4px 0 #090c10; pointer-events: none;
+      animation: bulletinSlideIn 200ms ease-out;
+    }
+    .comic-bubble {
+      position: absolute; max-width: min(36vw, 310px); min-width: 170px;
+      background: #f8fafc; color: #090c10; border: 3px solid #090c10; padding: 9px 13px;
+      box-shadow: 5px 5px 0 #090c10; pointer-events: none;
+      animation: bulletinSlideIn 240ms ease-out;
+    }
+    .comic-bubble-text { font-size: clamp(16px, 1.95vw, 24px); font-weight: 700; line-height: 1.15; margin: 0; }
+    .comic-tail-outer {
+      position: absolute; bottom: -11px; width: 0; height: 0;
+      border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 11px solid #090c10;
+    }
+    .comic-tail-inner {
+      position: absolute; bottom: -7px; width: 0; height: 0;
+      border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #f8fafc;
+    }
+    .comic-next-btn {
+      position: absolute; bottom: 20px; right: 20px; z-index: 20;
+      display: none; align-items: center; justify-content: center;
+      width: 52px; height: 52px; border: 3px solid #090c10; background: #fef08a; color: #090c10;
+      box-shadow: 4px 4px 0 #090c10; cursor: pointer; pointer-events: auto;
+      transition: transform 100ms ease, background 120ms ease;
+      animation: bulletinSlideIn 240ms ease-out;
+    }
+    .comic-next-btn.show { display: flex; }
+    .comic-next-btn.final { background: #a7f070; }
+    .comic-next-btn:hover { transform: scale(1.06); background: #fde047; }
+    .comic-next-btn.final:hover { background: #bef264; }
+    .comic-next-btn:active { transform: translateY(2px); }
+    .crayon-todo {
+      position: relative; user-select: none; color: #1e1b18; pointer-events: none;
+      background-color: #fef3c7;
+      background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 20px, rgba(59,130,246,0.22) 21px);
+      border: 3px dashed #334155; border-radius: 4px 10px 6px 12px;
+    }
+    .crayon-todo.comic { width: min(46vw, 350px); padding: 14px 18px; transform: rotate(-2.2deg); box-shadow: 6px 6px 0 #090c10; }
+    .crayon-todo.hud {
+      width: min(72vw, 224px); padding: 7px 10px; transform: rotate(-0.7deg); box-shadow: 3px 3px 0 #090c10;
+      border-width: 2px; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 15px, rgba(59,130,246,0.2) 16px);
+    }
+    .crayon-tape {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(1.5deg);
+      width: 56px; height: 15px; background: rgba(253,230,138,0.88); border: 1px solid rgba(180,83,9,0.5);
+    }
+    .crayon-todo.hud .crayon-tape { top: -8px; width: 40px; height: 11px; }
+    .crayon-head {
+      margin-bottom: 6px; padding-bottom: 4px; border-bottom: 2px dashed rgba(239,68,68,0.6);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .crayon-todo.hud .crayon-head { margin-bottom: 4px; padding-bottom: 2px; gap: 4px; }
+    .crayon-title {
+      font-family: "Comic Sans MS", "Chalkboard SE", "VT323", cursive, sans-serif;
+      font-weight: 800; color: #b91c1c; text-transform: uppercase; transform: rotate(-1.2deg);
+    }
+    .crayon-todo.comic .crayon-title { font-size: clamp(18px, 2vw, 24px); }
+    .crayon-todo.hud .crayon-title { font-size: 13px; }
+    .crayon-vip {
+      font-size: 11px; font-weight: 800; padding: 2px 6px; background: #fde047;
+      border: 1px solid #090c10; transform: rotate(3deg); flex-shrink: 0;
+    }
+    .crayon-todo.hud .crayon-vip { font-size: 9px; padding: 0 4px; }
+    .crayon-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .crayon-todo.hud .crayon-list { gap: 3px; }
+    .crayon-item {
+      position: relative; display: flex; align-items: flex-start; gap: 8px; line-height: 1.15;
+      font-family: "Comic Sans MS", "Chalkboard SE", "VT323", cursive, sans-serif; font-weight: 700;
+    }
+    .crayon-todo.hud .crayon-item { gap: 6px; }
+    .crayon-box {
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      border: 2px solid #1e293b; background: rgba(255,255,255,0.78); font-weight: 900; border-radius: 3px 5px 2px 4px;
+    }
+    .crayon-todo.comic .crayon-box { width: 20px; height: 20px; font-size: 14px; margin-top: 2px; }
+    .crayon-todo.hud .crayon-box { width: 13px; height: 13px; font-size: 10px; margin-top: 2px; }
+    .crayon-label { position: relative; color: #0f172a; }
+    .crayon-todo.comic .crayon-label { font-size: clamp(16px, 1.7vw, 19px); }
+    .crayon-todo.hud .crayon-label { font-size: 12px; line-height: 1.2; }
+    .crayon-label.done { color: #64748b; }
+    .crayon-strike {
+      position: absolute; left: -2px; right: -2px; top: 50%; height: 2.5px; border-radius: 99px; opacity: 0.88;
+    }
+    .crayon-stk { position: absolute; filter: drop-shadow(1px 1px 0 #090c10); pointer-events: none; }
+    .crayon-hint {
+      margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(146, 64, 14, 0.45);
+      font-family: "Comic Sans MS", "Chalkboard SE", "VT323", cursive, sans-serif;
+      font-size: 11px; font-weight: 700; line-height: 1.2; color: #9a3412;
+    }
+    .crayon-hint.done { color: #15803d; }
   </style>
 </head>
 <body>
@@ -414,6 +533,15 @@
     </header>
 
     <div id="mid-alerts" class="mid-alerts">
+      <div id="todo-drop-wrap" class="todo-drop-wrap">
+        <button id="btn-todo-toggle" class="pixel-btn todo-toggle-btn" type="button" aria-expanded="true" title="Mostrar u ocultar lista TO-DO de primeros pasos">
+          <span>📋 TO-DO</span>
+          <span id="todo-toggle-badge" class="todo-badge tabular">1/3</span>
+          <span id="todo-toggle-arrow">▴</span>
+        </button>
+        <div id="hud-crayon-todo" style="display:none;pointer-events:none;padding:10px 10px 4px 10px;"></div>
+      </div>
+
       <div id="prestige-banner" class="hud-glass prestige-banner">
         <span id="prestige-banner-text">Prestigio disponible · Coloniza un glaciar</span>
         <button id="btn-prestige-banner" class="pixel-btn btn-sm" style="background:#0891b2;color:#fff;" type="button">Lanzar IA v2.0</button>
@@ -576,6 +704,41 @@
     </div>
   </div>
 
+  <div id="comic-intro-modal" class="comic-fullscreen" role="dialog" aria-modal="true" aria-label="Cinemática de historia H2O.AI">
+    <div class="comic-stage">
+      <canvas id="comic-canvas" width="320" height="180" style="width:100%;height:100%;image-rendering:pixelated;display:block;"></canvas>
+      <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;opacity:0.15;background-image:radial-gradient(#090c10 1px,transparent 1px);background-size:10px 10px;"></div>
+      <div id="comic-narration-wrap" class="comic-narration-box" style="display:none;">
+        <p id="comic-narration" class="comic-narration-text"></p>
+      </div>
+      <div id="comic-sfx-badge" class="comic-sfx-stamp font-title" style="display:none;"></div>
+      <div id="comic-todo-slot" style="display:none;position:absolute;left:22px;bottom:24px;z-index:10;pointer-events:none;"></div>
+      <div id="comic-bubbles" style="position:absolute;inset:0;pointer-events:none;"></div>
+      <button id="btn-comic-next" class="comic-next-btn" type="button" aria-label="Siguiente viñeta" title="Siguiente viñeta">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="town-entrance-modal" class="comic-fullscreen" role="region" aria-label="Llegada en autobús a Villa Cuenca" style="background:#0d1117;">
+    <canvas id="town-entrance-canvas" width="320" height="180" style="width:100%;height:100%;image-rendering:pixelated;display:block;"></canvas>
+    <div id="town-ent-bubble-wrap" style="display:none;position:absolute;z-index:20;max-width:min(86vw,380px);cursor:pointer;transform:translateX(-62%);">
+      <div style="position:relative;background:#fffdf5;color:#0f172a;border:2px solid #090c10;box-shadow:4px 4px 0 #090c10;padding:10px 14px;">
+        <span class="font-title" style="display:inline-block;font-size:8px;padding:2px 6px;margin-bottom:4px;border:1px solid #090c10;background:#065f46;color:#a7f070;">PROTAGONISTA</span>
+        <p id="town-ent-bubble-text" style="font-size:clamp(17px,2vw,22px);line-height:1.25;font-weight:700;margin:0;"></p>
+        <div aria-hidden="true" style="width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:10px solid #090c10;position:absolute;bottom:-10px;right:40px;"></div>
+        <div aria-hidden="true" style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #fffdf5;position:absolute;bottom:-7px;right:42px;"></div>
+      </div>
+    </div>
+    <div id="town-ent-hint" style="display:none;pointer-events:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(13,17,23,0.88);border:2px solid #73eff7;padding:6px 14px;box-shadow:3px 3px 0 #090c10;align-items:center;gap:8px;">
+      <span class="font-title" style="font-size:11px;color:#fef08a;">←</span>
+      <span style="font-size:clamp(15px,1.8vw,19px);color:#e6edf3;">Camina hacia la izquierda por el sendero (A / ← / Clic)</span>
+    </div>
+  </div>
+
   <div id="exit-overlay" class="screen-overlay exit-bg" role="dialog" aria-modal="true">
     <div class="modal-glass menu-card" style="max-width:480px;">
       <div class="menu-top-row">
@@ -602,7 +765,7 @@
   <script>
     (() => {
       let CANVAS_W = 640, CANVAS_H = 360, renderScale = 3;
-      const WORLD_W = 920, WORLD_H = 540, PRESTIGE_GOAL = 50000, RAIN_RECHARGE = 0.38, SAVE_KEY = 'h2o_ai_datacenter_save_v2', SET_KEY = 'h2o_ai_settings_v1';
+      const WORLD_W = 920, WORLD_H = 540, PRESTIGE_GOAL = 50000, RAIN_RECHARGE = 0.38, WEATHER_PHASE_DURATION_SEC = 600, SAVE_KEY = 'h2o_ai_datacenter_save_v2', SET_KEY = 'h2o_ai_settings_v1';
       const VALID_MM = ['top_right', 'top_left', 'bottom_right', 'bottom_left', 'hidden'];
       let hudInsets = { top: 24, right: 12, bottom: 48, left: 12, edgePad: 12 };
       const RES_PRESETS = [
@@ -752,6 +915,7 @@
           { x: 668, y: 356, w: 40, h: 64 },
           { x: 163, y: 14, w: 30, h: 46 },
           { x: 163, y: 72, w: 72, h: 80 },
+          { x: 234, y: 13, w: 38, h: 140 },
           { x: 241, y: 237, w: 54, h: 48 },
           { x: 163, y: 327, w: 28, h: 80 },
           { x: 294, y: 176, w: 20, h: 16 },
@@ -1188,8 +1352,9 @@
 
       const defaultState = () => ({
         liters: 0, totalLitersAllTime: 0, money: 0, heat: 6, tankWater: 74, carriedWater: 0,
-        riverWaterPct: 100, weather: { kind: 'clear', timer: 38, duration: 38 },
+        riverWaterPct: 100, weather: { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC },
         dayTime: 0.28, removedObstacles: [],
+        mission: { step1Suit: true, step2River: false, step3PacoTour: false, enteredTown: false, enteredMainMap: false },
         plots: createInitialPlots(), publicOpinion: 35, overheated: false, prestigeCount: 0,
         upgrades: { boots: 0, aura: 0, gloves: 0, fastnav: 0, harvest: 1, pipe: 0, aquifer: 0, turbine: 0, tears: 0, greenwash: 0, subsidy: 0, scythe: 0, pickaxe: 0, axe: 0 },
         lastSavedAt: Date.now(), muted: false
@@ -1223,13 +1388,23 @@
           const riverWaterPct = typeof p.riverWaterPct === 'number' ? Math.max(0, Math.min(100, p.riverWaterPct)) : fbRiver;
           const rw = p.weather || {};
           const wKind = rw.kind === 'clear' || rw.kind === 'cloudy' || rw.kind === 'rain' ? rw.kind : 'clear';
-          const wDur = typeof rw.duration === 'number' && rw.duration > 1 ? rw.duration : 38;
-          const wTimer = typeof rw.timer === 'number' && rw.timer > 0 ? Math.min(wDur, rw.timer) : wDur;
+          const wDur = WEATHER_PHASE_DURATION_SEC;
+          const rawWTimer = typeof rw.timer === 'number' && rw.timer > 0 ? rw.timer : wDur;
+          const wTimer = typeof rw.duration === 'number' && rw.duration > 1 && rw.duration < wDur ? Math.min(wDur, Math.max(1, (rawWTimer / rw.duration) * wDur)) : Math.min(wDur, rawWTimer);
+          const rm = p.mission && typeof p.mission === 'object' ? p.mission : null;
+          const mission = rm ? {
+            step1Suit: rm.step1Suit !== undefined ? !!rm.step1Suit : true,
+            step2River: !!rm.step2River,
+            step3PacoTour: !!rm.step3PacoTour,
+            enteredTown: rm.enteredTown !== undefined ? !!rm.enteredTown : !!rm.step2River,
+            enteredMainMap: rm.enteredMainMap !== undefined ? !!rm.enteredMainMap : !!(rm.step2River || rm.enteredTown)
+          } : { step1Suit: true, step2River: true, step3PacoTour: true, enteredTown: true, enteredMainMap: true };
           return {
             ...fb, ...p, carriedWater: typeof p.carriedWater === 'number' ? Math.max(0, p.carriedWater) : 0,
             riverWaterPct, weather: { kind: wKind, timer: wTimer, duration: wDur },
             dayTime: typeof p.dayTime === 'number' ? ((p.dayTime % 1) + 1) % 1 : fb.dayTime,
             removedObstacles: Array.isArray(p.removedObstacles) ? p.removedObstacles.filter((id) => typeof id === 'string') : [],
+            mission,
             plots, publicOpinion: typeof p.publicOpinion === 'number' ? p.publicOpinion : fb.publicOpinion,
             upgrades: { ...fb.upgrades, ...su, harvest: Math.max(1, su.harvest || 1) }
           };
@@ -1304,8 +1479,26 @@
       const camera = { x: 60, y: 60 }, popups = [], upgradeEffects = [], steam = [], lakeBubbles = [], trailParticles = [], raindrops = [], protesters = [], haulers = [];
       let pipeOffset = 0, blinkT = 0, pumpFlash = 0, shakeT = 0, pumpAcc = 0, deliverAcc = 0, fullAcc = 0, srvFxAcc = 0, uiAcc = 0, protSpawnAcc = 0, offFxAcc = 0, rainPopAcc = 0, trailAcc = 0, grassPopAcc = 0, popId = 1, attackingNow = 0;
       const PACO_TRIP_INTERVAL = 15 * 60, WATERFALL_SIGN_DUR = 8.5;
-      let waterfallSignTimer = 0;
+      let waterfallSignTimer = 0, todoOpen = !(state.mission && state.mission.step3PacoTour), todoAutoCloseTimer = null;
       const pacoTrip = { timer: 0, phase: 'idle', phaseTime: 0, pacoX: 184, pacoY: 112, pacoFacing: 'left', boatX: 136, boatY: 106, boatFacing: 'left', netProgress: 0, netTargetX: 78, netTargetY: 204, caughtFish: 0 };
+      const PACO_TOUR_STEPS = [
+        { kind: 'say', dur: 4.4, text: '¿Buscas terrenos libres, muchacho? Ven, te muestro el valle; aquí vive poca gente y sobra campo.', pf: 'right', af: 'left' },
+        { kind: 'walk', pts: [{ x: 204, y: 120 }, { x: 204, y: 164 }, { x: 204, y: 268 }], spd: 108 },
+        { kind: 'say', dur: 4.6, text: 'Este es el Río Churupitono, de aguas frescas. ¡Qué alivio vivir lejos del ruido y de drones repartiendo cafés caros!', pf: 'left', af: 'left' },
+        { kind: 'walk', pts: [{ x: 204, y: 164 }, { x: 395, y: 164 }], spd: 112 },
+        { kind: 'say', dur: 4.8, text: 'Por toda esta avenida norte hay parcelas baldías y maleza alta. Nadie las trabaja desde hace años.', pf: 'right', af: 'right' },
+        { kind: 'walk', pts: [{ x: 758, y: 164 }], spd: 120 },
+        { kind: 'say', dur: 4.8, text: 'Ese es el quiosco del cruce. Por suerte aquí nadie entiende esa tontería de "la nube" ni algoritmos modernos.', pf: 'right', af: 'left' },
+        { kind: 'walk', pts: [{ x: 786, y: 164 }, { x: 786, y: 344 }, { x: 618, y: 344 }], spd: 120 },
+        { kind: 'say', dur: 4.8, text: 'Aquí abajo tienes otros terrenos desocupados junto al camino. Como somos pocos vecinos, quedan todos libres.', pf: 'left', af: 'left' },
+        { kind: 'walk', pts: [{ x: 688, y: 344 }, { x: 688, y: 478 }, { x: 656, y: 478 }], spd: 112 },
+        { kind: 'say', dur: 5.0, text: 'Y este es Villa Cuenca: la fuente, la herrería de Bruno y la panadería. ¡Qué dicha vivir sin wifi ni pantallas!', pf: 'left', af: 'right' },
+        { kind: 'walk', pts: [{ x: 688, y: 478 }, { x: 688, y: 344 }, { x: 204, y: 344 }, { x: 204, y: 266 }, { x: 244, y: 266 }], spd: 132 },
+        { kind: 'say', dur: 4.8, text: 'Esta parcela junto al río está disponible. Pon un huerto o un taller tranquilo, ¡solo no nos seques el río con máquinas raras! ¡Nos vemos!', pf: 'right', af: 'left' },
+        { kind: 'walk', pts: [{ x: 204, y: 266 }, { x: 204, y: 152 }, { x: 184, y: 112 }], spd: 124, pacoOnly: true }
+      ];
+      const pacoTour = { active: false, stepIdx: 0, wpIdx: 0, timer: 0, lastVoicedStep: -1, pacoX: 184, pacoY: 112, pacoFacing: 'right', pacoWalking: false, walkTime: 0, speechText: null };
+      let playerSpeech = null;
       const mateoFamily = [
         { id: 'wife', isChild: false, shirt: '#ec4899', hair: '#451a03', umb: '#e11d48', x: 824, y: 464, tx: 816, ty: 478, facing: 'left', phase: 'inside', timer: 2.5, strolls: 2, anim: 0 },
         { id: 'kid1', isChild: true, shirt: '#38bdf8', hair: '#78350f', umb: '#f59e0b', x: 824, y: 464, tx: 842, ty: 476, facing: 'right', phase: 'inside', timer: 6.0, strolls: 3, anim: 1.2 },
@@ -1475,6 +1668,183 @@
           g.gain.setValueAtTime(0.075, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
           o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.15);
         });
+      }
+      function sfxComicFlip() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(340, n); o.frequency.exponentialRampToValueAtTime(640, n + 0.065);
+        g.gain.setValueAtTime(0.08, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.075);
+        o.connect(g); g.connect(sfxGain); o.start(n); o.stop(n + 0.08);
+      }
+      function sfxCrayonCrossOff() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime;
+        [[260, 440, 0], [340, 560, 0.06], [480, 740, 0.12]].forEach(([f0, f1, off]) => {
+          const t = n + off, o = c.createOscillator(), g = c.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.05);
+          g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+          o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.06);
+        });
+      }
+      function sfxComicVoice(character) {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime;
+        if (character === 'robot') {
+          [[620, 980, 0], [440, 440, 0.065], [1160, 780, 0.13], [520, 1240, 0.195], [880, 660, 0.27]].forEach(([f0, f1, off]) => {
+            const t = n + off, o = c.createOscillator(), g = c.createGain();
+            o.type = 'square'; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + 0.05);
+            g.gain.setValueAtTime(0.065, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.058);
+            o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.062);
+          });
+          return;
+        }
+        if (character === 'rabbit') {
+          const bl = Math.floor(c.sampleRate * 0.07), bf = c.createBuffer(1, bl, c.sampleRate), ch = bf.getChannelData(0);
+          for (let i = 0; i < bl; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / bl);
+          const ns = c.createBufferSource(); ns.buffer = bf;
+          const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(2200, n);
+          const ng = c.createGain(); ng.gain.setValueAtTime(0.08, n); ng.gain.exponentialRampToValueAtTime(0.001, n + 0.07);
+          ns.connect(bp); bp.connect(ng); ng.connect(sfxGain); ns.start(n);
+          [980, 1340, 1120, 1520].forEach((fr, idx) => {
+            const t = n + 0.07 + idx * 0.055, o = c.createOscillator(), g = c.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * 1.24, t + 0.04);
+            g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+            o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.05);
+          });
+          return;
+        }
+        if (character === 'kid') {
+          [[330, 390, 0], [410, 355, 0.065], [370, 445, 0.135], [430, 380, 0.21], [395, 460, 0.28]].forEach(([f0, f1, off]) => {
+            const t = n + off, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + 0.052);
+            fl.type = 'lowpass'; fl.frequency.setValueAtTime(1100, t);
+            g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+            o.connect(fl); fl.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.065);
+          });
+          return;
+        }
+        if (character === 'parents') {
+          [[185, 165, 0], [172, 154, 0.1], [160, 142, 0.2], [148, 128, 0.3]].forEach(([f0, f1, off]) => {
+            const t = n + off, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + 0.08);
+            fl.type = 'lowpass'; fl.frequency.setValueAtTime(640, t);
+            g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.095, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+            o.connect(fl); fl.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.095);
+          });
+          return;
+        }
+        if (character === 'tailor') {
+          [420, 520, 460, 580, 640].forEach((fr, idx) => {
+            const t = n + idx * 0.058, o = c.createOscillator(), g = c.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * 1.1, t + 0.045);
+            g.gain.setValueAtTime(0.085, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.052);
+            o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.056);
+          });
+          return;
+        }
+        if (character === 'paco') {
+          [[205, 232, 0], [242, 212, 0.08], [196, 224, 0.16], [218, 192, 0.24]].forEach(([f0, f1, off]) => {
+            const t = n + off, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + 0.065);
+            fl.type = 'lowpass'; fl.frequency.setValueAtTime(760, t);
+            g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.105, t + 0.018); g.gain.exponentialRampToValueAtTime(0.001, t + 0.074);
+            o.connect(fl); fl.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.08);
+          });
+          return;
+        }
+        [[142, 162, 0], [155, 134, 0.085], [130, 148, 0.17], [146, 176, 0.255]].forEach(([f0, f1, off]) => {
+          const t = n + off, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + 0.072);
+          fl.type = 'lowpass'; fl.frequency.setValueAtTime(540, t);
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.075, t + 0.018); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          o.connect(fl); fl.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.085);
+        });
+      }
+      function sfxComicBoom() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime;
+        [[830.61, 0, 0.18], [622.25, 0.18, 0.18], [415.30, 0.36, 0.18], [466.16, 0.54, 0.26]].forEach(([fr, off, dur]) => {
+          const t = n + off, o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
+          o1.type = 'triangle'; o2.type = 'sine'; o1.frequency.setValueAtTime(fr, t); o2.frequency.setValueAtTime(fr * 0.5, t);
+          g.gain.setValueAtTime(0.095, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o1.connect(g); o2.connect(g); g.connect(sfxGain); o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+        });
+        [466.16, 466.16, 311.13, 185].forEach((fr, i) => {
+          const t = n + 0.8 + i * 0.075, o = c.createOscillator(), g = c.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(Math.max(55, fr * 0.45), t + 0.07);
+          g.gain.setValueAtTime(0.075, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.085);
+        });
+        const bl = Math.floor(c.sampleRate * 0.55), bf = c.createBuffer(1, bl, c.sampleRate), ch = bf.getChannelData(0);
+        for (let i = 0; i < bl; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bl, 1.25);
+        const ns = c.createBufferSource(); ns.buffer = bf;
+        const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(1850, n + 0.95); fl.frequency.exponentialRampToValueAtTime(110, n + 1.48);
+        const ng = c.createGain(); ng.gain.setValueAtTime(0.2, n + 0.95); ng.gain.exponentialRampToValueAtTime(0.001, n + 1.5);
+        ns.connect(fl); fl.connect(ng); ng.connect(sfxGain); ns.start(n + 0.95);
+      }
+      function sfxComicVillain() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime;
+        [[196, 0], [233.08, 0.11], [293.66, 0.22], [146.83, 0.34]].forEach(([fr, off]) => {
+          const t = n + off, o = c.createOscillator(), g = c.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(fr, t);
+          g.gain.setValueAtTime(0.065, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.26);
+        });
+      }
+      function sfxComicThunder() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime;
+        const sl = Math.floor(c.sampleRate * 0.14), sb = c.createBuffer(1, sl, c.sampleRate), sd = sb.getChannelData(0);
+        for (let i = 0; i < sl; i++) sd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sl, 2.2);
+        const sn = c.createBufferSource(); sn.buffer = sb;
+        const hp = c.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.setValueAtTime(1650, n); hp.Q.setValueAtTime(0.8, n);
+        const sg = c.createGain(); sg.gain.setValueAtTime(0.24, n); sg.gain.exponentialRampToValueAtTime(0.001, n + 0.14);
+        sn.connect(hp); hp.connect(sg); sg.connect(sfxGain); sn.start(n);
+
+        const dur = 2.5, bl = Math.floor(c.sampleRate * dur), bf = c.createBuffer(1, bl, c.sampleRate), dt = bf.getChannelData(0);
+        let lo = 0;
+        for (let i = 0; i < bl; i++) {
+          const ts = i / c.sampleRate;
+          lo = (lo + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+          const p1 = Math.exp(-Math.pow((ts - 0.1) / 0.18, 2));
+          const p2 = 0.72 * Math.exp(-Math.pow((ts - 0.58) / 0.28, 2));
+          const p3 = 0.45 * Math.exp(-Math.pow((ts - 1.15) / 0.36, 2));
+          const tl = Math.max(0, 1 - ts / dur);
+          const env = Math.min(1, p1 + p2 + p3 + 0.18 * tl * tl);
+          dt[i] = Math.max(-1, Math.min(1, lo * 5.2 * env * tl));
+        }
+        const tsSrc = c.createBufferSource(); tsSrc.buffer = bf;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(680, n);
+        lp.frequency.exponentialRampToValueAtTime(175, n + 0.55); lp.frequency.exponentialRampToValueAtTime(75, n + dur);
+        const tg = c.createGain(); tg.gain.setValueAtTime(0.45, n); tg.gain.exponentialRampToValueAtTime(0.001, n + dur);
+        tsSrc.connect(lp); lp.connect(tg); tg.connect(sfxGain); tsSrc.start(n);
+
+        const so = c.createOscillator(), sog = c.createGain();
+        so.type = 'sine'; so.frequency.setValueAtTime(68, n + 0.03); so.frequency.exponentialRampToValueAtTime(26, n + 0.75);
+        sog.gain.setValueAtTime(0.24, n + 0.03); sog.gain.exponentialRampToValueAtTime(0.001, n + 0.78);
+        so.connect(sog); sog.connect(sfxGain); so.start(n + 0.03); so.stop(n + 0.8);
+      }
+      function sfxBusEngineChug() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(52, n); o.frequency.setValueAtTime(48, n + 0.09);
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(220, n);
+        g.gain.setValueAtTime(0.06, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.16);
+        o.connect(lp); lp.connect(g); g.connect(sfxGain); o.start(n); o.stop(n + 0.17);
+      }
+      function sfxBusAirBrake() {
+        const c = getAC(); if (!c || !sfxGain) return;
+        const n = c.currentTime, o = c.createOscillator(), og = c.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(98, n); o.frequency.exponentialRampToValueAtTime(34, n + 0.62);
+        og.gain.setValueAtTime(0.09, n); og.gain.exponentialRampToValueAtTime(0.001, n + 0.65);
+        o.connect(og); og.connect(sfxGain); o.start(n); o.stop(n + 0.68);
+        const len = Math.floor(c.sampleRate * 0.55), bf = c.createBuffer(1, len, c.sampleRate), dt = bf.getChannelData(0);
+        for (let i = 0; i < len; i++) dt[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.3);
+        const src = c.createBufferSource(); src.buffer = bf;
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(2800, n + 0.28); bp.Q.setValueAtTime(0.9, n + 0.28);
+        const ag = c.createGain(); ag.gain.setValueAtTime(0.001, n); ag.gain.linearRampToValueAtTime(0.22, n + 0.34); ag.gain.exponentialRampToValueAtTime(0.001, n + 0.85);
+        src.connect(bp); bp.connect(ag); ag.connect(sfxGain); src.start(n + 0.26);
       }
       function suspendAudio() {
         if (ambTimer) { clearInterval(ambTimer); ambTimer = null; }
@@ -2011,6 +2381,12 @@
         ctx.fillStyle = '#334155'; ctx.fillRect(192, 152, 28, 204); ctx.fillRect(192, 152, 606, 24); ctx.fillRect(192, 332, 606, 24); ctx.fillRect(500, 152, 24, 204); ctx.fillRect(774, 152, 24, 204);
         ctx.fillStyle = '#475569'; ctx.fillRect(192, 152, 606, 2); ctx.fillRect(192, 332, 606, 2);
         ctx.fillStyle = '#6b5344'; ctx.fillRect(176, 98, 44, 54); ctx.fillStyle = '#7a444a'; ctx.fillRect(152, 98, 36, 14);
+        ctx.fillStyle = '#6b5344'; ctx.fillRect(240, 12, 26, 140);
+        ctx.fillStyle = '#574133'; ctx.fillRect(239, 12, 1, 140); ctx.fillRect(266, 12, 1, 140);
+        for (let sy = 20; sy < 148; sy += 16) { ctx.fillStyle = '#856a58'; ctx.fillRect(245 + (sy % 7), sy, 3, 2); ctx.fillRect(256 - (sy % 5), sy + 6, 2, 2); }
+        ctx.fillStyle = '#451a03'; ctx.fillRect(236, 8, 4, 10); ctx.fillRect(266, 8, 4, 10);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(236, 10, 34, 3); ctx.fillRect(236, 14, 34, 2);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(251, 11, 4, 4); ctx.fillStyle = '#fef08a'; ctx.fillRect(252, 12, 2, 2);
         ctx.fillStyle = rPct >= 0.45 ? '#475569' : '#57534e'; ctx.fillRect(668, 356, 40, 64);
         ctx.fillStyle = rPct >= 0.5 ? '#3f4756' : rPct >= 0.25 ? '#4b4946' : '#4a3d33'; ctx.fillRect(444, 420, 474, 88);
         ctx.fillStyle = rPct >= 0.5 ? '#525e70' : rPct >= 0.25 ? '#645f57' : '#635143';
@@ -2656,7 +3032,7 @@
           ctx.fillStyle = '#1e293b'; ctx.fillRect(kx - 2 + st, ky - 1 - hop, 1, 2); ctx.fillRect(kx + 1 - st, ky - 1 - hop, 1, 2);
         });
         NPCS.forEach((npc) => {
-          if (npc.id === 'paco' && pacoTrip.phase !== 'idle') return;
+          if (npc.id === 'paco' && (pacoTrip.phase !== 'idle' || pacoTour.active)) return;
           const nx = Math.round(npc.x - 4), ny = Math.round(npc.y - 10);
           if (npc.id === 'bruno') {
             const ax = Math.round(npc.x - 11), ay = Math.round(npc.y - 3), cyc = (blinkT * 3.6) % 1, hit = cyc < 0.22;
@@ -2678,6 +3054,15 @@
             else if (npc.id === 'mateo') { ctx.fillStyle = '#78350f'; ctx.fillRect(nx + 7, ny + 3, 1, 8); }
           }
         });
+        if (pacoTour.active) {
+          const px = Math.round(pacoTour.pacoX - 4), py = Math.round(pacoTour.pacoY - 10);
+          const stride = pacoTour.pacoWalking ? Math.round(Math.sin(pacoTour.walkTime * 11) * 1.2) : 0;
+          ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(px + 1, Math.round(pacoTour.pacoY + 1), 6, 2);
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(px + 1, py, 6, 3);
+          ctx.fillStyle = '#f4ccb8'; ctx.fillRect(px + 2, py + 2, 4, 3);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(px + 1, py + 5, 6, 4);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(px + 1 + stride, py + 9, 2, 2); ctx.fillRect(px + 5 - stride, py + 9, 2, 2);
+        }
         protesters.forEach((pr) => {
           const px = Math.round(pr.x - 4), py = Math.round(pr.y - 10);
           ctx.fillStyle = pr.hitFlash > 0 ? '#fff' : pr.shirtColor; ctx.fillRect(px + 1, py + 5, 6, 4);
@@ -2744,27 +3129,32 @@
           for (let i = 0; i < 12; i++) { const a = (i * Math.PI * 2) / 12 + p * 2; ctx.fillStyle = i % 2 ? fx.color : '#fff'; ctx.fillRect(Math.round(fx.x + Math.cos(a) * (4 + p * 20)), Math.round(fx.y + Math.sin(a) * (3 + p * 14)), 2, 2); }
           ctx.globalAlpha = 1;
         });
-        if (nearbyNpc) {
+        const drawNpcSpeechBubble = (spkName, spkText, spkX, spkY) => {
+          ctx.font = 'bold 5px "Press Start 2P", monospace';
+          const words = spkText.split(' '), lines = [];
+          let cur = '';
+          for (const w of words) { const nxt = cur ? cur + ' ' + w : w; if (nxt.length > 26 && cur) { lines.push(cur); cur = w; } else cur = nxt; }
+          if (cur) lines.push(cur);
+          const maxC = Math.max(spkName.length, ...lines.map((l) => l.length));
+          const bw = Math.min(148, maxC * 5 + 10), bh = 10 + lines.length * 8 + 4;
+          const minX = camX + hudInsets.left + 6, maxX = Math.max(minX, camX + CANVAS_W - hudInsets.right - bw - 6);
+          const minY = camY + hudInsets.top + 6, maxY = Math.max(minY, camY + CANVAS_H - hudInsets.bottom - bh - 6);
+          const bx = Math.max(minX, Math.min(maxX, Math.round(spkX - bw / 2)));
+          const by = Math.max(minY, Math.min(maxY, Math.round(spkY - bh - 16)));
+          ctx.fillStyle = 'rgba(10,14,20,0.94)'; ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = '#ffcd75'; ctx.fillRect(bx, by, bw, 1); ctx.fillRect(bx, by + bh - 1, bw, 1); ctx.fillRect(bx, by, 1, bh); ctx.fillRect(bx + bw - 1, by, 1, bh);
+          ctx.fillRect(Math.max(bx + 4, Math.min(bx + bw - 6, Math.round(spkX) - 1)), by + bh, 3, 2);
+          ctx.fillText(spkName.toUpperCase(), bx + 5, by + 8);
+          ctx.fillStyle = '#e6edf3';
+          for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], bx + 5, by + 17 + i * 8);
+        };
+        if (pacoTour.active && pacoTour.speechText) {
+          drawNpcSpeechBubble('DON PACO', pacoTour.speechText, pacoTour.pacoX, pacoTour.pacoY);
+        } else if (!pacoTour.active && playerSpeech) {
+          drawNpcSpeechBubble('PROTAGONISTA', playerSpeech.text, avatar.x, avatar.y);
+        } else if (nearbyNpc) {
           const npcObj = NPCS.find((n) => n.id === nearbyNpc.id);
-          if (npcObj) {
-            ctx.font = 'bold 5px "Press Start 2P", monospace';
-            const words = nearbyNpc.text.split(' '), lines = [];
-            let cur = '';
-            for (const w of words) { const nxt = cur ? cur + ' ' + w : w; if (nxt.length > 26 && cur) { lines.push(cur); cur = w; } else cur = nxt; }
-            if (cur) lines.push(cur);
-            const maxC = Math.max(nearbyNpc.name.length, ...lines.map((l) => l.length));
-            const bw = Math.min(148, maxC * 5 + 10), bh = 10 + lines.length * 8 + 4;
-            const minX = camX + hudInsets.left + 6, maxX = Math.max(minX, camX + CANVAS_W - hudInsets.right - bw - 6);
-            const minY = camY + hudInsets.top + 6, maxY = Math.max(minY, camY + CANVAS_H - hudInsets.bottom - bh - 6);
-            const bx = Math.max(minX, Math.min(maxX, Math.round(npcObj.x - bw / 2)));
-            const by = Math.max(minY, Math.min(maxY, Math.round(npcObj.y - bh - 16)));
-            ctx.fillStyle = 'rgba(10,14,20,0.94)'; ctx.fillRect(bx, by, bw, bh);
-            ctx.fillStyle = '#ffcd75'; ctx.fillRect(bx, by, bw, 1); ctx.fillRect(bx, by + bh - 1, bw, 1); ctx.fillRect(bx, by, 1, bh); ctx.fillRect(bx + bw - 1, by, 1, bh);
-            ctx.fillRect(Math.max(bx + 4, Math.min(bx + bw - 6, Math.round(npcObj.x) - 1)), by + bh, 3, 2);
-            ctx.fillText(nearbyNpc.name.toUpperCase(), bx + 5, by + 8);
-            ctx.fillStyle = '#e6edf3';
-            for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], bx + 5, by + 17 + i * 8);
-          }
+          if (npcObj) drawNpcSpeechBubble(nearbyNpc.name, nearbyNpc.text, npcObj.x, npcObj.y);
         }
         ctx.font = 'bold 8px "Press Start 2P", monospace';
         popups.forEach((p) => { ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife); ctx.fillStyle = p.color; ctx.fillText(p.text, Math.round(p.x), Math.round(p.y)); });
@@ -3354,6 +3744,64 @@
         }
         const bBar = $('bulletin-bar');
         if (bBar) bBar.classList.toggle('hidden', !settings.showMapHints || bulletinPhase !== 'visible');
+        const mProg = state.mission || { step1Suit: true, step2River: true, step3PacoTour: true, enteredTown: true };
+        const todoDoneCount = (mProg.step1Suit ? 1 : 0) + (mProg.step2River ? 1 : 0) + (mProg.step3PacoTour ? 1 : 0);
+        const todoBtn = $('btn-todo-toggle'), todoBadge = $('todo-toggle-badge'), todoArrow = $('todo-toggle-arrow');
+        if (todoBtn && todoBadge && todoArrow) {
+          todoBtn.classList.toggle('done', !!mProg.step3PacoTour);
+          todoBtn.setAttribute('aria-expanded', todoOpen ? 'true' : 'false');
+          todoBtn.disabled = pacoTour.active;
+          todoBtn.style.opacity = pacoTour.active ? '0.5' : '';
+          todoBadge.textContent = mProg.step3PacoTour ? `✓ ${todoDoneCount}/3` : `${todoDoneCount}/3`;
+          todoArrow.textContent = todoOpen ? '▴' : '▾';
+        }
+        const hudTodoEl = $('hud-crayon-todo');
+        if (hudTodoEl) {
+          if (todoOpen) {
+            const nextKey = `${mProg.step1Suit ? 1 : 0}${mProg.enteredTown ? 1 : 0}${mProg.step2River ? 1 : 0}${mProg.step3PacoTour ? 1 : 0}`;
+            if (hudTodoEl.dataset.key !== nextKey || hudTodoEl.style.display === 'none') {
+              hudTodoEl.dataset.key = nextKey;
+              hudTodoEl.innerHTML = renderCrayonTodoHtml(mProg, 'hud');
+              hudTodoEl.style.display = 'block';
+            }
+          } else {
+            hudTodoEl.style.display = 'none';
+          }
+        }
+        const fnRow = $('fastnav-row');
+        if (fnRow) fnRow.style.display = pacoTour.active ? 'none' : ((state.upgrades.fastnav || 0) >= 1 ? 'flex' : 'none');
+        ['btn-menu', 'btn-options', 'btn-mute', 'btn-reset'].forEach((bid) => {
+          const b = $(bid);
+          if (b) { b.disabled = pacoTour.active; b.style.opacity = pacoTour.active ? '0.5' : ''; }
+        });
+      }
+
+      function renderCrayonTodoHtml(prog, variant) {
+        const isC = variant === 'comic';
+        const steps = [
+          { label: 'Paso 1: Necesito un traje ($900)', done: !!prog.step1Suit, col: '#dc2626', rot: '-0.4deg', srot: '-1.4deg' },
+          { label: 'Paso 2: Buscar un sitio con agua', done: !!prog.step2River, col: '#0284c7', rot: '0.5deg', srot: '1.1deg' },
+          { label: 'Paso 3: Preguntar a alguien del pueblo sobre terrenos libres para trabajar', done: !!prog.step3PacoTour, col: '#16a34a', rot: '-0.4deg', srot: '-1.4deg' }
+        ];
+        const nextHint = prog.step3PacoTour
+          ? '¡Primeros pasos listos! Bombea agua del río y enfría tu servidor S1.'
+          : prog.step2River
+          ? 'Pista: Habla con Don Paco en el muelle norte del río.'
+          : 'Pista: Ve al oeste (izquierda) para encontrar el Río Churupitono.';
+        const sz1 = isC ? 'width:26px;height:26px;top:-11px;left:-11px;' : 'width:16px;height:16px;top:-7px;left:-7px;';
+        const sz2 = isC ? 'width:30px;height:30px;top:-11px;right:-11px;' : 'width:18px;height:18px;top:-7px;right:-7px;';
+        const sz3 = isC ? 'width:26px;height:26px;bottom:-11px;right:-8px;' : 'width:16px;height:16px;bottom:-7px;right:-6px;';
+        const s4 = isC ? `<svg aria-hidden="true" viewBox="0 0 24 24" class="crayon-stk" style="width:24px;height:24px;bottom:-11px;left:-9px;transform:rotate(6deg);"><circle cx="12" cy="12" r="10" fill="#a3e635" stroke="#090c10" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="#090c10"/><circle cx="15" cy="9" r="1.8" fill="#090c10"/><path d="M7 15 Q12 19 17 14" stroke="#090c10" stroke-width="1.8" fill="none"/></svg>` : '';
+        return `<div class="crayon-todo ${isC ? 'comic' : 'hud'}">
+          <div class="crayon-tape" aria-hidden="true"></div>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="crayon-stk" style="${sz1}transform:rotate(-12deg);"><polygon points="12,2 15,9 22,9 16,14 18,21 12,17 6,21 8,14 2,9 9,9" fill="#facc15" stroke="#090c10" stroke-width="2"/><circle cx="10" cy="11" r="1" fill="#090c10"/><circle cx="14" cy="11" r="1" fill="#090c10"/><path d="M10 14 Q12 16 14 14" stroke="#090c10" stroke-width="1.5" fill="none"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 26 26" class="crayon-stk" style="${sz2}transform:rotate(12deg);"><circle cx="13" cy="13" r="11" fill="#f472b6" stroke="#090c10" stroke-width="2"/><polygon points="6,8 9,2 11,7" fill="#f472b6" stroke="#090c10" stroke-width="1.5"/><polygon points="15,7 18,2 20,8" fill="#f472b6" stroke="#090c10" stroke-width="1.5"/><circle cx="9.5" cy="13" r="1.5" fill="#090c10"/><circle cx="16.5" cy="13" r="1.5" fill="#090c10"/><path d="M9 17 L13 15 L17 17" stroke="#090c10" stroke-width="1.5" fill="none"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="crayon-stk" style="${sz3}transform:rotate(-10deg);"><rect x="2" y="2" width="20" height="20" rx="4" fill="#fff" stroke="#090c10" stroke-width="2"/><path d="M12 5 C15 10,16 12,16 14 A4 4 0 0 1 8 14 C8 12,9 10,12 5 Z" fill="#38bdf8"/><line x1="5" y1="5" x2="19" y2="19" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/></svg>
+          ${s4}
+          <div class="crayon-head"><span class="crayon-title">MISIÓN: NO MÁS AGUA</span><span class="crayon-vip">LISTA VIP</span></div>
+          <ul class="crayon-list">${steps.map((st) => `<li class="crayon-item" style="transform:rotate(${st.rot});"><span class="crayon-box" style="color:${st.col};">${st.done ? '✕' : ''}</span><span class="crayon-label ${st.done ? 'done' : ''}">${st.label}${st.done ? `<span aria-hidden="true" class="crayon-strike" style="background:${st.col};transform:translateY(-50%) rotate(${st.srot});"></span>` : ''}</span></li>`).join('')}</ul>
+          ${!isC ? `<div class="crayon-hint ${prog.step3PacoTour ? 'done' : ''}">${nextHint}</div>` : ''}
+        </div>`;
       }
 
       function detectHoverTarget(wx, wy) {
@@ -3385,7 +3833,7 @@
       }
 
       canvas.addEventListener('mousemove', (e) => {
-        if (appScreen !== 'PLAYING') return;
+        if (appScreen !== 'PLAYING' || pacoTour.active) return;
         const { wx, wy } = toWorld(e);
         hoverTarget = detectHoverTarget(wx, wy);
         canvas.classList.toggle('hovering', !!hoverTarget);
@@ -3393,8 +3841,11 @@
       canvas.addEventListener('mouseleave', () => { hoverTarget = null; canvas.classList.remove('hovering'); });
 
       canvas.addEventListener('click', (e) => {
-        if (appScreen !== 'PLAYING') return;
+        if (appScreen !== 'PLAYING' || pacoTour.active) return;
         const { wx, wy } = toWorld(e);
+        if (!state.mission?.step3PacoTour && Math.hypot(wx - 184, wy - 108) <= 20) {
+          pendingObstacleId = null; avatar.targetX = 202; avatar.targetY = 114; return;
+        }
         const tgt = detectHoverTarget(wx, wy);
         if (tgt) {
           if (tgt.kind === 'waterfall_sign') { waterfallSignTimer = WATERFALL_SIGN_DUR; return; }
@@ -3432,32 +3883,39 @@
       });
 
       function triggerPrCampaign() {
-        if (prCooldown > 0) return;
+        if (pacoTour.active || prCooldown > 0) return;
         const s = computeStats();
         if (state.money < s.prCost) return;
         state.money -= s.prCost; state.publicOpinion = Math.min(100, state.publicOpinion + s.prBoost); prCooldown = 2.5; sfxFanfare([587.33, 880]);
         addPopup(avatar.x - 16, avatar.y - 20, `+${s.prBoost} OPINIÓN`, '#34d399'); syncUI(); if (hubContext) renderUpgradeHubModal();
       }
       function triggerPrestige() {
-        if (state.liters < PRESTIGE_GOAL) return;
+        if (pacoTour.active || state.liters < PRESTIGE_GOAL) return;
         const n = state.prestigeCount + 1, tot = state.totalLitersAllTime;
         state = defaultState(); state.prestigeCount = n; state.totalLitersAllTime = tot;
         hubContext = null; pendingObstacleId = null; protesters.length = 0; haulers.length = 0; save(); shakeT = 0.25; sfxFanfare([392, 523.25, 659.25, 783.99, 1046.5]); renderUpgradeHubModal(); syncUI();
       }
       $('btn-alert-pr').onclick = triggerPrCampaign;
-      $('btn-prestige-banner').onclick = () => { hubContext = { mode: 'corporate' }; renderUpgradeHubModal(); };
+      $('btn-prestige-banner').onclick = () => { if (pacoTour.active) return; hubContext = { mode: 'corporate' }; renderUpgradeHubModal(); };
       $('btn-close-hub').onclick = () => { hubContext = null; renderUpgradeHubModal(); };
       $('upgrade-hub-modal').onclick = (e) => { if (e.target === $('upgrade-hub-modal')) { hubContext = null; renderUpgradeHubModal(); } };
-      $('go-pump').onclick = () => { avatar.targetX = 206; avatar.targetY = 274; };
-      $('go-urgent').onclick = () => { const c = PLOT_MAP[computeStats().mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; };
-      $('go-inspect').onclick = () => { if (activePlotId && state.plots[activePlotId]?.built) { hubContext = { mode: 'plot', plotId: activePlotId }; renderUpgradeHubModal(); } };
-      $('go-office').onclick = () => { avatar.targetX = 785; avatar.targetY = 164; };
-      $('go-town').onclick = () => { avatar.targetX = 662; avatar.targetY = 470; };
+      $('go-pump').onclick = () => { if (!pacoTour.active) { avatar.targetX = 206; avatar.targetY = 274; } };
+      $('go-urgent').onclick = () => { if (!pacoTour.active) { const c = PLOT_MAP[computeStats().mostUrgentPlotId]; avatar.targetX = c.stationX; avatar.targetY = c.stationY; } };
+      $('go-inspect').onclick = () => { if (!pacoTour.active && activePlotId && state.plots[activePlotId]?.built) { hubContext = { mode: 'plot', plotId: activePlotId }; renderUpgradeHubModal(); } };
+      $('go-office').onclick = () => { if (!pacoTour.active) { avatar.targetX = 785; avatar.targetY = 164; } };
+      $('go-town').onclick = () => { if (!pacoTour.active) { avatar.targetX = 662; avatar.targetY = 470; } };
       if ($('bulletin-bar')) $('bulletin-bar').onclick = showNextBulletin;
-      $('btn-mute').onclick = () => { settings.muted = !settings.muted; saveSettings(); syncAudioGains(); syncUI(); if (optionsOpen) renderOptionsModal(); };
-      $('btn-reset').onclick = () => $('reset-modal').classList.add('open');
+      if ($('btn-todo-toggle')) $('btn-todo-toggle').onclick = () => {
+        if (pacoTour.active) return;
+        if (todoAutoCloseTimer) { clearTimeout(todoAutoCloseTimer); todoAutoCloseTimer = null; }
+        sfxUiClick();
+        todoOpen = !todoOpen;
+        syncUI();
+      };
+      $('btn-mute').onclick = () => { if (pacoTour.active) return; settings.muted = !settings.muted; saveSettings(); syncAudioGains(); syncUI(); if (optionsOpen) renderOptionsModal(); };
+      $('btn-reset').onclick = () => { if (!pacoTour.active) $('reset-modal').classList.add('open'); };
       $('btn-cancel-reset').onclick = () => $('reset-modal').classList.remove('open');
-      $('btn-confirm-reset').onclick = () => { state = defaultState(); hubContext = null; pendingObstacleId = null; protesters.length = 0; haulers.length = 0; save(); $('reset-modal').classList.remove('open'); renderUpgradeHubModal(); syncUI(); };
+      $('btn-confirm-reset').onclick = () => { state = defaultState(); state.mission.enteredTown = true; state.mission.enteredMainMap = true; resetWorldSession(state); save(); $('reset-modal').classList.remove('open'); syncUI(); };
 
       function renderOptionsModal() {
         document.querySelectorAll('.opt-tab').forEach((b) => b.classList.toggle('active', b.dataset.opttab === activeOptTab));
@@ -3598,16 +4056,25 @@
 
       function resetWorldSession(nextState) {
         state = nextState;
+        pacoTour.active = false; pacoTour.stepIdx = 0; pacoTour.waypointIdx = 0; pacoTour.timer = 0; pacoTour.lastVoicedStep = -1;
+        pacoTour.pacoX = 184; pacoTour.pacoY = 112; pacoTour.pacoFacing = 'right'; pacoTour.pacoWalking = false; pacoTour.speechText = null;
+        playerSpeech = null;
+        if (todoAutoCloseTimer) { clearTimeout(todoAutoCloseTimer); todoAutoCloseTimer = null; }
+        todoOpen = !(nextState.mission && nextState.mission.step3PacoTour);
         hubContext = null; hoverTarget = null; pendingObstacleId = null; nearbyNpc = null;
         popups.length = 0; upgradeEffects.length = 0; protesters.length = 0; haulers.length = 0;
         prCooldown = 0; attackingNow = 0; attackedPlotId = null; activeZone = 'none'; activePlotId = null;
         keys.up = keys.down = keys.left = keys.right = keys.space = false; spaceHeld = false;
-        avatar.x = 264; avatar.y = 266; avatar.targetX = null; avatar.targetY = null; avatar.facing = 'right'; avatar.walking = false; avatar.working = false; avatar.walkTime = 0;
+        const startAtTopLeftEntry = !nextState.mission?.step2River;
+        avatar.x = startAtTopLeftEntry ? 252 : 264; avatar.y = startAtTopLeftEntry ? 34 : 266;
+        avatar.targetX = null; avatar.targetY = null; avatar.facing = startAtTopLeftEntry ? 'left' : 'right'; avatar.walking = false; avatar.working = false; avatar.walkTime = 0;
         renderUpgradeHubModal();
       }
 
       function enterPlaying(nextState) {
         appScreen = 'PLAYING';
+        if (townEntRaf) { cancelAnimationFrame(townEntRaf); townEntRaf = 0; }
+        $('town-entrance-modal').classList.remove('open');
         $('main-menu-overlay').classList.remove('open');
         $('exit-overlay').classList.remove('open');
         $('newgame-confirm-modal').classList.remove('open');
@@ -3623,16 +4090,707 @@
         refreshMainMenuUI();
       }
 
+      const COMIC_PANELS = [
+        {
+          id: 'childhood', dur: 14, narAt: 0.35, sfxAt: 4.5, sfx: '*BIP-BOP*',
+          nar: 'Años atrás, junto al pacífico Río Churupitono, el futuro fundador de H2O.AI disfrutaba de su robot a control remoto de $19.99.',
+          bub: [
+            { sp: 'NIÑO', tx: '¡Corre, Robo-Amigo 3000! ¡Somos invencibles!', voice: 'kid', bg: '#1d4ed8', fg: '#fff', at: 4.5, ax: 20, ab: 42, tail: 'center' },
+            { sp: 'ROBO-AMIGO', tx: 'BIP. AMO VIVIR Y NO MOJARME JAMÁS.', voice: 'robot', bg: '#0e7490', fg: '#fff', at: 9.2, ax: 57, ab: 41, tail: 'center' },
+          ],
+        },
+        {
+          id: 'rabbit_attack', dur: 14, narAt: 0.35, sfxAt: 4.4, sfx: '¡ZAS! ¡BOING!',
+          nar: 'Sin previo aviso, un conejo salvaje salió de los arbustos y aplicó una patada voladora digna de película de acción.',
+          bub: [
+            { sp: 'CONEJO', tx: '*SNIFF* Nada personal contra la robótica, chaval.', voice: 'rabbit', bg: '#dc2626', fg: '#fef08a', at: 4.4, ax: 59, ab: 55, tail: 'center' },
+            { sp: 'NIÑO', tx: '¡NOOO! ¡ESE CONEJO NI SIQUIERA PAGA IMPUESTOS!', voice: 'kid', bg: '#1d4ed8', fg: '#fff', at: 9.0, ax: 11, ab: 40, tail: 'left' },
+          ],
+        },
+        {
+          id: 'robot_death', dur: 19, narAt: 0.35, sfxAt: 4.3, sfx: '¡SPLASH!',
+          nar: 'Una sola gota tocó sus circuitos chinos sin IP67. Bastaba meterlo en arroz... pero explotó como Windows 98 apagándose en un reactor.',
+          bub: [
+            { sp: 'ROBO-AMIGO (Q.E.P.D.)', tx: 'Dile... a mi pila AA... que la amé... *APAGANDO SISTEMA*', voice: 'robot', bg: '#0e7490', fg: '#fff', at: 6.4, ax: 60, ab: 52, tail: 'center' },
+            { sp: 'NIÑO', tx: '¿POR QUÉ EXPLOTÓ COMO UN REACTOR?! ¡COSTÓ $19.99!', voice: 'kid', bg: '#1d4ed8', fg: '#fff', at: 12.6, ax: 20, ab: 46, tail: 'left' },
+          ],
+        },
+        {
+          id: 'oath', dur: 16, narAt: 0.35, sfxAt: 5.0, sfx: '*TRUENO DRAMÁTICO*',
+          nar: 'Ignorando al conejo y a la lógica básica, el niño juró venganza eterna contra el agua ante la profunda decepción de sus padres.',
+          bub: [
+            { sp: 'NIÑO', tx: '¡JURO SECAR TODA EL AGUA DE LA EXISTENCIA!', voice: 'kid', bg: '#065f46', fg: '#a7f070', at: 5.0, ax: 24, ab: 48, tail: 'left' },
+            { sp: 'PADRES', tx: 'Hijo, eres 70% agua... mejor te compramos otro robot.', voice: 'parents', bg: '#475569', fg: '#e2e8f0', at: 10.6, ax: 76, ab: 60, tail: 'right' },
+          ],
+        },
+        {
+          id: 'plan', dur: 16, narAt: 0.35, sfxAt: 5.2, sfx: '*EN VIVO: PROTESTA*',
+          nar: 'Diez años después, ya adulto en su casa y con $1,000 ahorrados, vio una noticia reveladora en televisión mientras armaba su plan.',
+          bub: [
+            { sp: 'PROTAGONISTA', tx: '¿Qué son estas máquinas mágicas para desaparecer agua?', voice: 'villain', bg: '#065f46', fg: '#a7f070', at: 5.2, ax: 71, ab: 57, tail: 'center' },
+          ],
+        },
+        {
+          id: 'suit_shop', dur: 18, narAt: 0.35, sfxAt: 5.0, sfx: '¡-$900! *TACHADO*',
+          nar: 'Con $900 de sus $1,000 compró su primer objetivo de la lista: un traje ejecutivo carísimo.',
+          bub: [
+            { sp: 'SASTRE', tx: '¿$900 por un traje para "secar nubes"? ¡Le regalo la corbata verde eco!', voice: 'tailor', bg: '#9a3412', fg: '#fef08a', at: 5.0, ax: 54, ab: 57, tail: 'center' },
+            { sp: 'CEO ADULTO', tx: '¡Paso 1 tachado! Ahora toca buscar un sitio con demasiada agua...', voice: 'villain', bg: '#065f46', fg: '#a7f070', at: 11.2, ax: 80, ab: 59, tail: 'right' },
+          ],
+        },
+        {
+          id: 'launch', dur: 15, narAt: 0.35, sfxAt: 5.2, sfx: '¡PLAN EN MARCHA!',
+          nar: 'Con el traje puesto, $100 de cambio, un balde oxidado y cero ética ambiental, llega a Villa Cuenca para iniciar su plan.',
+          bub: [
+            { sp: 'CEO ADULTO', tx: '¡Primero encontrar el río y luego preguntar en el pueblo por terrenos libres!', voice: 'villain', bg: '#065f46', fg: '#a7f070', at: 5.2, ax: 77, ab: 62, tail: 'right' },
+          ],
+        },
+      ];
+      let comicIdx = 0, comicStageStep = 0, comicSfxVis = false, comicCanAdvance = false, comicElapsed = 0, comicRaf = 0, comicLastT = 0, comicPendingState = null, comicLastSfxKey = '', comicLastBurstKey = '';
+
+      function drawComicKid(cctx, x, y, t, pose) {
+        cctx.fillStyle = 'rgba(0,0,0,0.35)'; cctx.fillRect(x - 6, y + 18, 12, 3);
+        if (pose === 'oath') { const fl = Math.round(Math.sin(t * 9) * 2); cctx.fillStyle = '#dc2626'; cctx.fillRect(x - 10, y + 5, 7, 13 + fl); cctx.fillRect(x - 13, y + 7, 4, 10 + fl); }
+        cctx.fillStyle = '#1e3a8a'; cctx.fillRect(x - 4, y + 12, 3, 7); cctx.fillRect(x + 1, y + 12, 3, 7);
+        cctx.fillStyle = '#f8fafc'; cctx.fillRect(x - 5, y + 18, 4, 2); cctx.fillRect(x + 1, y + 18, 4, 2);
+        cctx.fillStyle = pose === 'oath' ? '#0f172a' : '#2563eb'; cctx.fillRect(x - 5, y + 4, 10, 9);
+        cctx.fillStyle = '#f4ccb8'; cctx.fillRect(x - 5, y - 5, 10, 9);
+        cctx.fillStyle = '#ef4444';
+        if (pose === 'shock') { const hp = Math.round(Math.abs(Math.sin(t * 10)) * 3); cctx.fillRect(x - 7, y - 10 - hp, 10, 4); cctx.fillRect(x - 9, y - 7 - hp, 5, 2); }
+        else { cctx.fillRect(x - 5, y - 8, 11, 4); cctx.fillRect(x + 3, y - 6, 5, 2); }
+        cctx.fillStyle = '#0f172a';
+        if (pose === 'shock') {
+          cctx.fillStyle = '#fff'; cctx.fillRect(x - 3, y - 3, 3, 3); cctx.fillRect(x + 1, y - 3, 3, 3);
+          cctx.fillStyle = '#0f172a'; cctx.fillRect(x - 2, y - 2, 1, 1); cctx.fillRect(x + 2, y - 2, 1, 1); cctx.fillRect(x - 1, y + 1, 3, 3);
+        } else if (pose === 'oath') {
+          cctx.fillRect(x - 3, y - 3, 2, 1); cctx.fillRect(x + 2, y - 3, 2, 1);
+          cctx.fillRect(x - 3, y - 2, 2, 2); cctx.fillRect(x + 2, y - 2, 2, 2);
+          cctx.fillStyle = '#73eff7'; const tr = Math.floor(t * 8) % 3; cctx.fillRect(x - 3, y + tr, 1, 4); cctx.fillRect(x + 3, y + ((tr + 1) % 3), 1, 4);
+          cctx.fillStyle = '#0f172a'; cctx.fillRect(x - 1, y + 1, 4, 2);
+        } else { cctx.fillRect(x - 2, y - 2, 1, 2); cctx.fillRect(x + 2, y - 2, 1, 2); cctx.fillRect(x - 1, y + 1, 3, 1); }
+        cctx.fillStyle = '#f4ccb8';
+        if (pose === 'happy') {
+          cctx.fillRect(x + 5, y + 6, 4, 3); cctx.fillStyle = '#1e293b'; cctx.fillRect(x + 8, y + 4, 6, 6);
+          cctx.fillStyle = '#94a3b8'; cctx.fillRect(x + 10, y - 2, 1, 6); cctx.fillStyle = Math.floor(t * 6) % 2 === 0 ? '#ef4444' : '#73eff7'; cctx.fillRect(x + 10, y - 3, 2, 2);
+        } else if (pose === 'shock') {
+          cctx.fillRect(x - 8, y + 1, 3, 4); cctx.fillRect(x + 5, y + 1, 3, 4);
+          cctx.fillStyle = '#1e293b'; cctx.fillRect(x + 9, y + 14, 6, 5);
+          if (Math.floor(t * 10) % 2 === 0) { cctx.fillStyle = '#fcd34d'; cctx.fillRect(x + 11, y + 11, 2, 2); }
+        } else {
+          cctx.fillRect(x + 5, y - 2, 3, 7); cctx.fillRect(x - 8, y + 5, 3, 4);
+          cctx.fillStyle = '#94a3b8'; cctx.fillRect(x - 9, y - 2, 1, 8);
+          cctx.fillStyle = 'rgba(203,213,225,0.75)'; cctx.fillRect(x - 10, y - 5 - (Math.floor(t * 5) % 4), 3, 2);
+        }
+      }
+
+      function drawComicRobot(cctx, x, y, t, panic) {
+        cctx.fillStyle = '#cbd5e1'; cctx.fillRect(x - 1, y - 10, 2, 5);
+        cctx.fillStyle = panic ? (Math.floor(t * 16) % 2 === 0 ? '#ef4444' : '#fef08a') : (Math.floor(t * 4) % 2 === 0 ? '#22d3ee' : '#a7f070');
+        cctx.fillRect(x - 2, y - 12, 4, 2);
+        cctx.fillStyle = '#64748b'; cctx.fillRect(x - 6, y - 6, 12, 7);
+        cctx.fillStyle = '#0f172a'; cctx.fillRect(x - 5, y - 4, 10, 4);
+        if (panic) {
+          cctx.fillStyle = '#fff'; cctx.fillRect(x - 4, y - 4, 3, 3); cctx.fillRect(x + 1, y - 4, 3, 3);
+          cctx.fillStyle = '#ef4444'; cctx.fillRect(x - 3, y - 3, 1, 1); cctx.fillRect(x + 2, y - 3, 1, 1);
+        } else {
+          cctx.fillStyle = '#73eff7'; cctx.fillRect(x - 4, y - 3, 2, 2); cctx.fillRect(x + 2, y - 3, 2, 2);
+        }
+        cctx.fillStyle = '#475569'; cctx.fillRect(x - 7, y + 1, 14, 10);
+        cctx.fillStyle = '#ef4444'; cctx.fillRect(x - 2, y + 4, 4, 3);
+        cctx.fillStyle = '#94a3b8'; cctx.fillRect(x - 10, y + 2, 3, 6); cctx.fillRect(x + 7, y + 2, 3, 6);
+        cctx.fillStyle = '#1e293b'; cctx.fillRect(x - 7, y + 11, 14, 4);
+        const rl = Math.floor(t * 12) % 3; cctx.fillStyle = '#cbd5e1'; cctx.fillRect(x - 6 + rl, y + 12, 2, 2); cctx.fillRect(x + 1 + rl, y + 12, 2, 2);
+      }
+
+      function drawComicFrame(id, t) {
+        const cv = $('comic-canvas'), c = cv.getContext('2d');
+        c.imageSmoothingEnabled = false; c.clearRect(0, 0, 320, 180);
+        if (id === 'childhood') {
+          c.fillStyle = '#38bdf8'; c.fillRect(0, 0, 320, 90); c.fillStyle = '#bae6fd'; c.fillRect(0, 64, 320, 26);
+          c.fillStyle = '#fef08a'; c.fillRect(264, 14, 24, 24); c.fillStyle = '#fcd34d'; c.fillRect(260, 18, 32, 16);
+          c.fillStyle = '#fff'; c.fillRect(38, 28, 42, 10); c.fillRect(46, 22, 24, 6); c.fillRect(156, 30, 36, 9); c.fillRect(164, 24, 20, 6);
+          c.fillStyle = '#15803d'; c.fillRect(0, 78, 320, 16);
+          c.fillStyle = '#2d5a3c'; c.fillRect(0, 90, 214, 90); c.fillStyle = '#38b764'; c.fillRect(0, 90, 214, 6);
+          c.fillStyle = '#785a40'; c.fillRect(212, 90, 8, 90);
+          c.fillStyle = '#1f6fb2'; c.fillRect(218, 90, 102, 90); c.fillStyle = '#2992d6'; c.fillRect(226, 90, 88, 90);
+          c.fillStyle = '#73eff7'; const sh = Math.floor(t * 22);
+          for (let ry = 96; ry < 180; ry += 16) { const yy = 92 + ((ry + sh) % 84); c.fillRect(244, yy, 2, 5); c.fillRect(280, yy + 3, 2, 5); }
+          c.fillStyle = '#78350f'; c.fillRect(108, 102, 18, 5); c.fillRect(110, 107, 2, 4); c.fillRect(122, 107, 2, 4);
+          c.fillStyle = '#1e293b'; c.fillRect(92, 94, 12, 6); c.fillRect(93, 100, 2, 7); c.fillRect(101, 100, 2, 7);
+          c.fillStyle = Math.floor(t * 8) % 2 === 0 ? '#ef4444' : '#f97316'; c.fillRect(93, 93, 10, 2);
+          if (Math.floor(t * 6) % 2 === 0) { c.fillStyle = '#fef08a'; c.fillRect(96, 92, 3, 1); }
+          for (let sm = 0; sm < 3; sm++) {
+            c.fillStyle = 'rgba(241,245,249,0.72)';
+            c.fillRect(96 + Math.round(Math.sin(t * 4 + sm * 2) * 2), 90 - ((Math.floor(t * 14) + sm * 6) % 16), 3, 3);
+          }
+          const fa = Math.round(Math.sin(t * 5.5) * 2);
+          c.fillStyle = '#334155'; c.fillRect(79, 98, 3, 8); c.fillRect(84, 98, 3, 8);
+          c.fillStyle = '#f8fafc'; c.fillRect(78, 88, 10, 11); c.fillStyle = '#dc2626'; c.fillRect(80, 90, 6, 2);
+          c.fillStyle = '#f4ccb8'; c.fillRect(79, 80, 8, 8); c.fillStyle = '#451a03'; c.fillRect(78, 78, 10, 3);
+          c.fillStyle = '#94a3b8'; c.fillRect(88, 91 - fa, 6, 2);
+          if (fa > 1) { c.fillStyle = '#78350f'; c.fillRect(96, 86, 4, 2); }
+          const mb = Math.floor(t * 3) % 2;
+          c.fillStyle = '#7c2d12'; c.fillRect(108, 89 - mb, 9, 12); c.fillStyle = '#f4ccb8'; c.fillRect(109, 81 - mb, 8, 8);
+          c.fillStyle = '#78350f'; c.fillRect(107, 79 - mb, 12, 4); c.fillStyle = '#f8fafc'; c.fillRect(104, 93 - mb, 5, 2);
+          c.fillStyle = '#14532d'; c.fillRect(126, 100, 38, 20); c.fillStyle = '#166534'; c.fillRect(130, 94, 30, 12);
+          const tw = Math.floor(t * 5) % 4 === 0 ? 1 : 0; c.fillStyle = '#f8fafc'; c.fillRect(138, 86 - tw, 3, 9); c.fillRect(145, 85 + tw, 3, 9);
+          c.fillStyle = '#ef4444'; c.fillRect(140, 97, 2, 2); c.fillRect(145, 97, 2, 2);
+          drawComicKid(c, 64, 124, t, 'happy'); drawComicRobot(c, 178 + Math.round(Math.sin(t * 3) * 8), 128, t, false);
+        } else if (id === 'rabbit_attack') {
+          c.fillStyle = '#0f172a'; c.fillRect(0, 0, 320, 180); c.fillStyle = '#1e293b';
+          for (let i = 0; i < 18; i++) c.fillRect(0, ((i * 14 + Math.floor(t * 80)) % 200) - 10, 320, 3);
+          c.fillStyle = '#2d5a3c'; c.fillRect(0, 118, 198, 62); c.fillStyle = '#1f6fb2'; c.fillRect(198, 118, 122, 62);
+          c.fillStyle = '#73eff7'; c.fillRect(198, 118, 6, 62);
+          const ks = 3.55, ki = 4.15, ke = 4.95;
+          let rx = 108, ry = 114, rk = false, rf = 1, rv = true;
+          if (t < ks) { rx = Math.round(72 + Math.min(1, t / ks) * 36); ry = 114 - Math.round(Math.abs(Math.sin(t * 6)) * 3); }
+          else if (t < ke) { const lp = Math.min(1, (t - ks) / 0.85); rx = Math.round(108 + lp * 38); ry = Math.round(112 - Math.sin(lp * Math.PI) * 18); rk = true; }
+          else { const wt = t - ke; rf = -1; rx = Math.round(146 - wt * 34); ry = 114 - Math.round(Math.abs(Math.sin(wt * 9)) * 4); if (rx < -18) rv = false; }
+          const drawRab = () => {
+            c.save(); c.translate(rx, ry); if (rf < 0) c.scale(-1, 1);
+            c.fillStyle = '#f8fafc'; c.fillRect(-4, -13, 3, 8); c.fillRect(1, -13, 3, 8);
+            c.fillStyle = '#fda4af'; c.fillRect(-3, -11, 1, 5); c.fillRect(2, -11, 1, 5);
+            c.fillStyle = '#f8fafc'; c.fillRect(-6, -5, 12, 9); c.fillRect(-7, 2, 14, 10);
+            c.fillStyle = '#ef4444'; c.fillRect(-3, -2, 2, 2); c.fillRect(1, -2, 2, 2);
+            c.fillStyle = '#0f172a'; c.fillRect(-4, -3, 3, 1); c.fillRect(1, -3, 3, 1); c.fillRect(-1, 1, 3, 1);
+            if (rk) { c.fillStyle = '#e2e8f0'; c.fillRect(5, 4, 9, 4); c.fillStyle = '#fda4af'; c.fillRect(13, 4, 2, 4); }
+            else if (Math.floor(t * 6) % 2 === 0) { c.fillStyle = '#e2e8f0'; c.fillRect(-8, 7, 3, 3); c.fillRect(4, 10, 4, 2); }
+            else { c.fillStyle = '#e2e8f0'; c.fillRect(-8, 6, 3, 3); c.fillRect(-4, 10, 4, 2); }
+            c.restore();
+          };
+          if (rv && t >= ke) drawRab();
+          drawComicKid(c, 44, 120, t, t >= ki ? 'shock' : 'happy');
+          if (rv && t < ke) drawRab();
+          if (t >= ki && t <= ke + 0.15) { c.fillStyle = '#ef4444'; c.fillRect(rx + 14, ry - 4, 18, 14); c.fillStyle = '#fef08a'; c.fillRect(rx + 17, ry - 1, 12, 8); }
+          if (t < ki) drawComicRobot(c, 166, 114, t, false);
+          else {
+            const ft = t - ki;
+            if (ft < 1.25) {
+              const fp = ft / 1.25;
+              drawComicRobot(c, Math.round(166 + fp * 94), Math.round(114 - Math.sin(fp * Math.PI) * 34 + fp * 20), t, true);
+            } else if (ft < 1.95) {
+              const sp = ft - 1.25; c.fillStyle = '#e0f2fe';
+              c.fillRect(252 - Math.round(sp * 16), Math.round(118 - sp * 18), 4, 4);
+              c.fillRect(264 + Math.round(sp * 16), Math.round(116 - sp * 20), 4, 4);
+              c.fillStyle = '#73eff7'; c.fillRect(250, 124, 22, 4);
+            }
+          }
+        } else if (id === 'robot_death') {
+          const sx = Math.round((Math.random() - 0.5) * (t < 6 ? 4 : 1.5)), sy = Math.round((Math.random() - 0.5) * (t < 6 ? 4 : 1.5));
+          c.save(); c.translate(sx, sy);
+          c.fillStyle = (Math.floor(t * 14) % 2 === 0 && t < 1.2) ? '#fef08a' : '#1e1b4b'; c.fillRect(-10, -10, 340, 200);
+          c.fillStyle = '#4c1d95';
+          for (let i = 0; i < 12; i++) {
+            const bx = Math.round(188 + Math.cos(i * 0.52 + t) * 150), by = Math.round(122 + Math.sin(i * 0.52 + t) * 120);
+            c.fillRect(Math.min(188, bx), Math.min(122, by), 4, 4);
+          }
+          c.fillStyle = '#1e3a8a'; c.fillRect(0, 130, 320, 58); c.fillStyle = '#22d3ee'; c.fillRect(0, 130, 320, 4);
+          const pH = Math.min(82, 24 + t * 14), cb = Math.round(Math.sin(t * 6) * 2);
+          c.fillStyle = '#73eff7'; c.fillRect(162, 130 - pH * 0.65, 52, pH * 0.65); c.fillStyle = '#fff'; c.fillRect(150, 124, 76, 12);
+          c.fillStyle = '#ea580c'; c.fillRect(176, 62 + cb, 24, 68); c.fillRect(152, 42 + cb, 72, 26);
+          c.fillStyle = '#facc15'; c.fillRect(160, 32 + cb, 56, 22); c.fillStyle = '#fff'; c.fillRect(172, 38 + cb, 32, 12);
+          c.fillStyle = Math.floor(t * 20) % 2 === 0 ? '#73eff7' : '#fef08a';
+          c.fillRect(122, 100, 22, 3); c.fillRect(134, 90, 3, 18); c.fillRect(230, 96, 24, 3); c.fillRect(240, 86, 3, 20);
+          for (let p = 0; p < 8; p++) { const ag = p * 0.8 + t * 3.2, ds = 26 + ((t * 32 + p * 14) % 72); c.fillStyle = p % 2 === 0 ? '#cbd5e1' : '#f97316'; c.fillRect(Math.round(188 + Math.cos(ag) * ds), Math.round(112 - Math.abs(Math.sin(ag)) * ds * 0.8), 4, 4); }
+          const gy = Math.round(98 - ((t * 9) % 58));
+          c.fillStyle = 'rgba(224,242,254,0.88)'; c.fillRect(180, gy, 16, 18); c.fillRect(172, gy + 4, 8, 5); c.fillRect(196, gy + 4, 8, 5);
+          c.fillStyle = '#0f172a'; c.fillRect(183, gy + 5, 3, 2); c.fillRect(190, gy + 5, 3, 2);
+          c.fillStyle = '#fde047'; c.fillRect(182, gy - 5, 12, 2);
+          const px = Math.round(98 + ((t * 18) % 130)), py = 48 + Math.round(Math.sin(t * 8) * 3);
+          c.fillStyle = t > 2.2 ? '#18181b' : '#cbd5e1'; c.fillRect(px, py, 9, 5); c.fillRect(px + 2, py - 3, 4, 3);
+          if (t > 2.2 && Math.floor(t * 8) % 2 === 0) { c.fillStyle = '#94a3b8'; c.fillRect(px - 4, py + 6, 3, 2); c.fillRect(px + 10, py + 4, 3, 2); }
+          c.fillStyle = '#2d5a3c'; c.fillRect(0, 122, 68, 62); drawComicKid(c, 36, 122, t, 'shock');
+          c.restore();
+        } else if (id === 'oath') {
+          c.fillStyle = '#450a0a'; c.fillRect(0, 0, 320, 180); c.fillStyle = '#7f1d1d'; for (let i = 0; i < 8; i++) c.fillRect(i * 44, 0, 18, 180);
+          c.fillStyle = '#1e293b'; c.fillRect(0, 134, 320, 46); drawComicKid(c, 74, 118, t, 'oath');
+          c.fillStyle = '#0f172a'; c.fillRect(136, 44, 48, 44);
+          c.fillStyle = '#38bdf8'; c.fillRect(158, 51, 4, 7); c.fillRect(154, 58, 12, 15); c.fillRect(156, 73, 8, 4);
+          c.fillStyle = '#ef4444'; for (let d = 0; d < 24; d += 2) { c.fillRect(148 + d, 51 + d, 3, 3); c.fillRect(172 - d, 51 + d, 3, 3); }
+          c.fillStyle = '#334155'; c.fillRect(224, 98, 14, 36); c.fillStyle = '#f4ccb8'; c.fillRect(225, 84, 12, 13); c.fillStyle = '#451a03'; c.fillRect(224, 80, 14, 5);
+          c.fillStyle = '#fff'; c.fillRect(218, 108, 5, 6);
+          c.fillStyle = '#7c2d12'; c.fillRect(258, 100, 14, 34); c.fillStyle = '#f4ccb8'; c.fillRect(259, 86, 12, 13); c.fillStyle = '#78350f'; c.fillRect(257, 82, 16, 6);
+          cctx_eye(c);
+          c.fillStyle = '#73eff7'; if (Math.floor(t * 4) % 2 === 0) c.fillRect(273, 85, 2, 4);
+        } else if (id === 'plan') {
+          c.fillStyle = '#1e2436'; c.fillRect(0, 0, 320, 132);
+          c.fillStyle = '#252d44'; for (let wx = 0; wx < 320; wx += 22) c.fillRect(wx, 0, 8, 132);
+          c.fillStyle = '#0f172a'; c.fillRect(0, 128, 320, 5);
+          c.fillStyle = '#451a03'; c.fillRect(0, 132, 320, 48); c.fillStyle = '#78350f'; c.fillRect(0, 132, 320, 6);
+          c.fillStyle = '#7f1d1d'; c.fillRect(24, 148, 272, 24); c.fillStyle = '#fca5a5'; c.fillRect(26, 150, 268, 2); c.fillRect(26, 168, 268, 2);
+          c.fillStyle = '#ffcd75'; c.fillRect(248, 38, 58, 16); c.fillStyle = '#0f172a'; c.font = 'bold 6px "Press Start 2P", monospace'; c.fillText('+10 ANOS', 252, 49);
+          c.fillStyle = '#fef3c7'; c.fillRect(148, 46, 28, 32); c.fillStyle = '#38bdf8'; c.fillRect(160, 54, 4, 10);
+          c.fillStyle = '#ef4444'; c.fillRect(154, 54, 16, 2); c.fillRect(154, 62, 16, 2);
+          c.fillStyle = '#78350f'; c.fillRect(22, 118, 108, 26); c.fillStyle = '#451a03'; c.fillRect(28, 124, 96, 14);
+          c.fillStyle = '#94a3b8'; c.fillRect(62, 42, 2, 12); c.fillRect(84, 40, 2, 14);
+          c.fillStyle = '#0f172a'; c.fillRect(22, 52, 108, 68); c.fillStyle = '#334155'; c.fillRect(25, 55, 102, 62);
+          c.fillStyle = '#1e3a5f'; c.fillRect(29, 59, 88, 52); c.fillStyle = '#334155'; c.fillRect(78, 67, 34, 30);
+          c.fillStyle = Math.floor(t * 6) % 2 === 0 ? '#22d3ee' : '#ef4444'; c.fillRect(83, 73, 5, 3); c.fillRect(92, 73, 5, 3);
+          c.fillStyle = '#475569'; c.fillRect(29, 92, 88, 10);
+          for (let pr = 0; pr < 3; pr++) {
+            const px = 36 + pr * 16 + Math.round(Math.sin(t * 5 + pr) * 2), pb = Math.round(Math.abs(Math.sin(t * 7 + pr)) * 2);
+            c.fillStyle = pr === 1 ? '#dc2626' : '#f59e0b'; c.fillRect(px, 84 - pb, 7, 10);
+            c.fillStyle = '#f4ccb8'; c.fillRect(px + 1, 79 - pb, 5, 5);
+            c.fillStyle = '#f8fafc'; c.fillRect(px - 2, 70 - pb, 11, 7); c.fillStyle = '#ef4444'; c.fillRect(px, 72 - pb, 7, 2);
+          }
+          if (Math.floor(t * 3) % 2 === 0) { c.fillStyle = '#ef4444'; c.fillRect(32, 62, 12, 5); }
+          c.fillStyle = '#b91c1c'; c.fillRect(29, 102, 88, 9);
+          c.fillStyle = '#fef08a'; c.fillRect(Math.max(31, 98 - (Math.floor(t * 24) % 72)), 105, 18, 3);
+          c.fillStyle = '#64748b'; c.fillRect(120, 64, 4, 4); c.fillRect(120, 72, 4, 4);
+          c.fillStyle = '#92400e'; c.fillRect(156, 116, 134, 24); c.fillStyle = '#78350f'; c.fillRect(160, 124, 126, 16);
+          c.fillStyle = '#fef3c7'; c.fillRect(168, 108, 46, 12); c.fillStyle = '#2563eb'; c.fillRect(172, 111, 18, 2); c.fillRect(172, 115, 28, 2);
+          c.fillStyle = '#dc2626'; c.fillRect(198, 110, 8, 5);
+          c.fillStyle = '#1e293b'; c.fillRect(248, 104, 30, 14); c.fillStyle = '#22c55e'; c.fillRect(252, 107, 10, 6); c.fillRect(264, 107, 10, 6);
+          c.fillStyle = '#334155'; c.fillRect(212, 88, 30, 32); c.fillStyle = '#1d4ed8'; c.fillRect(214, 90, 26, 28);
+          c.fillStyle = '#f4ccb8'; c.fillRect(217, 66, 20, 22); c.fillStyle = '#1e293b'; c.fillRect(215, 60, 24, 9);
+          c.fillStyle = '#0f172a'; c.fillRect(218, 74, 7, 5); c.fillRect(227, 74, 7, 5);
+          c.fillStyle = Math.floor(t * 4) % 2 === 0 ? '#fff' : '#73eff7'; c.fillRect(219, 75, 4, 3); c.fillRect(228, 75, 4, 3);
+          c.fillStyle = '#f4ccb8'; c.fillRect(204, 102, 10, 5); c.fillStyle = '#ef4444'; c.fillRect(200, 105, 5, 3);
+        } else if (id === 'suit_shop') {
+          c.fillStyle = '#291d2b'; c.fillRect(0, 0, 320, 134);
+          c.fillStyle = '#3b2838'; for (let sx = 0; sx < 320; sx += 28) c.fillRect(sx, 0, 12, 134);
+          c.fillStyle = '#1e293b'; c.fillRect(148, 34, 48, 86); c.fillStyle = '#bae6fd'; c.fillRect(152, 38, 40, 78); c.fillStyle = '#e0f2fe'; c.fillRect(156, 44, 6, 28);
+          c.fillStyle = '#94a3b8'; c.fillRect(120, 60, 26, 2); c.fillStyle = '#0f172a'; c.fillRect(122, 62, 10, 24); c.fillStyle = '#334155'; c.fillRect(134, 62, 10, 24);
+          c.fillStyle = '#fef08a'; c.fillRect(204, 42, 46, 18); c.fillStyle = '#b91c1c'; c.font = 'bold 7px "Press Start 2P", monospace'; c.fillText('$900', 211, 54);
+          c.fillStyle = '#451a03'; c.fillRect(0, 134, 320, 46); c.fillStyle = '#92400e'; c.fillRect(130, 116, 180, 22); c.fillStyle = '#78350f'; c.fillRect(130, 134, 180, 8);
+          c.fillStyle = '#475569'; c.fillRect(198, 96, 26, 20); c.fillStyle = '#0f172a'; c.fillRect(202, 99, 18, 7); c.fillStyle = '#22c55e'; c.fillRect(204, 101, 10, 3);
+          c.fillStyle = '#7c2d12'; c.fillRect(160, 84, 24, 32); c.fillStyle = '#f8fafc'; c.fillRect(168, 86, 8, 16); c.fillStyle = '#ef4444'; c.fillRect(169, 87, 6, 3);
+          c.fillStyle = '#f4ccb8'; c.fillRect(164, 66, 16, 18); c.fillStyle = '#e2e8f0'; c.fillRect(162, 62, 20, 6); c.fillRect(166, 79, 12, 3);
+          c.fillStyle = '#0f172a'; c.fillRect(167, 72, 3, 2); c.fillRect(174, 72, 3, 2);
+          const bn = Math.round(Math.abs(Math.sin(t * 4)) * 2);
+          c.fillStyle = '#0f172a'; c.fillRect(238, 94 - bn, 36, 48); c.fillStyle = '#1e293b'; c.fillRect(240, 96 - bn, 32, 44);
+          c.fillStyle = '#f8fafc'; c.fillRect(252, 96 - bn, 8, 20); c.fillStyle = '#38b764'; c.fillRect(254, 100 - bn, 4, 22);
+          c.fillStyle = '#f4ccb8'; c.fillRect(246, 70 - bn, 20, 24); c.fillStyle = '#1e293b'; c.fillRect(244, 64 - bn, 24, 9);
+          c.fillStyle = '#73eff7'; c.fillRect(248, 78 - bn, 6, 4); c.fillRect(258, 78 - bn, 6, 4);
+          if (Math.floor(t * 6) % 2 === 0) { c.fillStyle = '#fef08a'; c.fillRect(233, 92, 4, 4); c.fillRect(276, 106, 4, 4); }
+          c.fillStyle = '#22c55e'; c.fillRect(228, 108 - bn, 10, 6);
+        } else {
+          c.fillStyle = '#0f172a'; c.fillRect(0, 0, 320, 72); c.fillStyle = '#1e3a5f'; c.fillRect(0, 52, 320, 24);
+          c.fillStyle = '#2d5a3c'; c.fillRect(0, 74, 320, 106); c.fillStyle = '#1f6fb2'; c.fillRect(22, 74, 62, 106);
+          c.fillStyle = '#73eff7'; const fSh = Math.floor(t * 32);
+          for (let y = 76; y < 180; y += 14) { c.fillRect(38, 74 + ((y + fSh) % 100), 3, 6); c.fillRect(62, 74 + ((y + fSh + 5) % 100), 3, 6); }
+          c.fillStyle = '#334155'; c.fillRect(108, 92, 42, 34); c.fillRect(160, 92, 42, 34);
+          c.fillStyle = '#0f172a'; c.fillRect(114, 110, 30, 12); c.fillRect(166, 110, 30, 12);
+          c.fillStyle = Math.floor(t * 6) % 2 === 0 ? '#38b764' : '#73eff7'; c.fillRect(118, 114, 6, 4); c.fillRect(170, 114, 6, 4);
+          c.fillStyle = '#064e3b'; c.fillRect(104, 40, 108, 32); c.fillStyle = '#38b764'; c.fillRect(104, 40, 108, 4); c.fillRect(104, 68, 108, 4);
+          c.fillStyle = '#73eff7'; c.font = 'bold 12px "Press Start 2P", monospace'; c.fillText('H2O.AI', 119, 62);
+          c.fillStyle = '#1e293b'; c.fillRect(244, 102, 36, 56); c.fillStyle = '#38b764'; c.fillRect(260, 104, 4, 24);
+          c.fillStyle = '#f4ccb8'; c.fillRect(252, 78, 20, 24); c.fillStyle = '#1e293b'; c.fillRect(250, 72, 24, 9);
+          c.fillStyle = '#73eff7'; c.fillRect(254, 86, 6, 4); c.fillRect(264, 86, 6, 4);
+          const bb = Math.round(Math.sin(t * 5) * 1.5); c.fillStyle = '#94a3b8'; c.fillRect(222, 116 + bb, 20, 18);
+          c.fillStyle = '#cbd5e1'; c.fillRect(220, 114 + bb, 24, 4); c.fillStyle = '#22d3ee'; c.fillRect(225, 119 + bb, 14, 4);
+        }
+      }
+      function cctx_eye(c) { c.fillStyle = '#0f172a'; c.fillRect(227, 89, 3, 1); c.fillRect(232, 89, 3, 1); c.fillRect(228, 93, 5, 1); c.fillRect(261, 91, 3, 1); c.fillRect(266, 91, 3, 1); c.fillRect(263, 95, 4, 1); }
+
+      function renderComicStageUI() {
+        const p = COMIC_PANELS[comicIdx];
+        const narWrap = $('comic-narration-wrap');
+        if (comicStageStep >= 1) {
+          $('comic-narration').textContent = p.nar;
+          narWrap.style.display = 'block';
+        } else {
+          narWrap.style.display = 'none';
+        }
+        const sfxEl = $('comic-sfx-badge');
+        if (comicSfxVis) {
+          sfxEl.textContent = p.sfx;
+          sfxEl.style.display = 'block';
+        } else {
+          sfxEl.style.display = 'none';
+        }
+        const todoSlot = $('comic-todo-slot');
+        if (todoSlot) {
+          if (p.id === 'suit_shop' && comicStageStep >= 1) {
+            todoSlot.innerHTML = renderCrayonTodoHtml({ step1Suit: comicStageStep >= 2, step2River: false, step3PacoTour: false }, 'comic');
+            todoSlot.style.display = 'block';
+          } else {
+            todoSlot.style.display = 'none';
+          }
+        }
+        const bubContainer = $('comic-bubbles');
+        bubContainer.innerHTML = p.bub.map((b, idx) => {
+          if (comicStageStep < idx + 2) return '';
+          const tx = b.tail === 'left' ? 'translateX(-18%)' : b.tail === 'right' ? 'translateX(-82%)' : 'translateX(-50%)';
+          const tailPos = b.tail === 'left' ? 'left:24px;' : b.tail === 'right' ? 'right:24px;' : 'left:50%;transform:translateX(-50%);';
+          return `<div class="comic-bubble" style="left:${b.ax}%;bottom:${b.ab}%;transform:${tx};">
+            <span class="font-title" style="display:inline-block;font-size:8px;padding:2px 6px;margin-bottom:4px;border:1px solid #090c10;background:${b.bg};color:${b.fg};">${b.sp}</span>
+            <p class="comic-bubble-text">&ldquo;${b.tx}&rdquo;</p>
+            <div aria-hidden="true" class="comic-tail-outer" style="${tailPos}"></div>
+            <div aria-hidden="true" class="comic-tail-inner" style="${tailPos}"></div>
+          </div>`;
+        }).join('');
+        const nextBtn = $('btn-comic-next');
+        if (nextBtn) {
+          const isLast = comicIdx === COMIC_PANELS.length - 1;
+          nextBtn.classList.toggle('show', comicCanAdvance);
+          nextBtn.classList.toggle('final', isLast);
+          const lbl = isLast ? 'Comenzar juego' : 'Siguiente viñeta';
+          nextBtn.setAttribute('aria-label', lbl);
+          nextBtn.setAttribute('title', lbl);
+        }
+      }
+
+      function advanceComicPanel() {
+        if (appScreen !== 'INTRO_COMIC' || !comicCanAdvance) return;
+        sfxUiClick();
+        if (comicIdx < COMIC_PANELS.length - 1) {
+          comicIdx++;
+          comicElapsed = 0;
+          comicStageStep = 0;
+          comicSfxVis = false;
+          comicCanAdvance = false;
+          comicLastSfxKey = '';
+          comicLastBurstKey = '';
+          renderComicStageUI();
+        } else {
+          finishIntroComic();
+        }
+      }
+
+      function comicTick(now) {
+        if (appScreen !== 'INTRO_COMIC') { comicRaf = 0; return; }
+        const dt = Math.min(0.08, (now - comicLastT) / 1000); comicLastT = now;
+        comicElapsed += dt;
+        const p = COMIC_PANELS[comicIdx];
+        drawComicFrame(p.id, comicElapsed);
+
+        const nextSfxVis = comicElapsed >= p.sfxAt;
+        if (nextSfxVis && comicLastBurstKey !== `${p.id}:sfx`) {
+          comicLastBurstKey = `${p.id}:sfx`;
+          if (p.id === 'robot_death') sfxComicBoom();
+          else if (p.id === 'suit_shop') sfxCrayonCrossOff();
+          else if (p.id === 'oath') sfxComicThunder();
+          else if (p.id === 'launch') sfxComicVillain();
+        }
+
+        let nextStep = 0;
+        if (comicElapsed >= p.narAt) nextStep = 1;
+        if (p.bub[0] && comicElapsed >= p.bub[0].at) nextStep = 2;
+        if (p.bub[1] && comicElapsed >= p.bub[1].at) nextStep = 3;
+
+        const lastRevealSec = Math.max(p.narAt, p.sfxAt, ...p.bub.map((b) => b.at));
+        const nextCanAdvance = comicElapsed >= lastRevealSec + 1.25;
+
+        if (nextStep !== comicStageStep || nextSfxVis !== comicSfxVis || nextCanAdvance !== comicCanAdvance) {
+          comicStageStep = nextStep;
+          comicSfxVis = nextSfxVis;
+          comicCanAdvance = nextCanAdvance;
+          renderComicStageUI();
+        }
+
+        const sfxKey = `${p.id}:${nextStep}`;
+        if (comicLastSfxKey !== sfxKey) {
+          comicLastSfxKey = sfxKey;
+          if (nextStep === 1) sfxComicFlip();
+          else if (nextStep === 2 && p.bub[0]) sfxComicVoice(p.bub[0].voice);
+          else if (nextStep === 3 && p.bub[1]) sfxComicVoice(p.bub[1].voice);
+        }
+
+        comicRaf = requestAnimationFrame(comicTick);
+      }
+
+      function openIntroComic(freshState) {
+        comicPendingState = freshState;
+        appScreen = 'INTRO_COMIC';
+        comicIdx = 0; comicStageStep = 0; comicSfxVis = false; comicCanAdvance = false; comicElapsed = 0; comicLastSfxKey = ''; comicLastBurstKey = '';
+        $('main-menu-overlay').classList.remove('open');
+        $('newgame-confirm-modal').classList.remove('open');
+        $('comic-intro-modal').classList.add('open');
+        renderComicStageUI();
+        comicLastT = performance.now();
+        if (!comicRaf) comicRaf = requestAnimationFrame(comicTick);
+      }
+
+      const TOWN_ENT_LINES = [
+        { tx: '¡Qué viaje! El asiento vibraba tanto que casi entreno una IA con mis riñones.', dur: 3.9 },
+        { tx: 'Ahora, ¿dónde estoy?', dur: 2.7 },
+        { tx: '¿Dónde está ese río solo y desprotegido?', dur: 3.3 }
+      ];
+      let townEntPendingState = null, townEntRaf = 0, townEntLastT = 0, townEntElapsed = 0, townEntScrollX = 0;
+      let townEntPhase = 'bus_travel', townEntLineIdx = 0, townEntLineElapsed = 0, townEntChugAcc = 0, townEntBrakeDone = false;
+      let townEntBusX = 144, townEntBusGone = false;
+      const townEntKeys = { left: false, right: false, up: false, down: false };
+      const townEntPlayer = { x: 224, y: 122, facing: 'left', walking: false, walkTime: 0, targetX: null, targetY: null };
+
+      function drawTownEntProtagonist(c, x, y, facing, walking, wt) {
+        const px = Math.round(x), py = Math.round(y);
+        const st = walking ? Math.round(Math.sin(wt * 12) * 1.4) : 0;
+        const bob = walking ? -Math.round(Math.abs(Math.sin(wt * 12))) : 0;
+        c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(px - 6, py + 12, 12, 3);
+        c.fillStyle = '#0f172a'; c.fillRect(px - 4 + st, py + 7 + bob, 3, 6); c.fillRect(px + 1 - st, py + 7 + bob, 3, 6);
+        c.fillStyle = '#334155'; c.fillRect(px - 5 + st, py + 12 + bob, 4, 2); c.fillRect(px + 1 - st, py + 12 + bob, 4, 2);
+        c.fillStyle = '#1e293b'; c.fillRect(px - 6, py - 2 + bob, 12, 10);
+        c.fillStyle = '#0f172a'; c.fillRect(px - 5, py - 1 + bob, 10, 8);
+        c.fillStyle = '#f8fafc'; c.fillRect(px - 2, py - 2 + bob, 4, 5);
+        c.fillStyle = '#38b764'; c.fillRect(px - 1, py - 1 + bob, 2, 7);
+        c.fillStyle = '#f4ccb8'; c.fillRect(px - 4, py - 10 + bob, 8, 8);
+        c.fillStyle = '#1e293b'; c.fillRect(px - 5, py - 12 + bob, 10, 3);
+        c.fillStyle = '#090c10';
+        if (facing === 'left') { c.fillRect(px - 4, py - 8 + bob, 3, 2); c.fillRect(px, py - 8 + bob, 3, 2); c.fillRect(px - 1, py - 8 + bob, 1, 1); }
+        else { c.fillRect(px - 3, py - 8 + bob, 3, 2); c.fillRect(px + 1, py - 8 + bob, 3, 2); c.fillRect(px, py - 8 + bob, 1, 1); }
+        const bx = facing === 'left' ? px - 10 : px + 6;
+        c.fillStyle = '#f4ccb8'; c.fillRect(facing === 'left' ? px - 8 : px + 5, py + 2 + bob, 3, 3);
+        c.fillStyle = '#94a3b8'; c.fillRect(bx, py + 4 + bob, 5, 5);
+        c.fillStyle = '#cbd5e1'; c.fillRect(bx - 1, py + 3 + bob, 7, 1);
+      }
+
+      function drawTownEntBus(c, bx, by, wRot, bounceY, doorFrac, showInWin) {
+        const x = Math.round(bx), y = Math.round(by + bounceY);
+        c.fillStyle = 'rgba(9,12,16,0.45)'; c.fillRect(x - 4, y + 36, 98, 5);
+        c.fillStyle = '#0f172a'; c.fillRect(x - 1, y - 1, 92, 34);
+        c.fillStyle = '#eab308'; c.fillRect(x, y, 90, 32);
+        c.fillStyle = '#fef08a'; c.fillRect(x + 2, y + 1, 86, 3);
+        c.fillStyle = '#475569'; c.fillRect(x + 12, y - 3, 56, 2); c.fillRect(x + 16, y - 1, 2, 2); c.fillRect(x + 40, y - 1, 2, 2); c.fillRect(x + 62, y - 1, 2, 2);
+        c.fillStyle = '#7c2d12'; c.fillRect(x + 22, y - 7, 14, 5);
+        c.fillStyle = '#0e7490'; c.fillRect(x, y + 19, 90, 5);
+        c.fillStyle = '#1e293b'; c.fillRect(x, y + 29, 90, 4);
+        for (let wi = 0; wi < 4; wi++) {
+          const wx = x + 16 + wi * 17;
+          c.fillStyle = '#1e293b'; c.fillRect(wx, y + 6, 13, 11);
+          c.fillStyle = '#bae6fd'; c.fillRect(wx + 1, y + 7, 11, 9);
+          c.fillStyle = '#e0f2fe'; c.fillRect(wx + 2, y + 8, 2, 4);
+          if (showInWin && wi === 1) {
+            c.fillStyle = '#f4ccb8'; c.fillRect(wx + 4, y + 10, 5, 5);
+            c.fillStyle = '#090c10'; c.fillRect(wx + 4, y + 9, 5, 2); c.fillRect(wx + 4, y + 11, 4, 2);
+          }
+        }
+        c.fillStyle = '#1e293b'; c.fillRect(x + 1, y + 6, 11, 12);
+        c.fillStyle = '#7dd3fc'; c.fillRect(x + 2, y + 7, 9, 10);
+        c.fillStyle = '#fef08a'; c.fillRect(x - 1, y + 23, 3, 4);
+        c.fillStyle = '#ef4444'; c.fillRect(x + 89, y + 23, 2, 4);
+        const dx = x + 76, ds = Math.round(doorFrac * 5);
+        c.fillStyle = '#0f172a'; c.fillRect(dx, y + 8, 10, 22);
+        c.fillStyle = '#ca8a04'; c.fillRect(dx + ds, y + 9, Math.max(1, 5 - ds), 20);
+        c.fillStyle = '#475569'; c.fillRect(x + 90, y + 28, 4, 3);
+        [x + 19, x + 71].forEach((cx) => {
+          const cy = y + 32;
+          c.fillStyle = '#090c10'; c.fillRect(cx - 6, cy - 6, 12, 12);
+          c.fillStyle = '#334155'; c.fillRect(cx - 4, cy - 4, 8, 8);
+          c.fillStyle = '#cbd5e1'; c.fillRect(cx - 2, cy - 2, 4, 4);
+          c.fillStyle = '#0f172a'; c.fillRect(cx + (wRot % 2 === 0 ? 1 : -1), cy - 1, 1, 2);
+        });
+      }
+
+      function renderTownEntranceUI() {
+        const bw = $('town-ent-bubble-wrap'), bt = $('town-ent-bubble-text'), ht = $('town-ent-hint');
+        if (townEntPhase === 'dialogue' && TOWN_ENT_LINES[townEntLineIdx]) {
+          bw.style.display = 'block';
+          bw.style.left = Math.max(18, Math.min(82, (townEntPlayer.x / 320) * 100)) + '%';
+          bw.style.bottom = Math.max(26, ((180 - townEntPlayer.y) / 180) * 100 + 8) + '%';
+          bt.textContent = `“${TOWN_ENT_LINES[townEntLineIdx].tx}”`;
+        } else {
+          bw.style.display = 'none';
+        }
+        ht.style.display = townEntPhase === 'walkable' ? 'flex' : 'none';
+      }
+
+      function advanceTownEntDialogue() {
+        if (appScreen !== 'TOWN_ENTRANCE' || townEntPhase !== 'dialogue' || townEntLineElapsed < 0.4) return;
+        sfxUiClick();
+        if (townEntLineIdx < TOWN_ENT_LINES.length - 1) {
+          townEntLineIdx++; townEntLineElapsed = 0; sfxComicVoice('villain');
+        } else {
+          townEntPhase = 'walkable';
+        }
+        renderTownEntranceUI();
+      }
+
+      function completeTownEntrance() {
+        if (townEntRaf) { cancelAnimationFrame(townEntRaf); townEntRaf = 0; }
+        $('town-entrance-modal').classList.remove('open');
+        const nextSt = townEntPendingState || defaultState();
+        townEntPendingState = null;
+        nextSt.mission = {
+          step1Suit: nextSt.mission?.step1Suit ?? true,
+          step2River: nextSt.mission?.step2River ?? false,
+          step3PacoTour: nextSt.mission?.step3PacoTour ?? false,
+          enteredTown: true,
+          enteredMainMap: true
+        };
+        nextSt.lastSavedAt = Date.now();
+        enterPlaying(nextSt);
+        avatar.x = 252; avatar.y = 34; avatar.facing = 'left';
+        avatar.targetX = null; avatar.targetY = null; avatar.walking = false;
+        save();
+        playerSpeech = { text: 'Por aquí debe estar...', timer: 4.2 };
+        sfxComicVoice('villain');
+        if (!rafHandle) { lastT = performance.now(); rafHandle = requestAnimationFrame(loop); }
+      }
+
+      function townEntTick(now) {
+        if (appScreen !== 'TOWN_ENTRANCE') { townEntRaf = 0; return; }
+        const dt = Math.min(0.08, (now - townEntLastT) / 1000); townEntLastT = now;
+        townEntElapsed += dt;
+        let spd = 0;
+        if (townEntElapsed < 6.0) {
+          townEntPhase = 'bus_travel';
+          const rem = 6.0 - townEntElapsed, br = rem < 1.4 ? Math.max(0, rem / 1.4) : 1;
+          spd = 118 * br * br; townEntScrollX += spd * dt;
+          if (townEntElapsed < 5.1) { townEntChugAcc += dt; if (townEntChugAcc >= 0.28) { townEntChugAcc = 0; sfxBusEngineChug(); } }
+          else if (!townEntBrakeDone) { townEntBrakeDone = true; sfxBusAirBrake(); }
+          townEntBusX = townEntElapsed < 4.8 ? 144 : 144 + Math.min(1, (townEntElapsed - 4.8) / 1.2) * 34;
+        } else if (townEntElapsed < 7.3) {
+          if (townEntPhase !== 'disembark') { townEntPhase = 'disembark'; renderTownEntranceUI(); }
+          townEntBusX = 178;
+          const sub = townEntElapsed - 6.0;
+          if (sub < 0.7) { townEntPlayer.x = 248 - (sub / 0.7) * 24; townEntPlayer.y = 122; townEntPlayer.walking = true; townEntPlayer.walkTime += dt; }
+          else { townEntPlayer.x = 224; townEntPlayer.y = 122; townEntPlayer.walking = false; }
+        } else {
+          const awayT = townEntElapsed - 7.3;
+          if (!townEntBusGone) { townEntBusX = 178 - awayT * awayT * 90; if (townEntBusX < -120) townEntBusGone = true; }
+          if (townEntPhase === 'disembark') {
+            townEntPhase = 'dialogue'; townEntLineIdx = 0; townEntLineElapsed = 0;
+            sfxComicVoice('villain'); renderTownEntranceUI();
+          } else if (townEntPhase === 'dialogue') {
+            townEntLineElapsed += dt;
+            const ln = TOWN_ENT_LINES[townEntLineIdx];
+            if (ln && townEntLineElapsed >= ln.dur) {
+              if (townEntLineIdx < TOWN_ENT_LINES.length - 1) { townEntLineIdx++; townEntLineElapsed = 0; sfxComicVoice('villain'); }
+              else townEntPhase = 'walkable';
+              renderTownEntranceUI();
+            }
+          } else if (townEntPhase === 'walkable') {
+            let mx = (townEntKeys.right ? 1 : 0) - (townEntKeys.left ? 1 : 0), my = (townEntKeys.down ? 1 : 0) - (townEntKeys.up ? 1 : 0);
+            const ws = 78;
+            if (mx || my) {
+              townEntPlayer.targetX = null; townEntPlayer.targetY = null;
+              const l = Math.hypot(mx, my); mx /= l; my /= l;
+              townEntPlayer.x = Math.max(6, Math.min(258, townEntPlayer.x + mx * ws * dt));
+              townEntPlayer.y = Math.max(114, Math.min(144, townEntPlayer.y + my * ws * dt));
+              if (mx < 0) townEntPlayer.facing = 'left'; if (mx > 0) townEntPlayer.facing = 'right';
+              townEntPlayer.walking = true; townEntPlayer.walkTime += dt;
+            } else if (townEntPlayer.targetX !== null) {
+              const dx = townEntPlayer.targetX - townEntPlayer.x, dy = townEntPlayer.targetY - townEntPlayer.y, d = Math.hypot(dx, dy);
+              if (d <= 2) { townEntPlayer.targetX = null; townEntPlayer.targetY = null; townEntPlayer.walking = false; }
+              else {
+                townEntPlayer.x = Math.max(6, Math.min(258, townEntPlayer.x + (dx / d) * ws * dt));
+                townEntPlayer.y = Math.max(114, Math.min(144, townEntPlayer.y + (dy / d) * ws * dt));
+                if (dx < -0.3) townEntPlayer.facing = 'left'; if (dx > 0.3) townEntPlayer.facing = 'right';
+                townEntPlayer.walking = true; townEntPlayer.walkTime += dt;
+              }
+            } else { townEntPlayer.walking = false; }
+            if (townEntPlayer.x <= 18) { sfxUiClick(); completeTownEntrance(); return; }
+          }
+        }
+
+        const c = $('town-entrance-canvas').getContext('2d');
+        c.imageSmoothingEnabled = false; c.clearRect(0, 0, 320, 180);
+        c.fillStyle = '#38bdf8'; c.fillRect(0, 0, 320, 86); c.fillStyle = '#bae6fd'; c.fillRect(0, 60, 320, 26);
+        c.fillStyle = '#fef08a'; c.fillRect(268, 14, 18, 18); c.fillStyle = '#fde047'; c.fillRect(265, 17, 24, 12);
+        const cOff = townEntScrollX * 0.14;
+        [[40, 22, 34], [160, 16, 42], [285, 28, 30]].forEach(([bx, cy, w]) => {
+          const x = Math.round((((bx - cOff) % 380) + 380) % 380 - 50);
+          c.fillStyle = '#fff'; c.fillRect(x, cy, w, 8); c.fillRect(x + 6, cy - 4, w - 12, 4);
+        });
+        const hOff = townEntScrollX * 0.25;
+        c.fillStyle = '#15803d'; c.fillRect(0, 74, 320, 16);
+        for (let i = 0; i < 9; i++) { const hx = Math.round((((i * 52 - hOff) % 468) + 468) % 468 - 52); c.fillStyle = '#166534'; c.fillRect(hx, 68, 36, 12); c.fillRect(hx + 6, 63, 24, 6); }
+        c.fillStyle = '#2d5a3c'; c.fillRect(0, 86, 320, 94); c.fillStyle = '#38b764'; c.fillRect(0, 86, 320, 5);
+        const rev = townEntElapsed < 4.8 ? 0 : Math.min(1, (townEntElapsed - 4.8) / 1.2), pathStop = Math.round((1 - rev) * 320);
+        const roadStart = townEntElapsed < 4.8 ? 0 : Math.round(rev * 168);
+        c.fillStyle = '#334155'; c.fillRect(roadStart, 118, 320 - roadStart, 42);
+        c.fillStyle = '#475569'; c.fillRect(roadStart, 116, 320 - roadStart, 3); c.fillRect(roadStart, 159, 320 - roadStart, 3);
+        c.fillStyle = '#facc15'; const dOff = Math.floor(townEntScrollX) % 28;
+        for (let dx = roadStart - dOff; dx < 320; dx += 28) if (dx + 12 >= roadStart) c.fillRect(Math.max(roadStart, dx), 137, 14, 3);
+        if (townEntElapsed < 6.0) {
+          const pOff = townEntScrollX * 0.85;
+          for (let i = 0; i < 6; i++) {
+            const tx = Math.round((((i * 76 - pOff) % 456) + 456) % 456 - 40);
+            c.fillStyle = '#78350f'; c.fillRect(tx, 76, 3, 40); c.fillRect(tx - 4, 78, 11, 2);
+            c.fillStyle = '#14532d'; c.fillRect(tx + 22, 102, 16, 14); c.fillStyle = '#22c55e'; c.fillRect(tx + 24, 99, 12, 6);
+          }
+        }
+        if (rev > 0.01) {
+          const te = Math.min(172, Math.round(rev * 172));
+          c.fillStyle = '#6b5344'; c.fillRect(0, 118, te, 28);
+          c.fillStyle = '#574133'; c.fillRect(0, 117, te, 2); c.fillRect(0, 145, te, 2);
+          for (let sx = 12; sx < te - 8; sx += 24) {
+            c.fillStyle = '#856a58'; c.fillRect(sx, 126 + (sx % 7), 4, 2); c.fillRect(sx + 10, 134, 3, 2);
+            c.fillStyle = sx % 48 === 12 ? '#facc15' : '#f472b6'; c.fillRect(sx + 4, 112, 2, 2); c.fillRect(sx + 14, 150, 2, 2);
+          }
+          if (te >= 110) {
+            c.fillStyle = '#451a03'; c.fillRect(92, 92, 3, 24); c.fillStyle = '#92400e'; c.fillRect(70, 94, 24, 9);
+            c.fillStyle = '#fde68a'; c.fillRect(72, 98, 16, 1); c.fillRect(74, 96, 2, 5);
+          }
+          const stopX = 204 + pathStop * 0.2;
+          if (stopX < 316) {
+            c.fillStyle = '#451a03'; c.fillRect(Math.round(stopX), 84, 3, 32); c.fillRect(Math.round(stopX + 34), 84, 3, 32);
+            c.fillStyle = '#78350f'; c.fillRect(Math.round(stopX - 4), 78, 46, 7); c.fillStyle = '#92400e'; c.fillRect(Math.round(stopX + 6), 104, 24, 5);
+            const signX = Math.round(stopX - 38);
+            c.fillStyle = '#451a03'; c.fillRect(signX + 14, 90, 3, 26); c.fillStyle = '#fef3c7'; c.fillRect(signX - 4, 72, 40, 20);
+            c.fillStyle = '#1e293b'; c.fillRect(signX - 4, 72, 40, 1); c.fillRect(signX - 4, 91, 40, 1);
+            c.font = 'bold 5px "Press Start 2P", monospace'; c.fillStyle = '#15803d';
+            c.fillText('VILLA', signX + 2, 81); c.fillText('CUENCA', signX - 1, 88);
+          }
+          if (townEntElapsed >= 7.3) {
+            c.fillStyle = '#cbd5e1'; c.fillRect(272, 118, 4, 42); c.fillStyle = '#ef4444'; c.fillRect(272, 124, 4, 6); c.fillRect(272, 140, 4, 6);
+          }
+        }
+        if (!townEntBusGone) {
+          const bMov = townEntElapsed < 6.0 || townEntElapsed >= 7.3;
+          const wRot = bMov ? Math.floor(townEntElapsed * (spd > 20 ? 18 : 8)) : 0;
+          const bnc = bMov ? Math.round(Math.sin(townEntElapsed * 22) * 0.9) : 0;
+          const df = townEntElapsed >= 6.0 && townEntElapsed < 7.3 ? Math.min(1, Math.sin(((townEntElapsed - 6.0) / 1.3) * Math.PI) * 1.4) : 0;
+          drawTownEntBus(c, townEntBusX, 92, wRot, bnc, df, townEntElapsed < 6.15);
+          if (bMov || (townEntElapsed >= 4.8 && townEntElapsed <= 6.3)) {
+            for (let s = 0; s < 3; s++) {
+              const ag = (townEntElapsed * 2.5 + s * 0.33) % 1;
+              c.fillStyle = townEntElapsed >= 4.8 && townEntElapsed <= 6.3 ? 'rgba(226,232,240,0.85)' : 'rgba(148,163,184,0.65)';
+              c.fillRect(Math.round(townEntBusX + 94 + ag * 18), Math.round(118 - ag * 12), Math.round(3 + ag * 3), Math.round(2 + ag * 2));
+            }
+          }
+        }
+        if (townEntElapsed >= 6.25) drawTownEntProtagonist(c, townEntPlayer.x, townEntPlayer.y, townEntPlayer.facing, townEntPlayer.walking, townEntPlayer.walkTime);
+        if (townEntPhase === 'walkable') {
+          const pu = Math.floor(townEntElapsed * 4) % 3;
+          for (let i = 0; i < 3; i++) { const ax = 30 - i * 8 - pu * 2; c.fillStyle = i === pu ? '#fef08a' : '#73eff7'; c.fillRect(ax, 130, 2, 2); c.fillRect(ax + 2, 128, 2, 2); c.fillRect(ax + 2, 132, 2, 2); }
+        }
+        c.fillStyle = '#14532d'; c.fillRect(0, 160, 320, 20); c.fillStyle = '#22c55e';
+        for (let gx = 10; gx < 310; gx += 26) { c.fillRect(gx, 163, 4, 3); c.fillRect(gx + 12, 169, 3, 2); }
+        townEntRaf = requestAnimationFrame(townEntTick);
+      }
+
+      function openTownEntrance(pendingSt) {
+        townEntPendingState = pendingSt;
+        appScreen = 'TOWN_ENTRANCE';
+        townEntElapsed = 0; townEntScrollX = 0; townEntPhase = 'bus_travel'; townEntLineIdx = 0; townEntLineElapsed = 0;
+        townEntChugAcc = 0; townEntBrakeDone = false; townEntBusX = 144; townEntBusGone = false;
+        townEntKeys.left = townEntKeys.right = townEntKeys.up = townEntKeys.down = false;
+        townEntPlayer.x = 224; townEntPlayer.y = 122; townEntPlayer.facing = 'left'; townEntPlayer.walking = false; townEntPlayer.walkTime = 0;
+        townEntPlayer.targetX = null; townEntPlayer.targetY = null;
+        $('main-menu-overlay').classList.remove('open');
+        $('newgame-confirm-modal').classList.remove('open');
+        $('hud-root').classList.add('hidden');
+        $('town-entrance-modal').classList.add('open');
+        renderTownEntranceUI();
+        townEntLastT = performance.now();
+        if (!townEntRaf) townEntRaf = requestAnimationFrame(townEntTick);
+      }
+
+      function finishIntroComic() {
+        if (comicRaf) { cancelAnimationFrame(comicRaf); comicRaf = 0; }
+        $('comic-intro-modal').classList.remove('open');
+        const nextSt = comicPendingState || defaultState();
+        comicPendingState = null;
+        resumeAudio();
+        openTownEntrance(nextSt);
+      }
+
       function startNewGameImmediate() {
         const fresh = defaultState();
         fresh.lastSavedAt = Date.now();
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(fresh)); } catch {}
-        enterPlaying(fresh);
+        openIntroComic(fresh);
       }
 
       function enterMainMenu() {
         if (appScreen === 'PLAYING') save();
         stopGameplayIntervals();
+        if (comicRaf) { cancelAnimationFrame(comicRaf); comicRaf = 0; }
+        if (townEntRaf) { cancelAnimationFrame(townEntRaf); townEntRaf = 0; }
+        $('comic-intro-modal').classList.remove('open');
+        $('town-entrance-modal').classList.remove('open');
         appScreen = 'MAIN_MENU';
         menuClock = 0; menuHaulers.length = 0;
         hubContext = null; hoverTarget = null;
@@ -3664,9 +4822,9 @@
         try { window.close(); } catch {}
       }
 
-      $('btn-options').onclick = () => { sfxUiClick(); optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); refreshMainMenuUI(); renderOptionsModal(); };
-      $('btn-menu').onclick = () => { sfxUiClick(); enterMainMenu(); };
-      $('btn-opt-menu').onclick = () => { sfxUiClick(); enterMainMenu(); };
+      $('btn-options').onclick = () => { if (pacoTour.active) return; sfxUiClick(); optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); refreshMainMenuUI(); renderOptionsModal(); };
+      $('btn-menu').onclick = () => { if (pacoTour.active) return; sfxUiClick(); enterMainMenu(); };
+      $('btn-opt-menu').onclick = () => { if (pacoTour.active) return; sfxUiClick(); enterMainMenu(); };
       $('btn-close-options').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
       $('btn-opt-done').onclick = () => { optionsOpen = false; $('options-modal').classList.remove('open'); };
       $('options-modal').onclick = (e) => { if (e.target === $('options-modal')) { optionsOpen = false; $('options-modal').classList.remove('open'); } };
@@ -3677,7 +4835,9 @@
       $('menu-btn-continue').onclick = () => {
         sfxUiClick();
         if (!getSavedSummary()) { refreshMainMenuUI(); return; }
-        enterPlaying(loadState());
+        const loaded = loadState();
+        if (!loaded.mission?.enteredMainMap) openTownEntrance(loaded);
+        else enterPlaying(loaded);
       };
       $('menu-btn-new').onclick = () => {
         sfxUiClick();
@@ -3694,10 +4854,34 @@
       $('newgame-confirm-modal').onclick = (e) => { if (e.target === $('newgame-confirm-modal')) $('newgame-confirm-modal').classList.remove('open'); };
       $('menu-btn-options').onclick = () => { sfxUiClick(); optionsOpen = true; fsError = ''; resizeMsg = ''; $('options-modal').classList.add('open'); refreshMainMenuUI(); renderOptionsModal(); };
       $('menu-btn-exit').onclick = () => { sfxShutdown(); setTimeout(enterExitScreen, 120); };
+      if ($('btn-comic-next')) $('btn-comic-next').onclick = advanceComicPanel;
       $('btn-exit-return').onclick = () => { resumeAudio(); sfxUiClick(); enterMainMenu(); };
 
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
+        if (appScreen === 'INTRO_COMIC') {
+          if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+          if (comicCanAdvance && (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            advanceComicPanel();
+          }
+          return;
+        }
+        if (appScreen === 'TOWN_ENTRANCE') {
+          if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+          if (townEntPhase === 'dialogue' && (k === ' ' || e.key === 'Enter' || e.key === 'ArrowRight')) { advanceTownEntDialogue(); return; }
+          if (townEntPhase === 'walkable') {
+            if (k === 'a' || k === 'arrowleft') townEntKeys.left = true;
+            if (k === 'd' || k === 'arrowright') townEntKeys.right = true;
+            if (k === 'w' || k === 'arrowup') townEntKeys.up = true;
+            if (k === 's' || k === 'arrowdown') townEntKeys.down = true;
+          }
+          return;
+        }
+        if (pacoTour.active) {
+          if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+          return;
+        }
         if (k === 'escape') {
           if (optionsOpen) { optionsOpen = false; $('options-modal').classList.remove('open'); return; }
           if ($('newgame-confirm-modal').classList.contains('open')) { $('newgame-confirm-modal').classList.remove('open'); return; }
@@ -3726,16 +4910,25 @@
       });
       window.addEventListener('keyup', (e) => {
         const k = e.key.toLowerCase();
-        if (k === 'w' || k === 'arrowup') keys.up = false;
-        if (k === 's' || k === 'arrowdown') keys.down = false;
-        if (k === 'a' || k === 'arrowleft') keys.left = false;
-        if (k === 'd' || k === 'arrowright') keys.right = false;
+        if (k === 'w' || k === 'arrowup') { keys.up = false; townEntKeys.up = false; }
+        if (k === 's' || k === 'arrowdown') { keys.down = false; townEntKeys.down = false; }
+        if (k === 'a' || k === 'arrowleft') { keys.left = false; townEntKeys.left = false; }
+        if (k === 'd' || k === 'arrowright') { keys.right = false; townEntKeys.right = false; }
         if (e.code === 'Space') { keys.space = false; spaceHeld = false; }
       });
+      $('town-entrance-canvas').onclick = (e) => {
+        if (appScreen !== 'TOWN_ENTRANCE') return;
+        if (townEntPhase === 'dialogue') { advanceTownEntDialogue(); return; }
+        if (townEntPhase !== 'walkable') return;
+        const r = $('town-entrance-canvas').getBoundingClientRect();
+        townEntPlayer.targetX = Math.max(6, Math.min(258, ((e.clientX - r.left) / r.width) * 320));
+        townEntPlayer.targetY = Math.max(114, Math.min(144, ((e.clientY - r.top) / r.height) * 180));
+      };
+      $('town-ent-bubble-wrap').onclick = advanceTownEntDialogue;
 
       let lastT = performance.now();
       function loop(now) {
-        if (appScreen === 'EXITED') { rafHandle = 0; return; }
+        if (appScreen === 'EXITED' || appScreen === 'INTRO_COMIC' || appScreen === 'TOWN_ENTRANCE') { rafHandle = 0; return; }
         const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; blinkT += dt;
         if (appScreen === 'MAIN_MENU') {
           menuClock += dt;
@@ -3804,6 +4997,90 @@
         if (prCooldown > 0) prCooldown = Math.max(0, prCooldown - dt);
 
         const s = computeStats();
+        if (pacoTour.active) {
+          keys.up = keys.down = keys.left = keys.right = keys.space = false; spaceHeld = false;
+          avatar.targetX = null; avatar.targetY = null; avatar.working = false; nearbyNpc = null;
+          let curStep = PACO_TOUR_STEPS[pacoTour.stepIdx];
+          if (curStep) {
+            if (curStep.kind === 'say') {
+              pacoTour.pacoWalking = false; avatar.walking = false;
+              pacoTour.pacoFacing = curStep.pf || 'right'; avatar.facing = curStep.af || 'left';
+              pacoTour.speechText = curStep.text;
+              if (pacoTour.lastVoicedStep !== pacoTour.stepIdx) {
+                pacoTour.lastVoicedStep = pacoTour.stepIdx;
+                sfxComicVoice('paco');
+              }
+              pacoTour.timer -= dt;
+              if (pacoTour.timer <= 0) {
+                pacoTour.stepIdx++; pacoTour.wpIdx = 0; pacoTour.speechText = null;
+                const nxt = PACO_TOUR_STEPS[pacoTour.stepIdx];
+                if (nxt && nxt.kind === 'say') pacoTour.timer = nxt.dur;
+              }
+            } else {
+              pacoTour.speechText = null;
+              const wp = curStep.pts[pacoTour.wpIdx];
+              if (!wp) {
+                pacoTour.stepIdx++; pacoTour.wpIdx = 0;
+                const nxt = PACO_TOUR_STEPS[pacoTour.stepIdx];
+                if (nxt && nxt.kind === 'say') pacoTour.timer = nxt.dur;
+              } else {
+                const dx = wp.x - pacoTour.pacoX, dy = wp.y - pacoTour.pacoY, dist = Math.hypot(dx, dy), st = curStep.spd * dt;
+                pacoTour.pacoWalking = true; pacoTour.walkTime += dt;
+                if (Math.abs(dx) > 0.35) pacoTour.pacoFacing = dx >= 0 ? 'right' : 'left';
+                if (dist <= Math.max(2, st)) {
+                  pacoTour.pacoX = wp.x; pacoTour.pacoY = wp.y; pacoTour.wpIdx++;
+                } else {
+                  pacoTour.pacoX += (dx / dist) * st; pacoTour.pacoY += (dy / dist) * st;
+                }
+                if (!curStep.pacoOnly) {
+                  const axT = pacoTour.pacoX + 18, ayT = pacoTour.pacoY + 4;
+                  const adx = axT - avatar.x, ady = ayT - avatar.y, ad = Math.hypot(adx, ady);
+                  if (ad > 2) {
+                    const ast = Math.min(ad, (curStep.spd + 16) * dt);
+                    avatar.x += (adx / ad) * ast; avatar.y += (ady / ad) * ast;
+                    avatar.walking = true; avatar.walkTime += dt;
+                    if (Math.abs(adx) > 0.35) avatar.facing = adx >= 0 ? 'right' : 'left';
+                  } else avatar.walking = false;
+                } else {
+                  avatar.walking = false; avatar.facing = 'left';
+                }
+                if (pacoTour.wpIdx >= curStep.pts.length) {
+                  pacoTour.pacoWalking = false; avatar.walking = false;
+                  pacoTour.stepIdx++; pacoTour.wpIdx = 0;
+                  const nxt = PACO_TOUR_STEPS[pacoTour.stepIdx];
+                  if (nxt && nxt.kind === 'say') pacoTour.timer = nxt.dur;
+                }
+              }
+            }
+          }
+          if (pacoTour.stepIdx >= PACO_TOUR_STEPS.length) {
+            pacoTour.active = false; pacoTour.speechText = null; pacoTour.pacoWalking = false; avatar.walking = false;
+            state.mission = { ...(state.mission || { step1Suit: true, step2River: true, enteredTown: true, enteredMainMap: true }), step1Suit: true, enteredTown: true, enteredMainMap: true, step2River: true, step3PacoTour: true };
+            todoOpen = true;
+            if (todoAutoCloseTimer) clearTimeout(todoAutoCloseTimer);
+            todoAutoCloseTimer = setTimeout(() => { todoOpen = false; todoAutoCloseTimer = null; syncUI(); }, 4500);
+            save();
+            sfxCrayonCrossOff();
+            addPopup(avatar.x - 28, avatar.y - 22, '¡PASO 3 TACHADO!', '#4ade80');
+            syncUI();
+          }
+          const playW = Math.max(120, CANVAS_W - hudInsets.left - hudInsets.right), playH = Math.max(100, CANVAS_H - hudInsets.top - hudInsets.bottom);
+          const minCX = -hudInsets.left, maxCX = Math.max(minCX, WORLD_W - hudInsets.left - playW), minCY = -hudInsets.top, maxCY = Math.max(minCY, WORLD_H - hudInsets.top - playH);
+          const camFocusX = pacoTour.active ? (pacoTour.pacoX + avatar.x) * 0.5 : avatar.x;
+          const camFocusY = pacoTour.active ? (pacoTour.pacoY + avatar.y) * 0.5 : avatar.y;
+          const tCX = playW >= WORLD_W ? (WORLD_W - playW) / 2 - hudInsets.left : Math.max(minCX, Math.min(maxCX, camFocusX - (hudInsets.left + playW / 2)));
+          const tCY = playH >= WORLD_H ? (WORLD_H - playH) / 2 - hudInsets.top : Math.max(minCY, Math.min(maxCY, camFocusY - (hudInsets.top + playH / 2)));
+          const lp = 1 - Math.exp(-8 * dt); camera.x += (tCX - camera.x) * lp; camera.y += (tCY - camera.y) * lp;
+          const rPctTour = s.riverPct / 100;
+          if (typeof updateSeagulls === 'function') updateSeagulls(dt, rPctTour, state.dayTime ?? 0.28);
+          for (let i = popups.length - 1; i >= 0; i--) { popups[i].life += dt; popups[i].y -= 18 * dt; if (popups[i].life >= popups[i].maxLife) popups.splice(i, 1); }
+          ctx.imageSmoothingEnabled = false;
+          renderScene(s, false);
+          drawBulletinTV();
+          uiAcc += dt; if (uiAcc >= 0.066) { uiAcc = 0; syncUI(); }
+          rafHandle = requestAnimationFrame(loop);
+          return;
+        }
         const remSetLoop = new Set(state.removedObstacles || []);
         const inTallGrass = detectTallGrassOverlap(avatar.x, avatar.y, remSetLoop);
         const spd = 94 * s.speedMult * (inTallGrass ? 0.36 : 1);
@@ -3956,12 +5233,12 @@
         }
 
         const pLit = s.lps * dt, totLit = pLit + exL;
-        if (!state.weather) state.weather = { kind: 'clear', timer: 38, duration: 38 };
+        if (!state.weather) state.weather = { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC };
         state.weather.timer -= dt;
         if (state.weather.timer <= 0) {
-          if (state.weather.kind === 'clear') { const dur = 12 + Math.random() * 5; state.weather = { kind: 'cloudy', timer: dur, duration: dur }; }
-          else if (state.weather.kind === 'cloudy') { const dur = 18 + Math.random() * 8; state.weather = { kind: 'rain', timer: dur, duration: dur }; rainPopAcc = 2.6; }
-          else { const dur = (state.riverWaterPct < 45 ? 22 : 32) + Math.random() * 14; state.weather = { kind: 'clear', timer: dur, duration: dur }; }
+          if (state.weather.kind === 'clear') { state.weather = { kind: 'cloudy', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC }; }
+          else if (state.weather.kind === 'cloudy') { state.weather = { kind: 'rain', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC }; rainPopAcc = 2.6; }
+          else { state.weather = { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC }; }
         }
         state.dayTime = ((typeof state.dayTime === 'number' ? state.dayTime : 0.28) + dt / 180) % 1;
         const rGain = state.weather.kind === 'rain' ? RAIN_RECHARGE * dt : 0;
@@ -3984,6 +5261,39 @@
         state.tankWater = actC > 0 ? sumW / actC : 0; state.heat = maxH;
         if (state.heat >= 100) { state.heat = 100; state.overheated = true; sfxAlert(); } else if (state.overheated && state.heat < 80) state.overheated = false;
         state.publicOpinion = Math.max(-100, Math.min(100, state.publicOpinion + s.netOp * dt + manOp));
+
+        if (playerSpeech) {
+          playerSpeech.timer -= dt;
+          if (playerSpeech.timer <= 0) playerSpeech = null;
+        }
+        if (!state.mission) state.mission = { step1Suit: true, step2River: true, step3PacoTour: true, enteredTown: true, enteredMainMap: true };
+        let missionDirty = false;
+        if (!state.mission.enteredTown) {
+          state.mission.enteredTown = true; state.mission.enteredMainMap = true; missionDirty = true;
+        }
+        if (!state.mission.step2River && (avatar.x <= 198 || (avatar.x <= 214 && avatar.y >= 245))) {
+          state.mission.step2River = true; missionDirty = true; todoOpen = true;
+          sfxCrayonCrossOff();
+          addPopup(avatar.x - 28, avatar.y - 22, '¡PASO 2 TACHADO!', '#38bdf8');
+        }
+        if (missionDirty) { save(); syncUI(); }
+        if (!state.mission.step3PacoTour && Math.hypot(avatar.x - 184, avatar.y - 112) <= 36) {
+          if (!state.mission.step2River) {
+            state.mission.enteredTown = true; state.mission.enteredMainMap = true; state.mission.step2River = true; todoOpen = true;
+            sfxCrayonCrossOff();
+            addPopup(avatar.x - 28, avatar.y - 22, '¡PASO 2 TACHADO!', '#38bdf8');
+          }
+          const st0 = PACO_TOUR_STEPS[0];
+          pacoTour.active = true; pacoTour.stepIdx = 0; pacoTour.wpIdx = 0;
+          pacoTour.timer = st0.kind === 'say' ? st0.dur : 0; pacoTour.lastVoicedStep = -1;
+          pacoTour.pacoX = 184; pacoTour.pacoY = 112; pacoTour.pacoFacing = 'right'; pacoTour.pacoWalking = false; pacoTour.walkTime = 0;
+          pacoTour.speechText = st0.kind === 'say' ? st0.text : null;
+          avatar.targetX = null; avatar.targetY = null; avatar.walking = false; avatar.working = false; avatar.facing = 'left';
+          keys.up = keys.down = keys.left = keys.right = keys.space = false; spaceHeld = false;
+          pendingObstacleId = null; hoverTarget = null; hubContext = null; optionsOpen = false;
+          $('options-modal').classList.remove('open'); $('reset-modal').classList.remove('open');
+          renderUpgradeHubModal(); syncUI();
+        }
 
         let bestNpc = null, bestD = 34;
         NPCS.forEach((n) => { const d = Math.hypot(avatar.x - n.x, avatar.y - n.y); if (d <= bestD) { bestD = d; bestNpc = { id: n.id, name: n.name, role: n.role, text: getNpcDialogue(n, s) }; } });
@@ -4068,10 +5378,15 @@
           if (pacoTrip.phase === 'idle') {
             pacoTrip.pacoX = 184; pacoTrip.pacoY = 112; pacoTrip.pacoFacing = 'left';
             pacoTrip.boatX = dockX; pacoTrip.boatY = dockY; pacoTrip.boatFacing = 'left';
-            pacoTrip.netProgress = 0; pacoTrip.caughtFish = 0; pacoTrip.timer += dt;
-            if (pacoTrip.timer >= PACO_TRIP_INTERVAL) {
-              if (rPct >= 0.2) { pacoTrip.timer = 0; pacoTrip.phase = 'to_pier'; pacoTrip.phaseTime = 0; }
-              else pacoTrip.timer = PACO_TRIP_INTERVAL - 15;
+            pacoTrip.netProgress = 0; pacoTrip.caughtFish = 0;
+            if (!state.mission || state.mission.step3PacoTour) {
+              pacoTrip.timer += dt;
+              if (pacoTrip.timer >= PACO_TRIP_INTERVAL) {
+                if (rPct >= 0.2) { pacoTrip.timer = 0; pacoTrip.phase = 'to_pier'; pacoTrip.phaseTime = 0; }
+                else pacoTrip.timer = PACO_TRIP_INTERVAL - 15;
+              }
+            } else {
+              pacoTrip.timer = 0;
             }
           } else if (pacoTrip.phase === 'to_pier') {
             pacoTrip.boatX = dockX; pacoTrip.boatY = dockY; pacoTrip.pacoFacing = 'left';

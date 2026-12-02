@@ -5,6 +5,15 @@ export interface AudioMixerConfig {
   ambientVolume: number; // 0..100
 }
 
+export type ComicVoiceCharacter =
+  | 'kid'
+  | 'robot'
+  | 'rabbit'
+  | 'parents'
+  | 'villain'
+  | 'tailor'
+  | 'paco';
+
 class RetroAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -416,6 +425,490 @@ class RetroAudioEngine {
       osc.start(t);
       osc.stop(t + 0.15);
     });
+  }
+
+
+  public playComicPanelFlip(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.065);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  public playCrayonCrossOff(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const strokes: [number, number, number][] = [
+      [260, 440, 0],
+      [340, 560, 0.06],
+      [480, 740, 0.12],
+    ];
+    strokes.forEach(([f0, f1, off]) => {
+      const t = now + off;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + 0.05);
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    });
+  }
+
+  public playComicVoice(character: ComicVoiceCharacter): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    if (character === 'robot') {
+      // Electronic servo & data chirp bursts
+      const bleeps: [number, number, number][] = [
+        [620, 980, 0],
+        [440, 440, 0.065],
+        [1160, 780, 0.13],
+        [520, 1240, 0.195],
+        [880, 660, 0.27],
+      ];
+      bleeps.forEach(([f0, f1, off]) => {
+        const t = now + off;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f0, t);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t + 0.05);
+        gain.gain.setValueAtTime(0.065, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.058);
+        osc.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.start(t);
+        osc.stop(t + 0.062);
+      });
+      return;
+    }
+
+    if (character === 'rabbit') {
+      // Tiny sniff noise + mischievous high furry squeaks
+      const bufLen = Math.floor(ctx.sampleRate * 0.07);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2200, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.08, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.sfxGain);
+      noise.start(now);
+
+      [980, 1340, 1120, 1520].forEach((freq, idx) => {
+        const t = now + 0.07 + idx * 0.055;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.24, t + 0.04);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+        osc.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.start(t);
+        osc.stop(t + 0.05);
+      });
+      return;
+    }
+
+    if (character === 'kid') {
+      // Youthful expressive mumble ("murmullo del niño")
+      const syllables: [number, number, number][] = [
+        [330, 390, 0],
+        [410, 355, 0.065],
+        [370, 445, 0.135],
+        [430, 380, 0.21],
+        [395, 460, 0.28],
+      ];
+      syllables.forEach(([f0, f1, off]) => {
+        const t = now + off;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.linearRampToValueAtTime(f1, t + 0.052);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1100, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.11, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.start(t);
+        osc.stop(t + 0.065);
+      });
+      return;
+    }
+
+    if (character === 'parents') {
+      // Deadpan sighing parent murmur
+      const syllables: [number, number, number][] = [
+        [185, 165, 0],
+        [172, 154, 0.1],
+        [160, 142, 0.2],
+        [148, 128, 0.3],
+      ];
+      syllables.forEach(([f0, f1, off]) => {
+        const t = now + off;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.linearRampToValueAtTime(f1, t + 0.08);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(640, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.095, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.start(t);
+        osc.stop(t + 0.095);
+      });
+      return;
+    }
+
+    if (character === 'tailor') {
+      // Peppy boutique tailor chatter
+      [420, 520, 460, 580, 640].forEach((freq, idx) => {
+        const t = now + idx * 0.058;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.linearRampToValueAtTime(freq * 1.1, t + 0.045);
+        gain.gain.setValueAtTime(0.085, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.052);
+        osc.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.start(t);
+        osc.stop(t + 0.056);
+      });
+      return;
+    }
+
+    if (character === 'paco') {
+      // Warm folksy fisherman murmur
+      const syllables: [number, number, number][] = [
+        [205, 232, 0],
+        [242, 212, 0.08],
+        [196, 224, 0.16],
+        [218, 192, 0.24],
+      ];
+      syllables.forEach(([f0, f1, off]) => {
+        const t = now + off;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.linearRampToValueAtTime(f1, t + 0.065);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(760, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.105, t + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.074);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.sfxGain!);
+        osc.start(t);
+        osc.stop(t + 0.08);
+      });
+      return;
+    }
+
+    // 'villain' (Adult CEO): deep smug corporate baritone murmur
+    const villainSyllables: [number, number, number][] = [
+      [142, 162, 0],
+      [155, 134, 0.085],
+      [130, 148, 0.17],
+      [146, 176, 0.255],
+    ];
+    villainSyllables.forEach(([f0, f1, off]) => {
+      const t = now + off;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.linearRampToValueAtTime(f1, t + 0.072);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(540, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.075, t + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    });
+  }
+
+  public playComicRobotExplosion(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    // 1. Classic 4-note Windows-style shutdown chime, remixed & glitched as the robot shorts out
+    const shutdownNotes: [number, number, number][] = [
+      [830.61, 0.0, 0.18],   // G#5
+      [622.25, 0.18, 0.18],  // D#5
+      [415.30, 0.36, 0.18],  // G#4
+      [466.16, 0.54, 0.26],  // A#4
+    ];
+    shutdownNotes.forEach(([freq, offset, dur]) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc2.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc2.frequency.setValueAtTime(freq * 0.5, t);
+      gain.gain.setValueAtTime(0.095, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      osc2.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc2.start(t);
+      osc.stop(t + dur + 0.02);
+      osc2.stop(t + dur + 0.02);
+    });
+
+    // 2. Remix glitch stutter & pitch-melt + comedic mega-boom
+    [466.16, 466.16, 311.13, 185.0].forEach((freq, idx) => {
+      const t = now + 0.80 + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * 0.45), t + 0.07);
+      gain.gain.setValueAtTime(0.075, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    });
+
+    const bufLen = Math.floor(ctx.sampleRate * 0.55);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufLen, 1.25);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1850, now + 0.95);
+    filter.frequency.exponentialRampToValueAtTime(110, now + 1.48);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.2, now + 0.95);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.sfxGain);
+    noise.start(now + 0.95);
+  }
+
+  public playComicVillainChord(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const steps: [number, number][] = [
+      [196.0, 0],
+      [233.08, 0.11],
+      [293.66, 0.22],
+      [146.83, 0.34],
+    ];
+    steps.forEach(([freq, offset]) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.065, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.26);
+    });
+  }
+
+  public playComicThunder(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    // 1. Sharp initial lightning crackle snap
+    const snapLen = Math.floor(ctx.sampleRate * 0.14);
+    const snapBuf = ctx.createBuffer(1, snapLen, ctx.sampleRate);
+    const snapData = snapBuf.getChannelData(0);
+    for (let i = 0; i < snapLen; i++) {
+      snapData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / snapLen, 2.2);
+    }
+    const snapSrc = ctx.createBufferSource();
+    snapSrc.buffer = snapBuf;
+    const snapHp = ctx.createBiquadFilter();
+    snapHp.type = 'bandpass';
+    snapHp.frequency.setValueAtTime(1650, now);
+    snapHp.Q.setValueAtTime(0.8, now);
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(0.24, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    snapSrc.connect(snapHp);
+    snapHp.connect(snapGain);
+    snapGain.connect(this.sfxGain);
+    snapSrc.start(now);
+
+    // 2. Deep brown-noise rolling thunderclap with secondary echo peaks
+    const dur = 2.5;
+    const bufLen = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const tSec = i / ctx.sampleRate;
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.04 * white) / 1.04;
+      // Multi-peaked realistic thunder envelope (main boom + rolling echoes)
+      const peak1 = Math.exp(-Math.pow((tSec - 0.1) / 0.18, 2));
+      const peak2 = 0.72 * Math.exp(-Math.pow((tSec - 0.58) / 0.28, 2));
+      const peak3 = 0.45 * Math.exp(-Math.pow((tSec - 1.15) / 0.36, 2));
+      const tail = Math.max(0, 1 - tSec / dur);
+      const env = Math.min(1, peak1 + peak2 + peak3 + 0.18 * tail * tail);
+      data[i] = Math.max(-1, Math.min(1, lastOut * 5.2 * env * tail));
+    }
+    const thunderSrc = ctx.createBufferSource();
+    thunderSrc.buffer = buf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(680, now);
+    lp.frequency.exponentialRampToValueAtTime(175, now + 0.55);
+    lp.frequency.exponentialRampToValueAtTime(75, now + dur);
+    const thunderGain = ctx.createGain();
+    thunderGain.gain.setValueAtTime(0.45, now);
+    thunderGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    thunderSrc.connect(lp);
+    lp.connect(thunderGain);
+    thunderGain.connect(this.sfxGain);
+    thunderSrc.start(now);
+
+    // 3. Sub-bass pressure thump
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(68, now + 0.03);
+    subOsc.frequency.exponentialRampToValueAtTime(26, now + 0.75);
+    subGain.gain.setValueAtTime(0.24, now + 0.03);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+    subOsc.connect(subGain);
+    subGain.connect(this.sfxGain);
+    subOsc.start(now + 0.03);
+    subOsc.stop(now + 0.8);
+  }
+
+  public playBusEngineChug(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(52, now);
+    osc.frequency.setValueAtTime(48, now + 0.09);
+
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(220, now);
+
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+    osc.connect(lp);
+    lp.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  public playBusAirBrake(): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+
+    // 1. Low diesel brake downshift groan
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(98, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.62);
+    oscGain.gain.setValueAtTime(0.09, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    osc.connect(oscGain);
+    oscGain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.68);
+
+    // 2. Pneumatic air-brake hiss ("¡PSSSHHH!")
+    const len = Math.floor(ctx.sampleRate * 0.55);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.3);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2800, now + 0.28);
+    bp.Q.setValueAtTime(0.9, now + 0.28);
+    const airGain = ctx.createGain();
+    airGain.gain.setValueAtTime(0.001, now);
+    airGain.gain.linearRampToValueAtTime(0.22, now + 0.34);
+    airGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    src.connect(bp);
+    bp.connect(airGain);
+    airGain.connect(this.sfxGain);
+    src.start(now + 0.26);
   }
 
   public suspendAudio(): void {

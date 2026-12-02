@@ -11,6 +11,7 @@ import {
   MinimapPosition,
   NPCS,
   ObstacleKind,
+  PacoTourGuideState,
   PlayerAvatarState,
   PLOT_CONFIG_MAP,
   PlotConfig,
@@ -19,6 +20,7 @@ import {
   SERVER_PLOTS,
   STATIONS,
   UpgradeEffect,
+  WEATHER_PHASE_DURATION_SEC,
   WeatherState,
   WORLD_H,
   WORLD_OBSTACLES,
@@ -669,8 +671,9 @@ export class PixelSceneRenderer {
     avatar: PlayerAvatarState,
     manualPumping: boolean,
     insets: HudInsets = DEFAULT_INSETS,
-    weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 },
-    cameraFocus?: { x: number; y: number }
+    weather: WeatherState = { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC },
+    cameraFocus?: { x: number; y: number },
+    lockPacoIdle = false
   ): void {
     this.blinkTimer += dt;
     this.currentWeatherKind = weather.kind;
@@ -908,7 +911,16 @@ export class PixelSceneRenderer {
       }
     }
 
-    this.updatePacoTrip(dt, riverPct);
+    if (lockPacoIdle) {
+      this.pacoTrip.phase = 'idle';
+      this.pacoTrip.phaseTime = 0;
+      this.pacoTrip.pacoX = 184;
+      this.pacoTrip.pacoY = 112;
+      this.pacoTrip.pacoFacing = 'left';
+      this.pacoTrip.caughtFish = 0;
+    } else {
+      this.updatePacoTrip(dt, riverPct);
+    }
     this.updateMateoFamily(dt, riverPct);
     this.updateFountainKids(dt, riverPct);
     this.updateRain(dt, weather);
@@ -1420,8 +1432,10 @@ export class PixelSceneRenderer {
     insets: HudInsets = DEFAULT_INSETS,
     displayOpts: RenderDisplayOptions = DEFAULT_DISPLAY_OPTIONS,
     hoverTarget: WorldHoverTarget | null = null,
-    weather: WeatherState = { kind: 'clear', timer: 30, duration: 30 },
-    haulers: HaulerEntity[] = []
+    weather: WeatherState = { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC },
+    haulers: HaulerEntity[] = [],
+    pacoTour: PacoTourGuideState | null = null,
+    playerSpeech: string | null = null
   ): void {
     const camX = Math.round(this.camera.x);
     const camY = Math.round(this.camera.y);
@@ -1482,7 +1496,9 @@ export class PixelSceneRenderer {
       camX,
       camY,
       insets,
-      hoverTarget
+      hoverTarget,
+      pacoTour,
+      playerSpeech
     );
 
     ctx.restore();
@@ -1728,6 +1744,29 @@ export class PixelSceneRenderer {
     for (let px = 154; px < 186; px += 5) {
       ctx.fillRect(px, 98, 1, 14);
     }
+
+    // Top-Left One-Way Entrance Dirt Trail & Locked Wooden Gate (from Town Entrance)
+    ctx.fillStyle = '#6b5344';
+    ctx.fillRect(240, 12, 26, 140);
+    ctx.fillStyle = '#574133';
+    ctx.fillRect(239, 12, 1, 140);
+    ctx.fillRect(266, 12, 1, 140);
+    for (let sy = 20; sy < 148; sy += 16) {
+      ctx.fillStyle = '#856a58';
+      ctx.fillRect(245 + (sy % 7), sy, 3, 2);
+      ctx.fillRect(256 - (sy % 5), sy + 6, 2, 2);
+    }
+    // Closed wooden barrier blocking any return up the trail
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(236, 8, 4, 10);
+    ctx.fillRect(266, 8, 4, 10);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(236, 10, 34, 3);
+    ctx.fillRect(236, 14, 34, 2);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(251, 11, 4, 4);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(252, 12, 2, 2);
 
     // Poblado "Villa Cuenca" Cobblestone Plaza & Connecting Street (SE)
     ctx.fillStyle = riverPct >= 0.45 ? '#475569' : '#57534e';
@@ -4127,7 +4166,9 @@ export class PixelSceneRenderer {
     camX: number,
     camY: number,
     insets: HudInsets,
-    hoverTarget: WorldHoverTarget | null
+    hoverTarget: WorldHoverTarget | null,
+    pacoTour: PacoTourGuideState | null = null,
+    playerSpeech: string | null = null
   ): void {
     const u = state.upgrades;
     const riverPct = stats.riverHealthPct / 100;
@@ -4233,8 +4274,8 @@ export class PixelSceneRenderer {
 
     // NPCs (with custom blacksmith hammering, baker hat, greengrocer apron, farmer hat)
     for (const npc of NPCS) {
-      if (npc.id === 'paco' && this.pacoTrip.phase !== 'idle') {
-        continue; // Rendered dynamically via renderPacoBoatAndNet during fishing trip
+      if (npc.id === 'paco' && (this.pacoTrip.phase !== 'idle' || pacoTour?.active)) {
+        continue; // Rendered dynamically via renderPacoBoatAndNet or guided tour
       }
       const nx = Math.round(npc.x - 4);
       const bobIdle = npc.id === 'bruno' ? 0 : Math.round(Math.sin(this.blinkTimer * 3 + npc.x * 0.05) * 0.6);
@@ -4345,6 +4386,38 @@ export class PixelSceneRenderer {
         ctx.fillRect(Math.round(npc.x), ny - 6 + bob, 1, 1);
         ctx.fillRect(Math.round(npc.x + 2), ny - 6 + bob, 1, 1);
       }
+    }
+
+    // Dynamic Don Paco during his Guided Tour Cutscene
+    if (pacoTour?.active) {
+      const px = Math.round(pacoTour.pacoX - 4);
+      const stride = pacoTour.pacoWalking ? Math.round(Math.sin(pacoTour.walkTime * 11) * 1) : 0;
+      const bob = pacoTour.pacoWalking
+        ? -Math.round(Math.abs(Math.sin(pacoTour.walkTime * 11)) * 1)
+        : Math.round(Math.sin(this.blinkTimer * 3) * 0.5);
+      const py = Math.round(pacoTour.pacoY - 10 + bob);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(Math.round(pacoTour.pacoX - 3), Math.round(pacoTour.pacoY + 1), 6, 2);
+      // Gray hair & fisherman cap brim
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(px + 1, py, 6, 3);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(pacoTour.pacoFacing === 'right' ? px + 2 : px, py + 1, 6, 1);
+      // Face & eye
+      ctx.fillStyle = '#f4ccb8';
+      ctx.fillRect(px + 2, py + 2, 4, 3);
+      ctx.fillStyle = '#181e28';
+      ctx.fillRect(pacoTour.pacoFacing === 'right' ? px + 5 : px + 2, py + 3, 1, 1);
+      // Sky-blue fisherman shirt & vest
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(px + 1, py + 5, 6, 4);
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(px + 2, py + 6, 4, 3);
+      // Walking legs
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px + 2 + stride, py + 9, 2, 2);
+      ctx.fillRect(px + 4 - stride, py + 9, 2, 2);
     }
 
     // Salaried Water Hauler NPCs (`tankLevel` 1..6): Crawl -> Walk -> Run -> Jump
@@ -4648,7 +4721,29 @@ export class PixelSceneRenderer {
       ctx.globalAlpha = 1;
     }
 
-    if (nearbyNpc) {
+    if (pacoTour?.active && pacoTour.speechText) {
+      this.drawWordWrappedBubble(
+        ctx,
+        pacoTour.pacoX,
+        pacoTour.pacoY,
+        'Don Paco',
+        pacoTour.speechText,
+        camX,
+        camY,
+        insets
+      );
+    } else if (!pacoTour?.active && playerSpeech) {
+      this.drawWordWrappedBubble(
+        ctx,
+        avatar.x,
+        avatar.y,
+        'Protagonista',
+        playerSpeech,
+        camX,
+        camY,
+        insets
+      );
+    } else if (!pacoTour?.active && nearbyNpc) {
       const npcObj = NPCS.find((n) => n.id === nearbyNpc.id);
       if (npcObj) {
         this.drawWordWrappedBubble(

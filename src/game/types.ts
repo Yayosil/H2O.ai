@@ -81,6 +81,7 @@ export interface WeatherState {
 }
 
 export const RAIN_RECHARGE_PCT_PER_SEC = 0.38;
+export const WEATHER_PHASE_DURATION_SEC = 600; // 10 minutes per weather change
 
 export type DayPhase = 'dawn' | 'day' | 'dusk' | 'night';
 
@@ -90,6 +91,24 @@ export function getDayPhase(dayTime: number): DayPhase {
   if (t >= 0.22 && t < 0.68) return 'day';
   if (t >= 0.68 && t < 0.82) return 'dusk';
   return 'night';
+}
+
+export interface MissionProgress {
+  step1Suit: boolean;
+  step2River: boolean;
+  step3PacoTour: boolean;
+  enteredTown: boolean;
+  enteredMainMap?: boolean;
+}
+
+export interface PacoTourGuideState {
+  active: boolean;
+  pacoX: number;
+  pacoY: number;
+  pacoFacing: 'left' | 'right';
+  pacoWalking: boolean;
+  walkTime: number;
+  speechText: string | null;
 }
 
 export interface GameState {
@@ -103,6 +122,7 @@ export interface GameState {
   weather: WeatherState;
   dayTime: number; // 0..1 continuous diurnal clock (0.28 = morning)
   removedObstacles: string[];
+  mission: MissionProgress;
   plots: Record<PlotId, PlotState>;
   publicOpinion: number;
   overheated: boolean;
@@ -545,6 +565,8 @@ function buildGreenZoneTallGrass(): WorldObstacleDef[] {
     // NW Riverbank landmarks (Sign, Glacier, Pescaderia, Dirt path, Pier, Don Paco)
     { x: 163, y: 14, w: 30, h: 46 },
     { x: 163, y: 72, w: 72, h: 80 },
+    // NW Top-Left One-Way Entrance Corridor from Town Entrance path
+    { x: 234, y: 13, w: 38, h: 140 },
     // Campus props & NPCs
     { x: 241, y: 237, w: 54, h: 48 }, // Turbine pad & initial spawn
     { x: 163, y: 327, w: 28, h: 80 }, // Aquifer drill (all levels)
@@ -985,9 +1007,16 @@ export function createInitialState(): GameState {
     tankWater: 74,
     carriedWater: 0,
     riverWaterPct: 100,
-    weather: { kind: 'clear', timer: 38, duration: 38 },
+    weather: { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC },
     dayTime: 0.28,
     removedObstacles: [],
+    mission: {
+      step1Suit: true,
+      step2River: false,
+      step3PacoTour: false,
+      enteredTown: false,
+      enteredMainMap: false,
+    },
     plots: createInitialPlots(),
     publicOpinion: 35,
     overheated: false,
