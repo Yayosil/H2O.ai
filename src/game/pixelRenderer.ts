@@ -1695,6 +1695,31 @@ export class PixelSceneRenderer {
     }
   }
 
+  private terrainArt = new Map<string, HTMLImageElement>();
+
+  private paintTerrainArt(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, h: number): boolean {
+    let image = this.terrainArt.get(name);
+    if (!image) {
+      image = new Image();
+      image.src = import.meta.env.BASE_URL + 'art/terrain/' + name + '.png';
+      this.terrainArt.set(name, image);
+    }
+    if (!image.complete || image.naturalWidth !== 128 || image.naturalHeight !== 32) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    for (let ty = 0; ty < h; ty += 32) {
+      for (let tx = 0; tx < w; tx += 32) {
+        const seed = (Math.imul((tx >> 5) + 1, 73856093) ^ Math.imul((ty >> 5) + 1, 19349663)) >>> 0;
+        ctx.drawImage(image, (seed % 4) * 32, 0, 32, 32, x + tx, y + ty, 32, 32);
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
   private renderTerrainLayer(
     ctx: CanvasRenderingContext2D,
     state: GameState,
@@ -1746,6 +1771,8 @@ export class PixelSceneRenderer {
         }
       }
     }
+
+    this.paintTerrainArt(ctx, riverPct > 0.5 ? 'healthy' : riverPct > 0.22 ? 'dry' : 'critical', 0, 0, WORLD_W, WORLD_H);
 
     // Greenwash Lv 4+: Fake bright-green astro-turf strips painted near river & courtyard
     if (u.greenwash >= 4) {
@@ -1826,6 +1853,10 @@ export class PixelSceneRenderer {
       for (let cx = 448; cx < 912; cx += 12) {
         ctx.fillRect(cx + ((cy * 3) % 5), cy, 5, 3);
       }
+    }
+    if (this.paintTerrainArt(ctx, 'stone', 444, 420, 474, 88) && riverPct < 0.5) {
+      ctx.fillStyle = 'rgba(105, 68, 35, ' + ((0.5 - water) * 0.9) + ')';
+      ctx.fillRect(444, 420, 474, 88);
     }
     // Progressive plaza pavement cracks & dust as the river dries
     if (riverPct < 0.65) {
