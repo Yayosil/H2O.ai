@@ -313,7 +313,7 @@ export class ConceptArt {
   // The impact pool and channel overlap in world space; a feathered tail
   // removes the horizontal seam without painting over the side rocks.
   private fallsOutlet(ctx: CanvasRenderingContext2D, shallow: HTMLImageElement, health: number, time: number): void {
-    const start=health<.40?52:67, end=91;
+    const start=52+15*smoothstep(.25,.55,health), end=91;
     const c=this.outletCanvas??(this.outletCanvas=document.createElement('canvas'));
     if(c.width!==128||c.height!==48){c.width=128;c.height=48;}
     const oc=c.getContext('2d');
@@ -377,8 +377,8 @@ export class ConceptArt {
     const wet=smoothstep(.02,.065,health);
     if(wet<=0)return;
     const lipY=18, impactY=55;
-    const split=smoothstep(.10,.24,health);
-    const stream=smoothstep(.08,.24,health);
+    const split=smoothstep(.12,.24,health);
+    const stream=smoothstep(.10,.24,health);
     const laneOffset=2+health*7;
     for(let lane=0;lane<2;lane++){
       const weight=wet*(lane===0?1:split);
