@@ -1,0 +1,150 @@
+/**
+ * H2O.AI — terreno de producción, paquete 1.
+ * Atlas PNG 192×32, seis celdas de 32×32 extraídas de la propuesta aprobada.
+ * Orden: césped, estrés, sequía, tierra, adoquín, adoquín seco.
+ * Solo superficie visual: los obstáculos, estaciones y colisiones siguen en types.ts.
+ * Mantener coordenadas de mundo y no regenerar texturas cada fotograma.
+ */
+type Rect = readonly [number,number,number,number];
+const STONE_PATHS: readonly Rect[] = [
+  [192,152,28,204],[192,152,606,24],[192,332,606,24],
+  [500,152,24,204],[774,152,24,204],
+  [668,353,40,70],[444,420,474,88],
+];
+const DIRT_PATHS: readonly Rect[] = [[176,98,44,56],[240,12,26,142]];
+const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+function noise(x:number,y:number):number {
+  const h=Math.imul(x,73856093)^Math.imul(y,19349663);
+  return ((h^(h>>>13))>>>0)%5-2;
+}
+// Las uniones se rellenan juntas: ninguna junta artificial en cruces y T.
+function roughPath(rects:readonly Rect[],margin=0):Path2D {
+  const path=new Path2D();
+  for(const [x0,y0,w0,h0] of rects){
+    const x=x0-margin,y=y0-margin,w=w0+margin*2,h=h0+margin*2;
+    path.moveTo(x,y);
+    for(let p=6;p<w;p+=6)path.lineTo(x+p,y+noise(x0+p,y0));
+    path.lineTo(x+w,y);
+    for(let p=6;p<h;p+=6)path.lineTo(x+w+noise(x0+w0,y0+p),y+p);
+    path.lineTo(x+w,y+h);
+    for(let p=w-6;p>0;p-=6)path.lineTo(x+p,y+h+noise(x0+p,y0+h0));
+    path.lineTo(x,y+h);
+    for(let p=h-6;p>0;p-=6)path.lineTo(x+noise(x0,y0+p),y+p);
+    path.closePath();
+  }
+  return path;
+}
+
+export class TerrainArt {
+  private atlas?:HTMLImageElement;
+  private tiles?:HTMLCanvasElement[];
+  private patterns=new WeakMap<CanvasRenderingContext2D,CanvasPattern[]>();
+  private roads?:{stone:Path2D;dirt:Path2D;stoneEdge:Path2D;dirtEdge:Path2D};
+  private rain=0;
+  private lastTime:number|null=null;
+
+  private prepare(ctx:CanvasRenderingContext2D):CanvasPattern[]|undefined {
+    if(!this.atlas){
+      this.atlas=new Image();
+      this.atlas.src=import.meta.env.BASE_URL+'art/reboot/terrain-production.png';
+    }
+    const atlas=this.atlas;
+    if(!atlas.complete||atlas.naturalWidth!==192||atlas.naturalHeight!==32)return undefined;
+    if(!this.tiles){
+      const tiles:HTMLCanvasElement[]=[];
+      for(let i=0;i<6;i++){
+        const canvas=document.createElement('canvas');
+        canvas.width=64;canvas.height=64;
+        const c=canvas.getContext('2d');
+        if(!c)return undefined;
+        c.imageSmoothingEnabled=false;
+        // Reflejo en ambos ejes: bordes idénticos, sin líneas de mosaico.
+        for(let y=0;y<2;y++)for(let x=0;x<2;x++){
+          c.save();c.translate(x*32+(x?32:0),y*32+(y?32:0));
+          c.scale(x?-1:1,y?-1:1);
+          c.drawImage(atlas,i*32,0,32,32,0,0,32,32);c.restore();
+        }
+        tiles.push(canvas);
+      }
+      this.tiles=tiles;
+    }
+    let patterns=this.patterns.get(ctx);
+    if(!patterns){
+      const created:CanvasPattern[]=[];
+      for(const tile of this.tiles){
+        const pattern=ctx.createPattern(tile,'repeat');
+        if(!pattern)return undefined;
+        created.push(pattern);
+      }
+      patterns=created;this.patterns.set(ctx,patterns);
+    }
+    return patterns;
+  }
+
+  private paint(ctx:CanvasRenderingContext2D,p:CanvasPattern,rect:Rect,alpha=1):void{
+    if(alpha<=0)return;
+    ctx.save();ctx.globalAlpha*=alpha;ctx.fillStyle=p;ctx.fillRect(...rect);ctx.restore();
+  }
+
+  /** True solo cuando el atlas completo está listo. Si falta, usar arte previo. */
+  landscape(ctx:CanvasRenderingContext2D,w:number,h:number,health:number,time:number,raining:boolean):boolean{
+    const p=this.prepare(ctx);if(!p)return false;
+    const water=clamp(health),bounds:Rect=[0,0,w,h];
+    if(!this.roads)this.roads={
+      stone:roughPath(STONE_PATHS),dirt:roughPath(DIRT_PATHS),
+      stoneEdge:roughPath(STONE_PATHS,2),dirtEdge:roughPath(DIRT_PATHS,2),
+    };
+    const roads=this.roads;
+    const dt=this.lastTime===null?0:Math.max(0,Math.min(.1,time-this.lastTime));
+    this.lastTime=time;
+    this.rain+=(Number(raining)-this.rain)*(1-Math.exp(-1.2*dt));
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    // Suavizar contraste del fondo para destacar hierba, rocas y árboles reales.
+    const base=water<.5?[117+8*water,83+44*water,53]:[125-65*(water-.5)/.5,105+12*(water-.5)/.5,53];
+    ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
+    ctx.fillRect(0,0,w,h);
+    const low=water<.5?2:1,high=water<.5?1:0,blend=water<.5?water*2:(water-.5)*2;
+    ctx.save();ctx.globalAlpha*=.66;
+    // Primero base opaca del mosaico, después mezcla continua entre biomas.
+    this.paint(ctx,p[low],bounds);
+    this.paint(ctx,p[high],bounds,blend);
+    ctx.restore();
+    ctx.fillStyle='rgba(67,49,25,.30)';ctx.fill(roads.dirtEdge);
+    ctx.save();ctx.clip(roads.dirt);this.paint(ctx,p[3],bounds);
+    ctx.fillStyle='rgba(75,47,24,'+(.20*(1-water))+')';ctx.fillRect(0,0,w,h);
+    ctx.restore();
+    ctx.fillStyle='rgba(60,51,36,.36)';ctx.fill(roads.stoneEdge);
+    ctx.save();ctx.clip(roads.stone);
+    this.paint(ctx,p[4],bounds);this.paint(ctx,p[5],bounds,1-water);
+    if(this.rain>.01){
+      ctx.fillStyle='rgba(24,49,68,'+(.29*this.rain)+')';ctx.fillRect(0,0,w,h);
+      // Charcos anclados a las avenidas y plaza; ondas con fases independientes.
+      for(let i=0;i<38;i++){
+        const r=STONE_PATHS[i%STONE_PATHS.length];
+        const x=r[0]+5+(i*67%Math.max(1,r[2]-10));
+        const y=r[1]+5+(i*43%Math.max(1,r[3]-10));
+        const rx=3+i%5,ry=1.3+i%3*.45;
+        ctx.fillStyle='rgba(47,104,128,'+(.42*this.rain)+')';
+        ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+        const phase=(time*(.55+i%4*.13)+i*.371)%1;
+        ctx.strokeStyle='rgba(185,237,246,'+(.6*this.rain*Math.sin(phase*Math.PI))+')';
+        ctx.lineWidth=.65;ctx.beginPath();
+        ctx.ellipse(x,y,.5+phase*(rx-.5),.4+phase*(ry-.4),0,.1,Math.PI*1.8);ctx.stroke();
+      }
+    }
+    ctx.restore();ctx.restore();return true;
+  }
+
+  // La huella del lote la recorta el renderer. Lote natural = no llamar.
+  plot(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,built:boolean,health:number):boolean{
+    const p=this.prepare(ctx);if(!p)return false;
+    const bounds:Rect=[x,y,w,h];
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    this.paint(ctx,p[built?4:3],bounds);
+    if(built)this.paint(ctx,p[5],bounds,1-clamp(health));
+    else{
+      ctx.fillStyle='rgba(92,61,30,.22)';ctx.fillRect(x,y,w,h);
+    }
+    ctx.restore();return true;
+  }
+}

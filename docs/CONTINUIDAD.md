@@ -154,3 +154,10 @@ qué se implementó y qué se comprobó realmente.
 - `ConceptArt.dialoguePortrait`: retratos PNG 48×48 nuevos de Don Paco y Solís, preparados a partir de la referencia aprobada y versionados en public/art/reboot. Otros aldeanos y protagonista reutilizan sprites; Lucas usa iniciales provisionalmente. Si faltan archivos, el diálogo permanece legible.
 - HUD: biseles, tipografía, marco ambiental y ajuste de minimapa. No se han rediseñado aún todos los iconos ni ventanas; la cinemática conserva su fase propia.
 - Pendiente: validar visualmente diálogo de Paco y Solís, escala de texto, noche, sequía, distintas resoluciones y HUD/minimapa. Sin cambios de economía o jugabilidad. Ejecutar lint/build antes de cerrar la fase.
+
+## Paquete 1 — suelo, caminos y lotes (arte de producción)
+- Aprobada la lámina de referencia de suelo y evolución industrial; el creador exige ese nivel de detalle en assets reales, no solo mockups.
+- `public/art/reboot/terrain-production.png`: atlas PNG indexado 192×32, seis celdas de 32×32. Recortes del arte aprobado: césped, estrés, suelo agrietado, tierra, adoquín y adoquín seco. Ajustados a la escala del mapa, sin carteles ni decoración de presentación.
+- `src/game/render/TerrainArt.ts`: recorta el atlas una vez, crea mosaicos reflejados con CanvasPattern y reutiliza patrones; dibuja mezcla ambiental continua, caminos con borde irregular y máscara común para las intersecciones, charcos y ondas durante lluvia. Las coordenadas coinciden con los caminos existentes. El césped base es decorativo: árboles, rocas y hierbas interactivas siguen en WORLD_OBSTACLES.
+- `renderTerrainLayer` y bases de parcelas usan TerrainArt; si el PNG falta o todavía carga, se conserva el arte previo. Lotes naturales no dibujan base industrial; lote preparado mantiene estacas. Sin cambios de geometría lógica, economía, río, cascada, edificios de Villa Cuenca ni guardado.
+- Pendiente: verificar el aspecto del patrón, lluvia, sequía, uniones, FPS y compilación completa. No se han sustituido aún los sprites de los edificios industriales: siguiente paquete S1/tienda y módulos, utilizando la estética aprobada. Cinemática permanece en hoja de ruta.

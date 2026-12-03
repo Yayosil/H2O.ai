@@ -1,4 +1,5 @@
 import { ConceptArt, riverBounds } from './render/ConceptArt';
+import { TerrainArt } from './render/TerrainArt';
 import {
   ActiveNpcDialogue,
   ActiveZone,
@@ -438,6 +439,7 @@ const GULL_PERCHES: [number, number][] = [
 
 export class PixelSceneRenderer {
   private readonly conceptArt = new ConceptArt();
+  private readonly terrainArt = new TerrainArt();
   public camera: CameraState = { x: 60, y: 60 };
   public viewW = CANVAS_W;
   public viewH = CANVAS_H;
@@ -1854,7 +1856,9 @@ export class PixelSceneRenderer {
       'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
     const palette = (dry: number[], stressed: number[], lush: number[]): string =>
       water < 0.5 ? blend(dry, stressed, water * 2) : blend(stressed, lush, (water - 0.5) * 2);
-    const landscapeReady = this.conceptArt.landscape(ctx, WORLD_W, WORLD_H, riverPct);
+    // Arte de producción modular; mantener el paisaje anterior de respaldo.
+    const productionReady=this.terrainArt.landscape(ctx,WORLD_W,WORLD_H,riverPct,this.blinkTimer,this.currentWeatherKind==='rain');
+    const landscapeReady=productionReady||this.conceptArt.landscape(ctx,WORLD_W,WORLD_H,riverPct);
     if (!landscapeReady) {
     const grassBase = palette([121, 86, 59], [117, 107, 64], [52, 122, 69]);
     const grassAlt = palette([137, 100, 71], [133, 118, 74], [67, 139, 76]);
@@ -1981,8 +1985,8 @@ export class PixelSceneRenderer {
       }
     }
     } // legacy plaza fallback
-    // Progressive plaza pavement cracks & dust as the river dries
-    if (riverPct < 0.65) {
+    // Las grietas de los nuevos adoquines están pintadas en el atlas.
+    if (!productionReady && riverPct < 0.65) {
       ctx.fillStyle = '#292524';
       for (let cr = 0; cr < 7; cr++) {
         const crX = 468 + cr * 62;
@@ -1997,7 +2001,7 @@ export class PixelSceneRenderer {
     }
 
     // Dust deposits accumulate on the plaza before the existing farm is drawn.
-    if (riverPct < 0.5) {
+    if (!productionReady && riverPct < 0.5) {
       ctx.fillStyle = 'rgba(194, 157, 108, 0.30)';
       const count = Math.floor((0.5 - water) * 100);
       for (let i = 0; i < count; i++) {
@@ -2769,6 +2773,8 @@ export class PixelSceneRenderer {
       ctx.moveTo(x+3,y+1);ctx.lineTo(x+w-5,y);ctx.lineTo(x+w,y+5);
       ctx.lineTo(x+w-1,y+h-4);ctx.lineTo(x+w-5,y+h);ctx.lineTo(x+4,y+h-1);
       ctx.lineTo(x,y+h-5);ctx.lineTo(x+1,y+5);ctx.closePath();ctx.clip();
+      const textured=this.terrainArt.plot(ctx,x,y,w,h,plot.built,stats.riverHealthPct/100);
+      if(!textured){
       ctx.fillStyle=plot.built?'#8d8374':'#a98753';ctx.fillRect(x,y,w,h);
       for(let i=0;i<85;i++){
         const px=x+(i*37+cfg.index*13)%w,py=y+(i*23+cfg.index*7)%h;
@@ -2781,7 +2787,9 @@ export class PixelSceneRenderer {
           ctx.fillStyle='#776e62';ctx.fillRect(px,py,8,5);
           ctx.fillStyle='#aaa08d';ctx.fillRect(px,py,8,1);
         }
-      }else{
+      }
+      } // respaldo de textura, hasta que cargue el PNG
+      if(!plot.built){
         // Estacas de obra aparecen solo después de despejar y habilitar.
         for(const [px,py] of [[x+3,y+4],[x+w-5,y+4],[x+3,y+h-5],[x+w-5,y+h-5]]){
           ctx.fillStyle='#513a25';ctx.fillRect(px,py-3,2,5);
