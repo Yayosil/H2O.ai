@@ -620,3 +620,21 @@
 .pixel-btn:hover:not(:disabled) {border-color:var(--hud-accent,#73eff7);}
 .menu-title-glitch {font-family:'Press Start 2P',monospace;}
 .hud-style-high_contrast .hud-glass {border-color:var(--hud-accent,#73eff7);}
+
+/* Corrección de integración: el usuario conserva su ajuste de transparencia,
+   pero los datos críticos tienen un piso de contraste propio. */
+.main-metrics-hud {
+  background-color:rgba(10,19,28,max(.78,var(--hud-alpha)));
+  text-shadow:0 1px 2px #03070b;
+}
+.main-metrics-hud .hud-card-bg {
+  background-color:rgba(7,15,23,.76);
+  border-color:rgba(105,168,185,.25);
+}
+.main-metrics-hud .hud-card-bg > div:first-child {white-space:nowrap;font-size:11px;}
+.main-metrics-hud .hud-card-bg .font-pixel-title {font-size:clamp(12px,1.12vw,15px);}
+.ground-status-hud {
+  padding:5px 8px;border:1px solid var(--hud-frame,#387385);border-radius:4px;
+  background-color:rgba(9,18,26,max(.78,var(--hud-alpha)));
+}
+.bulletin-timer-shell {background-color:rgba(9,18,26,max(.82,var(--hud-alpha)));}

@@ -266,7 +266,7 @@ export function NewsBulletinBar({
 
         <p
           className={`text-[#f4f4f4] leading-tight ${
-            compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
+            compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-sm'
           }`}
         >
           {bulletin.text}

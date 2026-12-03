@@ -850,7 +850,15 @@ export default function App() {
     const toVirtX = viewW / cssW;
     const toVirtY = viewH / cssH;
 
+    // Reservar espacio de conversación entre los HUD inferiores reales.
+    // Los límites se recalculan con ResizeObserver, no por cada fotograma.
+    const mmWidth=92+Math.ceil(12*toVirtX);
+    const leftDock=Math.max(12,bottomRect?.right??12)*toVirtX;
+    const rightDock=(bulletinRect?.left??cssW-12)*toVirtX;
+    const laneLeft=Math.ceil(Math.max(leftDock,curSettings.minimapPosition==='bottom_left'?mmWidth:0))+6;
+    const laneRight=Math.floor(Math.min(rightDock,curSettings.minimapPosition==='bottom_right'?viewW-mmWidth:viewW))-6;
     hudInsetsRef.current = {
+      dialogueLane:{left:laneLeft,right:laneRight,bottom:viewH-8},
       top: Math.ceil(topPx * toVirtY),
       right: Math.ceil(12 * toVirtX),
       bottom: Math.ceil(bottomPx * toVirtY),
@@ -3210,7 +3218,7 @@ export default function App() {
         {/* 1. TOP HUD BAR */}
         <header
           ref={topHudRef}
-          className={`pointer-events-auto fixed top-3 left-3 right-3 z-30 hud-glass ${
+          className={`pointer-events-auto fixed top-3 left-3 right-3 z-30 hud-glass main-metrics-hud ${
             isCompactHud ? 'px-2.5 py-1.5' : 'px-3.5 py-2'
           }`}
         >
@@ -3543,7 +3551,7 @@ export default function App() {
             left: '12px',
             maxWidth: `${bottomDockMaxW}px`,
           }}
-          className="pointer-events-none fixed z-20 flex flex-col items-start gap-1"
+          className="pointer-events-none fixed z-20 flex flex-col items-start gap-1 ground-status-hud"
         >
           {hasFastNav && !tourActive && (
             <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap mb-1">
@@ -3594,7 +3602,7 @@ export default function App() {
           )}
 
           <div
-            className="font-pixel-title text-[10px] sm:text-[11px] leading-snug tabular-nums"
+            className="font-pixel-title text-xs sm:text-sm leading-snug tabular-nums"
             style={{
               color: carryPct >= 99 ? '#a7f070' : '#73eff7',
               textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',
@@ -3604,7 +3612,7 @@ export default function App() {
           </div>
 
           <div
-            className="text-base sm:text-lg leading-tight font-medium tabular-nums"
+            className="text-xs sm:text-sm leading-tight font-medium tabular-nums"
             style={{
               color: serverAlertColor,
               textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',

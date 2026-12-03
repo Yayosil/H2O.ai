@@ -41,6 +41,8 @@ export interface HudInsets {
   bottom: number;
   left: number;
   edgePad?: number;
+  // Franja libre entre los HUD inferiores, en unidades de pantalla Canvas.
+  dialogueLane?: { left:number;right:number;bottom:number };
 }
 
 export interface RenderDisplayOptions {
@@ -2129,23 +2131,17 @@ export class PixelSceneRenderer {
       ctx.fillRect(hx + 43, hy + 37, 3, 3);
     }
 
-    // Turbine pad east of Pump (242, 238, 52, 46)
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(242, 238, 52, 46);
-    if (u.turbine <= 0) {
-      ctx.fillStyle = '#334155';
-      for (let x = 242; x < 294; x += 6) {
-        ctx.fillRect(x, 238, 3, 1);
-        ctx.fillRect(x, 283, 3, 1);
+    // La turbina aún no existe al inicio: no mostrar una plataforma negra.
+    // Mantener las coordenadas de la mejora y su lógica de construcción.
+    if(u.turbine>=1){
+      ctx.save();ctx.beginPath();
+      ctx.moveTo(244,238);ctx.lineTo(291,238);ctx.lineTo(294,241);
+      ctx.lineTo(294,281);ctx.lineTo(291,284);ctx.lineTo(245,284);
+      ctx.lineTo(242,281);ctx.lineTo(242,241);ctx.closePath();ctx.clip();
+      if(!this.terrainArt.plot(ctx,242,238,52,46,true,riverPct)){
+        ctx.fillStyle='#8c8070';ctx.fillRect(242,238,52,46);
       }
-      for (let y = 238; y < 284; y += 6) {
-        ctx.fillRect(242, y, 1, 3);
-        ctx.fillRect(293, y, 1, 3);
-      }
-    } else {
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(242, 238, 52, 2);
-      ctx.fillRect(242, 282, 52, 2);
+      ctx.restore();
     }
 
     // Prestige glaciers flanking the waterfall gorge in NW sector
@@ -4489,15 +4485,21 @@ export class PixelSceneRenderer {
   private dialogueOpenedAt=0;
   private drawDialoguePanel(ctx:CanvasRenderingContext2D, id:string, name:string,
     text:string, riverPct:number, insets:HudInsets):void {
-    const left=insets.left+8,right=this.viewW-insets.right-8;
-    const top=insets.top+8,bottom=this.viewH-insets.bottom-8;
+    // Usar la franja inferior entre minimapa, estado y noticiero si cabe.
+    // En resoluciones estrechas se mantiene el área segura superior.
+    const lane=insets.dialogueLane;
+    const hasLane=!!lane&&lane.right-lane.left>=208;
+    const left=hasLane?lane!.left:insets.left+8;
+    const right=hasLane?lane!.right:this.viewW-insets.right-8;
+    const top=insets.top+8,bottom=hasLane?lane!.bottom:this.viewH-insets.bottom-8;
     const availableW=right-left,availableH=bottom-top;
     if(availableW<40||availableH<24)return;
-    const width=Math.min(340,availableW);
-    const portrait=width>=155&&availableH>=56?46:0;
-    const textWidth=width-20-(portrait?portrait+9:0);
+    const width=Math.min(252,availableW);
+    // No dibujar iniciales gigantes de personajes que aún no tienen arte.
+    const portrait=id!=='lucas'&&width>=170&&availableH>=48?30:0;
+    const textWidth=width-16-(portrait?portrait+7:0);
     const fontFamily='"IBM Plex Mono", Consolas, monospace';
-    let font=10,lineHeight=13,lines:string[]=[];
+    let font=8,lineHeight=10,lines:string[]=[];
     const wrap=()=>{
       ctx.font=font+'px '+fontFamily;
       const result:string[]=[];
@@ -4517,10 +4519,10 @@ export class PixelSceneRenderer {
     ctx.save();
     ctx.textAlign='left';
     lines=wrap();
-    while(24+lines.length*lineHeight>availableH&&font>5){
+    while(20+lines.length*lineHeight>availableH&&font>6){
       font--;lineHeight=font+3;lines=wrap();
     }
-    const height=Math.min(availableH,Math.max(portrait+12,24+lines.length*lineHeight));
+    const height=Math.min(availableH,Math.max(portrait+10,20+lines.length*lineHeight));
     const x=Math.round(left+(availableW-width)/2),y=Math.round(bottom-height);
     const drought=Math.max(0,Math.min(1,(.75-riverPct)/.75));
     const mix=(a:number[],b:number[])=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*drought)).join(',')+')';
@@ -4541,7 +4543,7 @@ export class PixelSceneRenderer {
     frame(x,y,width,height);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.stroke();
     frame(x+2,y+2,width-4,height-4);ctx.lineWidth=.8;ctx.strokeStyle=accent;ctx.stroke();
     ctx.fillStyle=accent;ctx.fillRect(x+7,y+3,19,1);ctx.fillRect(x+width-26,y+height-4,19,1);
-    const tx=x+10+(portrait?portrait+9:0);
+    const tx=x+8+(portrait?portrait+7:0);
     if(portrait){
       const px=x+7,py=y+Math.round((height-portrait)/2);
       ctx.fillStyle='#080f18';ctx.fillRect(px-1,py-1,portrait+2,portrait+2);
@@ -4554,11 +4556,11 @@ export class PixelSceneRenderer {
       ctx.strokeStyle=accent;ctx.lineWidth=1;ctx.strokeRect(px-.5,py-.5,portrait+1,portrait+1);
     }
     ctx.save();ctx.beginPath();ctx.rect(tx,y+3,textWidth,height-6);ctx.clip();
-    ctx.font='bold '+Math.min(12,font+1)+'px "Chakra Petch", "Segoe UI", sans-serif';
-    ctx.fillStyle=accent;ctx.fillText(name,tx,y+13);
+    ctx.font='bold '+Math.min(10,font+1)+'px "Chakra Petch", "Segoe UI", sans-serif';
+    ctx.fillStyle=accent;ctx.fillText(name,tx,y+11);
     ctx.font=font+'px '+fontFamily;
     ctx.fillStyle='#f0f4f5';
-    for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],tx,y+17+lineHeight*(i+1));
+    for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],tx,y+13+lineHeight*(i+1));
     ctx.restore();
     ctx.restore();
   }

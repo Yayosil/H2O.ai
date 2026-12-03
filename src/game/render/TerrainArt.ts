@@ -13,9 +13,47 @@ const STONE_PATHS: readonly Rect[] = [
 ];
 const DIRT_PATHS: readonly Rect[] = [[176,98,44,56],[240,12,26,142]];
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+function hash(x:number,y:number,salt=0):number {
+  let h=Math.imul(x+salt*71,73856093)^Math.imul(y+salt*31,19349663);
+  h=Math.imul(h^(h>>>16),0x45d9f3b);
+  return (h^(h>>>16))>>>0;
+}
 function noise(x:number,y:number):number {
-  const h=Math.imul(x,73856093)^Math.imul(y,19349663);
-  return ((h^(h>>>13))>>>0)%5-2;
+  return hash(x,y)%3-1;
+}
+
+// Mosaico de producción: combinar pequeñas muestras del PNG con un
+// solape de 8 píxeles. Se prepara una sola vez. Los bordes se envuelven
+// en un atlas mayor y no se repite un espejo de 64 px por todo el mapa.
+// El adoquín conserva su orientación; el césped permite giros/reflejos.
+function quiltTile(data:Uint8ClampedArray,index:number):ImageData {
+  const size=192,stride=24,n=size/stride,patch=32;
+  const weights=new Float32Array(size*size);
+  const rgb=new Float32Array(size*size*3);
+  const fade=(v:number)=>Math.min(1,(v+1)/8,(patch-v)/8);
+  for(let gy=0;gy<n;gy++)for(let gx=0;gx<n;gx++){
+    const seed=hash(gx,gy,index+7);
+    const fx=index<4&&(seed&1)!==0,fy=index<3&&(seed&2)!==0;
+    // Diferentes cortes del mismo arte; no reorientar las piedras.
+    const shiftX=(seed>>>5)%32,shiftY=(seed>>>10)%32;
+    const tone=((seed>>>19)%9-4)*.55;
+    for(let y=0;y<patch;y++)for(let x=0;x<patch;x++){
+      const xx=(gx*stride+x-4+size)%size,yy=(gy*stride+y-4+size)%size;
+      const dst=yy*size+xx;
+      const sx=((fx?31-x:x)+shiftX)%32,sy=((fy?31-y:y)+shiftY)%32;
+      const source=(sy*192+index*32+sx)*4;
+      const weight=fade(x)*fade(y);
+      weights[dst]+=weight;
+      for(let c=0;c<3;c++)rgb[dst*3+c]+=(data[source+c]+tone)*weight;
+    }
+  }
+  const out=new ImageData(size,size);
+  for(let i=0;i<weights.length;i++){
+    const w=weights[i]||1;
+    for(let c=0;c<3;c++)out.data[i*4+c]=rgb[i*3+c]/w;
+    out.data[i*4+3]=255;
+  }
+  return out;
 }
 // Las uniones se rellenan juntas: ninguna junta artificial en cruces y T.
 function roughPath(rects:readonly Rect[],margin=0):Path2D {
@@ -52,18 +90,18 @@ export class TerrainArt {
     if(!atlas.complete||atlas.naturalWidth!==192||atlas.naturalHeight!==32)return undefined;
     if(!this.tiles){
       const tiles:HTMLCanvasElement[]=[];
+      const source=document.createElement('canvas');
+      source.width=192;source.height=32;
+      const sc=source.getContext('2d');
+      if(!sc)return undefined;
+      sc.drawImage(atlas,0,0);
+      const data=sc.getImageData(0,0,192,32).data;
       for(let i=0;i<6;i++){
         const canvas=document.createElement('canvas');
-        canvas.width=64;canvas.height=64;
+        canvas.width=192;canvas.height=192;
         const c=canvas.getContext('2d');
         if(!c)return undefined;
-        c.imageSmoothingEnabled=false;
-        // Reflejo en ambos ejes: bordes idénticos, sin líneas de mosaico.
-        for(let y=0;y<2;y++)for(let x=0;x<2;x++){
-          c.save();c.translate(x*32+(x?32:0),y*32+(y?32:0));
-          c.scale(x?-1:1,y?-1:1);
-          c.drawImage(atlas,i*32,0,32,32,0,0,32,32);c.restore();
-        }
+        c.putImageData(quiltTile(data,i),0,0);
         tiles.push(canvas);
       }
       this.tiles=tiles;
@@ -106,7 +144,7 @@ export class TerrainArt {
     // opacidades parciales, que provocarían saltos de contraste al 50%.
     this.paint(ctx,p[low],bounds);
     this.paint(ctx,p[high],bounds,blend);
-    ctx.save();ctx.globalAlpha*=.34;
+    ctx.save();ctx.globalAlpha*=.53;
     ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
     ctx.fillRect(0,0,w,h);ctx.restore();
     ctx.fillStyle='rgba(67,49,25,.30)';ctx.fill(roads.dirtEdge);
@@ -116,6 +154,8 @@ export class TerrainArt {
     ctx.fillStyle='rgba(60,51,36,.36)';ctx.fill(roads.stoneEdge);
     ctx.save();ctx.clip(roads.stone);
     this.paint(ctx,p[4],bounds);this.paint(ctx,p[5],bounds,1-water);
+    // Ligero polvo neutro para que el camino no compita con la vegetación.
+    ctx.fillStyle='rgba(126,109,89,.14)';ctx.fillRect(0,0,w,h);
     if(this.rain>.01){
       ctx.fillStyle='rgba(24,49,68,'+(.29*this.rain)+')';ctx.fillRect(0,0,w,h);
       // Charcos anclados a las avenidas y plaza; ondas con fases independientes.
