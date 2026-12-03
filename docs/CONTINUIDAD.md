@@ -77,6 +77,18 @@ al secarse, grietas y polvo. Mantener Villa Cuenca y río ya validados.
 
 Commits de esta fase: f09fe2c y 2a1c9dc.
 
+### Interacción del operador con el terreno (fase en validación)
+
+Aprobada por el creador la propuesta de reacción de plantas, pisadas y herramientas.
+- `ConceptArt.grass(..., bend)`: inclinación adicional de tallos con raíz inmóvil.
+- `PixelSceneRenderer.updateGroundContact`: calcula contacto según desplazamiento real, guarda deformación por ID y la atenúa con el tiempo. Emite pisadas por distancia recorrida, no por fotograma.
+- `GroundFX`, `addGroundFX`, `renderGroundFX`: partículas acotadas a 240, con gravedad, vida limitada, hojas, polvo, salpicaduras de lluvia, fragmentos y huellas de sequía.
+- `renderHeroCanopy`: oclusión local de la copa si el operador pasa detrás del árbol; no cambia las colisiones ni cubre indicadores del jugador.
+- `triggerToolSwing` y `renderToolSwing`: representación visual breve del golpe de machete/pico/hacha; `spawnObstacleDebris` usa el estado ambiental.
+- `App.performClearObstacle` sigue siendo la única autoridad de eliminación, alcance, recompensas y guardado. Los efectos son solo visuales.
+- Pendiente: validar en ejecución la oclusión, la intensidad de la reacción, las herramientas y las pisadas. Diferenciar de forma más explícita vegetación decorativa transitable de interactiva y mejorar animación específica de cada herramienta en una fase posterior.
+- Commits: deaff9c, ea00e1a, 115c3b1.
+
 ## 6. Protocolo de pruebas
 
 En npm run dev, Opciones -> DEV · Nivel del río -> 100,75,50,25,10,0.
@@ -91,7 +103,7 @@ No aparece en compilación de producción.
 
 ## 7. Próximos pasos sugeridos
 
-1. Validar la vegetación animada y corregir arte/fluidez si procede.
+1. Validar la vegetación animada, contacto del operador, oclusión, herramientas y pisadas; corregir arte/fluidez si procede.
 2. Proponer visualmente transiciones de caminos y suelo base; mejorar distribución si las colisiones lo permiten.
 3. Proponer animación de fauna, habitantes y fuente (sin rediseñar innecesariamente Villa Cuenca).
 4. Proponer infraestructura tecnológica y sus animaciones: ventiladores, bombas, vapor, tuberías, evolución de servidores.
