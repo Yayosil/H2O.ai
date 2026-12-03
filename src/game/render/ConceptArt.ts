@@ -5,6 +5,40 @@
  */
 export type VillageBuilding = 'smith' | 'bakery' | 'carmen' | 'tavern' | 'fruit' | 'farm';
 
+
+const RIVER_TOP = 46;
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+// The river remains inside the original non-walkable corridor. The same
+// cross-section can be queried by wildlife, particles and the minimap.
+export function riverBounds(y: number, health: number): { left: number; right: number } {
+  const h = clamp01(health);
+  const t = y - RIVER_TOP;
+  const entrance = Math.min(1, Math.max(0, t / 65));
+  const center = 102 + entrance * (4 * Math.sin(t * .037) + 3 * Math.sin(t * .071 + .8))
+    + (1 - h) * entrance * 3 * Math.sin(t * .024 + 1.1);
+  const fullHalf = 52 + entrance * (4 * Math.sin(t * .052 + 1.7) + 2 * Math.cos(t * .091));
+  const exponent = 1.02 + entrance * .30 * Math.sin(t * .041 + .6);
+  const half = h <= .02 ? 0 : Math.max(2, fullHalf * Math.pow(h, exponent));
+  return { left: Math.max(43, center - half), right: Math.min(161, center + half) };
+}
+
+function riverPath(ctx: CanvasRenderingContext2D, bottom: number, health: number, inset = 0): void {
+  const edge = (y: number, side: 'left' | 'right') => {
+    const b = riverBounds(y, health);
+    const i = Math.min(inset, (b.right - b.left) * .45);
+    return Math.round(side === 'left' ? b.left + i : b.right - i);
+  };
+  ctx.beginPath();
+  ctx.moveTo(edge(RIVER_TOP, 'left'), RIVER_TOP);
+  for (let y = RIVER_TOP + 4; y < bottom; y += 4) ctx.lineTo(edge(y, 'left'), y);
+  ctx.lineTo(edge(bottom, 'left'), bottom);
+  ctx.lineTo(edge(bottom, 'right'), bottom);
+  for (let y = bottom - 4; y > RIVER_TOP; y -= 4) ctx.lineTo(edge(y, 'right'), y);
+  ctx.lineTo(edge(RIVER_TOP, 'right'), RIVER_TOP);
+  ctx.closePath();
+}
+
 export class ConceptArt {
   private images = new Map<string, HTMLImageElement>();
 
@@ -53,21 +87,17 @@ export class ConceptArt {
     return true;
   }
 
-  // Mirrored texture borders keep scrolling water continuous. Clip in world
-  // coordinates so the water's appearance never changes the collision map.
-  private riverTexture(ctx: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, w: number, h: number, shift = 0): void {
-    const tile = 224;
-    const offset = ((shift % tile) + tile) % tile;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    for (let ty = y + offset - tile; ty < y + h; ty += tile) {
-      for (let tx = 102 - tile / 2; tx < x + w; tx += tile) {
-        ctx.drawImage(image, tx, ty, tile, tile);
-      }
+  // World-anchored tiles; alternate orientation without random per-frame jumps.
+  private riverTexture(ctx: CanvasRenderingContext2D, image: HTMLImageElement, bottom: number, tile: number, shift = 0): void {
+    const row = Math.floor(shift / tile);
+    const offset = shift - row * tile;
+    for (let y = RIVER_TOP + offset - tile, i = -1 - row; y < bottom; y += tile, i++) {
+      ctx.save();
+      ctx.translate(102, Math.round(y) + tile / 2);
+      ctx.scale(i % 2 === 0 ? 1 : -1, 1);
+      ctx.drawImage(image, -tile / 2, -tile / 2, tile, tile);
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   river(ctx: CanvasRenderingContext2D, bottom: number, riverPct: number, time: number): boolean {
@@ -76,153 +106,214 @@ export class ConceptArt {
     const mud = this.get('river-mud');
     const bank = this.get('river-bank');
     const bankDry = this.get('river-bank-dry');
+    const rock = this.get('rock-lush');
+    const rockDry = this.get('rock-dry');
     if (!deep || !shallow || !mud || !bank || !bankDry) return false;
-    const health = Math.max(0, Math.min(1, riverPct));
-    const width = Math.max(health > 0.02 ? 6 : 0, Math.round(112 * health));
-    const left = Math.round(102 - width / 2);
-    const top = 46;
-    const height = bottom - top;
-    const scale = Math.max(1, Math.abs(ctx.getTransform().a));
-    const snap = (n: number) => Math.round(n * scale) / scale;
+    const health = clamp01(riverPct);
+    const top = RIVER_TOP, height = bottom - top;
+    if (height <= 0) return true;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.beginPath();
-    ctx.rect(42, top, 120, height);
+    ctx.save();
+    riverPath(ctx, bottom, 1);
     ctx.clip();
-    this.riverTexture(ctx, mud, 42, top, 120, height);
-    if (width > 4) {
-      // The exposed mud grows outward continuously from the shrinking channel.
+    this.riverTexture(ctx, mud, bottom, 168);
+    // Stable exposed riverbed stones, never regenerated between frames.
+    if (rockDry) {
+      for (let i = 0; i < 15; i++) {
+        const y = top + 23 + i * 31;
+        if (y > bottom - 6) break;
+        const bounds = riverBounds(y, 1);
+        const x = bounds.left + 12 + ((i * 37 + 19) % 71);
+        const size = 5 + i % 5;
+        ctx.drawImage(rockDry, x - size / 2, y - size / 2, size, size * .85);
+      }
+    }
+    if (health > .02) {
+      const flow = Math.floor(time * (3 + 8 * health));
+      // Moist shoreline: a small irregular, dark band between mud and water.
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(left, top);
-      const edge = Math.min(2.5, width * 0.12);
-      for (let y = top + 8; y < bottom; y += 8) {
-        ctx.lineTo(left + edge * (0.5 + 0.5 * Math.sin(y * 0.12)), y);
-      }
-      ctx.lineTo(left, bottom);
-      ctx.lineTo(left + width, bottom);
-      for (let y = bottom - 8; y > top; y -= 8) {
-        ctx.lineTo(left + width - edge * (0.5 + 0.5 * Math.sin(y * 0.11 + 1.2)), y);
-      }
-      ctx.lineTo(left + width, top);
-      ctx.closePath();
+      riverPath(ctx, bottom, Math.min(1, health + .055));
+      ctx.fillStyle = 'rgba(65,50,34,.30)';
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      riverPath(ctx, bottom, health);
       ctx.clip();
-      const flow = snap(time * (4 + 7 * health));
-      this.riverTexture(ctx, shallow, left, top, width, height, flow);
-      if (width > 20) {
-        const inner = Math.min(14, width * 0.19);
+      this.riverTexture(ctx, shallow, bottom, 192, flow);
+      // Feather depth with nested bands instead of a hard rectangular stripe.
+      for (let band = 0; band < 5; band++) {
         ctx.save();
-        ctx.globalAlpha *= Math.min(1, health * 1.3);
-        this.riverTexture(ctx, deep, left + inner, top, width - inner * 2, height, flow);
+        riverPath(ctx, bottom, health, 3 + band * 3);
+        ctx.clip();
+        ctx.globalAlpha *= clamp01((health - .13) * 1.9) * .25;
+        this.riverTexture(ctx, deep, bottom, 224, flow);
         ctx.restore();
       }
-      // Gentle moving highlights rather than rapidly flashing white pixels.
-      if (width >= 12) {
-        for (let i = 0; i < 28; i++) {
-          const y = top + (i * 61 + time * (12 + 8 * health)) % height;
-          const x = left + 4 + (i * 19 % Math.max(1, width - 8));
-          ctx.fillStyle = 'rgba(187,244,245,' + (0.12 + 0.17 * (0.5 + 0.5 * Math.sin(time * 2 + i))) + ')';
-          ctx.fillRect(snap(x), snap(y), Math.min(5, width - 5), 0.7);
-        }
+      // Low-opacity second scale breaks the obvious repeated caustic pattern.
+      ctx.save();
+      ctx.globalAlpha *= .11 * health;
+      this.riverTexture(ctx, shallow, bottom, 146, Math.floor(time * (2 + 4 * health)));
+      ctx.restore();
+      for (let i = 0; i < 32; i++) {
+        const y = top + (i * 47 + time * (7 + 12 * health)) % height;
+        const b = riverBounds(y, health);
+        const span = b.right - b.left;
+        if (span < 6) continue;
+        const x = b.left + 2 + (span - 4) * ((i * 37 % 97) / 97);
+        const alpha = .10 + .14 * (.5 + .5 * Math.sin(time * 2 + i));
+        ctx.fillStyle = 'rgba(187,244,245,' + alpha + ')';
+        ctx.fillRect(Math.round(x), Math.round(y), Math.min(4, span * .18), 1);
       }
       ctx.restore();
     }
-    // Decorative banks stay at the original full river boundary, including
-    // during drought. They are never scaled with the shrinking water.
-    const bankImage = health > 0.45 ? bank : bankDry;
-    for (let y = top - 4, i = 0; y < bottom; y += 45, i++) {
-      const h = 48 + (i % 3) * 3;
-      const w = 23 + (i % 2) * 3;
-      ctx.drawImage(bankImage, 42 - 3 + (i % 3), y, w, h);
+    ctx.restore();
+
+    // Bank silhouettes follow the bed rather than a fixed vertical rectangle.
+    // Different spacing and asymmetric widths keep opposite shores distinct.
+    const green = clamp01((health - .24) / .46);
+    const drawBank = (x: number, y: number, w: number, h: number, mirror: boolean, flip: boolean) => {
       ctx.save();
-      ctx.translate(162 + 3 - ((i + 1) % 3), y + (i % 2) * 4);
-      ctx.scale(-1, 1);
-      ctx.drawImage(bankImage, 0, 0, w, h);
+      ctx.translate(Math.round(x + (mirror ? w : 0)), Math.round(y + (flip ? h : 0)));
+      ctx.scale(mirror ? -1 : 1, flip ? -1 : 1);
+      ctx.drawImage(bankDry, 0, 0, w, h);
+      if (green > 0) {
+        ctx.globalAlpha *= green;
+        ctx.drawImage(bank, 0, 0, w, h);
+      }
       ctx.restore();
+    };
+    for (const side of [0, 1]) {
+      for (let y = top - 4, i = 0; y < bottom; i++) {
+        const h = 37 + (i * 11 + side * 7) % 17;
+        const w = 17 + (i * 5 + side * 3) % 9;
+        const b = riverBounds(y + h * .5, 1);
+        const x = side === 0 ? Math.max(38, b.left - 5) : Math.min(165 - w, b.right - w + 5);
+        drawBank(x, y, w, h, side === 1, i % 4 === 2);
+        if (rock && rockDry && i % 3 === side) {
+          const size = 7 + (i * 3 % 6);
+          const rx = side === 0 ? x + w - 3 : x - 4;
+          const ry = y + h - 8;
+          ctx.drawImage(rockDry, rx - size / 2, ry, size, size * .9);
+          ctx.save();
+          ctx.globalAlpha *= green;
+          ctx.drawImage(rock, rx - size / 2, ry, size, size * .9);
+          ctx.restore();
+        }
+        y += h - (7 + (i + side) % 5);
+      }
     }
     ctx.restore();
     return true;
   }
 
+  private fallsLayers?: { land: HTMLCanvasElement; water: HTMLCanvasElement; work: HTMLCanvasElement };
+
+  // Derive an irregular alpha mask from the existing illustrated cyan water.
+  // No external atlas is required, and the cliff never changes its footprint.
+  private prepareFalls(lush: HTMLImageElement): boolean {
+    if (this.fallsLayers) return true;
+    const make = () => {
+      const c = document.createElement('canvas');
+      c.width = lush.naturalWidth;
+      c.height = lush.naturalHeight;
+      return c;
+    };
+    const land = make(), water = make(), work = make();
+    const lc = land.getContext('2d'), wc = water.getContext('2d');
+    if (!lc || !wc) return false;
+    try {
+      lc.drawImage(lush, 0, 0);
+      const original = lc.getImageData(0, 0, land.width, land.height);
+      const ld = lc.createImageData(land.width, land.height);
+      const wd = wc.createImageData(land.width, land.height);
+      const mask = new Uint8Array(land.width * land.height);
+      const data = original.data;
+      for (let p = 0; p < mask.length; p++) {
+        const k = p * 4, r = data[k], g = data[k+1], b = data[k+2];
+        if (data[k+3] && g > 54 && g > r + 13 && b > r + 15 && b >= g * .83) mask[p] = 1;
+      }
+      for (let p = 0; p < mask.length; p++) {
+        const k = p * 4, r = data[k], g = data[k+1], b = data[k+2];
+        const x = p % land.width, y = Math.floor(p / land.width);
+        let wet = mask[p] === 1;
+        // Keep near-white foam adjacent to cyan water, not pale cliff faces.
+        if (!wet && data[k+3] && r > 155 && g > 165 && b > 165 && b >= r - 7) {
+          for (let dy = -2; dy <= 2 && !wet; dy++) for (let dx = -2; dx <= 2; dx++) {
+            if (x+dx >= 0 && x+dx < land.width && y+dy >= 0 && y+dy < land.height && mask[(y+dy)*land.width+x+dx]) wet = true;
+          }
+        }
+        const dst = wet ? wd.data : ld.data;
+        dst.set(data.subarray(k,k+4), k);
+      }
+      lc.putImageData(ld, 0, 0);
+      wc.putImageData(wd, 0, 0);
+      this.fallsLayers = { land, water, work };
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   waterfall(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
     const dry = this.get('waterfall-dry');
-    const back = this.get('falls-rock-back');
-    const front = this.get('falls-rock-front');
-    const flow = this.get('falls-flow-atlas');
-    const still = this.get('falls-water-base');
-    const foam = this.get('falls-foam');
     const lush = this.get('waterfall-lush');
-    const health = Math.max(0, Math.min(1, riverPct));
-    const cx = 102, x = 39, w = 126, h = 79;
     if (!dry || !lush) return false;
-
+    const health = clamp01(riverPct);
+    // Keep the existing map registration; preserve the approved cliff silhouette.
+    const x = 39, w = 126, h = 79;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    // Keep a coherent illustrated fallback until the new layers are loaded.
-    if (!back || !front || !flow || !still || !foam ||
-        flow.naturalWidth !== 1260 || flow.naturalHeight !== 900) {
-      ctx.drawImage(health > 0.45 ? lush : dry, x, 0, w, h);
-      ctx.restore();
-      return true;
-    }
-
-    // All layers share the exact same original 315 x 300 pixel registration.
-    // Transparent water frames are already clipped by the original irregular
-    // alpha mask; no rectangle or artificial polygon replaces the artwork.
-    if (health <= 0.02) {
+    if (health <= .02) {
       ctx.drawImage(dry, x, 0, w, h);
       ctx.restore();
       return true;
     }
-    const green = Math.max(0, Math.min(1, (health - 0.30) / 0.55));
-    if (green < 1) ctx.drawImage(dry, x, 0, w, h);
-    ctx.save();
-    ctx.globalAlpha *= green;
-    ctx.drawImage(back, x, 0, w, h);
-    ctx.restore();
-
-    // Narrow the actual illustrated water layer with the channel, never the
-    // cliff. The original pool is feathered downstream in the sprite atlas.
-    const volume = Math.max(0.055, Math.min(1, health / 0.85));
-    const waterW = w * volume;
-    const waterX = cx - waterW / 2;
-    const opacity = Math.min(1, health * 5);
-    const phase = time * (9 + health * 3);
-    const frame = Math.floor(phase) % 12;
-    const next = (frame + 1) % 12;
-    const fraction = phase - Math.floor(phase);
-    const cellW = 315, cellH = 300;
-    ctx.save();
-    ctx.globalAlpha *= opacity;
-    ctx.drawImage(flow, (frame % 4) * cellW, Math.floor(frame / 4) * cellH,
-      cellW, cellH, waterX, 0, waterW, h);
-    // Small interpolation of the next registered frame, avoiding a harsh cut.
-    ctx.globalAlpha *= fraction;
-    ctx.drawImage(flow, (next % 4) * cellW, Math.floor(next / 4) * cellH,
-      cellW, cellH, waterX, 0, waterW, h);
-    ctx.restore();
-
-    // Foam is an extracted, matching silhouette, not a solid white strip.
-    ctx.save();
-    ctx.globalAlpha *= opacity * (0.12 + 0.10 * Math.sin(time * 5));
-    ctx.drawImage(foam, waterX, 0, waterW, h);
-    ctx.restore();
-
-    // Foreground ledges and stones occlude the water in the original art.
-    ctx.save();
-    ctx.globalAlpha *= green;
-    ctx.drawImage(front, x, 0, w, h);
-    ctx.restore();
-
-    // Subtle drifting foam within the live channel, beyond the impact pool.
-    const riverWidth = Math.max(6, 112 * health);
-    for (let i = 0; i < 12; i++) {
-      const p = (time * 0.65 + i * 0.137) % 1;
-      const spread = Math.min(riverWidth * 0.32, 21 * volume) * (0.7 + p * 0.3);
-      const px = cx + Math.sin(i * 2.399) * spread;
-      const py = 68 + p * 19 + Math.cos(i * 1.7) * 1.5;
-      ctx.fillStyle = 'rgba(190,244,248,' + (Math.sin(p * Math.PI) * 0.46 * opacity) + ')';
-      ctx.fillRect(px, py, 0.8 + i % 2, 0.7);
+    if (!this.prepareFalls(lush) || !this.fallsLayers) {
+      ctx.drawImage(dry, x, 0, w, h);
+      ctx.globalAlpha *= health;
+      ctx.drawImage(lush, x, 0, w, h);
+      ctx.restore();
+      return true;
+    }
+    const { land, water, work } = this.fallsLayers;
+    const wc = work.getContext('2d');
+    const sw = work.width, sh = work.height;
+    const green = clamp01((health - .15) / .75);
+    if (health >= .995) {
+      ctx.drawImage(lush, x, 0, w, h);
+    } else {
+      ctx.drawImage(dry, x, 0, w, h);
+      ctx.save();
+      ctx.globalAlpha *= green;
+      ctx.drawImage(land, x, 0, w, h);
+      ctx.restore();
+    }
+    if (wc) {
+      wc.clearRect(0, 0, sw, sh);
+      wc.drawImage(water, 0, 0);
+      wc.globalCompositeOperation = 'source-atop';
+      // Moving highlights remain inside the hand-illustrated water silhouette.
+      for (let i = 0; i < 30; i++) {
+        const px = 45 + (i * 47) % Math.max(1, sw - 90);
+        const py = 24 + (i * 31 + Math.floor(time * (35 + health * 35))) % (sh - 24);
+        wc.fillStyle = 'rgba(208,250,255,' + (.10 + .16 * health) + ')';
+        wc.fillRect(px, py, 2 + i % 3, 5 + i % 9);
+      }
+      wc.globalCompositeOperation = 'destination-in';
+      const center = sw * .50;
+      const half = sw * (.045 + .48 * Math.pow(health, .8));
+      const feather = Math.min(half * .48, sw * .035);
+      const g = wc.createLinearGradient(center - half, 0, center + half, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(feather / (half * 2), 'rgba(0,0,0,1)');
+      g.addColorStop(1 - feather / (half * 2), 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      wc.fillStyle = g;
+      wc.fillRect(0, 0, sw, sh);
+      wc.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha *= Math.min(1, health * 5);
+      ctx.drawImage(work, x, 0, w, h);
     }
     ctx.restore();
     return true;
