@@ -1,0 +1,101 @@
+# H2O.AI — Guía de continuidad para desarrolladores e IA
+
+Última actualización: 2026-12-03. Rama de trabajo: `visual-reboot-conceptual`.
+Esta guía registra decisiones del rediseño; no sustituye la lectura del código ni las pruebas del juego.
+
+## 1. Visión del creador
+
+- Juego incremental satírico en pixel art 2D, objetivo PC/Steam.
+- El protagonista busca acabar con el agua de la existencia por una venganza personal absurda (ver cinemática inicial). No es únicamente una historia de ambición económica.
+- La sátira apunta a la hipocresía de la prensa, empresas, gobiernos y discursos ambientales.
+- El mundo comienza vivo y colorido, y se vuelve árido y lúgubre mientras crece la tecnología. Mantener el humor.
+- El creador autoriza cambios amplios de terreno y mecánicas cuando sean necesarios. **Antes de incorporar un cambio visual nuevo, mostrar una propuesta y obtener aprobación.** No confundir una referencia conceptual generada con un asset listo para producción.
+- Trabajar en esta rama; no tocar ni fusionar main sin autorización.
+
+## 2. Arranque local (Windows / PowerShell)
+
+En la carpeta local del proyecto:
+```powershell
+git status
+git switch visual-reboot-conceptual
+git pull origin visual-reboot-conceptual
+npm.cmd install
+npm.cmd run dev
+```
+Abrir http://localhost:3000. Usar npm.cmd si PowerShell bloquea npm.ps1.
+Detener Vite con Ctrl+C. No descartar archivos locales sin consultar.
+El equipo del creador tiene modificaciones locales previas en package.json y assets sin registrar.
+
+## 3. Arquitectura y archivos clave
+
+| Archivo | Responsabilidad |
+|---|---|
+| src/App.tsx | Estado React, simulación, extracción, clima, guardado, menú y control DEV |
+| src/game/types.ts | GameState, estadísticas, coordenadas, parcelas, estaciones, obstáculos, economía |
+| src/game/pixelRenderer.ts | Motor Canvas, cámara, capas, entidades, fauna, colisiones visuales, minimapa y clima |
+| src/game/render/ConceptArt.ts | Carga de imágenes, arte del terreno, río/cascada, animación de vegetación, personaje y villa |
+| src/components/IntroComicModal.tsx | Historia inicial |
+| src/components/TownEntranceScene.tsx | Entrada a Villa Cuenca |
+| src/game/newsBulletins.ts | Sátira de titulares |
+| public/art/reboot/ | PNG de terreno, río, vegetación, personajes y edificios (locales actualmente) |
+
+El mapa mide 920 x 540 unidades internas, no píxeles CSS. No confundir
+`riverWaterPct` / `riverHealthPct` (0..100) con `riverPct` en el render (0..1).
+`blinkTimer` se usa como reloj de animación. Mantener el estado Canvas equilibrado con save/restore.
+Los PNG se cargan de forma asíncrona; los métodos de ConceptArt devuelven false si faltan y el motor usa un fallback.
+No depender de recursos nuevos sin verificar que existan localmente y en la distribución.
+
+## 4. Río y cascada (validados por el creador)
+
+- `riverBounds(y, health)`: fuente común de geometría para canal, peces, patos, burbujas, bote y minimapa.
+- Cauce orgánico dentro del corredor original; lecho estable; agua retrocede con la sequía y se recupera con lluvia.
+- `riverTexture`, `riverPath`, `river`: texturas animadas, profundidad, lecho y orillas.
+- `prepareFalls`: separa una máscara de agua del sprite original; conserva roca inmóvil.
+- `fallsHeadwater`: conecta el origen al borde norte y se reduce con el caudal. El creador considera que quedó un poco raro, pero acepta continuar. Refinamiento opcional; no reabrir sin necesidad.
+- `waterfall`, `fallsOutlet`: flujo animado, espuma y conexión con el cauce.
+- `droughtJets`, `dripCycle`: chorros independientes y gotas al bajar el nivel, impactos sincronizados.
+- Por debajo de 2% no se dibuja agua del cauce ni de la cascada.
+- Se eliminó el muro perimetral norte, no la puerta de entrada ni los límites de movimiento.
+
+Referencias: commits 78ef79e (goteo), 365d959 (muro norte), 8a0dea4 (origen).
+
+## 5. Terreno y vegetación — fase en validación
+
+Propuesta: distribución más orgánica, agrupaciones de hierba y arbustos, flores,
+sombras, raíces inmóviles, copas y tallos movidos por el viento, hojas que caen
+al secarse, grietas y polvo. Mantener Villa Cuenca y río ya validados.
+- `terrainSeed`: distribución determinista por coordenada, independiente de cámara y fotograma.
+- `rootedSprite`: desplaza las franjas superiores de la imagen, mantiene el tercio inferior fijo.
+- `grass`: combina sprites existentes lush/dry de hierba, arbustos y flores, con pequeñas manchas/grietas; recorta el dibujo a cada obstáculo.
+- `tree`: transición de hojas por umbrales deterministas; hojas desprendidas y sombra. No mover la raíz.
+- `rock`: sombra y transición de musgo/color.
+- `renderTerrainLayer`: pasa viento según clima y cercanía del jugador.
+- Polvo: partículas en coordenadas del mundo, con desvanecimiento; sin lluvia.
+- **No cambiar los IDs de WORLD_OBSTACLES sin migrar partidas**: removedObstacles se guarda usando esos IDs.
+- No se cambiaron las colisiones, distribución de parcelas, economía, edificios de Villa Cuenca ni caminos en esta intervención.
+- Las transiciones de caminos y el rediseño del fondo general siguen pendientes.
+
+Commits de esta fase: f09fe2c y 2a1c9dc.
+
+## 6. Protocolo de pruebas
+
+En npm run dev, Opciones -> DEV · Nivel del río -> 100,75,50,25,10,0.
+El control modifica la partida real y se autoguarda; no modifica directamente litros ni dinero.
+No aparece en compilación de producción.
+- Capturas de misma posición y de día; probar lluvia y retorno a 100%.
+- Verificar extracción, navegación, pesca, tala/poda, compra de parcelas, minimapa y guardado.
+- Ejecutar npm.cmd run lint y npm.cmd run build cuando las dependencias estén instaladas.
+- Objetivo 60 FPS en PC; medir en ejecución, no inferir de una grabación de 30 FPS.
+- La vegetación nueva todavía no ha sido verificada visualmente ni compilada en el entorno local del creador.
+- El ZIP/RAR de public aportado por el creador contenía los assets base; no se subieron al repositorio en esta fase. Una copia limpia de GitHub no garantiza el arte completo.
+
+## 7. Próximos pasos sugeridos
+
+1. Validar la vegetación animada y corregir arte/fluidez si procede.
+2. Proponer visualmente transiciones de caminos y suelo base; mejorar distribución si las colisiones lo permiten.
+3. Proponer animación de fauna, habitantes y fuente (sin rediseñar innecesariamente Villa Cuenca).
+4. Proponer infraestructura tecnológica y sus animaciones: ventiladores, bombas, vapor, tuberías, evolución de servidores.
+5. Revisar rendimiento, empaquetado de recursos y publicación PC/Steam.
+
+Actualizar esta guía después de cada intervención importante y registrar qué se aprobó,
+qué se implementó y qué se comprobó realmente.
