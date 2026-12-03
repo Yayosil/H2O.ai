@@ -4063,6 +4063,33 @@ export default function App() {
               )}
             </div>
 
+            {/* Local development controls: excluded from production builds. */}
+            {import.meta.env.DEV && screen === 'PLAYING' && (
+              <section className="shrink-0 border-t border-[#243346] bg-[#0b131e] px-4 py-3">
+                <div className="font-pixel-title text-[10px] text-[#fcd34d]">DEV · Nivel del río</div>
+                <p className="text-xs text-[#9fb0c7] mt-1">
+                  Prueba ambiental: modifica el nivel real de la partida (se guarda automáticamente).
+                </p>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {[100, 75, 50, 25, 10, 0].map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      className="pixel-btn bg-[#162332] text-[#73eff7] px-3 py-1 text-sm cursor-pointer"
+                      onClick={() => {
+                        const updated = { ...stateRef.current, riverWaterPct: level };
+                        stateRef.current = updated;
+                        setGameState(updated);
+                        setShowOptionsModal(false);
+                      }}
+                    >
+                      {level === 0 ? 'Vaciar (0%)' : level + '%'}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Modal Footer */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-[#243346] bg-[#0a1019]/90">
               <button
