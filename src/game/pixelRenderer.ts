@@ -303,6 +303,15 @@ interface TrailParticle {
   maxLife: number;
 }
 
+// FX puramente visuales: nunca modifican GameState ni los obstáculos.
+interface GroundFX {
+  x:number; y:number; vx:number; vy:number; z:number; vz:number;
+  life:number; maxLife:number; color:string; size:number;
+  kind:'leaf'|'dust'|'splash'|'chip'|'footprint';
+}
+interface ToolFX {
+  x:number; y:number; kind:ObstacleKind; life:number;
+}
 interface WildlifeEntity {
   x: number;
   y: number;
@@ -434,6 +443,134 @@ export class PixelSceneRenderer {
   private steam: SteamParticle[] = [];
   private lakeBubbles: LakeBubble[] = [];
   private trailParticles: TrailParticle[] = [];
+  private groundFX: GroundFX[] = [];
+  private grassContact = new Map<string,number>();
+  private lastGroundStep: {x:number;y:number} | null = null;
+  private groundDistance = 0;
+  private footSide = 1;
+  private toolFX: ToolFX | null = null;
+
+  // Los rectángulos de camino coinciden con renderTerrainLayer; las huellas
+  // no afectan a la velocidad ni requieren comprar botas.
+  private isPaved(x:number,y:number):boolean {
+    return (x>=192&&x<=798&&((y>=152&&y<=176)||(y>=332&&y<=356)))
+      || (y>=152&&y<=356&&((x>=192&&x<=220)||(x>=500&&x<=524)||(x>=774&&x<=798)))
+      || (x>=668&&x<=708&&y>=356&&y<=420)
+      || (x>=443&&x<=917&&y>=419&&y<=508);
+  }
+
+  private addGroundFX(p:GroundFX):void {
+    if(this.groundFX.length>=240)this.groundFX.shift();
+    this.groundFX.push(p);
+  }
+
+  // Emisión por distancia recorrida: mismo resultado a 30 o 60 FPS.
+  // La inclinación de la hierba decae con el tiempo, incluso al alejarse.
+  private updateGroundContact(dt:number,state:GameState,avatar:PlayerAvatarState,health:number,weather:WeatherState):void {
+    for(const [id,bend] of this.grassContact){
+      const next=bend*Math.exp(-4.5*dt);
+      if(Math.abs(next)<.04)this.grassContact.delete(id);else this.grassContact.set(id,next);
+    }
+    if(this.toolFX){
+      this.toolFX.life+=dt;
+      if(this.toolFX.life>=.34)this.toolFX=null;
+    }
+    for(let i=this.groundFX.length-1;i>=0;i--){
+      const p=this.groundFX[i];p.life+=dt;
+      if(p.life>=p.maxLife){this.groundFX.splice(i,1);continue;}
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.z=Math.max(0,p.z+p.vz*dt);
+      if(p.kind!=='dust'&&p.kind!=='footprint'){
+        p.vz-=64*dt;
+        if(p.z<=0&&p.vz<0){p.vz=0;p.vx*=Math.exp(-8*dt);p.vy*=Math.exp(-8*dt);}
+      }
+    }
+    const prev=this.lastGroundStep;
+    this.lastGroundStep={x:avatar.x,y:avatar.y};
+    if(!prev)return;
+    const dx=avatar.x-prev.x,dy=avatar.y-prev.y,dist=Math.hypot(dx,dy);
+    if(!avatar.walking||dist<.02||dist>24){this.groundDistance=0;return;}
+    const removed=new Set(state.removedObstacles||[]);
+    let nearGrass=false;
+    for(const obs of WORLD_OBSTACLES){
+      if(obs.kind!=='tall_grass'||removed.has(obs.id))continue;
+      const ox=Math.max(obs.x,Math.min(obs.x+obs.w,avatar.x));
+      const oy=Math.max(obs.y,Math.min(obs.y+obs.h,avatar.y));
+      const distance=Math.hypot(ox-avatar.x,oy-avatar.y);
+      if(distance>=12)continue;
+      nearGrass=true;
+      const sign=Math.abs(dx)>.05?Math.sign(dx):Math.sign(obs.x+obs.w/2-avatar.x)||1;
+      const target=sign*(1-distance/12)*3.8;
+      const old=this.grassContact.get(obs.id)||0;
+      this.grassContact.set(obs.id,old+(target-old)*(1-Math.exp(-18*dt)));
+    }
+    this.groundDistance+=dist;
+    if(this.groundDistance<7)return;
+    this.groundDistance%=7;this.footSide*=-1;
+    const x=avatar.x+this.footSide*2,y=avatar.y+1;
+    const paved=this.isPaved(x,y), wet=weather.kind==='rain';
+    if(!paved&&health<.45&&!wet){
+      this.addGroundFX({x,y,vx:0,vy:0,z:0,vz:0,life:0,maxLife:1.5,color:'#795438',size:2,kind:'footprint'});
+    }
+    const kind=wet?'splash':paved?'dust':health>.46&&nearGrass?'leaf':'dust';
+    const colors=kind==='splash'?['#b4e6e8','#78b6c4']:kind==='leaf'?['#519c39','#91b94d','#d5cf65']:health<.45?['#c29b66','#a87f51']:['#8d8b6a','#b3a67d'];
+    const count=paved&&!wet?1:3;
+    for(let i=0;i<count;i++){
+      this.addGroundFX({x:x+(i-1)*1.4,y,vx:-dx/dist*(5+i*2)+(i-1)*5,vy:-dy/dist*5+(i-1)*2,
+        z:.5,vz:kind==='dust'?3:10+i*3,life:0,maxLife:.25+i*.09,color:colors[i%colors.length],size:kind==='leaf'?2:1,kind});
+    }
+  }
+
+  private renderGroundFX(ctx:CanvasRenderingContext2D):void {
+    ctx.save();
+    for(const p of this.groundFX){
+      const t=Math.min(1,p.life/p.maxLife);
+      ctx.globalAlpha=(1-t)*(p.kind==='footprint'?.28:p.kind==='dust'?.46:.88);
+      ctx.fillStyle=p.color;
+      const x=Math.round(p.x),y=Math.round(p.y-p.z);
+      ctx.fillRect(x,y,p.size,p.kind==='footprint'?3:1);
+      if(p.kind==='chip'||p.kind==='leaf')ctx.fillRect(x+1,y+1,1,1);
+      if(p.kind==='splash')ctx.fillRect(x-1,y+1,1,1);
+    }
+    ctx.restore();
+  }
+
+  // Redibujar solo la parte de copa que tapa al operador situado detrás.
+  // No alterar la capa de colisión ni ocultar indicadores de la interfaz.
+  private renderHeroCanopy(ctx:CanvasRenderingContext2D,state:GameState,avatar:PlayerAvatarState,health:number):void {
+    const removed=new Set(state.removedObstacles||[]);
+    const wind=this.currentWeatherKind==='rain'?1.65:this.currentWeatherKind==='cloudy'?1.20:1;
+    for(const obs of WORLD_OBSTACLES){
+      if(obs.kind!=='tree'||removed.has(obs.id))continue;
+      const x=obs.x+obs.w/2,base=obs.y+obs.h-2,w=Math.max(20,obs.w+6);
+      if(avatar.y>=base-4||avatar.y<base-w*1.25-5||Math.abs(avatar.x-x)>w/2+8)continue;
+      ctx.save();ctx.beginPath();ctx.rect(avatar.x-12,avatar.y-31,24,33);ctx.clip();
+      ctx.beginPath();ctx.rect(x-w/2-4,base-w*1.25-2,w+8,w*.90);ctx.clip();
+      this.conceptArt.tree(ctx,x,base,w,health,obs.x%3===0,this.blinkTimer,wind);
+      ctx.restore();
+    }
+  }
+
+  public triggerToolSwing(x:number,y:number,kind:ObstacleKind):void {
+    this.toolFX={x,y,kind,life:0};
+  }
+
+  private renderToolSwing(ctx:CanvasRenderingContext2D,avatar:PlayerAvatarState):void {
+    const fx=this.toolFX;if(!fx)return;
+    const t=fx.life/.34,dir=fx.x>=avatar.x?1:-1;
+    const angle=-1.2+t*2.2;
+    const hx=avatar.x+dir*5,hy=avatar.y-12;
+    const ex=hx+dir*Math.cos(angle)*11,ey=hy+Math.sin(angle)*11;
+    ctx.save();ctx.globalAlpha=Math.sin(t*Math.PI);
+    ctx.strokeStyle='#65452c';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle='#dce5dc';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(ex-dir*2,ey-3);ctx.lineTo(ex+dir*3,ey+1);ctx.stroke();
+    if(fx.kind==='tall_grass'){
+      ctx.strokeStyle='rgba(207,245,170,.7)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(hx,hy,15,11,0,dir===1?-.9:2.2,dir===1?.7:3.8);ctx.stroke();
+    }
+    ctx.restore();
+  }
   private raindrops: Raindrop[] = [];
   private trailAccum = 0;
   private fish: LakeFish[] = [
@@ -638,36 +775,16 @@ export class PixelSceneRenderer {
     this.waterfallSignTimer = this.waterfallSignDuration;
   }
 
-  public spawnObstacleDebris(x: number, y: number, kind: ObstacleKind): void {
-    const colors =
-      kind === 'tall_grass'
-        ? ['#a3e635', '#38b764', '#22c55e']
-        : kind === 'rock'
-        ? ['#94a3b8', '#64748b', '#cbd5e1']
-        : ['#7a444a', '#38b764', '#a7f070'];
-    const count = kind === 'tall_grass' ? 12 : 16;
-    for (let i = 0; i < count; i++) {
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const spd = 16 + Math.random() * 28;
-      this.trailParticles.push({
-        x: x + Math.cos(ang) * 3,
-        y: y + Math.sin(ang) * 3,
-        color: colors[i % colors.length],
-        size: kind === 'tall_grass' ? 2 : i % 3 === 0 ? 3 : 2,
-        life: 0,
-        maxLife: 0.32 + Math.random() * 0.25,
-      });
-      this.steam.push({
-        x,
-        y: y - 2,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 10,
-        kind: 'sm',
-        life: 0,
-        maxLife: 0.42 + Math.random() * 0.18,
-        tint: colors[i % colors.length],
-        alpha: 0.9,
-      });
+  public spawnObstacleDebris(x: number, y: number, kind: ObstacleKind, health=1): void {
+    // Fragmentos con gravedad y restos breves. El corte real continúa en App.
+    const dry=health<.4;
+    const palette=kind==='rock'?['#98938a','#c5b79e','#77746d']:
+      kind==='tree'?['#a17a45','#725139',dry?'#b39554':'#729e46']:
+      dry?['#bfa269','#94713e','#d4b981']:['#619b39','#a6c65b','#3f7134'];
+    for(let i=0;i<14;i++){
+      const ang=i*2.399,spd=8+(i%5)*4;
+      this.addGroundFX({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd*.55,z:2+(i%3),vz:15+(i%4)*5,
+        life:0,maxLife:.48+(i%5)*.12,color:palette[i%3],size:1+i%3,kind:kind==='tall_grass'?'leaf':'chip'});
     }
   }
 
@@ -715,6 +832,7 @@ export class PixelSceneRenderer {
 
     const isActivelyPumping = this.pumpFlash > 0 || manualPumping || stats.litersPerSec > 0;
     const riverPct = stats.riverHealthPct / 100;
+    this.updateGroundContact(dt,state,avatar,riverPct,weather);
 
     if (isActivelyPumping) {
       const pumpSpeed =
@@ -2056,7 +2174,7 @@ export class PixelSceneRenderer {
       if (obs.kind === 'tall_grass') {
         const nearGrass = Math.hypot(avatar.x-(obs.x+obs.w/2),avatar.y-(obs.y+obs.h/2));
         const rustleAmount = Math.max(0,1-nearGrass/24)*.9;
-        if (!this.conceptArt.grass(ctx, obs.x, obs.y, obs.w, obs.h, riverPct, this.blinkTimer, artWind, rustleAmount)) {
+        if (!this.conceptArt.grass(ctx, obs.x, obs.y, obs.w, obs.h, riverPct, this.blinkTimer, artWind, rustleAmount, this.grassContact.get(obs.id)||0)) {
         const distToPlayer = Math.hypot(
           avatar.x - (obs.x + obs.w / 2),
           avatar.y - (obs.y + obs.h / 2)
@@ -4440,6 +4558,8 @@ export class PixelSceneRenderer {
     }
     ctx.globalAlpha = 1;
 
+    this.renderGroundFX(ctx);
+
     // Don Paco's river boat + fishing net + Don Paco boat/pier animation
     this.renderPacoBoatAndNet(ctx, riverPct);
 
@@ -4933,6 +5053,9 @@ export class PixelSceneRenderer {
       ctx.fillStyle = hLvl >= 5 ? '#ffcd75' : '#cbd5e1';
       ctx.fillRect(avatar.facing === 'right' ? wx + 7 : wx + 2, wy + 6, 1, 1);
     }
+
+    this.renderToolSwing(ctx,avatar);
+    this.renderHeroCanopy(ctx,state,avatar,riverPct);
 
     if (hasWater) {
       const gx = Math.round(avatar.x - 7);
