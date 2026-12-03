@@ -53,6 +53,14 @@ function riverPath(ctx: CanvasRenderingContext2D, bottom: number, health: number
   ctx.closePath();
 }
 
+// H2O.AI — REDISEÑO VISUAL. Leer docs/CONTINUIDAD.md antes de ampliar el terreno.
+// El motor usa riverPct normalizado (0..1); la simulación usa porcentajes 0..100.
+// Semillas en coordenadas de mundo: los detalles no cambian al mover la cámara.
+function terrainSeed(x: number, y: number, salt = 0): number {
+  const h = Math.imul(Math.round(x)+salt*31,73856093) ^ Math.imul(Math.round(y)+salt*17,19349663);
+  return Math.imul(h^(h>>>16),0x45d9f3b)>>>0;
+}
+
 export class ConceptArt {
   private images = new Map<string, HTMLImageElement>();
 
@@ -631,41 +639,93 @@ export class ConceptArt {
     return true;
   }
 
-  grass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, riverPct: number, time: number): boolean {
-    const name = riverPct > 0.35 ? 'grass-lush' : 'grass-dry';
-    if (!this.get(name)) return false;
-    // Every original obstacle is still identifiable, without a rectangular backing.
-    const columns = Math.max(1, Math.ceil(w / 20));
-    const rows = Math.max(1, Math.ceil(h / 19));
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < columns; i++) {
-        let seed = Math.imul(x * 31 + i + 1, 73856093) ^ Math.imul(y * 29 + j + 1, 19349663);
-        seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0;
-        if (i + j > 0 && seed % 4 === 0) continue;
-        const cw = w / columns;
-        const ch = h / rows;
-        const gx = x + (i + 0.22 + (seed % 61) / 100) * cw;
-        const gy = y + (j + 0.35 + ((seed >>> 8) % 61) / 100) * ch;
-        const sway = Math.sin(time * 2 + seed % 31) * 0.45;
-        const size = Math.min(cw + 1, 6 + seed % 8);
-        const flower = riverPct > 0.60 && seed % 13 === 0;
-        const sprite = flower && this.get('flower-lush') ? 'flower-lush' : name;
-        const image = this.get(sprite);
-        if (!image) continue;
-        const scale = Math.min(size / image.naturalWidth, Math.min(ch, 10) / image.naturalHeight);
-        const dw = Math.max(1, Math.round(image.naturalWidth * scale));
-        const dh = Math.max(1, Math.round(image.naturalHeight * scale));
-        const pixelScale = Math.max(1, Math.abs(ctx.getTransform().a));
-        const drawX = Math.round((gx + sway - dw / 2) * pixelScale) / pixelScale;
-        ctx.drawImage(image, drawX, Math.round(gy - dh), dw, dh);
+  // TERRENO / VEGETACIÓN: no cambiar los IDs ni rectángulos de WORLD_OBSTACLES.
+  // La hierba alta sigue siendo interactiva. Todo el detalle se recorta
+  // al rectángulo original y desaparece con el machete junto con el obstáculo.
+  // Los tallos se doblan por franjas; la raíz nunca se traslada.
+  private rootedSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
+    x: number, baseY: number, w: number, h: number, sway: number): void {
+    const sw=image.naturalWidth, sh=image.naturalHeight;
+    if(sw<1||sh<1||w<1||h<1)return;
+    const left=Math.round(x-w/2), top=Math.round(baseY-h);
+    const cuts=[0,.32,.64,1];
+    for(let i=0;i<3;i++){
+      const sy=Math.round(sh*cuts[i]), ey=Math.round(sh*cuts[i+1]);
+      const dy=Math.round(h*cuts[i]), de=Math.round(h*cuts[i+1]);
+      const offset=i===2?0:Math.round(sway*(i===0?1:.45));
+      if(ey>sy&&de>dy)ctx.drawImage(image,0,sy,sw,ey-sy,left+offset,top+dy,w,de-dy);
+    }
+  }
+
+  grass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number,
+    riverPct: number, time: number, wind=1, rustle=0): boolean {
+    const lush=this.get('grass-lush'), dry=this.get('grass-dry');
+    const bush=this.get('bush-lush'), bushDry=this.get('bush-dry');
+    const flower=this.get('flower-lush'), flowerRed=this.get('flower-red');
+    if(!lush||!dry)return false;
+    const health=clamp01(riverPct), seed=terrainSeed(x,y);
+    // Agrupaciones estables, con claros. Al menos un grupo visible por
+    // obstáculo: nunca ocultar completamente una colisión con decoración.
+    const cols=Math.max(1,Math.ceil(w/19)), rows=Math.max(1,Math.ceil(h/17));
+    const cw=w/cols, ch=h/rows;
+    const cluster=.5+.5*Math.sin(x*.043+Math.sin(y*.031)*1.7);
+    const green=smoothstep(.18,.73,health);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+
+    // Suelo húmedo / seco de poca opacidad: pequeñas manchas de tierra
+    // discontinuas, no un nuevo fondo rectangular.
+    if(w>=9&&h>=9){
+      const px=x+2+seed%Math.max(1,Math.floor(w-5));
+      const py=y+2+(seed>>>7)%Math.max(1,Math.floor(h-5));
+      ctx.fillStyle='rgba(98,68,36,'+(.10+.14*(1-health))+')';
+      ctx.fillRect(px-2,py,5,2);
+      ctx.fillRect(px,py-1,4,4);
+      const crack=smoothstep(.18,.80,1-health);
+      if(crack>0){
+        ctx.strokeStyle='rgba(64,43,30,'+(.42*crack)+')';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(px-3,py+2);ctx.lineTo(px,py);ctx.lineTo(px+2,py+3);ctx.lineTo(px+5,py+2);
+        ctx.moveTo(px+2,py+3);ctx.lineTo(px+1,py+6);ctx.stroke();
       }
     }
-    ctx.restore();
-    return true;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      const v=terrainSeed(x+i*19,y+j*17,1);
+      if(i+j>0&&(v%100)/100>.34+cluster*.48)continue;
+      const gx=x+(i+.27+(v%43)/100)*cw;
+      const gy=y+(j+.62+((v>>>8)%27)/100)*ch;
+      const threshold=.25+((v>>>14)%34)/100;
+      const foliage=smoothstep(threshold-.14,threshold+.14,health);
+      const size=Math.max(4,Math.min(cw,7+(v%7)+cluster*3));
+      const isBush=v%11===0&&!!bush&&!!bushDry&&cw>=10&&ch>=10;
+      const isFlower=!isBush&&v%9===0&&!!flower;
+      const wetSprite=isBush?bush!:isFlower?(v%2===0&&flowerRed?flowerRed:flower!):lush;
+      const drySprite=isBush?bushDry!:dry;
+      const dh=Math.max(3,Math.min(ch-1,Math.round(size*.8)));
+      const dw=Math.max(3,Math.round(size));
+      const windWave=Math.sin(time*(1.5+wind*.7)+gx*.08+gy*.04);
+      const local=Math.sin(time*3.1+v%31)*.33;
+      const sway=(windWave+local)*(green*.95+.18)*wind+Math.sin(time*9+v%11)*rustle;
+      ctx.fillStyle='rgba(21,38,24,'+(.14+.09*green)+')';
+      ctx.fillRect(Math.round(gx-dw*.38),Math.round(gy-1),Math.max(2,Math.round(dw*.76)),2);
+      if(foliage<1){
+        ctx.save();ctx.globalAlpha*=1-foliage;
+        this.rootedSprite(ctx,drySprite,gx,gy,dw,dh,sway*.28);ctx.restore();
+      }
+      if(foliage>0){
+        ctx.save();ctx.globalAlpha*=foliage;
+        this.rootedSprite(ctx,wetSprite,gx,gy,dw,dh,sway);ctx.restore();
+      }
+      // Pequeñas hojas / pétalos desprendidos durante el estrés hídrico,
+      // anclados a la planta, sin partículas aleatorias por fotograma.
+      const shedding=smoothstep(.12,.35,health)*(1-smoothstep(.55,.83,health));
+      if(v%5===0&&shedding>.02){
+        const p=phase01(time*.34+v%17/17);
+        const lx=gx+p*(4+wind*2),ly=gy-dh*.75+p*dh*.80;
+        ctx.fillStyle='rgba(208,169,65,'+(shedding*Math.sin(p*Math.PI)*.85)+')';
+        ctx.fillRect(Math.round(lx),Math.round(ly),2,1);
+      }
+    }
+    ctx.restore();return true;
   }
 
   hero(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 'left' | 'right', walking: boolean, walkTime: number, working: boolean): boolean {
@@ -714,7 +774,16 @@ export class ConceptArt {
   }
 
   rock(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, riverPct: number): boolean {
-    return this.draw(ctx, riverPct >= 0.45 ? 'rock-lush' : 'rock-dry', x + w / 2, y + h, w, h + 4);
+    if(!this.get('rock-lush')||!this.get('rock-dry'))return false;
+    const green=smoothstep(.24,.73,riverPct);
+    ctx.save();ctx.fillStyle='rgba(24,31,25,.22)';
+    ctx.fillRect(x+3,y+h-2,Math.max(1,w-5),4);
+    if(green<1)this.draw(ctx,'rock-dry',x+w/2,y+h,w,h+4);
+    if(green>0){
+      ctx.globalAlpha*=green;
+      this.draw(ctx,'rock-lush',x+w/2,y+h,w,h+4);
+    }
+    ctx.restore();return true;
   }
 
   building(ctx: CanvasRenderingContext2D, name: VillageBuilding, x: number, y: number, w: number, h: number, riverPct: number): boolean {
@@ -726,8 +795,41 @@ export class ConceptArt {
     return this.draw(ctx, name + '-' + variant, x + w / 2, y + h, w + 4, Math.round(h * 1.65));
   }
 
-  tree(ctx: CanvasRenderingContext2D, x: number, baseY: number, width: number, riverPct: number, pink = false): boolean {
-    const name = riverPct <= 0.36 ? 'tree-dry' : pink ? 'tree-pink' : 'tree-lush';
-    return this.draw(ctx, name, x, baseY, width, Math.round(width * 1.25));
+  // ÁRBOLES: el tronco queda fijo. Solo se desplaza la copa por bandas.
+  // El umbral de pérdida de hojas varía con una semilla estable, no por frame.
+  tree(ctx: CanvasRenderingContext2D, x: number, baseY: number, width: number,
+    riverPct: number, pink=false, time=0, wind=1): boolean {
+    const green=this.get(pink?'tree-pink':'tree-lush'), dry=this.get('tree-dry');
+    if(!green||!dry)return false;
+    const seed=terrainSeed(x,baseY,4), health=clamp01(riverPct);
+    const threshold=.28+(seed%23)/100;
+    const foliage=smoothstep(threshold-.15,threshold+.18,health);
+    const maxH=Math.round(width*1.25);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle='rgba(18,30,23,.22)';
+    ctx.fillRect(Math.round(x-width*.32),Math.round(baseY-2),Math.round(width*.64),4);
+    ctx.fillRect(Math.round(x-width*.20),Math.round(baseY+2),Math.round(width*.40),1);
+    const wave=Math.sin(time*(1.25+.4*wind)+x*.09+baseY*.05);
+    const bend=(wave+.22*Math.sin(time*3.4+x*.17))*wind*(.3+foliage*1.35);
+    const paint=(img:HTMLImageElement,alpha:number,sway:number)=>{
+      if(alpha<=0)return;
+      const scale=Math.min(width/img.naturalWidth,maxH/img.naturalHeight);
+      ctx.save();ctx.globalAlpha*=alpha;
+      this.rootedSprite(ctx,img,x,baseY,Math.max(1,Math.round(img.naturalWidth*scale)),Math.max(1,Math.round(img.naturalHeight*scale)),sway);
+      ctx.restore();
+    };
+    paint(dry,1-foliage,bend*.15);
+    paint(green,foliage,bend);
+    const stress=smoothstep(.10,.30,health)*(1-smoothstep(.58,.9,health));
+    for(let i=0;i<4;i++){
+      const p=phase01(time*(.20+i*.031)+(seed%97)/97+i*.237);
+      const lx=x+(i%2?1:-1)*width*.24+p*(6+wind*4)+Math.sin(p*8+i)*2;
+      const ly=baseY-maxH*.76+p*maxH*.77;
+      const alpha=stress*Math.sin(p*Math.PI)*.86;
+      if(alpha<.02)continue;
+      ctx.fillStyle=pink?'rgba(233,151,125,'+alpha+')':'rgba(202,158,55,'+alpha+')';
+      ctx.fillRect(Math.round(lx),Math.round(ly),2,1);
+    }
+    ctx.restore();return true;
   }
 }
