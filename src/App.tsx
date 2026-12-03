@@ -992,13 +992,19 @@ export default function App() {
           ? 1
           : 0;
 
+      // Feedback visual de herramienta: una sola animación de golpe para
+      // la acción principal, y fragmentos por cada obstáculo retirado.
+      // La economía, alcance y IDs guardados conservan su lógica original.
+      const health = Math.max(0, Math.min(1, computeDerivedStats(baseState).riverHealthPct / 100));
+      rendererRef.current.triggerToolSwing(cx, cy, obs.kind);
       for (const item of toRemove) {
         nextRemoved.push(item.id);
         salvageBonus += perBonus;
         rendererRef.current.spawnObstacleDebris(
           item.x + item.w / 2,
           item.y + item.h / 2,
-          item.kind
+          item.kind,
+          health
         );
       }
 
