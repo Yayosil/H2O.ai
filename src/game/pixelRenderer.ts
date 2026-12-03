@@ -1524,16 +1524,21 @@ export class PixelSceneRenderer {
     // Weather & Day/Night atmospheric layer (sky tint, twinkling stars, clouds & pixel raindrops)
     this.renderWeatherOverlay(ctx, weather, state.dayTime ?? 0.28, camX, camY);
 
-    // Sparse airborne dust in dry weather; drawn before HUD for legibility.
-    if (riverPct < 0.35 && weather.kind !== 'rain') {
+    // REDISEÑO: polvo de sequía en coordenadas del mundo. Se desvanece
+    // antes de reaparecer; no se desliza con la cámara ni tapa el HUD.
+    if (riverPct < .45 && weather.kind !== 'rain') {
       ctx.save();
-      ctx.fillStyle = 'rgba(219, 184, 132, 0.28)';
-      const dustCount = Math.floor((0.35 - Math.max(0, riverPct)) * 70);
-      const drift = Math.floor(this.blinkTimer * 9);
-      for (let i = 0; i < dustCount; i++) {
-        const x = ((i * 97 + drift - camX) % this.viewW + this.viewW) % this.viewW;
-        const y = ((i * 53 - camY) % this.viewH + this.viewH) % this.viewH;
-        ctx.fillRect(Math.round(x), Math.round(y), 2 + i % 2, 1);
+      const stress=Math.max(0,Math.min(1,(.45-riverPct)/.45));
+      for(let i=0;i<54;i++){
+        const raw=this.blinkTimer*(.10+(i%5)*.016)+i*.271;
+        const p=raw-Math.floor(raw);
+        const wx=170+(i*97%720)+p*(22+i%5*7);
+        const wy=18+(i*53%500)+Math.sin(p*Math.PI*2+i)*3;
+        const x=wx-camX,y=wy-camY;
+        if(x<0||x>this.viewW||y<0||y>this.viewH)continue;
+        const alpha=stress*Math.sin(p*Math.PI)*(.13+(i%4)*.045);
+        ctx.fillStyle='rgba(219,184,132,'+alpha+')';
+        ctx.fillRect(Math.round(x),Math.round(y),1+i%3,1);
       }
       ctx.restore();
     }
@@ -2020,9 +2025,12 @@ export class PixelSceneRenderer {
       drawMatrix(ctx, SPRITE_GLACIER, 168, 22);
     }
 
+    // REDISEÑO: viento compartido por la vegetación, sin mover las colisiones.
+    // La lluvia aumenta el viento; la copa y las raíces tienen animaciones separadas.
+    const artWind = this.currentWeatherKind === 'rain' ? 1.65 : this.currentWeatherKind === 'cloudy' ? 1.20 : 1;
     // Far-west decorative cliffside trees (across the river)
     for (const [tx, ty] of WEST_CLIFF_TREES) {
-      if (!this.conceptArt.tree(ctx, tx + 5, ty + 8, 23, riverPct, tx % 3 === 0)) {
+      if (!this.conceptArt.tree(ctx, tx + 5, ty + 8, 23, riverPct, tx % 3 === 0, this.blinkTimer, artWind)) {
         drawMatrix(ctx, riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY, tx, ty);
       }
     }
@@ -2046,7 +2054,9 @@ export class PixelSceneRenderer {
       }
 
       if (obs.kind === 'tall_grass') {
-        if (!this.conceptArt.grass(ctx, obs.x, obs.y, obs.w, obs.h, riverPct, this.blinkTimer)) {
+        const nearGrass = Math.hypot(avatar.x-(obs.x+obs.w/2),avatar.y-(obs.y+obs.h/2));
+        const rustleAmount = Math.max(0,1-nearGrass/24)*.9;
+        if (!this.conceptArt.grass(ctx, obs.x, obs.y, obs.w, obs.h, riverPct, this.blinkTimer, artWind, rustleAmount)) {
         const distToPlayer = Math.hypot(
           avatar.x - (obs.x + obs.w / 2),
           avatar.y - (obs.y + obs.h / 2)
@@ -2114,7 +2124,8 @@ export class PixelSceneRenderer {
         ctx.fillRect(obs.x + 5, obs.y + obs.h - 3, 12, 4);
         const treeMatrix = riverPct > 0.36 ? SPRITE_TREE_TOP_LUSH : SPRITE_TREE_TOP_DRY;
         const sway = Math.round(Math.sin(this.blinkTimer * 1.9 + obs.x * 0.1) * 0.6);
-        if (!this.conceptArt.tree(ctx, obs.x + obs.w / 2 + sway, obs.y + obs.h - 2, Math.max(20, obs.w + 6), riverPct, obs.x % 3 === 0)) {
+        // No sumar sway a x: el tronco y el ID del obstáculo son permanentes.
+        if (!this.conceptArt.tree(ctx, obs.x + obs.w / 2, obs.y + obs.h - 2, Math.max(20, obs.w + 6), riverPct, obs.x % 3 === 0, this.blinkTimer, artWind)) {
           drawMatrix(ctx, treeMatrix, obs.x + 6 + sway, obs.y + 6);
         }
       }
