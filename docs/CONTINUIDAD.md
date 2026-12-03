@@ -100,6 +100,16 @@ Commit d846855. En `src/App.tsx`, Opciones → al final del área desplazable �
 - Restaurar hierba podada elimina solo IDs de hierba de removedObstacles; no restaura árboles ni rocas (evita crear sólidos sobre el jugador).
 - Pendiente: ejecutar lint/build y comprobar controles y FPS en navegador. No se modificó el arte del juego en este commit.
 
+## 5C. Parcelas naturales y circulación (en validación)
+
+- Inicio nuevo: cero servidores, Don Paco presta machete Nv.1 al finalizar el paseo. S1 cuesta $0, solo requiere limpiar hierba. Los otros lotes pueden requerir pico o hacha; se mantienen costes y orden de desbloqueo.
+- El desbloqueo secuencial representa la habilitación de obra provisional; todavía no hay sistema independiente de permisos.
+- S8/S9/S10 se movieron a x=542/620/698 en la fila sur, liberando el camino central x=500..524. Se conservan IDs de parcelas y sus estaciones se derivan de la posición. No se cambió el mapa del río ni de Villa Cuenca.
+- `PLOT_NATURE` crea obstáculos con IDs estables por parcela. `getRemovedObstacleSet` oculta naturaleza de parcelas construidas en partidas viejas y nuevas. `getPlotNatureRemaining` comparte condición de limpieza entre UI y construcción. `getActiveSolidRects` evita colisiones fantasma de lotes no construidos.
+- Los IDs históricos grass_gz_N se conservan al generar el mapa; se omiten celdas que pisan nuevas huellas. Las partidas anteriores mantienen servidores construidos.
+- Lotes naturales: cartel rural; lote habilitado/despejado: tierra y estacas; construido: base de grava/piedra. Servidores antiguos conservados provisionalmente. Se usarán nuevos sprites aprobados para su rediseño posterior.
+- Pendiente: comprobar partida nueva desde autobús, paseo, machete, S1 gratuita, S2, paso central y guardado. No se introdujeron nuevos PNG ni se redibujó el fondo general en esta fase.
+
 ## 6. Protocolo de pruebas
 
 En npm run dev, Opciones -> DEV · Nivel del río -> 100,75,50,25,10,0.

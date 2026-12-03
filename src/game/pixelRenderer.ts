@@ -9,6 +9,8 @@ import {
   getObstacleToolId,
   HaulerEntity,
   isPlotBuyUnlocked,
+  getRemovedObstacleSet,
+  getPlotNatureRemaining,
   MinimapPosition,
   NPCS,
   ObstacleKind,
@@ -489,7 +491,7 @@ export class PixelSceneRenderer {
     if(!prev)return;
     const dx=avatar.x-prev.x,dy=avatar.y-prev.y,dist=Math.hypot(dx,dy);
     if(!avatar.walking||dist<.02||dist>24){this.groundDistance=0;return;}
-    const removed=new Set(state.removedObstacles||[]);
+    const removed=getRemovedObstacleSet(state);
     let nearGrass=false;
     for(const obs of WORLD_OBSTACLES){
       if(obs.kind!=='tall_grass'||removed.has(obs.id))continue;
@@ -537,7 +539,7 @@ export class PixelSceneRenderer {
   // Redibujar solo la parte de copa que tapa al operador situado detrás.
   // No alterar la capa de colisión ni ocultar indicadores de la interfaz.
   private renderHeroCanopy(ctx:CanvasRenderingContext2D,state:GameState,avatar:PlayerAvatarState,health:number):void {
-    const removed=new Set(state.removedObstacles||[]);
+    const removed=getRemovedObstacleSet(state);
     const wind=this.currentWeatherKind==='rain'?1.65:this.currentWeatherKind==='cloudy'?1.20:1;
     for(const obs of WORLD_OBSTACLES){
       if(obs.kind!=='tree'||removed.has(obs.id))continue;
@@ -2154,7 +2156,7 @@ export class PixelSceneRenderer {
     }
 
     // Green-zone interactive obstacles (animated tall grass, rocks, and trees)
-    const removedSet = new Set(state.removedObstacles || []);
+    const removedSet = getRemovedObstacleSet(state);
     const windSpeed = this.currentWeatherKind === 'rain' ? 5.2 : 2.8;
     const camX = Math.round(this.camera.x);
     const camY = Math.round(this.camera.y);
@@ -2750,50 +2752,50 @@ export class PixelSceneRenderer {
     const isNextToBuild = !plot.built && isPlotBuyUnlocked(cfg.id, state.plots);
     const isMostUrgent = plot.built && stats.mostUrgentPlotId === cfg.id;
 
-    // Concrete/gravel parcel outline
-    ctx.fillStyle = plot.built ? '#1b2430' : '#18212b';
-    ctx.fillRect(cfg.x, cfg.y, cfg.w, cfg.h);
-
-    const borderCol = isInspected
-      ? '#73eff7'
-      : isNextToBuild
-      ? '#f59e0b'
-      : '#2c394b';
-    ctx.fillStyle = borderCol;
-    for (let x = cfg.x; x < cfg.x + cfg.w; x += 6) {
-      ctx.fillRect(x, cfg.y, 3, 1);
-      ctx.fillRect(x, cfg.y + cfg.h - 1, 3, 1);
+    // REDISEÑO: sin rectángulos negros. Lote natural hasta que se habilita
+    // y se limpia; después, obra de tierra y grava. El servidor conserva
+    // sus indicadores/animaciones y su huella lógica.
+    const remaining=plot.built?0:getPlotNatureRemaining(cfg.id,state).length;
+    const prepared=!plot.built&&isNextToBuild&&state.mission?.step3PacoTour&&remaining===0;
+    if(plot.built||prepared){
+      const x=cfg.x,y=cfg.y,w=cfg.w,h=cfg.h;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x+3,y+1);ctx.lineTo(x+w-5,y);ctx.lineTo(x+w,y+5);
+      ctx.lineTo(x+w-1,y+h-4);ctx.lineTo(x+w-5,y+h);ctx.lineTo(x+4,y+h-1);
+      ctx.lineTo(x,y+h-5);ctx.lineTo(x+1,y+5);ctx.closePath();ctx.clip();
+      ctx.fillStyle=plot.built?'#8d8374':'#a98753';ctx.fillRect(x,y,w,h);
+      for(let i=0;i<85;i++){
+        const px=x+(i*37+cfg.index*13)%w,py=y+(i*23+cfg.index*7)%h;
+        ctx.fillStyle=i%3===0?'#746957':i%3===1?'#bcaa8b':'#96876b';
+        ctx.fillRect(px,py,1+i%3,1);
+      }
+      if(plot.built){
+        // Losa con adoquines/grava visible a ambos lados del equipo.
+        for(let py=y+3;py<y+h;py+=7)for(let px=x+3+(py%2)*3;px<x+w-4;px+=10){
+          ctx.fillStyle='#776e62';ctx.fillRect(px,py,8,5);
+          ctx.fillStyle='#aaa08d';ctx.fillRect(px,py,8,1);
+        }
+      }else{
+        // Estacas de obra aparecen solo después de despejar y habilitar.
+        for(const [px,py] of [[x+3,y+4],[x+w-5,y+4],[x+3,y+h-5],[x+w-5,y+h-5]]){
+          ctx.fillStyle='#513a25';ctx.fillRect(px,py-3,2,5);
+          ctx.fillStyle='#d0ad6d';ctx.fillRect(px,py-3,1,3);
+        }
+        ctx.fillStyle='#d0ab62';ctx.fillRect(x+4,y+h-3,w-8,1);
+      }
+      ctx.restore();
     }
-    for (let y = cfg.y; y < cfg.y + cfg.h; y += 6) {
-      ctx.fillRect(cfg.x, y, 1, 3);
-      ctx.fillRect(cfg.x + cfg.w - 1, y, 1, 3);
-    }
-
-    // Unbuilt Parcel ("EN VENTA" / Parcela disponible)
-    if (!plot.built) {
-      const stakeCol = isNextToBuild ? '#feae34' : '#475569';
-      ctx.fillStyle = stakeCol;
-      ctx.fillRect(cfg.x + 2, cfg.y + 2, 3, 3);
-      ctx.fillRect(cfg.x + cfg.w - 5, cfg.y + 2, 3, 3);
-      ctx.fillRect(cfg.x + 2, cfg.y + cfg.h - 5, 3, 3);
-      ctx.fillRect(cfg.x + cfg.w - 5, cfg.y + cfg.h - 5, 3, 3);
-
-      // For-sale wooden sign post in center
-      const sx = cfg.x + Math.floor(cfg.w / 2) - 10;
-      const sy = cfg.y + 15;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(sx, sy, 20, 12);
-      ctx.fillStyle = isNextToBuild ? '#f59e0b' : '#475569';
-      ctx.fillRect(sx, sy, 20, 1);
-      ctx.fillRect(sx, sy + 11, 20, 1);
-      ctx.fillStyle = '#7a444a';
-      ctx.fillRect(sx + 9, sy + 12, 2, 7);
-
-      if (displayOpts.showMapLabels) {
-        ctx.font = 'bold 5px "Press Start 2P", monospace';
-        ctx.fillStyle = isNextToBuild ? '#fcd34d' : '#64748b';
-        const label = cfg.shortLabel;
-        ctx.fillText(label, sx + Math.floor((20 - label.length * 5) / 2), sy + 8);
+    if(!plot.built){
+      // Cartel rural pequeño: los terrenos bloqueados no parecen obras.
+      if(displayOpts.showMapLabels){
+        const sx=cfg.x+cfg.w/2-9,sy=cfg.y+cfg.h-12;
+        ctx.fillStyle='#513a28';ctx.fillRect(sx+8,sy+6,2,5);
+        ctx.fillStyle='#553b29';ctx.fillRect(sx,sy,18,7);
+        ctx.fillStyle='#ad8951';ctx.fillRect(sx,sy,18,1);
+        ctx.font='bold 5px "Press Start 2P", monospace';
+        ctx.fillStyle=prepared?'#fcd34d':'#e2c794';
+        ctx.fillText(cfg.shortLabel,sx+4,sy+6);
       }
       return;
     }
@@ -3785,7 +3787,7 @@ export class PixelSceneRenderer {
         const tag = plot.built
           ? `MEJORAR ${cfg.shortLabel}`
           : isPlotBuyUnlocked(cfg.id, state.plots)
-          ? `CONSTRUIR ${cfg.shortLabel}`
+          ? (getPlotNatureRemaining(cfg.id,state).length ? `LIMPIAR ${cfg.shortLabel}` : `CONSTRUIR ${cfg.shortLabel}`)
           : `${cfg.shortLabel} BLOQ.`;
         this.drawCornerBrackets(
           ctx,
@@ -5667,7 +5669,7 @@ export class PixelSceneRenderer {
       const mx = mmX + Math.round((cfg.x + cfg.w / 2) * sx) - 1;
       const my = mmY + Math.round((cfg.y + cfg.h / 2) * sy) - 1;
       if (!plot.built) {
-        ctx.fillStyle = '#334155';
+        ctx.fillStyle = '#a38a56';
         ctx.fillRect(mx, my, 2, 2);
         continue;
       }

@@ -23,6 +23,8 @@ import {
   getUpgradeCost,
   getUpgradeStageBadge,
   isPlotBuyUnlocked,
+  getPlotNatureRemaining,
+  getRemovedObstacleSet,
   isUpgradeUnlocked,
   MAX_PLOT_COOLING,
   MAX_PLOT_HARDWARE,
@@ -245,7 +247,7 @@ export function UpgradeHubModal({
       ? 'Utilidades · Herramientas de Campo'
       : 'Tienda · Corporativo y Greenwashing';
 
-  const removedSet = new Set(gameState.removedObstacles || []);
+  const removedSet = getRemovedObstacleSet(gameState);
   const remainingGrass = WORLD_OBSTACLES.filter(
     (o) => o.kind === 'tall_grass' && !removedSet.has(o.id)
   ).length;
@@ -693,13 +695,18 @@ export function UpgradeHubModal({
                         </div>
                         <p className="text-sm text-[#cbd5e1] leading-snug">
                           {isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
-                            ? 'Habilita este lote para meter bloques "if", sopladores y un asalariado.'
+                            ? !gameState.mission?.step3PacoTour
+                              ? 'Termina el paseo con Don Paco para recibir el machete inicial.'
+                              : getPlotNatureRemaining(activePlotCfg.id,gameState).length>0
+                                ? 'Despeja el terreno antes de construir: '+getPlotNatureRemaining(activePlotCfg.id,gameState).map(o=>o.kind==='tall_grass'?'hierba':o.kind==='rock'?'roca':'árbol').join(', ')+'.'
+                                : 'Terreno despejado. Puedes iniciar la obra.'
                             : `Debes construir Servidor #${activePlotCfg.index - 1} antes de desbloquear esta parcela.`}
                         </p>
                         <button
                           type="button"
                           disabled={
                             !isPlotBuyUnlocked(activePlotCfg.id, gameState.plots) ||
+                            !gameState.mission?.step3PacoTour || getPlotNatureRemaining(activePlotCfg.id,gameState).length>0 ||
                             gameState.money < activePlotCfg.buildCost
                           }
                           onClick={() => onBuildPlot(activePlotCfg.id)}
@@ -711,7 +718,7 @@ export function UpgradeHubModal({
                           <span>
                             {!isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
                               ? 'Bloqueado'
-                              : `Construir ($${fmt(activePlotCfg.buildCost)})`}
+                              : getPlotNatureRemaining(activePlotCfg.id,gameState).length>0 ? 'Limpiar terreno primero' : `Construir (${fmt(activePlotCfg.buildCost)})`}
                           </span>
                         </button>
                       </div>

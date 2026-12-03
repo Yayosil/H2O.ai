@@ -258,7 +258,9 @@ const PLOT_BUILD_COSTS = [0, 22, 65, 150, 320, 680, 1400, 2800, 5600, 11000];
 export const SERVER_PLOTS: PlotConfig[] = PLOT_IDS.map((id, idx) => {
   const row = idx < 5 ? 0 : 1;
   const col = idx % 5;
-  const x = 318 + col * 82;
+  // S8..S10 se desplazan al este del camino central (x=500..524).
+  // Mantener IDs, orden, costes y estaciones derivadas de la parcela.
+  const x = row === 1 && col >= 2 ? 542 + (col-2)*78 : 318 + col * 82;
   const y = row === 0 ? 86 : 266;
   const w = 60;
   const h = 50;
@@ -518,6 +520,7 @@ export interface WorldObstacleDef {
   y: number;
   w: number;
   h: number;
+  plotId?: PlotId; // Obstáculo del terreno natural, desaparece si ya hay edificio.
 }
 
 const ROCK_AND_TREE_OBSTACLES: WorldObstacleDef[] = [
@@ -582,7 +585,9 @@ function buildGreenZoneTallGrass(): WorldObstacleDef[] {
     // Poblado "Villa Cuenca" plaza & Mateo's Huerta
     { x: 443, y: 419, w: 474, h: 89 },
     // All 10 Server Plots + 16px front entrance aprons
-    ...SERVER_PLOTS.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h + 16 })),
+    // Mantener las exclusiones históricas para que grass_gz_N no cambie
+    // de identidad en partidas anteriores. Filtrar las nuevas huellas después.
+    ...SERVER_PLOTS.map((p,i) => ({ x: 318+(i%5)*82, y: p.y, w: p.w, h: p.h + 16 })),
     // Existing Rocks & Trees (+1px margin)
     ...ROCK_AND_TREE_OBSTACLES.map((o) => ({
       x: o.x - 1,
@@ -670,10 +675,41 @@ function buildGreenZoneTallGrass(): WorldObstacleDef[] {
   return grass;
 }
 
+// Obstáculos de cada futura parcela. S1 solo requiere el machete gratuito,
+// las demás introducen rocas y árboles sin bloquear las avenidas.
+const PLOT_NATURE: WorldObstacleDef[] = SERVER_PLOTS.flatMap(p => {
+  const items: WorldObstacleDef[] = [];
+  const add=(kind:ObstacleKind,tag:string,x:number,y:number,w:number,h:number)=>{
+    items.push({id:p.id+'_nature_'+tag,plotId:p.id,kind,x:p.x+x,y:p.y+y,w,h});
+  };
+  add('tall_grass','a',3,3,25,20);
+  add('tall_grass','b',30,26,27,21);
+  if(p.index>=3 && p.index%2===1)add('rock','rock',36,4,18,15);
+  if(p.index>=4 && p.index%2===0)add('tree','tree',5,26,20,20);
+  return items;
+});
+const overlaps=(a:WorldRect,b:WorldRect)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 export const WORLD_OBSTACLES: WorldObstacleDef[] = [
-  ...buildGreenZoneTallGrass(),
+  ...buildGreenZoneTallGrass().filter(o=>!SERVER_PLOTS.some(p=>overlaps(o,{x:p.x,y:p.y,w:p.w,h:p.h+16}))),
   ...ROCK_AND_TREE_OBSTACLES,
+  ...PLOT_NATURE,
 ];
+
+// Fuente común de verdad: una parcela vacía no es un edificio sólido.
+// En partidas anteriores, los servidores construidos ocultan automáticamente
+// los nuevos obstáculos de su lote, incluso si sus IDs aún no existían.
+export function getRemovedObstacleSet(state:GameState):Set<string>{
+  const removed=new Set(state.removedObstacles||[]);
+  for(const o of PLOT_NATURE)if(o.plotId&&state.plots[o.plotId]?.built)removed.add(o.id);
+  return removed;
+}
+export function getPlotNatureRemaining(plotId:PlotId,state:GameState):WorldObstacleDef[]{
+  const removed=getRemovedObstacleSet(state);
+  return PLOT_NATURE.filter(o=>o.plotId===plotId&&!removed.has(o.id));
+}
+export function getActiveSolidRects(plots:Record<PlotId,PlotState>):WorldRect[]{
+  return [...BASE_SOLID_RECTS,...SERVER_PLOTS.filter(p=>plots[p.id]?.built)];
+}
 
 
 export const WORLD_OBSTACLE_MAP: Record<string, WorldObstacleDef> = WORLD_OBSTACLES.reduce(
@@ -987,7 +1023,7 @@ export function createInitialPlots(): Record<PlotId, PlotState> {
   for (const cfg of SERVER_PLOTS) {
     plots[cfg.id] = {
       id: cfg.id,
-      built: cfg.index === 1, // Parcela #1 empieza lista para trabajar; 2..10 se compran de uno en uno
+      built: false, // Llegada natural: S1 se construye gratis después de despejarlo.
       water: cfg.index === 1 ? 74 : 78,
       heat: cfg.index === 1 ? 6 : 0,
       hardwareLevel: 1,

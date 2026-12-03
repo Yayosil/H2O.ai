@@ -101,7 +101,9 @@ import {
   saveGameSettings,
   ScaleMode,
   SERVER_PLOTS,
-  SOLID_RECTS,
+  getActiveSolidRects,
+  getRemovedObstacleSet,
+  getPlotNatureRemaining,
   STATIONS,
   UpgradeEffect,
   UpgradeHubContext,
@@ -229,7 +231,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 4.8,
-    text: 'Esta parcela junto al río está disponible. Pon un huerto o un taller tranquilo, ¡solo no nos seques el río con máquinas raras! ¡Nos vemos!',
+    text: 'Esta parcela junto al río está disponible. Te presto un machete para limpiarla y montar tu primer taller. ¡Solo no nos seques el río con máquinas raras! ¡Nos vemos!',
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
@@ -275,7 +277,7 @@ function readSavedGameSummary(): SavedGameSummary | null {
     }
 
     const builtPlots = PLOT_IDS.filter(
-      (pid) => pid === 'plot_1' || Boolean(parsed.plots?.[pid]?.built)
+      (pid) => Boolean(parsed.plots?.[pid]?.built)
     ).length;
     const fallbackRiver = Math.max(
       0,
@@ -395,7 +397,7 @@ function loadSavedState(): GameState {
       const def = basePlots[pid];
       plots[pid] = {
         id: pid,
-        built: pid === 'plot_1' ? true : Boolean(sp?.built ?? def.built),
+        built: Boolean(sp?.built ?? def.built),
         water: typeof sp?.water === 'number' ? Math.max(0, Math.min(100, sp.water)) : def.water,
         heat: typeof sp?.heat === 'number' ? Math.max(0, Math.min(100, sp.heat)) : def.heat,
         hardwareLevel:
@@ -528,8 +530,8 @@ function drawDevDiagnostics(ctx: CanvasRenderingContext2D, renderer: PixelSceneR
     const box=(x:number,y:number,w:number,h:number,color:string)=>{
       ctx.strokeStyle=color;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
     };
-    for(const rect of SOLID_RECTS)box(rect.x,rect.y,rect.w,rect.h,'#ff7171');
-    const removed=new Set(state.removedObstacles||[]);
+    for(const rect of getActiveSolidRects(state.plots))box(rect.x,rect.y,rect.w,rect.h,'#ff7171');
+    const removed=getRemovedObstacleSet(state);
     for(const obs of WORLD_OBSTACLES){
       if(removed.has(obs.id))continue;
       if(obs.kind==='tall_grass')box(obs.x,obs.y,obs.w,obs.h,'#a7f070');
@@ -553,9 +555,9 @@ function drawDevDiagnostics(ctx: CanvasRenderingContext2D, renderer: PixelSceneR
   ctx.restore();
 }
 
-function isBlocked(x: number, y: number, removedSet: Set<string>): boolean {
+function isBlocked(x: number, y: number, removedSet: Set<string>, plots: GameState['plots']): boolean {
   const r = 6;
-  for (const rect of SOLID_RECTS) {
+  for (const rect of getActiveSolidRects(plots)) {
     if (
       x + r > rect.x &&
       x - r < rect.x + rect.w &&
@@ -583,12 +585,13 @@ function moveWithSlide(
   av: PlayerAvatarState,
   nx: number,
   ny: number,
-  removedSet: Set<string>
+  removedSet: Set<string>,
+  plots: GameState['plots']
 ): void {
   const cx = Math.max(20, Math.min(WORLD_W - 20, nx));
   const cy = Math.max(22, Math.min(WORLD_H - 20, ny));
-  if (!isBlocked(cx, av.y, removedSet)) av.x = cx;
-  if (!isBlocked(av.x, cy, removedSet)) av.y = cy;
+  if (!isBlocked(cx, av.y, removedSet, plots)) av.x = cx;
+  if (!isBlocked(av.x, cy, removedSet, plots)) av.y = cy;
 }
 
 function detectTallGrassOverlap(x: number, y: number, removedSet: Set<string>): boolean {
@@ -1002,7 +1005,7 @@ export default function App() {
       const toolLvl = baseState.upgrades[toolId] || 0;
       if (toolLvl < 1) return { updated: baseState, count: 0 };
 
-      const removedSet = new Set(baseState.removedObstacles || []);
+      const removedSet = getRemovedObstacleSet(baseState);
       if (removedSet.has(obs.id)) return { updated: baseState, count: 0 };
 
       const aoeRadius =
@@ -1150,6 +1153,12 @@ export default function App() {
       if (!cfg || !plot || plot.built) return;
       if (!isPlotBuyUnlocked(plotId, cur.plots)) return;
       if (cur.money < cfg.buildCost) return;
+      if (!cur.mission?.step3PacoTour || getPlotNatureRemaining(plotId,cur).length>0) return;
+      // Si construye desde dentro del lote, salir al camino para no quedar atrapado.
+      const av=avatarRef.current;
+      if(av.x>cfg.x-6&&av.x<cfg.x+cfg.w+6&&av.y>cfg.y-6&&av.y<cfg.y+cfg.h+6){
+        av.x=cfg.stationX;av.y=cfg.stationY;av.targetX=null;av.targetY=null;av.walking=false;
+      }
 
       const updated: GameState = {
         ...cur,
@@ -1622,6 +1631,8 @@ export default function App() {
           av.walking = false;
           const completedState: GameState = {
             ...cur,
+            // Préstamo inicial de Don Paco: evita un bloqueo sin dinero ni servidores.
+            upgrades: {...cur.upgrades,scythe:Math.max(1,cur.upgrades.scythe||0)},
             mission: {
               step1Suit: true,
               step2River: true,
@@ -1641,6 +1652,7 @@ export default function App() {
           retroAudio.playCrayonCrossOff();
           retroAudio.playUpgradeFanfare();
           spawnPopup(av.x - 28, av.y - 22, '¡PASO 3 TACHADO!', '#34d399');
+          if(!cur.plots.plot_1.built)spawnPopup(av.x-35,av.y-34,'MACHETE PRESTADO · LIMPIA S1','#a7f070');
           setTourActive(false);
           setTodoOpen(true);
           if (todoDoneTimerRef.current !== null) {
@@ -1710,7 +1722,7 @@ export default function App() {
       }
 
       // 1. 2D Top-Down Character Movement (slowed & hindered in tall grass)
-      const removedSet = new Set(cur.removedObstacles || []);
+      const removedSet = getRemovedObstacleSet(cur);
       const inTallGrass = detectTallGrassOverlap(av.x, av.y, removedSet);
       const speed = 94 * stats.avatarSpeedMult * (inTallGrass ? 0.36 : 1);
       let mx = (k.right ? 1 : 0) - (k.left ? 1 : 0);
@@ -1725,7 +1737,7 @@ export default function App() {
         my /= len;
         const prevX = av.x;
         const prevY = av.y;
-        moveWithSlide(av, av.x + mx * speed * dt, av.y + my * speed * dt, removedSet);
+        moveWithSlide(av, av.x + mx * speed * dt, av.y + my * speed * dt, removedSet, cur.plots);
         const moved = Math.hypot(av.x - prevX, av.y - prevY);
         if (mx < 0) av.facing = 'left';
         if (mx > 0) av.facing = 'right';
@@ -1747,7 +1759,7 @@ export default function App() {
             av,
             av.x + (dx / dist) * step,
             av.y + (dy / dist) * step,
-            removedSet
+            removedSet, cur.plots
           );
           const moved = Math.hypot(av.x - prevX, av.y - prevY);
           if (moved < 0.001 && step > 0.001) {
@@ -2463,6 +2475,15 @@ export default function App() {
       return { kind: 'waterfall_sign' };
     }
 
+    // Naturaleza dentro de un lote: primero herramienta, luego menú de obra.
+    const current=stateRef.current;
+    const naturalRemoved=getRemovedObstacleSet(current);
+    for(const obs of WORLD_OBSTACLES){
+      if(!obs.plotId||naturalRemoved.has(obs.id))continue;
+      if(worldX>=obs.x-3&&worldX<=obs.x+obs.w+3&&worldY>=obs.y-4&&worldY<=obs.y+obs.h+3)
+        return {kind:'obstacle',obstacleId:obs.id};
+    }
+
     // 2. Any of the 10 individual Data Center plots (buildings/pads; walk circles stay 28px below)
     for (const cfg of SERVER_PLOTS) {
       if (
@@ -2495,7 +2516,7 @@ export default function App() {
     }
 
     // 5. Green-zone Obstacles (tall grass, rocks, trees)
-    const removedSet = new Set(stateRef.current.removedObstacles || []);
+    const removedSet = getRemovedObstacleSet(stateRef.current);
     for (const obs of WORLD_OBSTACLES) {
       if (removedSet.has(obs.id)) continue;
       if (
