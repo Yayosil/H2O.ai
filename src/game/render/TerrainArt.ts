@@ -100,15 +100,15 @@ export class TerrainArt {
     this.rain+=(Number(raining)-this.rain)*(1-Math.exp(-1.2*dt));
     ctx.save();ctx.imageSmoothingEnabled=false;
     // Suavizar contraste del fondo para destacar hierba, rocas y árboles reales.
-    const base=water<.5?[117+8*water,83+44*water,53]:[125-65*(water-.5)/.5,105+12*(water-.5)/.5,53];
-    ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
-    ctx.fillRect(0,0,w,h);
+    const base=water<.5?[117+16*water,83+44*water,53]:[125-65*(water-.5)/.5,105+12*(water-.5)/.5,53];
     const low=water<.5?2:1,high=water<.5?1:0,blend=water<.5?water*2:(water-.5)*2;
-    ctx.save();ctx.globalAlpha*=.66;
-    // Primero base opaca del mosaico, después mezcla continua entre biomas.
+    // Mezcla de texturas opacas y un único velo de color: no acumular
+    // opacidades parciales, que provocarían saltos de contraste al 50%.
     this.paint(ctx,p[low],bounds);
     this.paint(ctx,p[high],bounds,blend);
-    ctx.restore();
+    ctx.save();ctx.globalAlpha*=.34;
+    ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
+    ctx.fillRect(0,0,w,h);ctx.restore();
     ctx.fillStyle='rgba(67,49,25,.30)';ctx.fill(roads.dirtEdge);
     ctx.save();ctx.clip(roads.dirt);this.paint(ctx,p[3],bounds);
     ctx.fillStyle='rgba(75,47,24,'+(.20*(1-water))+')';ctx.fillRect(0,0,w,h);
