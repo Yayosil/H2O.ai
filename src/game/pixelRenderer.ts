@@ -1,4 +1,4 @@
-import { ConceptArt } from './render/ConceptArt';
+import { ConceptArt, riverBounds } from './render/ConceptArt';
 import {
   ActiveNpcDialogue,
   ActiveZone,
@@ -758,14 +758,16 @@ export class PixelSceneRenderer {
     }
 
     // Swimming fish inside the top-down river (strictly disappear below 40%)
-    const halfWaterW = Math.max(8, Math.round(50 * riverPct));
-    const minFishX = 102 - halfWaterW + 4;
-    const maxFishX = 102 + halfWaterW - 10;
+    const swimBounds = (y: number) => {
+      const b = riverBounds(y, riverPct);
+      return { min: b.left + 4, max: Math.max(b.left + 4, b.right - 10) };
+    };
 
     if (riverPct >= 0.4) {
       for (const f of this.fish) {
         f.x += f.vx * dt;
         f.y += f.vy * dt;
+        const { min: minFishX, max: maxFishX } = swimBounds(f.y);
         if (f.x < minFishX) {
           f.x = minFishX;
           f.vx = Math.abs(f.vx);
@@ -787,6 +789,7 @@ export class PixelSceneRenderer {
       for (const d of this.ducks) {
         d.x += d.vx * dt;
         d.y += d.vy * dt;
+        const { min: minFishX, max: maxFishX } = swimBounds(d.y);
         if (d.x < minFishX) { d.x = minFishX; d.vx = Math.abs(d.vx); }
         else if (d.x > maxFishX) { d.x = maxFishX; d.vx = -Math.abs(d.vx); }
         if (d.y < 66) { d.y = 66; d.vy = Math.abs(d.vy); }
@@ -821,8 +824,9 @@ export class PixelSceneRenderer {
       const bubbleRate = (isActivelyPumping ? 16 : 6) * riverPct + rainSplashes;
       if (Math.random() < bubbleRate * dt) {
         const nearIntake = isActivelyPumping && Math.random() < 0.45;
-        const bx = 102 + (Math.random() * 2 - 1) * Math.max(4, halfWaterW - 5);
         const by = nearIntake ? 256 + Math.random() * 28 : 58 + Math.random() * 468;
+        const b = riverBounds(by, riverPct);
+        const bx = b.left + 1 + Math.random() * Math.max(0, b.right - b.left - 3);
         this.lakeBubbles.push({
           x: bx,
           y: by,
@@ -838,7 +842,8 @@ export class PixelSceneRenderer {
       const b = this.lakeBubbles[i];
       b.y += b.vy * dt;
       b.x += Math.sin(this.blinkTimer * 7 + b.wobblePhase) * 3 * dt;
-      if (b.y <= b.maxY || riverPct <= 0.05) {
+      const bounds = riverBounds(b.y, riverPct);
+      if (b.y <= b.maxY || riverPct <= 0.05 || b.x < bounds.left || b.x + b.size > bounds.right) {
         this.lakeBubbles.splice(i, 1);
       }
     }
@@ -1047,17 +1052,23 @@ export class PixelSceneRenderer {
 
   private updatePacoTrip(dt: number, riverPct: number): void {
     const pt = this.pacoTrip;
-    const waterW = Math.max(riverPct > 0.02 ? 6 : 0, Math.round(112 * riverPct));
-    const waterX = Math.round(102 - waterW / 2);
-    const dockBoatX =
-      riverPct >= 0.18
-        ? Math.max(waterX + 9, Math.min(138, waterX + waterW - 10))
-        : 136;
-    const dockBoatY = 106;
-    const fishSpotX = Math.max(waterX + 12, Math.min(waterX + waterW - 12, 104));
-    const fishSpotY = 192;
-    pt.netTargetX = Math.max(waterX + 8, fishSpotX - 18);
+    const dockBoatY = 106, fishSpotY = 192;
+    const dockBounds = riverBounds(dockBoatY, riverPct);
+    const spotBounds = riverBounds(fishSpotY, riverPct);
+    const inside = (x: number, b: { left: number; right: number }, margin: number) => {
+      const m = Math.min(margin, (b.right - b.left) / 2);
+      return Math.max(b.left + m, Math.min(b.right - m, x));
+    };
+    const dockBoatX = riverPct >= 0.18 ? inside(138, dockBounds, 10) : 136;
+    const fishSpotX = inside(104, spotBounds, 12);
+    pt.netTargetX = inside(fishSpotX - 18, riverBounds(204, riverPct), 8);
     pt.netTargetY = 204;
+    // A sudden drought (including a developer preset) strands the skiff safely.
+    if (riverPct < 0.18 && pt.phase !== 'idle') {
+      pt.phase = 'idle';
+      pt.phaseTime = 0;
+      pt.timer = 0;
+    }
 
     const moveToward = (
       cx: number,
@@ -2231,8 +2242,9 @@ export class PixelSceneRenderer {
 
       if (riverPct >= 0.4 && waterW > 22) {
         for (const f of this.fish) {
-          const clampedX = Math.max(waterX + 3, Math.min(waterX + waterW - 9, f.x));
           const clampedY = Math.max(waterY + 14, Math.min(WORLD_H - 12, f.y));
+          const bounds = illustratedRiver ? riverBounds(clampedY, riverPct) : { left: waterX, right: waterX + waterW };
+          const clampedX = Math.max(bounds.left + 3, Math.min(bounds.right - 9, f.x));
           const goingRight = f.vx >= 0;
           const sprite = f.blue
             ? goingRight
@@ -2247,14 +2259,16 @@ export class PixelSceneRenderer {
 
       if (riverPct >= 0.65 && waterW > 22) {
         for (const d of this.ducks) {
-          const clampedX = Math.max(waterX + 3, Math.min(waterX + waterW - 8, d.x));
           const clampedY = Math.max(waterY + 18, Math.min(WORLD_H - 16, d.y));
+          const bounds = illustratedRiver ? riverBounds(clampedY, riverPct) : { left: waterX, right: waterX + waterW };
+          const clampedX = Math.max(bounds.left + 3, Math.min(bounds.right - 8, d.x));
           drawMatrix(ctx, d.vx >= 0 ? SPRITE_DUCK_R : SPRITE_DUCK_L, clampedX, clampedY);
         }
       }
 
       for (const b of this.lakeBubbles) {
-        if (b.x >= waterX && b.x <= waterX + waterW - 2 && b.y >= waterY + 6 && b.y <= WORLD_H - 2) {
+        const bounds = illustratedRiver ? riverBounds(b.y, riverPct) : { left: waterX, right: waterX + waterW };
+        if (b.x >= bounds.left && b.x <= bounds.right - b.size && b.y >= waterY + 6 && b.y <= WORLD_H - 2) {
           ctx.fillStyle = b.size > 1 ? '#ffffff' : '#73eff7';
           ctx.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size);
         }
@@ -5478,16 +5492,21 @@ export class PixelSceneRenderer {
     ctx.fillRect(mmX, mmY, 1, mmH);
     ctx.fillRect(mmX + mmW - 1, mmY, 1, mmH);
 
-    // River + top waterfall on minimap (full north-to-south channel)
-    ctx.fillStyle = '#1f6fb2';
-    ctx.fillRect(
-      mmX + Math.round(46 * sx),
-      mmY + 1,
-      Math.round(112 * sx),
-      mmH - 2
-    );
-    ctx.fillStyle = '#73eff7';
-    ctx.fillRect(mmX + Math.round(54 * sx), mmY + Math.round(46 * sy), Math.round(96 * sx), 1);
+    // Match the live river health; the exposed bed remains visible at zero.
+    const riverHealth = Math.max(0, Math.min(1, stats.riverHealthPct / 100));
+    for (let row = 1; row < mmH - 1; row++) {
+      const y = Math.max(46, row / sy);
+      const bed = riverBounds(y, 1);
+      const left = Math.round(bed.left * sx), right = Math.round(bed.right * sx);
+      ctx.fillStyle = '#9b7046';
+      ctx.fillRect(mmX + left, mmY + row, Math.max(1, right - left), 1);
+      if (riverHealth > .02) {
+        const wet = riverBounds(y, riverHealth);
+        const wl = Math.round(wet.left * sx), wr = Math.round(wet.right * sx);
+        ctx.fillStyle = row <= Math.round(46 * sy) ? '#73eff7' : '#2992b4';
+        ctx.fillRect(mmX + wl, mmY + row, Math.max(1, wr - wl), 1);
+      }
+    }
 
     if (state.upgrades.turbine > 0) {
       ctx.fillStyle = '#22d3ee';
