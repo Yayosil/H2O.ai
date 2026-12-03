@@ -16,8 +16,8 @@ const ENTRANCE_LINES: ReadonlyArray<{ text: string; durationSec: number }> = [
     durationSec: 3.9,
   },
   {
-    text: 'Ahora, ¿dónde estoy?',
-    durationSec: 2.7,
+    text: 'Cien dólares en el pasaje y el equipaje. Ni un centavo. Menos mal que llevo el traje de empresario.',
+    durationSec: 6.2,
   },
   {
     text: '¿Dónde está ese río solo y desprotegido?',

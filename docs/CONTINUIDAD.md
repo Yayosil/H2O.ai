@@ -110,6 +110,19 @@ Commit d846855. En `src/App.tsx`, Opciones → al final del área desplazable �
 - Lotes naturales: cartel rural; lote habilitado/despejado: tierra y estacas; construido: base de grava/piedra. Servidores antiguos conservados provisionalmente. Se usarán nuevos sprites aprobados para su rediseño posterior.
 - Pendiente: comprobar partida nueva desde autobús, paseo, machete, S1 gratuita, S2, paso central y guardado. No se introdujeron nuevos PNG ni se redibujó el fondo general en esta fase.
 
+## 5D. Narrativa integrada y cinemática (en desarrollo)
+
+Regla del creador: cada nueva mecánica debe tener una justificación narrativa y diálogos satíricos, no solo instrucciones de interfaz. Conservar la motivación personal absurda del protagonista. Los vecinos no conocen su plan real.
+
+- `PACO_TOUR_STEPS` en App.tsx explica terrenos comunales, concesión gratuita de S1 con caseta reutilizada, herramientas del quiosco y habilitaciones por orden. La última parada se sitúa delante de S1 (348,164); Don Paco presta el machete.
+- `performClearObstacle` emite un comentario del protagonista únicamente al terminar de despejar un lote; `handleBuildPlot` cierra el menú y muestra una frase tras construir. No añadir un disparador por fotograma ni alterar costes o requisitos.
+- `getNpcDialogue` en types.ts: Don Paco orienta sobre el primer lote, Bruno sobre herramientas, Lucas sobre el empleo absurdo, Solís sobre concesiones y burocracia. Las respuestas ambientales existentes siguen activas.
+- `TownEntranceScene.tsx`: el protagonista explica que gastó sus últimos $100 en pasaje/equipaje. No se cambia la economía. La posesión del balde oxidado en el prólogo y la recolección inicial a mano aún merecen revisión durante el reboot de cinemática.
+- `UpgradeHubModal.tsx`: texto de construcción contextual, con requisitos claros y sátira. El desbloqueo es la habilitación provisional; aún no hay trámite separado.
+- Compatibilidad de guardado: otorgar machete mínimo Nv.1 a partidas con visita completa y S1 aún sin construir.
+- La cinemática inicial **requiere rediseño visual completo**: mantener sus siete capítulos (niño y Robo-Amigo 3000 de $19.99; patada del conejo; muerte en el río; juramento; noticia televisiva diez años después; traje de $900; llegada a Villa Cuenca). `IntroComicModal.tsx` contiene guion, temporización y arte Canvas antiguo; `TownEntranceScene.tsx` contiene autobús y llegada. Conservar historia, humor y continuidad de personajes, modernizar sprites, escenarios, composición, animación y efectos. Presentar storyboard y pruebas visuales antes de sustituir arte. No modificar la intro visual sin aprobación.
+- Pendiente: comprobar lectura de globos, trayecto final de Don Paco, disparo de frases y partida nueva en navegador.
+
 ## 6. Protocolo de pruebas
 
 En npm run dev, Opciones -> DEV · Nivel del río -> 100,75,50,25,10,0.
@@ -124,11 +137,13 @@ No aparece en compilación de producción.
 
 ## 7. Próximos pasos sugeridos
 
-1. Validar la vegetación animada, contacto del operador, oclusión, herramientas y pisadas; corregir arte/fluidez si procede.
-2. Proponer visualmente transiciones de caminos y suelo base; mejorar distribución si las colisiones lo permiten.
-3. Proponer animación de fauna, habitantes y fuente (sin rediseñar innecesariamente Villa Cuenca).
-4. Proponer infraestructura tecnológica y sus animaciones: ventiladores, bombas, vapor, tuberías, evolución de servidores.
-5. Revisar rendimiento, empaquetado de recursos y publicación PC/Steam.
+1. Validar partida nueva, narrativa introductoria, limpieza, construcción y circulación; revisar vegetación, herramientas y pisadas.
+2. Crear y aprobar nuevos sprites de caminos, suelo y parcelas; integrar clima, desgaste y sequía.
+3. Crear y aprobar sprites de infraestructura tecnológica (servidores por etapas, tienda, bombas, tuberías) y animaciones industriales.
+4. Proponer sprites y animaciones de protagonistas, habitantes, fauna y fuente; mantener Villa Cuenca donde ya cumple la dirección.
+5. Reboot de cinemática inicial y llegada en autobús: storyboard de siete capítulos, diseño coherente de personajes, escenarios y sprites animados, puesta en escena, ritmo cómico, audio/subtítulos y prueba de continuidad con el mapa. Se puede preparar el storyboard en paralelo desde ahora.
+6. Revisión narrativa transversal: permisos, economía, prensa, protestas, diálogos y consecuencias ambientales. Toda mecánica nueva debe explicarse dentro del mundo.
+7. Revisar rendimiento, empaquetado de recursos y publicación PC/Steam.
 
 Actualizar esta guía después de cada intervención importante y registrar qué se aprobó,
 qué se implementó y qué se comprobó realmente.

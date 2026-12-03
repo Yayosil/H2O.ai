@@ -168,8 +168,8 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   },
   {
     kind: 'say',
-    durationSec: 4.8,
-    text: 'Por toda esta avenida norte hay parcelas baldías y maleza alta. Nadie las trabaja desde hace años.',
+    durationSec: 6.4,
+    text: 'Aquí hay terrenos comunales sin usar. El ayuntamiento los ofrece a emprendedores. Con que prometan empleo, ya les hacen una foto.',,
     pacoFacing: 'right',
     avatarFacing: 'right',
   },
@@ -180,8 +180,8 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   },
   {
     kind: 'say',
-    durationSec: 4.8,
-    text: 'Ese es el quiosco del cruce. Por suerte aquí nadie entiende esa tontería de "la nube" ni algoritmos modernos.',
+    durationSec: 6.2,
+    text: 'En el quiosco venden machetes, picos y hachas. Aquí las herramientas son de verdad; la nube todavía solo sirve para anunciar lluvia.',,
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
@@ -196,8 +196,8 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   },
   {
     kind: 'say',
-    durationSec: 4.8,
-    text: 'Aquí abajo tienes otros terrenos desocupados junto al camino. Como somos pocos vecinos, quedan todos libres.',
+    durationSec: 6.4,
+    text: 'Las demás parcelas se habilitan por orden. El municipio quiere ver un negocio funcionando antes de ceder el siguiente terreno.',,
     pacoFacing: 'left',
     avatarFacing: 'left',
   },
@@ -223,22 +223,29 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
       { x: 688, y: 478 },
       { x: 688, y: 344 },
       { x: 204, y: 344 },
-      { x: 204, y: 266 },
-      { x: 244, y: 266 },
+      { x: 204, y: 164 },
+      { x: 348, y: 164 },
     ],
     speed: 132,
   },
   {
     kind: 'say',
-    durationSec: 4.8,
-    text: 'Esta parcela junto al río está disponible. Te presto un machete para limpiarla y montar tu primer taller. ¡Solo no nos seques el río con máquinas raras! ¡Nos vemos!',
+    durationSec: 6.5,
+    text: 'Este es el primer lote, S1. El municipio lo cede gratis para un taller pequeño. Hasta te dan una caseta de segunda mano.',
+    pacoFacing: 'right',
+    avatarFacing: 'left',
+  },
+  {
+    kind: 'say',
+    durationSec: 6.5,
+    text: 'Te presto mi machete. Quita la hierba de S1 y pulsa el terreno limpio para montar el taller. No me lo conviertas en un desierto, ¿eh?',
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
   {
     kind: 'walk',
     waypoints: [
-      { x: 204, y: 266 },
+      { x: 204, y: 164 },
       { x: 204, y: 152 },
       { x: 184, y: 112 },
     ],
@@ -487,6 +494,9 @@ function loadSavedState(): GameState {
         ...fallback.upgrades,
         ...savedUpgrades,
         harvest: migratedHarvest,
+        // Compatibilidad: una partida sin S1 que ya terminó la visita no
+        // puede quedar sin el machete necesario para generar sus ingresos.
+        scythe:mission.step3PacoTour&&!plots.plot_1.built?Math.max(1,savedUpgrades.scythe??0):(savedUpgrades.scythe??fallback.upgrades.scythe),
       },
     };
   } catch {
@@ -1100,6 +1110,18 @@ export default function App() {
         removedObstacles: nextRemoved,
         lastSavedAt: Date.now(),
       };
+      // Diálogo de progreso: solo se dispara al completar la limpieza de un
+      // lote, no por cada tallo ni por cada fotograma. Funciona con herramientas de área.
+      const touchedPlots = new Set(toRemove.flatMap(item=>item.plotId?[item.plotId]:[]));
+      for(const pid of touchedPlots){
+        if(!updated.plots[pid].built && getPlotNatureRemaining(pid,baseState).length>0 &&
+            getPlotNatureRemaining(pid,updated).length===0){
+          playerSpeechRef.current={text:pid==='plot_1'
+            ? 'Terreno limpio. Mi primera contribución a la economía: quitarle hojas al planeta.'
+            : PLOT_CONFIG_MAP[pid].shortLabel+' despejada. En el informe lo llamaré optimización de recursos naturales.',timer:6.5};
+          break;
+        }
+      }
       return { updated, count: toRemove.length };
     },
     [spawnPopup]
@@ -1181,6 +1203,12 @@ export default function App() {
       setGameState(updated);
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
 
+      // Mostrar el comentario tras construir, fuera del menú que taparía
+      // el globo. La concesión secuencial conserva su coste y requisitos.
+      setHubContext(null);
+      playerSpeechRef.current={text:plotId==='plot_1'
+        ? '¡H2O.AI abre sus puertas! Ahora, a traer agua del río. Robo-Amigo, esto es por ti.'
+        : 'Otra sede inaugurada. El comunicado dirá crecimiento verde. El agua no tiene departamento de prensa.',timer:7};
       retroAudio.playUpgradeFanfare();
       triggerWorldUpgradeFx(
         plotId,
@@ -1652,7 +1680,10 @@ export default function App() {
           retroAudio.playCrayonCrossOff();
           retroAudio.playUpgradeFanfare();
           spawnPopup(av.x - 28, av.y - 22, '¡PASO 3 TACHADO!', '#34d399');
-          if(!cur.plots.plot_1.built)spawnPopup(av.x-35,av.y-34,'MACHETE PRESTADO · LIMPIA S1','#a7f070');
+          if(!cur.plots.plot_1.built){
+            spawnPopup(av.x-35,av.y-34,'MACHETE PRESTADO · LIMPIA S1','#a7f070');
+            playerSpeechRef.current={text:'Una caseta gratis y un machete prestado. Así nace una empresa de alta tecnología.',timer:6};
+          }
           setTourActive(false);
           setTodoOpen(true);
           if (todoDoneTimerRef.current !== null) {

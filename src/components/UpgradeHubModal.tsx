@@ -699,8 +699,10 @@ export function UpgradeHubModal({
                               ? 'Termina el paseo con Don Paco para recibir el machete inicial.'
                               : getPlotNatureRemaining(activePlotCfg.id,gameState).length>0
                                 ? 'Despeja el terreno antes de construir: '+getPlotNatureRemaining(activePlotCfg.id,gameState).map(o=>o.kind==='tall_grass'?'hierba':o.kind==='rock'?'roca':'árbol').join(', ')+'.'
-                                : 'Terreno despejado. Puedes iniciar la obra.'
-                            : `Debes construir Servidor #${activePlotCfg.index - 1} antes de desbloquear esta parcela.`}
+                                : activePlotCfg.index===1
+                                  ? 'Concesión municipal gratuita: terreno limpio y caseta de segunda mano. La inspectora agradece su confianza en el progreso.'
+                                  : 'Terreno despejado. Abona la habilitación y el montaje. La inspección ambiental está convenientemente incluida.'
+                            : `El municipio exige que S${activePlotCfg.index - 1} funcione antes de habilitar este lote. Hay que demostrar crecimiento, no necesariamente sensatez.`}
                         </p>
                         <button
                           type="button"

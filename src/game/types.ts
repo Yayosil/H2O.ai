@@ -794,6 +794,9 @@ export function getNpcDialogue(
       if (r < 72) return 'El agua del pueblo baja con menos fuerza; ojalá no siga bajando el río.';
       return '¡Qué alegría da ver Villa Cuenca tan viva! La fuente canta y los niños no paran de jugar.';
     case 'paco':
+      if (state.mission?.step3PacoTour && !state.plots.plot_1.built && r>=75) return getPlotNatureRemaining('plot_1',state).length
+        ? 'El machete es prestado, ¿eh? Limpia la hierba de S1 y pulsa el terreno. La caseta municipal no cuesta nada.'
+        : '¡Ya está limpio! Pulsa S1 y construye tu taller. Si necesitas agua, aquí tienes todo un río.';
       if (op < -10) return 'Todo el pueblo está furioso; hasta mis viejos amigos protestan.';
       if (r < 32) return 'Ya no queda ni un pez en el bote... solo espinas secas en el lodo.';
       if (u.aquifer >= 1 && r < 70) return 'Ese taladro del acuífero hace temblar hasta mi pescadería.';
@@ -801,6 +804,7 @@ export function getNpcDialogue(
       if (r < 75) return 'Buena pesca hoy, aunque noto la corriente del Churupitono un poco más baja.';
       return '¡El río está espléndido! Mi pescadería tiene hielo y truchas frescas todo el día.';
     case 'lucas':
+      if (built===0) return '¿Todavía sin servidores? Me han contratado para una empresa que no existe. Por fin, trabajo cien por cien remoto.';
       if (op < -20) return '¡Manifestantes afuera golpeando los racks! ¡Haz una campaña PR!';
       if (state.overheated) return '¡Alerta térmica al 100%! ¡Haz clic en el servidor caliente y enfríalo!';
       if (u.tears >= 1) return 'Ese frasco azul recicla mis lágrimas de los viernes.';
@@ -808,13 +812,16 @@ export function getNpcDialogue(
       if (r >= 75 && built <= 2) return 'Todo fresco y tranquilo por aquí; ¡las parcelas corren como seda!';
       return 'Me pagan en experiencia y promesas de acciones de la Nube.';
     case 'inspectora':
+      if (built===0 && r>=75) return 'S1 está subvencionada. Despeje el terreno y levante el taller. El formulario de impacto ambiental tiene una casilla: confío en usted.';
       if (op < 0) return 'Su opinión pública es negativa. Sin PR habrá disturbios.';
       if (u.subsidy >= 1) return 'Su nube soberana tiene exención total. ¡Sigan construyendo!';
       if (u.greenwash >= 1) return 'Con esas plantas de plástico ya cuentan como 100% verdes.';
       if (r < 40) return 'El río agoniza... aunque una donación lo arreglaría.';
+      if (r >= 75 && built<10) return 'Cada nueva parcela exige que la anterior funcione y que pague la habilitación. La naturaleza, por desgracia, no presenta facturas.';
       if (r >= 75) return 'Por ahora el caudal está impecable; ¡ejemplar sostenibilidad corporativa!';
       return 'Vengo a auditar sus parcelas hídricas... salvo que negociemos.';
     case 'bruno':
+      if (built<=2 && r>=75) return 'Para hierba, machete; para piedra, pico; para árboles, hacha. En la tienda las venden. A ver si no confundes un bosque con una hoja de cálculo.';
       if (op < -25 || r < 22) return '¡Sin agua para templar el hierro, la fragua arde como un horno seco!';
       if (r < 48) return 'El barril de temple está casi vacío y el calor del pueblo es sofocante.';
       if (r < 72) return 'Sigo golpeando el yunque, pero el agua de enfriado ya sale tibia.';
