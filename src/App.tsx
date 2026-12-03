@@ -169,7 +169,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.4,
-    text: 'Aquí hay terrenos comunales sin usar. El ayuntamiento los ofrece a emprendedores. Con que prometan empleo, ya les hacen una foto.',,
+    text: 'Aquí hay terrenos comunales sin usar. El ayuntamiento los ofrece a emprendedores. Con que prometan empleo, ya les hacen una foto.',
     pacoFacing: 'right',
     avatarFacing: 'right',
   },
@@ -181,7 +181,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.2,
-    text: 'En el quiosco venden machetes, picos y hachas. Aquí las herramientas son de verdad; la nube todavía solo sirve para anunciar lluvia.',,
+    text: 'En el quiosco venden machetes, picos y hachas. Aquí las herramientas son de verdad; la nube todavía solo sirve para anunciar lluvia.',
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
@@ -197,7 +197,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.4,
-    text: 'Las demás parcelas se habilitan por orden. El municipio quiere ver un negocio funcionando antes de ceder el siguiente terreno.',,
+    text: 'Las demás parcelas se habilitan por orden. El municipio quiere ver un negocio funcionando antes de ceder el siguiente terreno.',
     pacoFacing: 'left',
     avatarFacing: 'left',
   },
