@@ -16,7 +16,7 @@ export function riverBounds(y: number, health: number): { left: number; right: n
   const t = y - RIVER_TOP;
   const entrance = Math.min(1, Math.max(0, t / 65));
   const bedCenter = 102 + entrance * (4 * Math.sin(t * .037) + 3 * Math.sin(t * .071 + .8));
-  const center = bedCenter + (1 - h) * entrance * 3 * Math.sin(t * .024 + 1.1);
+  const center = bedCenter; // Refill the same cross-section without sideways drift.
   const fullHalf = 52 + entrance * (4 * Math.sin(t * .052 + 1.7) + 2 * Math.cos(t * .091));
   const exponent = 1.02 + entrance * .30 * Math.sin(t * .041 + .6);
   const half = h <= .02 ? 0 : Math.max(2, fullHalf * Math.pow(h, exponent));
