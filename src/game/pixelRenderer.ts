@@ -1774,15 +1774,15 @@ export class PixelSceneRenderer {
       ctx.fillRect(170, 294, 10, 2);
     }
 
-    // Perimeter industrial boundary walls
+    // Keep the northern landscape open: the entrance trail and waterfall
+    // meet natural ground, not a dark horizontal perimeter wall.
+    // The simulation boundary and the locked entrance gate are unchanged.
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 0, WORLD_W, 12);
     ctx.fillRect(0, WORLD_H - 12, WORLD_W, 12);
     ctx.fillRect(0, 0, 12, WORLD_H);
     ctx.fillRect(WORLD_W - 12, 0, 12, WORLD_H);
 
     ctx.fillStyle = '#475569';
-    ctx.fillRect(10, 10, WORLD_W - 20, 2);
     ctx.fillRect(10, WORLD_H - 12, WORLD_W - 20, 2);
     ctx.fillRect(10, 10, 2, WORLD_H - 20);
     ctx.fillRect(WORLD_W - 12, 10, 2, WORLD_H - 20);
