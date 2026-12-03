@@ -211,6 +211,7 @@ export class ConceptArt {
     land: HTMLCanvasElement;
     water: HTMLCanvasElement;
     moving: HTMLCanvasElement;
+    shaped: HTMLCanvasElement;
     rows: Array<{ left: number; right: number }>;
   };
   private fallsPreparationFailed = false;
@@ -226,7 +227,7 @@ export class ConceptArt {
       c.height = lush.naturalHeight;
       return c;
     };
-    const land = make(), water = make(), moving = make();
+    const land = make(), water = make(), moving = make(), shaped = make();
     const lc = land.getContext('2d'), wc = water.getContext('2d');
     if (!lc || !wc) return false;
     try {
@@ -238,14 +239,40 @@ export class ConceptArt {
       const data = original.data;
       for (let p = 0; p < mask.length; p++) {
         const k = p * 4, r = data[k], g = data[k+1], b = data[k+2];
-        if (data[k+3] && g > 28 && g > r + 9 && b > r + 12 && b >= g * .87) mask[p] = 1;
+        if (data[k+3] && g > 28 && g > r + 20 && b > r + 25 && b >= g * .90) mask[p] = 1;
       }
+      // Keep the largest connected body of cyan water, rejecting unrelated
+      // blue-grey shadows in foliage or rocks. This runs only once per load.
+      const visited = new Uint8Array(mask.length);
+      const queue = new Int32Array(mask.length);
+      let largest = new Int32Array(0);
+      for (let p = 0; p < mask.length; p++) {
+        if (!mask[p] || visited[p]) continue;
+        let head=0, tail=1;
+        queue[0]=p; visited[p]=1;
+        while(head<tail){
+          const q=queue[head++], qx=q%sw;
+          const push=(n:number)=>{
+            if(n>=0 && n<mask.length && mask[n] && !visited[n]){
+              visited[n]=1; queue[tail++]=n;
+            }
+          };
+          if(qx>0) push(q-1);
+          if(qx<sw-1) push(q+1);
+          push(q-sw); push(q+sw);
+        }
+        if(tail>largest.length) largest=queue.slice(0,tail);
+      }
+      if(largest.length===0) { this.fallsPreparationFailed=true; return false; }
+      mask.fill(0);
+      for(const p of largest) mask[p]=1;
       const rows = Array.from({length: sh}, () => ({left: sw, right: -1}));
       for (let p = 0; p < mask.length; p++) {
         const k = p * 4, r = data[k], g = data[k+1], b = data[k+2];
         const x = p % sw, y = Math.floor(p / sw);
         let wet = mask[p] === 1;
-        if (!wet && data[k+3] && r > 145 && g > 155 && b > 155 && b >= r - 7) {
+        if (!wet && data[k+3] && ((r > 145 && g > 155 && b > 155 && b >= r - 7) ||
+            (g > 28 && g > r+9 && b > r+12 && b >= g*.87))) {
           for (let dy = -3; dy <= 3 && !wet; dy++) for (let dx = -3; dx <= 3; dx++) {
             if (x+dx >= 0 && x+dx < sw && y+dy >= 0 && y+dy < sh && mask[(y+dy)*sw+x+dx]) wet = true;
           }
@@ -259,7 +286,7 @@ export class ConceptArt {
       }
       lc.putImageData(ld, 0, 0);
       wc.putImageData(wd, 0, 0);
-      this.fallsLayers = { land, water, moving, rows };
+      this.fallsLayers = { land, water, moving, shaped, rows };
       return true;
     } catch {
       this.fallsPreparationFailed = true;
@@ -330,7 +357,7 @@ export class ConceptArt {
       ctx.restore();
       return true;
     }
-    const { land, water, moving, rows } = this.fallsLayers;
+    const { land, water, moving, shaped, rows } = this.fallsLayers;
     const mc = moving.getContext('2d');
     const sw = moving.width, sh = moving.height;
     const green = clamp01((health - .12) / .83);
@@ -405,25 +432,30 @@ export class ConceptArt {
       if(full){
         ctx.drawImage(moving,x,0,w,h);
       }else{
-        // Draw strips of the masked water. Source, face and pool narrow at
-        // different rates; all converge at the centre of the live outlet.
-        const rowStep=3;
-        for(let yy=0;yy<sh;yy+=rowStep){
-          const count=Math.min(rowStep,sh-yy);
-          let left=sw,right=-1;
-          for(let j=yy;j<yy+count;j++){
-            left=Math.min(left,rows[j].left);right=Math.max(right,rows[j].right);
+        // Compose at native resolution and downsample once. Integer strips
+        // avoid the subpixel gaps that can break a tiny waterfall into bands.
+        const sc=shaped.getContext('2d');
+        if(sc){
+          sc.imageSmoothingEnabled=false;
+          sc.clearRect(0,0,sw,sh);
+          const rowStep=3;
+          for(let yy=0;yy<sh;yy+=rowStep){
+            const count=Math.min(rowStep,sh-yy);
+            let left=sw,right=-1;
+            for(let j=yy;j<yy+count;j++){
+              left=Math.min(left,rows[j].left);right=Math.max(right,rows[j].right);
+            }
+            if(right<left) continue;
+            const ny=(yy+count*.5)/sh;
+            const pool=clamp01((ny-.68)/.22);
+            const scale=Math.max(.025, Math.pow(health,.95-pool*.10));
+            const sourceWidth=right-left+1;
+            const width=Math.max(2,Math.round(sourceWidth*scale));
+            const originalCenter=left+sourceWidth/2;
+            const targetCenter=sw/2+(originalCenter-sw/2)*scale;
+            sc.drawImage(moving,left,yy,sourceWidth,count,Math.round(targetCenter-width/2),yy,width,count);
           }
-          if(right<left) continue;
-          const ny=(yy+count*.5)/sh;
-          const pool=clamp01((ny-.68)/.22);
-          const scale=Math.max(.025, Math.pow(health,.95-pool*.10));
-          const sourceWidth=right-left+1;
-          const width=Math.max(1,sourceWidth*w/sw*scale);
-          const originalCenter=x+(left+sourceWidth/2)*w/sw;
-          const targetCenter=102+(originalCenter-102)*scale;
-          const dy=yy*h/sh, dh=count*h/sh;
-          ctx.drawImage(moving,left,yy,sourceWidth,count,targetCenter-width/2,dy,width,dh);
+          ctx.drawImage(shaped,x,0,w,h);
         }
       }
       // Impact droplets follow small ballistic arcs; the number and spread
