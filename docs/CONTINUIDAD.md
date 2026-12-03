@@ -89,6 +89,17 @@ Aprobada por el creador la propuesta de reacción de plantas, pisadas y herramie
 - Pendiente: validar en ejecución la oclusión, la intensidad de la reacción, las herramientas y las pisadas. Diferenciar de forma más explícita vegetación decorativa transitable de interactiva y mejorar animación específica de cada herramienta en una fase posterior.
 - Commits: deaff9c, ea00e1a, 115c3b1.
 
+## 5B. Menú de desarrollador ampliado
+
+Commit d846855. En `src/App.tsx`, Opciones → al final del área desplazable → DEV · H2O.AI (solo Vite DEV).
+- Presets del río 100/75/50/25/10/0, +$1.000, +1.000 L (incluye total histórico), carga máxima, machete/pico/hacha nivel 3, día/noche y sol/nublado/lluvia.
+- `applyDev` modifica el estado real y guarda inmediatamente. Utilizar una partida de pruebas; no es un modo aislado.
+- `DevControls` / `devRef`: interruptores temporales (no persistentes) para congelar el río, desactivar manifestantes, FPS y colisiones. Se restauran al reiniciar la sesión del mundo.
+- Congelar el río afecta extracción/recarga del nivel, no detiene producción ni clima; desactivar manifestantes elimina los actuales e impide nuevos, sin cambiar opinión pública ni multas.
+- `drawDevDiagnostics`: FPS estimados a partir del intervalo de requestAnimationFrame (media exponencial del tiempo sin limitar); rojo = sólidos, verde = hierba que ralentiza, cian = caja de jugador, amarillo = límites de movimiento. No modifica física. El diagnóstico se dibuja durante el juego normal, no en la cinemática guiada.
+- Restaurar hierba podada elimina solo IDs de hierba de removedObstacles; no restaura árboles ni rocas (evita crear sólidos sobre el jugador).
+- Pendiente: ejecutar lint/build y comprobar controles y FPS en navegador. No se modificó el arte del juego en este commit.
+
 ## 6. Protocolo de pruebas
 
 En npm run dev, Opciones -> DEV · Nivel del río -> 100,75,50,25,10,0.
