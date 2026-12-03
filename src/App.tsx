@@ -509,6 +509,50 @@ function detectActiveStation(
   return { zone: 'none', plotId: null };
 }
 
+// DEV: controles de sesión, no forman parte de GameState ni del guardado.
+type DevControls = { freezeRiver: boolean; noProtests: boolean; fps: boolean; collisions: boolean };
+const DEFAULT_DEV_CONTROLS: DevControls = {freezeRiver:false,noProtests:false,fps:false,collisions:false};
+
+// Diagnóstico sobre el Canvas después del render normal. Usa los mismos
+// rectángulos y márgenes que isBlocked y detectTallGrassOverlap.
+function drawDevDiagnostics(ctx: CanvasRenderingContext2D, renderer: PixelSceneRenderer,
+  state: GameState, avatar: PlayerAvatarState, insets: HudInsets, dev: DevControls, fps: number): void {
+  if(!dev.fps&&!dev.collisions)return;
+  ctx.save();
+  const scale=renderer.renderScale;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  if(dev.collisions){
+    ctx.save();
+    ctx.translate(-Math.round(renderer.camera.x*scale)/scale,-Math.round(renderer.camera.y*scale)/scale);
+    ctx.lineWidth=1;
+    const box=(x:number,y:number,w:number,h:number,color:string)=>{
+      ctx.strokeStyle=color;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    };
+    for(const rect of SOLID_RECTS)box(rect.x,rect.y,rect.w,rect.h,'#ff7171');
+    const removed=new Set(state.removedObstacles||[]);
+    for(const obs of WORLD_OBSTACLES){
+      if(removed.has(obs.id))continue;
+      if(obs.kind==='tall_grass')box(obs.x,obs.y,obs.w,obs.h,'#a7f070');
+      else box(obs.x+2,obs.y+2,obs.w-4,obs.h-4,'#ff7171');
+    }
+    box(20,22,WORLD_W-40,WORLD_H-42,'#fcd34d');
+    box(avatar.x-6,avatar.y-6,12,12,'#73eff7');
+    ctx.restore();
+  }
+  const x=insets.left+8,y=insets.top+34;
+  ctx.font='bold 8px monospace';
+  const lines:string[]=[];
+  if(dev.fps)lines.push('DEV · '+Math.round(fps)+' FPS (RAF)');
+  if(dev.collisions)lines.push('ROJO: sólido / VERDE: hierba / CIAN: jugador');
+  if(lines.length){
+    const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+10;
+    ctx.fillStyle='rgba(8,14,22,.90)';ctx.fillRect(x,y,w,lines.length*11+6);
+    ctx.fillStyle='#a7f0f5';
+    lines.forEach((t,i)=>ctx.fillText(t,x+5,y+10+i*11));
+  }
+  ctx.restore();
+}
+
 function isBlocked(x: number, y: number, removedSet: Set<string>): boolean {
   const r = 6;
   for (const rect of SOLID_RECTS) {
@@ -638,6 +682,21 @@ export default function App() {
   const menuPreviewHaulersRef = useRef<HaulerEntity[]>([]);
   const menuPreviewClockRef = useRef<number>(0);
   const stateRef = useRef<GameState>(gameState);
+  const devRef = useRef<DevControls>({...DEFAULT_DEV_CONTROLS});
+  const [devControls,setDevControls] = useState<DevControls>({...DEFAULT_DEV_CONTROLS});
+  const changeDev = (key:keyof DevControls) => {
+    if(!import.meta.env.DEV)return;
+    const next={...devRef.current,[key]:!devRef.current[key]};
+    devRef.current=next;setDevControls(next);
+  };
+  // Los cambios de recursos son reales y se guardan; los interruptores no.
+  const applyDev = (change:(current:GameState)=>GameState, close=false) => {
+    if(!import.meta.env.DEV||screenRef.current!=='PLAYING')return;
+    const updated={...change(stateRef.current),lastSavedAt:Date.now()};
+    stateRef.current=updated;setGameState(updated);
+    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated));}catch{/* guardado normal seguirá intentando */}
+    if(close)setShowOptionsModal(false);
+  };
   const settingsRef = useRef<GameSettings>(settings);
   const hubContextRef = useRef<UpgradeHubContext | null>(hubContext);
   const hoverTargetRef = useRef<WorldHoverTarget | null>(null);
@@ -1308,6 +1367,7 @@ export default function App() {
     let rafId = 0;
     let lastTime = performance.now();
     let uiSyncAccum = 0;
+    let devFrameMs = 1000/60;
 
     if (screen === 'MAIN_MENU') {
       const menuInsets: HudInsets = { top: 8, right: 8, bottom: 8, left: 8, edgePad: 8 };
@@ -1464,8 +1524,11 @@ export default function App() {
     }
 
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      const rawMs=now-lastTime;
+      const dt = Math.min(0.1, rawMs / 1000);
       lastTime = now;
+      // FPS aproximados del bucle real, no de dt limitado ni del video.
+      if(import.meta.env.DEV&&rawMs>0&&rawMs<1000)devFrameMs+=.12*(rawMs-devFrameMs);
 
       const cur = stateRef.current;
       const stats = computeDerivedStats(cur);
@@ -1976,8 +2039,10 @@ export default function App() {
       // 4. Protesters targeting currently BUILT plots
       const builtPlotConfigs = SERVER_PLOTS.filter((cfg) => cur.plots[cfg.id]?.built);
       const SHIRT_COLORS = ['#ef4444', '#f59e0b', '#fb7185', '#f97316'];
+      const devNoProtests=import.meta.env.DEV&&devRef.current.noProtests;
+      if(devNoProtests){protestersRef.current=[];protesterSpawnAccumRef.current=0;}
       const desiredProtesters =
-        cur.publicOpinion >= 0
+        devNoProtests || cur.publicOpinion >= 0
           ? 0
           : cur.publicOpinion > -35
           ? 2
@@ -2111,12 +2176,12 @@ export default function App() {
       const riverUsedPct = (totalLitersGained / PRESTIGE_LITERS_GOAL) * 100;
       const riverRainGainPct =
         nextWeather.kind === 'rain' ? RAIN_RECHARGE_PCT_PER_SEC * dt : 0;
-      const nextRiverPct = Math.max(
-        0,
-        Math.min(100, (cur.riverWaterPct ?? stats.riverHealthPct) - riverUsedPct + riverRainGainPct)
-      );
+      // Congelar solo el caudal, no la producción, ni el clima ni el reloj.
+      const nextRiverPct = import.meta.env.DEV&&devRef.current.freezeRiver
+        ? (cur.riverWaterPct ?? stats.riverHealthPct)
+        : Math.max(0,Math.min(100,(cur.riverWaterPct ?? stats.riverHealthPct)-riverUsedPct+riverRainGainPct));
 
-      if (nextWeather.kind === 'rain' && nextRiverPct < 99.8) {
+      if (nextWeather.kind === 'rain' && nextRiverPct < 99.8 && !(import.meta.env.DEV&&devRef.current.freezeRiver)) {
         rainPopupAccumRef.current += dt;
         if (rainPopupAccumRef.current >= 3.5) {
           rainPopupAccumRef.current = 0;
@@ -2360,6 +2425,7 @@ export default function App() {
             null,
             activePlayerSpeech
           );
+          if(import.meta.env.DEV)drawDevDiagnostics(ctx,rendererRef.current,nextState,av,insets,devRef.current,1000/devFrameMs);
         }
       }
 
@@ -2658,6 +2724,7 @@ export default function App() {
   };
 
   const resetSessionWorld = useCallback((nextState: GameState) => {
+    devRef.current={...DEFAULT_DEV_CONTROLS};setDevControls({...DEFAULT_DEV_CONTROLS});
     stateRef.current = nextState;
     setGameState(nextState);
     setHubContext(null);
@@ -4067,34 +4134,61 @@ export default function App() {
                   </div>
                 </>
               )}
+              {/* DEV: dentro del área con scroll. Vite elimina esta sección en producción. */}
+              {import.meta.env.DEV && screen === 'PLAYING' && (
+                <section className="shrink-0 border border-[#243346] bg-[#0b131e] p-3 flex flex-col gap-3">
+                  <div className="font-pixel-title text-[10px] text-[#fcd34d]">DEV · H2O.AI</div>
+                  <p className="text-xs text-[#9fb0c7]">Recursos, herramientas, clima y río modifican la partida real y se guardan. Los interruptores son temporales.</p>
+                  <div className="text-sm text-[#e6edf3]">Nivel del río</div>
+                  <div className="flex flex-wrap gap-2">
+                    {[100,75,50,25,10,0].map(level=>(
+                      <button key={level} type="button" className="pixel-btn bg-[#162332] text-[#73eff7] px-3 py-1 text-sm cursor-pointer"
+                        onClick={()=>applyDev(cur=>({...cur,riverWaterPct:level}),true)}>
+                        {level===0?'Vaciar (0%)':level+'%'}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-sm text-[#e6edf3]">Recursos</div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="pixel-btn bg-[#162332] text-[#a7f070] px-3 py-1 text-sm cursor-pointer" onClick={()=>applyDev(cur=>({...cur,money:cur.money+1000}))}>+$1.000</button>
+                    <button type="button" className="pixel-btn bg-[#162332] text-[#73eff7] px-3 py-1 text-sm cursor-pointer" onClick={()=>applyDev(cur=>({...cur,liters:cur.liters+1000,totalLitersAllTime:cur.totalLitersAllTime+1000}))}>+1.000 L</button>
+                    <button type="button" className="pixel-btn bg-[#162332] text-[#73eff7] px-3 py-1 text-sm cursor-pointer" onClick={()=>applyDev(cur=>({...cur,carriedWater:computeDerivedStats(cur).carryCapacity}))}>Carga máxima</button>
+                  </div>
+                  <div className="text-sm text-[#e6edf3]">Herramientas</div>
+                  <div className="flex flex-wrap gap-2">
+                    {([{id:'scythe',label:'Machete'},{id:'pickaxe',label:'Pico'},{id:'axe',label:'Hacha'}] as const).map(tool=>(
+                      <button key={tool.id} type="button" className="pixel-btn bg-[#162332] text-[#a7f070] px-3 py-1 text-sm cursor-pointer"
+                        onClick={()=>applyDev(cur=>({...cur,upgrades:{...cur.upgrades,[tool.id]:Math.max(3,cur.upgrades[tool.id]||0)}}))}>
+                        {tool.label} Nv. 3
+                      </button>
+                    ))}
+                    <button type="button" className="pixel-btn bg-[#162332] text-[#a7f070] px-3 py-1 text-sm cursor-pointer"
+                      onClick={()=>applyDev(cur=>({...cur,upgrades:{...cur.upgrades,scythe:Math.max(3,cur.upgrades.scythe||0),pickaxe:Math.max(3,cur.upgrades.pickaxe||0),axe:Math.max(3,cur.upgrades.axe||0)}}))}>Todas Nv. 3</button>
+                  </div>
+                  <div className="text-sm text-[#e6edf3]">Clima y ambiente</div>
+                  <div className="flex flex-wrap gap-2">
+                    {([{label:'Día',time:.42},{label:'Noche',time:.92}] as const).map(item=>(
+                      <button key={item.label} type="button" className="pixel-btn bg-[#162332] text-[#fcd34d] px-3 py-1 text-sm cursor-pointer" onClick={()=>applyDev(cur=>({...cur,dayTime:item.time}),true)}>{item.label}</button>
+                    ))}
+                    {([{label:'Sol',kind:'clear'},{label:'Nublado',kind:'cloudy'},{label:'Lluvia',kind:'rain'}] as const).map(item=>(
+                      <button key={item.kind} type="button" className="pixel-btn bg-[#162332] text-[#73eff7] px-3 py-1 text-sm cursor-pointer"
+                        onClick={()=>applyDev(cur=>({...cur,weather:{kind:item.kind,timer:WEATHER_PHASE_DURATION_SEC,duration:WEATHER_PHASE_DURATION_SEC}}),true)}>{item.label}</button>
+                    ))}
+                  </div>
+                  <div className="text-sm text-[#e6edf3]">Diagnóstico y pruebas</div>
+                  <div className="flex flex-col gap-2">
+                    {([{key:'freezeRiver',label:'Congelar nivel del río'},{key:'noProtests',label:'Desactivar manifestantes'},{key:'fps',label:'Mostrar FPS'},{key:'collisions',label:'Mostrar colisiones y hierba'}] as const).map(item=>(
+                      <label key={item.key} className="flex items-center gap-2 text-sm text-[#e6edf3] cursor-pointer">
+                        <input type="checkbox" checked={devControls[item.key]} onChange={()=>changeDev(item.key)}/>
+                        {item.label}
+                      </label>
+                    ))}
+                    <button type="button" className="pixel-btn self-start bg-[#162332] text-[#a7f070] px-3 py-1 text-sm cursor-pointer"
+                      onClick={()=>applyDev(cur=>({...cur,removedObstacles:cur.removedObstacles.filter(id=>WORLD_OBSTACLE_MAP[id]?.kind!=='tall_grass')}),true)}>Restaurar hierba podada</button>
+                  </div>
+                </section>
+              )}
             </div>
-
-            {/* Local development controls: excluded from production builds. */}
-            {import.meta.env.DEV && screen === 'PLAYING' && (
-              <section className="shrink-0 border-t border-[#243346] bg-[#0b131e] px-4 py-3">
-                <div className="font-pixel-title text-[10px] text-[#fcd34d]">DEV · Nivel del río</div>
-                <p className="text-xs text-[#9fb0c7] mt-1">
-                  Prueba ambiental: modifica el nivel real de la partida (se guarda automáticamente).
-                </p>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {[100, 75, 50, 25, 10, 0].map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      className="pixel-btn bg-[#162332] text-[#73eff7] px-3 py-1 text-sm cursor-pointer"
-                      onClick={() => {
-                        const updated = { ...stateRef.current, riverWaterPct: level };
-                        stateRef.current = updated;
-                        setGameState(updated);
-                        setShowOptionsModal(false);
-                      }}
-                    >
-                      {level === 0 ? 'Vaciar (0%)' : level + '%'}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
 
             {/* Modal Footer */}
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-[#243346] bg-[#0a1019]/90">
