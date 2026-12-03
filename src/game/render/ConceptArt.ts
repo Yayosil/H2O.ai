@@ -437,6 +437,44 @@ export class ConceptArt {
     }
   }
 
+  // The headwater enters from beyond the northern world boundary (y=0).
+  // Keep the original cliff in place and join its painted source, not its face.
+  private fallsHeadwater(ctx: CanvasRenderingContext2D, texture: HTMLImageElement, health: number, time: number): void {
+    if (health <= .02) return;
+    const amount = (health-.02)/.98;
+    const sheet = smoothstep(.25,.43,health);
+    const end = 16 + 2*(1-sheet);
+    const half = Math.max(.6, 17*Math.pow(amount,.80));
+    const center = 102 + 6*amount*sheet;
+    const edge = (y:number,side:number) => {
+      const p=y/end;
+      const bend = .8*Math.sin(p*Math.PI);
+      return center + bend + side*half*(1.12-.16*p);
+    };
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.beginPath();
+    ctx.moveTo(edge(0,-1),0);
+    for(let y=1;y<end;y++)ctx.lineTo(edge(y,-1),y);
+    ctx.lineTo(edge(end,-1),end);
+    ctx.lineTo(edge(end,1),end);
+    for(let y=Math.floor(end);y>=0;y--)ctx.lineTo(edge(y,1),y);
+    ctx.closePath();
+    ctx.clip();
+    // Same downstream movement as the river, wrapped outside the viewport.
+    ctx.fillStyle='#176c79';
+    ctx.fillRect(78,0,54,20);
+    const tile=80, shift=Math.floor(time*(3+8*health))%tile;
+    for(let y=shift-tile;y<end;y+=tile)ctx.drawImage(texture,62,y,tile,tile);
+    for(let i=0;i<7;i++){
+      const p=phase01(time*(.52+i*.027)+i*.173);
+      const y=p*end, cx=center+half*.65*Math.sin(i*2.399);
+      ctx.fillStyle='rgba(200,250,249,'+(.16+.24*Math.sin(p*Math.PI))+')';
+      ctx.fillRect(Math.round(cx),Math.round(y),Math.max(1,Math.min(3,half*.3)),1);
+    }
+    ctx.restore();
+  }
+
   waterfall(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
     const dry = this.get('waterfall-dry');
     const lush = this.get('waterfall-lush');
@@ -469,6 +507,10 @@ export class ConceptArt {
     ctx.globalAlpha *= green;
     ctx.drawImage(land, x, 0, w, h);
     ctx.restore();
+
+    // Under the animated water, but over the exposed ground, so the source
+    // meets the map edge even when the dry sprite has a solid top plateau.
+    if(shallow) this.fallsHeadwater(ctx,shallow,health,time);
 
     // Draw the connected pool once, under both types of falling water.
     if(shallow) this.fallsOutlet(ctx,shallow,health,time);
