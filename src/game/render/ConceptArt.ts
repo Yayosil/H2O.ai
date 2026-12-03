@@ -15,12 +15,12 @@ export function riverBounds(y: number, health: number): { left: number; right: n
   const h = clamp01(health);
   const t = y - RIVER_TOP;
   const entrance = Math.min(1, Math.max(0, t / 65));
-  const center = 102 + entrance * (4 * Math.sin(t * .037) + 3 * Math.sin(t * .071 + .8))
-    + (1 - h) * entrance * 3 * Math.sin(t * .024 + 1.1);
+  const bedCenter = 102 + entrance * (4 * Math.sin(t * .037) + 3 * Math.sin(t * .071 + .8));
+  const center = bedCenter + (1 - h) * entrance * 3 * Math.sin(t * .024 + 1.1);
   const fullHalf = 52 + entrance * (4 * Math.sin(t * .052 + 1.7) + 2 * Math.cos(t * .091));
   const exponent = 1.02 + entrance * .30 * Math.sin(t * .041 + .6);
   const half = h <= .02 ? 0 : Math.max(2, fullHalf * Math.pow(h, exponent));
-  return { left: Math.max(43, center - half), right: Math.min(161, center + half) };
+  return { left: Math.max(43, bedCenter - fullHalf, center - half), right: Math.min(161, bedCenter + fullHalf, center + half) };
 }
 
 function riverPath(ctx: CanvasRenderingContext2D, bottom: number, health: number, inset = 0): void {
@@ -172,10 +172,10 @@ export class ConceptArt {
     // Bank silhouettes follow the bed rather than a fixed vertical rectangle.
     // Different spacing and asymmetric widths keep opposite shores distinct.
     const green = clamp01((health - .24) / .46);
-    const drawBank = (x: number, y: number, w: number, h: number, mirror: boolean, flip: boolean) => {
+    const drawBank = (x: number, y: number, w: number, h: number, mirror: boolean) => {
       ctx.save();
-      ctx.translate(Math.round(x + (mirror ? w : 0)), Math.round(y + (flip ? h : 0)));
-      ctx.scale(mirror ? -1 : 1, flip ? -1 : 1);
+      ctx.translate(Math.round(x + (mirror ? w : 0)), Math.round(y));
+      ctx.scale(mirror ? -1 : 1, 1);
       ctx.drawImage(bankDry, 0, 0, w, h);
       if (green > 0) {
         ctx.globalAlpha *= green;
@@ -189,7 +189,7 @@ export class ConceptArt {
         const w = 17 + (i * 5 + side * 3) % 9;
         const b = riverBounds(y + h * .5, 1);
         const x = side === 0 ? Math.max(38, b.left - 5) : Math.min(165 - w, b.right - w + 5);
-        drawBank(x, y, w, h, side === 1, i % 4 === 2);
+        drawBank(x, y, w, h, side === 1);
         if (rock && rockDry && i % 3 === side) {
           const size = 7 + (i * 3 % 6);
           const rx = side === 0 ? x + w - 3 : x - 4;
