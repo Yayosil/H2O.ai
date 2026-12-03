@@ -1631,12 +1631,8 @@ export class PixelSceneRenderer {
       nearbyNpc,
       protesters,
       haulers,
-      camX,
-      camY,
-      insets,
       hoverTarget,
-      pacoTour,
-      playerSpeech
+      pacoTour
     );
 
     ctx.restore();
@@ -1677,6 +1673,15 @@ export class PixelSceneRenderer {
       insets,
       displayOpts
     );
+
+    // La lluvia, la noche y las partículas no oscurecen los diálogos.
+    if(pacoTour?.active&&pacoTour.speechText)
+      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets);
+    else if(!pacoTour?.active&&playerSpeech)
+      this.drawDialoguePanel(ctx,'hero','Protagonista',playerSpeech,riverPct,insets);
+    else if(!pacoTour?.active&&nearbyNpc)
+      this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets);
+    else this.dialogueKey='';
 
     ctx.restore();
   }
@@ -1820,7 +1825,7 @@ export class PixelSceneRenderer {
     ctx.fillRect(x + w - 1, y + h - len, 1, len);
 
     if (tag) {
-      ctx.font = 'bold 5px "Press Start 2P", monospace';
+      ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
       const tw = tag.length * 5 + 6;
       const tx = Math.round(x + w / 2 - tw / 2);
       const ty = Math.round(y - 3);
@@ -2793,7 +2798,7 @@ export class PixelSceneRenderer {
         ctx.fillStyle='#513a28';ctx.fillRect(sx+8,sy+6,2,5);
         ctx.fillStyle='#553b29';ctx.fillRect(sx,sy,18,7);
         ctx.fillStyle='#ad8951';ctx.fillRect(sx,sy,18,1);
-        ctx.font='bold 5px "Press Start 2P", monospace';
+        ctx.font='bold 7px "IBM Plex Mono", Consolas, monospace';
         ctx.fillStyle=prepared?'#fcd34d':'#e2c794';
         ctx.fillText(cfg.shortLabel,sx+4,sy+6);
       }
@@ -3245,7 +3250,7 @@ export class PixelSceneRenderer {
       const tw = tag.length * 5 + 4;
       const tx = cx - Math.floor(tw / 2);
       const ty = barY - 11 + bob;
-      ctx.font = 'bold 5px "Press Start 2P", monospace';
+      ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
       ctx.fillStyle = 'rgba(9, 12, 16, 0.94)';
       ctx.fillRect(tx, ty - 6, tw, 8);
       ctx.fillStyle =
@@ -3875,7 +3880,7 @@ export class PixelSceneRenderer {
 
     // 7. Floating labels for Pump, Tienda, and built/urgent plot tags
     if (displayOpts.showMapLabels) {
-      ctx.font = 'bold 5px "Press Start 2P", monospace';
+      ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
       for (const st of STATIONS) {
         if (st.plotId) {
           const plot = state.plots[st.plotId];
@@ -4442,7 +4447,7 @@ export class PixelSceneRenderer {
       }
     }
 
-    ctx.font = 'bold 5px "Press Start 2P", monospace';
+    ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
     ctx.fillRect(628, 412, 68, 9);
     ctx.fillStyle = '#ffcd75';
@@ -4469,56 +4474,85 @@ export class PixelSceneRenderer {
     }
   }
 
-  private drawWordWrappedBubble(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    name: string,
-    text: string,
-    camX: number,
-    camY: number,
-    insets: HudInsets
-  ): void {
-    ctx.font = 'bold 5px "Press Start 2P", monospace';
-    const words = text.split(' ');
-    const lines: string[] = [];
-    let cur = '';
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (next.length > 26 && cur) {
-        lines.push(cur);
-        cur = w;
-      } else {
-        cur = next;
+  // INTERFAZ 2.0: panel en coordenadas de pantalla después del clima.
+  // No depende de la posición del personaje, no recibe clics y respeta
+  // las áreas reservadas al HUD. El texto se mide, no se corta por caracteres.
+  private dialogueKey='';
+  private dialogueOpenedAt=0;
+  private drawDialoguePanel(ctx:CanvasRenderingContext2D, id:string, name:string,
+    text:string, riverPct:number, insets:HudInsets):void {
+    const left=insets.left+8,right=this.viewW-insets.right-8;
+    const top=insets.top+8,bottom=this.viewH-insets.bottom-8;
+    const availableW=right-left,availableH=bottom-top;
+    if(availableW<40||availableH<24)return;
+    const width=Math.min(340,availableW);
+    const portrait=width>=155&&availableH>=56?46:0;
+    const textWidth=width-20-(portrait?portrait+9:0);
+    const fontFamily='"IBM Plex Mono", Consolas, monospace';
+    let font=10,lineHeight=13,lines:string[]=[];
+    const wrap=()=>{
+      ctx.font=font+'px '+fontFamily;
+      const result:string[]=[];
+      let line='';
+      for(const word of text.trim().split(/\s+/)){
+        const candidate=line?line+' '+word:word;
+        if(ctx.measureText(candidate).width<=textWidth){line=candidate;continue;}
+        if(line){result.push(line);line='';}
+        for(const ch of word){
+          if(line&&ctx.measureText(line+ch).width>textWidth){result.push(line);line='';}
+          line+=ch;
+        }
       }
+      if(line.trim())result.push(line.trimEnd());
+      return result;
+    };
+    ctx.save();
+    ctx.textAlign='left';
+    lines=wrap();
+    while(24+lines.length*lineHeight>availableH&&font>5){
+      font--;lineHeight=font+3;lines=wrap();
     }
-    if (cur) lines.push(cur);
-    const maxChars = Math.max(name.length, ...lines.map((l) => l.length));
-    const bw = Math.min(148, maxChars * 5 + 10);
-    const bh = 10 + lines.length * 8 + 4;
-
-    const minX = camX + insets.left + 6;
-    const maxX = Math.max(minX, camX + this.viewW - insets.right - bw - 6);
-    const minY = camY + insets.top + 6;
-    const maxY = Math.max(minY, camY + this.viewH - insets.bottom - bh - 6);
-    const bx = Math.max(minX, Math.min(maxX, Math.round(cx - bw / 2)));
-    const by = Math.max(minY, Math.min(maxY, Math.round(cy - bh - 16)));
-
-    ctx.fillStyle = 'rgba(10, 14, 20, 0.94)';
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = '#ffcd75';
-    ctx.fillRect(bx, by, bw, 1);
-    ctx.fillRect(bx, by + bh - 1, bw, 1);
-    ctx.fillRect(bx, by, 1, bh);
-    ctx.fillRect(bx + bw - 1, by, 1, bh);
-    ctx.fillRect(Math.max(bx + 4, Math.min(bx + bw - 6, Math.round(cx) - 1)), by + bh, 3, 2);
-
-    ctx.fillStyle = '#ffcd75';
-    ctx.fillText(name.toUpperCase(), bx + 5, by + 8);
-    ctx.fillStyle = '#e6edf3';
-    for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], bx + 5, by + 17 + i * 8);
+    const height=Math.min(availableH,Math.max(portrait+12,24+lines.length*lineHeight));
+    const x=Math.round(left+(availableW-width)/2),y=Math.round(bottom-height);
+    const drought=Math.max(0,Math.min(1,(.75-riverPct)/.75));
+    const mix=(a:number[],b:number[])=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*drought)).join(',')+')';
+    const accent=mix([102,231,246],[234,172,106]);
+    const edge=mix([38,100,120],[127,77,49]);
+    const fill=mix([12,33,46],[43,28,25]);
+    const key=id+'|'+text;
+    if(key!==this.dialogueKey){this.dialogueKey=key;this.dialogueOpenedAt=this.blinkTimer;}
+    ctx.globalAlpha*=Math.max(.72,Math.min(1,.72+(this.blinkTimer-this.dialogueOpenedAt)*2));
+    ctx.textBaseline='alphabetic';
+    const frame=(px:number,py:number,w:number,h:number)=>{
+      const k=Math.min(5,w/5,h/5);
+      ctx.beginPath();ctx.moveTo(px+k,py);ctx.lineTo(px+w-k,py);ctx.lineTo(px+w,py+k);
+      ctx.lineTo(px+w,py+h-k);ctx.lineTo(px+w-k,py+h);ctx.lineTo(px+k,py+h);
+      ctx.lineTo(px,py+h-k);ctx.lineTo(px,py+k);ctx.closePath();
+    };
+    ctx.fillStyle='rgba(0,0,0,.58)';frame(x+2,y+3,width,height);ctx.fill();
+    frame(x,y,width,height);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.stroke();
+    frame(x+2,y+2,width-4,height-4);ctx.lineWidth=.8;ctx.strokeStyle=accent;ctx.stroke();
+    ctx.fillStyle=accent;ctx.fillRect(x+7,y+3,19,1);ctx.fillRect(x+width-26,y+height-4,19,1);
+    const tx=x+10+(portrait?portrait+9:0);
+    if(portrait){
+      const px=x+7,py=y+Math.round((height-portrait)/2);
+      ctx.fillStyle='#080f18';ctx.fillRect(px-1,py-1,portrait+2,portrait+2);
+      ctx.fillStyle=edge;ctx.fillRect(px,py,portrait,portrait);
+      if(!this.conceptArt.dialoguePortrait(ctx,id,px,py,portrait)){
+        ctx.font='bold 15px '+fontFamily;ctx.textAlign='center';ctx.fillStyle=accent;
+        ctx.fillText(name.split(' ').map(w=>w[0]).slice(0,2).join(''),px+portrait/2,py+portrait/2+5);
+        ctx.textAlign='left';
+      }
+      ctx.strokeStyle=accent;ctx.lineWidth=1;ctx.strokeRect(px-.5,py-.5,portrait+1,portrait+1);
     }
+    ctx.save();ctx.beginPath();ctx.rect(tx,y+3,textWidth,height-6);ctx.clip();
+    ctx.font='bold '+Math.min(12,font+1)+'px "Chakra Petch", "Segoe UI", sans-serif';
+    ctx.fillStyle=accent;ctx.fillText(name,tx,y+13);
+    ctx.font=font+'px '+fontFamily;
+    ctx.fillStyle='#f0f4f5';
+    for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],tx,y+17+lineHeight*(i+1));
+    ctx.restore();
+    ctx.restore();
   }
 
   private renderEntitiesAndEffectsLayer(
@@ -4531,12 +4565,8 @@ export class PixelSceneRenderer {
     nearbyNpc: ActiveNpcDialogue | null,
     protesters: ProtesterEntity[],
     haulers: HaulerEntity[],
-    camX: number,
-    camY: number,
-    insets: HudInsets,
     hoverTarget: WorldHoverTarget | null,
-    pacoTour: PacoTourGuideState | null = null,
-    playerSpeech: string | null = null
+    pacoTour: PacoTourGuideState | null = null
   ): void {
     const u = state.upgrades;
     const riverPct = stats.riverHealthPct / 100;
@@ -5133,45 +5163,7 @@ export class PixelSceneRenderer {
       ctx.globalAlpha = 1;
     }
 
-    if (pacoTour?.active && pacoTour.speechText) {
-      this.drawWordWrappedBubble(
-        ctx,
-        pacoTour.pacoX,
-        pacoTour.pacoY,
-        'Don Paco',
-        pacoTour.speechText,
-        camX,
-        camY,
-        insets
-      );
-    } else if (!pacoTour?.active && playerSpeech) {
-      this.drawWordWrappedBubble(
-        ctx,
-        avatar.x,
-        avatar.y,
-        'Protagonista',
-        playerSpeech,
-        camX,
-        camY,
-        insets
-      );
-    } else if (!pacoTour?.active && nearbyNpc) {
-      const npcObj = NPCS.find((n) => n.id === nearbyNpc.id);
-      if (npcObj) {
-        this.drawWordWrappedBubble(
-          ctx,
-          npcObj.x,
-          npcObj.y,
-          nearbyNpc.name,
-          nearbyNpc.text,
-          camX,
-          camY,
-          insets
-        );
-      }
-    }
-
-    ctx.font = 'bold 8px "Press Start 2P", monospace';
+    ctx.font = 'bold 10px "IBM Plex Mono", Consolas, monospace';
     for (const pop of popups) {
       const alpha = Math.max(0, 1 - pop.life / pop.maxLife);
       ctx.globalAlpha = alpha;
@@ -5503,7 +5495,7 @@ export class PixelSceneRenderer {
     };
 
     // 1. Off-screen directional indicators (when showMapHints enabled)
-    ctx.font = 'bold 5px "Press Start 2P", monospace';
+    ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
     for (const st of displayOpts.showMapHints ? STATIONS : []) {
       if (st.plotId) {
         const plot = state.plots[st.plotId];
@@ -5622,7 +5614,7 @@ export class PixelSceneRenderer {
 
     ctx.fillStyle = 'rgba(10, 14, 19, 0.88)';
     ctx.fillRect(mmX, mmY, mmW, mmH);
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+    ctx.fillStyle = stats.riverHealthPct<35?'#d4a16d':'#73eff7';
     ctx.fillRect(mmX, mmY, mmW, 1);
     ctx.fillRect(mmX, mmY + mmH - 1, mmW, 1);
     ctx.fillRect(mmX, mmY, 1, mmH);
@@ -5790,7 +5782,7 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(bx + 7, by + 7 + dropBob, 1, 1);
 
-    ctx.font = 'bold 5px "Press Start 2P", monospace';
+    ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
     ctx.fillStyle = '#73eff7';
     ctx.fillText(tStr, bx + 14, by + 11);
 

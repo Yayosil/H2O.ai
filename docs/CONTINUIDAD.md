@@ -147,3 +147,10 @@ No aparece en compilación de producción.
 
 Actualizar esta guía después de cada intervención importante y registrar qué se aprobó,
 qué se implementó y qué se comprobó realmente.
+
+## Interfaz 2.0 — rediseño inicial
+- Tipografía de cuerpo: IBM Plex Mono; títulos: Chakra Petch; alternativas locales Consolas/Segoe UI. Se conserva Press Start 2P en el logo. Las fuentes web son opcionales mientras se prepara el empaquetado offline.
+- `PixelSceneRenderer.drawDialoguePanel`: diálogo fijo en pantalla tras clima y HUD Canvas, con medición de líneas, adaptación al espacio disponible, transición de aparición y marco húmedo/seco. Se conserva la lógica y duración de los diálogos.
+- `ConceptArt.dialoguePortrait`: retratos PNG 48×48 nuevos de Don Paco y Solís, preparados a partir de la referencia aprobada y versionados en public/art/reboot. Otros aldeanos y protagonista reutilizan sprites; Lucas usa iniciales provisionalmente. Si faltan archivos, el diálogo permanece legible.
+- HUD: biseles, tipografía, marco ambiental y ajuste de minimapa. No se han rediseñado aún todos los iconos ni ventanas; la cinemática conserva su fase propia.
+- Pendiente: validar visualmente diálogo de Paco y Solís, escala de texto, noche, sequía, distintas resoluciones y HUD/minimapa. Sin cambios de economía o jugabilidad. Ejecutar lint/build antes de cerrar la fase.

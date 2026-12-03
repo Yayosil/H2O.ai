@@ -755,6 +755,23 @@ export class ConceptArt {
     return true;
   }
 
+  // Retratos de diálogo: Paco y Solís proceden de la propuesta aprobada.
+  // Los otros personajes conservan sus sprites hasta su rediseño individual.
+  dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number): boolean {
+    const custom=id==='paco'||id==='inspectora';
+    const key=custom?'portrait-'+id:id==='hero'?'hero-idle':
+      ['carmen','bruno','rosa','sofia','mateo'].includes(id)?'npc-'+id:'';
+    if(!key)return false;
+    const image=this.get(key);
+    if(!image)return false;
+    const sw=image.naturalWidth,sh=custom?image.naturalHeight:Math.max(1,Math.round(image.naturalHeight*.57));
+    const scale=Math.min(size/sw,size/sh);
+    const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(image,0,0,sw,sh,Math.round(x+(size-w)/2),Math.round(y+(size-h)/2),w,h);
+    ctx.restore();return true;
+  }
+
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): boolean {
     if (!['carmen', 'bruno', 'rosa', 'sofia', 'mateo'].includes(id)) return false;
     return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);

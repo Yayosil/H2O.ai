@@ -3113,7 +3113,12 @@ export default function App() {
   );
 
   const hudAlphaNum = settings.hudOpacity / 100;
+  // La interfaz acompaña la degradación ambiental sin cambiar colores de alerta.
+  const hudDrought = Math.max(0,Math.min(1,(75-stats.riverHealthPct)/75));
+  const hudMix = (a:number[],b:number[]) => 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*hudDrought)).join(',')+')';
   const hudCssVars = {
+    '--hud-accent': hudMix([115,239,247],[234,172,106]),
+    '--hud-frame': hudMix([56,115,133],[147,96,59]),
     '--hud-alpha': hudAlphaNum.toFixed(2),
     '--hud-panel-alpha': Math.min(0.98, hudAlphaNum + 0.06 * hudAlphaNum).toFixed(2),
     '--hud-blur': `${settings.hudBlur}px`,
