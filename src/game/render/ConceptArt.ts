@@ -8,6 +8,20 @@ export type VillageBuilding = 'smith' | 'bakery' | 'carmen' | 'tavern' | 'fruit'
 
 const RIVER_TOP = 46;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smoothstep = (a: number, b: number, v: number) => {
+  const t = clamp01((v-a)/(b-a));
+  return t*t*(3-2*t);
+};
+const phase01 = (v: number) => v-Math.floor(v);
+
+// Continuous emission clock: impacts follow the same falling drops rather
+// than an unrelated repeating ripple timer. No randomness per render.
+function dripCycle(time: number, lane: number, health: number) {
+  const period = (1.04+lane*.19) / (.55+health*2.2);
+  const phase = phase01(time/period+lane*.371);
+  const flight = .60;
+  return { phase, flight, fall: clamp01(phase/flight), impact: clamp01((phase-flight)/(1-flight)) };
+}
 
 // The river remains inside the original non-walkable corridor. The same
 // cross-section can be queried by wildlife, particles and the minimap.
@@ -294,46 +308,133 @@ export class ConceptArt {
     }
   }
 
-  // A textured outlet lies over the very bottom of the cliff and joins the
-  // existing river at its exact live cross-section. No opaque rectangle or
-  // independently scaled pool can interrupt the stream.
-  private fallsOutlet(ctx: CanvasRenderingContext2D, shallow: HTMLImageElement, health: number, time: number): void {
-    const start = 67, end = 86;
-    const edge = (y: number, side: 'left' | 'right') => {
-      const b = riverBounds(y, health);
-      const t = clamp01((y-start)/(end-start));
-      const center = 102 + ((b.left+b.right)/2 - 102) * t;
-      const half = (b.right-b.left)/2 * (.40 + .60*t);
-      return Math.round(center + (side === 'left' ? -half : half));
-    };
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(edge(start,'left'),start);
-    for(let y=start+1;y<=end;y++) ctx.lineTo(edge(y,'left'),y);
-    for(let y=end;y>=start;y--) ctx.lineTo(edge(y,'right'),y);
-    ctx.closePath();
-    ctx.clip();
-    this.riverTexture(ctx, shallow, end, 192, Math.floor(time*(3+8*health)));
-    ctx.restore();
+  private outletCanvas?: HTMLCanvasElement;
 
-    // Ripples move downstream, expanding only within the actual wet channel.
-    ctx.save();
-    riverPath(ctx, 115, health);
-    ctx.clip();
-    for(let i=0;i<9;i++){
-      const p=(time*(.48+.30*health)+i/9)%1;
-      const y=72+p*37;
+  // The impact pool and channel overlap in world space; a feathered tail
+  // removes the horizontal seam without painting over the side rocks.
+  private fallsOutlet(ctx: CanvasRenderingContext2D, shallow: HTMLImageElement, health: number, time: number): void {
+    const start=health<.40?52:67, end=91;
+    const c=this.outletCanvas??(this.outletCanvas=document.createElement('canvas'));
+    if(c.width!==128||c.height!==48){c.width=128;c.height=48;}
+    const oc=c.getContext('2d');
+    if(!oc) return;
+    oc.setTransform(1,0,0,1,0,0);
+    oc.clearRect(0,0,128,48);
+    oc.imageSmoothingEnabled=false;
+    oc.save();
+    oc.translate(-38,-start);
+    const edge=(y:number,side:number)=>{
       const b=riverBounds(y,health);
-      const radius=Math.min((b.right-b.left)*.41, (2+p*15)*Math.sqrt(health));
-      const cx=(b.left+b.right)/2;
-      if(radius<.6) continue;
-      ctx.strokeStyle='rgba(207,252,247,'+(.58*Math.sqrt(health)*Math.sin(p*Math.PI))+')';
-      ctx.lineWidth=.8;
+      const t=smoothstep(start,end,y);
+      const center=102+((b.left+b.right)/2-102)*t;
+      const neck=(b.right-b.left)/2;
+      const pool=Math.min(24,Math.max(1,24*health));
+      const localHalf=pool*(1-t)+neck*t;
+      return Math.round(center+side*localHalf);
+    };
+    oc.beginPath();
+    oc.moveTo(edge(start,-1),start);
+    for(let y=start+1;y<=end;y++)oc.lineTo(edge(y,-1),y);
+    for(let y=end;y>=start;y--)oc.lineTo(edge(y,1),y);
+    oc.closePath();
+    oc.clip();
+    this.riverTexture(oc,shallow,end,192,Math.floor(time*(3+8*health)));
+    oc.restore();
+    oc.globalCompositeOperation='destination-in';
+    const fade=oc.createLinearGradient(0,0,0,end-start);
+    fade.addColorStop(0,'rgba(0,0,0,0)');
+    fade.addColorStop(.13,'rgba(0,0,0,1)');
+    fade.addColorStop(.62,'rgba(0,0,0,1)');
+    fade.addColorStop(1,'rgba(0,0,0,0)');
+    oc.fillStyle=fade;oc.fillRect(0,0,128,48);
+    oc.globalCompositeOperation='source-over';
+    ctx.drawImage(c,38,start);
+
+    // Strong flows have irregular broken foam arcs, not synchronized rings.
+    const strength=smoothstep(.18,.65,health);
+    if(strength<=0)return;
+    ctx.save();
+    riverPath(ctx,119,health);ctx.clip();
+    for(let i=0;i<11;i++){
+      const p=phase01(time*(.42+(i%5)*.071)+i*.137);
+      const y=76+p*(19+i%4*5);
+      const b=riverBounds(y,health), span=b.right-b.left;
+      const radius=Math.min(span*.25,(2+p*(7+i%4))*Math.sqrt(health));
+      if(radius<.7)continue;
+      const center=(b.left+b.right)/2+(span*.23)*Math.sin(i*2.399);
+      ctx.strokeStyle='rgba(207,252,247,'+(.48*strength*Math.sin(p*Math.PI))+')';
+      ctx.lineWidth=.65;
       ctx.beginPath();
-      ctx.ellipse(cx, y, radius, Math.max(.6,radius*.19), 0, .08, Math.PI-.08);
+      ctx.ellipse(center,y,radius,Math.max(.45,radius*(.15+(i%3)*.06)),.08*Math.sin(i),.3+i%3*.23,2.4+i%4*.16);
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // Low flow has its own physical jets: rock geometry is untouched, each
+  // stream is continuous from the lip or breaks into falling droplets.
+  private droughtJets(ctx: CanvasRenderingContext2D, health: number, time: number): void {
+    const wet=smoothstep(.02,.065,health);
+    if(wet<=0)return;
+    const lipY=18, impactY=55;
+    const split=smoothstep(.10,.24,health);
+    const stream=smoothstep(.08,.24,health);
+    const laneOffset=2+health*7;
+    for(let lane=0;lane<2;lane++){
+      const weight=wet*(lane===0?1:split);
+      if(weight<=.001)continue;
+      const x=102+(lane===0?-1:1)*laneOffset*split;
+      const width=.7+health*6;
+      const pulse=dripCycle(time,lane,health);
+      const fallingY=lipY+(impactY-lipY)*pulse.fall*pulse.fall;
+      // Small wet source, running over the lip onto the cliff face.
+      ctx.save();ctx.globalAlpha*=weight;
+      ctx.strokeStyle='#237b80';ctx.lineWidth=width+1;
+      ctx.beginPath();ctx.moveTo(x+2,lipY-3);ctx.lineTo(x,lipY);ctx.lineTo(x-.6,lipY+5);ctx.stroke();
+      ctx.strokeStyle='#83e4e3';ctx.lineWidth=Math.max(.65,width*.48);
+      ctx.beginPath();ctx.moveTo(x+2,lipY-3);ctx.lineTo(x,lipY);ctx.lineTo(x-.6,lipY+4);ctx.stroke();
+      // Stream thickness increases smoothly; shorter disconnected runs
+      // at drought read as droplets rather than transparent full-height art.
+      if(stream>0){
+        ctx.save();ctx.globalAlpha*=stream;
+        ctx.strokeStyle='#176a76';ctx.lineWidth=width+1.2;
+        ctx.beginPath();ctx.moveTo(x,lipY);ctx.quadraticCurveTo(x-1,32,x+.4,impactY);ctx.stroke();
+        ctx.strokeStyle='#45bfc5';ctx.lineWidth=width;
+        ctx.beginPath();ctx.moveTo(x,lipY);ctx.quadraticCurveTo(x-1,32,x+.4,impactY);ctx.stroke();
+        for(let j=0;j<5;j++){
+          const p=phase01(time*(1.5+j*.11)+j*.217+lane*.41);
+          const py=lipY+p*(impactY-lipY);
+          ctx.fillStyle='rgba(220,254,252,'+(.30+.48*Math.sin(p*Math.PI))+')';
+          ctx.fillRect(Math.round(x-.4+Math.sin(p*5)*.55),Math.round(py),Math.max(1,Math.floor(width*.38)),2+j%3);
+        }
+        ctx.restore();
+      }
+      if(pulse.phase<pulse.flight&&stream<1){
+        ctx.save();ctx.globalAlpha*=1-stream;
+        ctx.fillStyle='#319da9';ctx.fillRect(Math.round(x),Math.round(fallingY),1,2);
+        ctx.fillStyle='#c4f7f5';ctx.fillRect(Math.round(x),Math.round(fallingY+1),1,1);
+        ctx.restore();
+      }
+      // Pool is anchored at the foot, connected to the outlet. Ripples
+      // begin only when this lane's drop reaches that same impact point.
+      ctx.fillStyle='rgba(15,85,86,.54)';
+      ctx.beginPath();ctx.ellipse(x,impactY+1,1.3+health*10,.8+health*3,0,0,Math.PI*2);ctx.fill();
+      if(pulse.phase>=pulse.flight){
+        const p=pulse.impact;
+        ctx.strokeStyle='rgba(181,247,242,'+((1-p)*.8)+')';
+        ctx.lineWidth=.7;
+        ctx.beginPath();ctx.ellipse(x,impactY+1,.7+p*(1.5+health*9),.4+p*(.65+health*2),0,.2,Math.PI*1.82);ctx.stroke();
+        if(p<.40){
+          for(let j=0;j<3;j++){
+            const dx=(j-1)*p*8*health;
+            const dy=Math.sin(p*Math.PI*2.5)*(1+j*.35);
+            ctx.fillStyle='rgba(216,253,251,'+(.9*(1-p/.4))+')';
+            ctx.fillRect(Math.round(x+dx),Math.round(impactY-dy),1,1);
+          }
+        }
+      }
+      ctx.restore();
+    }
   }
 
   waterfall(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
@@ -369,7 +470,16 @@ export class ConceptArt {
     ctx.drawImage(land, x, 0, w, h);
     ctx.restore();
 
-    if (mc) {
+    // Draw the connected pool once, under both types of falling water.
+    if(shallow) this.fallsOutlet(ctx,shallow,health,time);
+    const sheet=smoothstep(.25,.43,health);
+    if(sheet<1){
+      ctx.save();ctx.globalAlpha*=1-sheet;
+      this.droughtJets(ctx,health,time);
+      ctx.restore();
+    }
+    if (mc && sheet>0) {
+      ctx.save();ctx.globalAlpha*=sheet;
       mc.imageSmoothingEnabled = false;
       mc.clearRect(0,0,sw,sh);
       mc.drawImage(water,0,0);
@@ -427,7 +537,6 @@ export class ConceptArt {
       // The outlet is behind the painted impact foam. At low health the
       // animated sheet is physically narrow and opaque, not a transparent
       // image of the entire original cascade.
-      if(shallow) this.fallsOutlet(ctx,shallow,health,time);
       const full=health>=.995;
       if(full){
         ctx.drawImage(moving,x,0,w,h);
@@ -461,17 +570,20 @@ export class ConceptArt {
       // Impact droplets follow small ballistic arcs; the number and spread
       // are controlled by the same river health. No splash survives drought.
       const impactY=61;
-      const count=Math.ceil(30*Math.sqrt(health));
+      const count=34;
       for(let i=0;i<count;i++){
-        const p=(time*(1.45+(i%4)*.15)+i*.193)%1;
+        const strength=smoothstep(i/40-.12,i/40+.04,health);
+        if(strength<=0)continue;
+        const p=phase01(time*(1.05+(i%7)*.137)+i*.193);
         const side=i%2===0?-1:1;
-        const travel=(3+i%13)*Math.sqrt(health);
-        const px=102+side*(2+p*travel);
-        const py=impactY-Math.sin(p*Math.PI)*(2+i%6)*Math.sqrt(health)+p*2;
-        const alpha=Math.sin(p*Math.PI)*.88;
+        const travel=(2+i%17)*Math.sqrt(health);
+        const px=102+side*(1+p*travel)+(i%5-2)*.65;
+        const py=impactY-4*p*(1-p)*(2+i%7)*Math.sqrt(health)+p*2;
+        const alpha=Math.sin(p*Math.PI)*.82*strength;
         ctx.fillStyle='rgba(218,253,255,'+alpha+')';
-        ctx.fillRect(Math.round(px),Math.round(py),health>.45&&i%4===0?2:1,1);
+        ctx.fillRect(Math.round(px),Math.round(py),health>.45&&i%5===0?2:1,1);
       }
+      ctx.restore();
     }
     ctx.restore();
     return true;
