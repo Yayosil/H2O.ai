@@ -19,7 +19,7 @@ export function riverBounds(y: number, health: number): { left: number; right: n
   const center = bedCenter; // Refill the same cross-section without sideways drift.
   const fullHalf = 52 + entrance * (4 * Math.sin(t * .052 + 1.7) + 2 * Math.cos(t * .091));
   const exponent = 1.02 + entrance * .30 * Math.sin(t * .041 + .6);
-  const half = h <= .02 ? 0 : Math.max(2, fullHalf * Math.pow(h, exponent));
+  const half = h <= .02 ? 0 : Math.max(.65, fullHalf * Math.pow((h-.02)/.98, exponent));
   return { left: Math.max(43, bedCenter - fullHalf, center - half), right: Math.min(161, bedCenter + fullHalf, center + half) };
 }
 
@@ -207,60 +207,114 @@ export class ConceptArt {
     return true;
   }
 
-  private fallsLayers?: { land: HTMLCanvasElement; water: HTMLCanvasElement; work: HTMLCanvasElement };
+  private fallsLayers?: {
+    land: HTMLCanvasElement;
+    water: HTMLCanvasElement;
+    moving: HTMLCanvasElement;
+    rows: Array<{ left: number; right: number }>;
+  };
+  private fallsPreparationFailed = false;
 
-  // Derive an irregular alpha mask from the existing illustrated cyan water.
-  // No external atlas is required, and the cliff never changes its footprint.
+  // Split the existing artwork once. The animated layer retains the actual
+  // illustrated outline, including dark turquoise water and white foam.
   private prepareFalls(lush: HTMLImageElement): boolean {
     if (this.fallsLayers) return true;
+    if (this.fallsPreparationFailed) return false;
     const make = () => {
       const c = document.createElement('canvas');
       c.width = lush.naturalWidth;
       c.height = lush.naturalHeight;
       return c;
     };
-    const land = make(), water = make(), work = make();
+    const land = make(), water = make(), moving = make();
     const lc = land.getContext('2d'), wc = water.getContext('2d');
     if (!lc || !wc) return false;
     try {
       lc.drawImage(lush, 0, 0);
-      const original = lc.getImageData(0, 0, land.width, land.height);
-      const ld = lc.createImageData(land.width, land.height);
-      const wd = wc.createImageData(land.width, land.height);
-      const mask = new Uint8Array(land.width * land.height);
+      const sw = land.width, sh = land.height;
+      const original = lc.getImageData(0, 0, sw, sh);
+      const ld = lc.createImageData(sw, sh), wd = wc.createImageData(sw, sh);
+      const mask = new Uint8Array(sw * sh);
       const data = original.data;
       for (let p = 0; p < mask.length; p++) {
         const k = p * 4, r = data[k], g = data[k+1], b = data[k+2];
-        if (data[k+3] && g > 54 && g > r + 13 && b > r + 15 && b >= g * .83) mask[p] = 1;
+        if (data[k+3] && g > 28 && g > r + 9 && b > r + 12 && b >= g * .87) mask[p] = 1;
       }
+      const rows = Array.from({length: sh}, () => ({left: sw, right: -1}));
       for (let p = 0; p < mask.length; p++) {
         const k = p * 4, r = data[k], g = data[k+1], b = data[k+2];
-        const x = p % land.width, y = Math.floor(p / land.width);
+        const x = p % sw, y = Math.floor(p / sw);
         let wet = mask[p] === 1;
-        // Keep near-white foam adjacent to cyan water, not pale cliff faces.
-        if (!wet && data[k+3] && r > 155 && g > 165 && b > 165 && b >= r - 7) {
-          for (let dy = -2; dy <= 2 && !wet; dy++) for (let dx = -2; dx <= 2; dx++) {
-            if (x+dx >= 0 && x+dx < land.width && y+dy >= 0 && y+dy < land.height && mask[(y+dy)*land.width+x+dx]) wet = true;
+        if (!wet && data[k+3] && r > 145 && g > 155 && b > 155 && b >= r - 7) {
+          for (let dy = -3; dy <= 3 && !wet; dy++) for (let dx = -3; dx <= 3; dx++) {
+            if (x+dx >= 0 && x+dx < sw && y+dy >= 0 && y+dy < sh && mask[(y+dy)*sw+x+dx]) wet = true;
           }
         }
         const dst = wet ? wd.data : ld.data;
         dst.set(data.subarray(k,k+4), k);
+        if (wet) {
+          rows[y].left = Math.min(rows[y].left, x);
+          rows[y].right = Math.max(rows[y].right, x);
+        }
       }
       lc.putImageData(ld, 0, 0);
       wc.putImageData(wd, 0, 0);
-      this.fallsLayers = { land, water, work };
+      this.fallsLayers = { land, water, moving, rows };
       return true;
     } catch {
+      this.fallsPreparationFailed = true;
       return false;
     }
+  }
+
+  // A textured outlet lies over the very bottom of the cliff and joins the
+  // existing river at its exact live cross-section. No opaque rectangle or
+  // independently scaled pool can interrupt the stream.
+  private fallsOutlet(ctx: CanvasRenderingContext2D, shallow: HTMLImageElement, health: number, time: number): void {
+    const start = 67, end = 86;
+    const edge = (y: number, side: 'left' | 'right') => {
+      const b = riverBounds(y, health);
+      const t = clamp01((y-start)/(end-start));
+      const center = 102 + ((b.left+b.right)/2 - 102) * t;
+      const half = (b.right-b.left)/2 * (.40 + .60*t);
+      return Math.round(center + (side === 'left' ? -half : half));
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(edge(start,'left'),start);
+    for(let y=start+1;y<=end;y++) ctx.lineTo(edge(y,'left'),y);
+    for(let y=end;y>=start;y--) ctx.lineTo(edge(y,'right'),y);
+    ctx.closePath();
+    ctx.clip();
+    this.riverTexture(ctx, shallow, end, 192, Math.floor(time*(3+8*health)));
+    ctx.restore();
+
+    // Ripples move downstream, expanding only within the actual wet channel.
+    ctx.save();
+    riverPath(ctx, 115, health);
+    ctx.clip();
+    for(let i=0;i<9;i++){
+      const p=(time*(.48+.30*health)+i/9)%1;
+      const y=72+p*37;
+      const b=riverBounds(y,health);
+      const radius=Math.min((b.right-b.left)*.41, (2+p*15)*Math.sqrt(health));
+      const cx=(b.left+b.right)/2;
+      if(radius<.6) continue;
+      ctx.strokeStyle='rgba(207,252,247,'+(.58*Math.sqrt(health)*Math.sin(p*Math.PI))+')';
+      ctx.lineWidth=.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, y, radius, Math.max(.6,radius*.19), 0, .08, Math.PI-.08);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   waterfall(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
     const dry = this.get('waterfall-dry');
     const lush = this.get('waterfall-lush');
+    const shallow = this.get('river-shallow');
     if (!dry || !lush) return false;
     const health = clamp01(riverPct);
-    // Keep the existing map registration; preserve the approved cliff silhouette.
     const x = 39, w = 126, h = 79;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -276,44 +330,116 @@ export class ConceptArt {
       ctx.restore();
       return true;
     }
-    const { land, water, work } = this.fallsLayers;
-    const wc = work.getContext('2d');
-    const sw = work.width, sh = work.height;
-    const green = clamp01((health - .15) / .75);
-    if (health >= .995) {
-      ctx.drawImage(lush, x, 0, w, h);
-    } else {
-      ctx.drawImage(dry, x, 0, w, h);
-      ctx.save();
-      ctx.globalAlpha *= green;
-      ctx.drawImage(land, x, 0, w, h);
-      ctx.restore();
-    }
-    if (wc) {
-      wc.clearRect(0, 0, sw, sh);
-      wc.drawImage(water, 0, 0);
-      wc.globalCompositeOperation = 'source-atop';
-      // Moving highlights remain inside the hand-illustrated water silhouette.
-      for (let i = 0; i < 30; i++) {
-        const px = 45 + (i * 47) % Math.max(1, sw - 90);
-        const py = 24 + (i * 31 + Math.floor(time * (35 + health * 35))) % (sh - 24);
-        wc.fillStyle = 'rgba(208,250,255,' + (.10 + .16 * health) + ')';
-        wc.fillRect(px, py, 2 + i % 3, 5 + i % 9);
+    const { land, water, moving, rows } = this.fallsLayers;
+    const mc = moving.getContext('2d');
+    const sw = moving.width, sh = moving.height;
+    const green = clamp01((health - .12) / .83);
+    // At full health there is no dry art behind the original silhouette.
+    // Below full health the dry cliff fills the newly exposed rock.
+    if (health < .995) ctx.drawImage(dry, x, 0, w, h);
+    ctx.save();
+    ctx.globalAlpha *= green;
+    ctx.drawImage(land, x, 0, w, h);
+    ctx.restore();
+
+    if (mc) {
+      mc.imageSmoothingEnabled = false;
+      mc.clearRect(0,0,sw,sh);
+      mc.drawImage(water,0,0);
+      mc.globalCompositeOperation='source-atop';
+
+      // Scroll actual painted waterfall pixels down the face. The source
+      // rectangle is the central turquoise sheet of the original 315x300 art.
+      const sx=Math.round(sw*.34), sy=Math.round(sh*.29);
+      const tw=Math.max(1,Math.round(sw*.18)), th=Math.max(1,Math.round(sh*.35));
+      const fallTop=Math.round(sh*.20), fallBottom=Math.round(sh*.74);
+      const strip=Math.max(1,Math.round(sw*.16));
+      const fallHeight=fallBottom-fallTop;
+      const tick=Math.floor(time*(75+65*health))%th;
+      mc.save();
+      mc.beginPath();
+      mc.rect(0,fallTop,sw,fallHeight);
+      mc.clip();
+      mc.globalAlpha=.72;
+      for(let col=Math.floor(sw*.25),i=0;col<sw*.76;col+=strip,i++){
+        const phase=(tick+i*19)%th;
+        for(let yy=fallTop+phase-th;yy<fallBottom;yy+=th){
+          mc.drawImage(water,sx,sy,tw,th,col,yy,strip,th);
+        }
       }
-      wc.globalCompositeOperation = 'destination-in';
-      const center = sw * .50;
-      const half = sw * (.045 + .48 * Math.pow(health, .8));
-      const feather = Math.min(half * .48, sw * .035);
-      const g = wc.createLinearGradient(center - half, 0, center + half, 0);
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(feather / (half * 2), 'rgba(0,0,0,1)');
-      g.addColorStop(1 - feather / (half * 2), 'rgba(0,0,0,1)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      wc.fillStyle = g;
-      wc.fillRect(0, 0, sw, sh);
-      wc.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha *= Math.min(1, health * 5);
-      ctx.drawImage(work, x, 0, w, h);
+      mc.restore();
+
+      // Animated source and impact pool use the existing water tiles. Fade
+      // their edges into the painted fall to avoid a horizontal cut.
+      if(shallow){
+        mc.save();
+        mc.globalAlpha=.32;
+        const size=Math.round(sw*.7);
+        const drift=Math.floor(time*(18+22*health))%size;
+        for(const [top,bottom] of [[0,Math.round(sh*.22)],[Math.round(sh*.77),sh]]){
+          mc.save();
+          mc.beginPath();mc.rect(0,top,sw,bottom-top);mc.clip();
+          for(let yy=top+drift-size;yy<bottom;yy+=size) {
+            mc.drawImage(shallow,0,yy,size,size);
+            mc.drawImage(shallow,size,yy,size,size);
+          }
+          mc.restore();
+        }
+        mc.restore();
+      }
+      // Bright streaks descend at different speeds without random flicker.
+      for(let i=0;i<38;i++){
+        const p=(time*(.65+(i%5)*.13)+i*.173)%1;
+        const px=Math.round(sw*(.24+(.52*((i*37%101)/101)))+Math.sin(p*6+i)*1.5);
+        const py=fallTop+Math.round(p*fallHeight);
+        mc.fillStyle='rgba(215,253,255,'+(.15+.38*Math.sin(p*Math.PI))+')';
+        mc.fillRect(px,py,1+i%3,4+i%9);
+      }
+      mc.globalCompositeOperation='source-over';
+
+      // The outlet is behind the painted impact foam. At low health the
+      // animated sheet is physically narrow and opaque, not a transparent
+      // image of the entire original cascade.
+      if(shallow) this.fallsOutlet(ctx,shallow,health,time);
+      const full=health>=.995;
+      if(full){
+        ctx.drawImage(moving,x,0,w,h);
+      }else{
+        // Draw strips of the masked water. Source, face and pool narrow at
+        // different rates; all converge at the centre of the live outlet.
+        const rowStep=3;
+        for(let yy=0;yy<sh;yy+=rowStep){
+          const count=Math.min(rowStep,sh-yy);
+          let left=sw,right=-1;
+          for(let j=yy;j<yy+count;j++){
+            left=Math.min(left,rows[j].left);right=Math.max(right,rows[j].right);
+          }
+          if(right<left) continue;
+          const ny=(yy+count*.5)/sh;
+          const pool=clamp01((ny-.68)/.22);
+          const scale=Math.max(.025, Math.pow(health,.95-pool*.10));
+          const sourceWidth=right-left+1;
+          const width=Math.max(1,sourceWidth*w/sw*scale);
+          const originalCenter=x+(left+sourceWidth/2)*w/sw;
+          const targetCenter=102+(originalCenter-102)*scale;
+          const dy=yy*h/sh, dh=count*h/sh;
+          ctx.drawImage(moving,left,yy,sourceWidth,count,targetCenter-width/2,dy,width,dh);
+        }
+      }
+      // Impact droplets follow small ballistic arcs; the number and spread
+      // are controlled by the same river health. No splash survives drought.
+      const impactY=61;
+      const count=Math.ceil(30*Math.sqrt(health));
+      for(let i=0;i<count;i++){
+        const p=(time*(1.45+(i%4)*.15)+i*.193)%1;
+        const side=i%2===0?-1:1;
+        const travel=(3+i%13)*Math.sqrt(health);
+        const px=102+side*(2+p*travel);
+        const py=impactY-Math.sin(p*Math.PI)*(2+i%6)*Math.sqrt(health)+p*2;
+        const alpha=Math.sin(p*Math.PI)*.88;
+        ctx.fillStyle='rgba(218,253,255,'+alpha+')';
+        ctx.fillRect(Math.round(px),Math.round(py),health>.45&&i%4===0?2:1,1);
+      }
     }
     ctx.restore();
     return true;
