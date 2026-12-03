@@ -658,7 +658,7 @@ export class ConceptArt {
   }
 
   grass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number,
-    riverPct: number, time: number, wind=1, rustle=0): boolean {
+    riverPct: number, time: number, wind=1, rustle=0, bend=0): boolean {
     const lush=this.get('grass-lush'), dry=this.get('grass-dry');
     const bush=this.get('bush-lush'), bushDry=this.get('bush-dry');
     const flower=this.get('flower-lush'), flowerRed=this.get('flower-red');
@@ -704,7 +704,8 @@ export class ConceptArt {
       const dw=Math.max(3,Math.round(size));
       const windWave=Math.sin(time*(1.5+wind*.7)+gx*.08+gy*.04);
       const local=Math.sin(time*3.1+v%31)*.33;
-      const sway=(windWave+local)*(green*.95+.18)*wind+Math.sin(time*9+v%11)*rustle;
+      // La presión del paso se conserva brevemente y luego vuelve a cero.
+      const sway=(windWave+local)*(green*.95+.18)*wind+Math.sin(time*9+v%11)*rustle+bend*(.65+.35*foliage);
       ctx.fillStyle='rgba(21,38,24,'+(.14+.09*green)+')';
       ctx.fillRect(Math.round(gx-dw*.38),Math.round(gy-1),Math.max(2,Math.round(dw*.76)),2);
       if(foliage<1){
