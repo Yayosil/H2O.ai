@@ -660,6 +660,8 @@ export default function App() {
   const [attackedPlotId, setAttackedPlotId] = useState<PlotId | null>(null);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showOptionsModal, setShowOptionsModal] = useState(false);
+  const simulationPaused = useRef(false);
+  simulationPaused.current = showOptionsModal || showResetModal;
   const [optionsTab, setOptionsTab] = useState<'audio' | 'display' | 'hud'>('audio');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
@@ -1298,6 +1300,7 @@ export default function App() {
       }
 
       if (key === 'escape') {
+        if (e.repeat) return;
         if (showOptionsModal) {
           setShowOptionsModal(false);
           return;
@@ -1312,6 +1315,8 @@ export default function App() {
         }
         if (screenRef.current === 'PLAYING' && hubContextRef.current) {
           setHubContext(null);
+        } else if (screenRef.current === 'PLAYING') {
+          setShowOptionsModal(true);
         }
         return;
       }
@@ -1569,6 +1574,11 @@ export default function App() {
     }
 
     const tick = (now: number) => {
+      if (simulationPaused.current) {
+        lastTime = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
       const rawMs=now-lastTime;
       const dt = Math.min(0.1, rawMs / 1000);
       lastTime = now;
@@ -2608,7 +2618,8 @@ export default function App() {
 
     if (!stateRef.current.mission?.step3PacoTour && Math.hypot(worldX - 184, worldY - 108) <= 20) {
       pendingObstacleIdRef.current = null;
-      avatarRef.current.targetX = 202;
+      // El lado oeste de la pescadería queda libre incluso con el radio de colisión.
+      avatarRef.current.targetX = 184;
       avatarRef.current.targetY = 114;
       return;
     }
@@ -3040,11 +3051,10 @@ export default function App() {
       : dayPhase === 'dawn'
       ? 'ALBA'
       : 'SOL';
+  const dryServers = stats.builtPlotCount > 0 && gameState.tankWater <= 0.5;
   const waterStatusLabel =
     weatherKind === 'rain'
       ? 'LLUVIA +RÍO'
-      : gameState.tankWater <= 0.5
-      ? 'SECO · SIN $'
       : activeZone === 'pump'
       ? 'RÍO'
       : stats.riverHealthPct < 20
@@ -3071,7 +3081,9 @@ export default function App() {
 
   let serverAlertText = 'Sin problemas en servidores';
   let serverAlertColor = '#cbd5e1';
-  if (attackedPlotId && gameState.plots[attackedPlotId]?.built) {
+  if (stats.builtPlotCount === 0) {
+    serverAlertText = gameState.mission.step3PacoTour ? 'Primera concesión · S1' : 'Sin servidores construidos';
+  } else if (attackedPlotId && gameState.plots[attackedPlotId]?.built) {
     const ap = gameState.plots[attackedPlotId];
     serverAlertText = `⚠ Alerta ${getPlotShortName(attackedPlotId)}: ¡bajo ataque! (${Math.round(ap.water)}% H2O · ${Math.round(ap.heat)}°)`;
     serverAlertColor = '#f87171';
@@ -3094,7 +3106,7 @@ export default function App() {
 
   const hasAlert =
     gameState.overheated ||
-    gameState.tankWater <= 0.5 ||
+    dryServers ||
     stats.envPenaltyPct > 2 ||
     attackingCount > 0 ||
     opinionRounded < 0;
@@ -3391,17 +3403,17 @@ export default function App() {
             {/* Right: Utility Buttons */}
             <div className="order-2 lg:order-3 flex items-center gap-1.5 shrink-0">
               <a
-                href="/datacenter_h2o.html"
+                href={import.meta.env.BASE_URL + 'datacenter_h2o.html'}
                 download="datacenter_h2o.html"
                 aria-disabled={tourActive}
                 onClick={(e) => {
                   if (tourActive || pacoTourRuntimeRef.current.active) e.preventDefault();
                 }}
-                title="Descargar versión HTML independiente"
+                title="Descargar edición clásica independiente"
                 className={`pixel-btn bg-[#162332] text-[#73eff7] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden xl:inline">Backup HTML</span>
+                <span className="hidden xl:inline">Edición clásica</span>
                 <span className="xl:hidden">HTML</span>
               </a>
 
@@ -3448,13 +3460,13 @@ export default function App() {
           }}
           className="pointer-events-none fixed z-20 flex flex-col items-start gap-1.5 max-w-[600px]"
         >
-          <div className="pointer-events-auto flex flex-col items-start">
+          <div className="pointer-events-none flex flex-col items-start">
             <button
               type="button"
               disabled={tourActive}
               aria-expanded={todoOpen}
               onClick={handleToggleTodoDropdown}
-              className={`pixel-btn px-2 py-0.5 text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`pointer-events-auto pixel-btn px-2 py-0.5 text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 todoAllDone
                   ? 'bg-[#14532d] text-[#bbf7d0]'
                   : 'bg-[#78350f] text-[#fef3c7]'
@@ -3474,15 +3486,19 @@ export default function App() {
               )}
             </button>
 
-            {todoOpen && (
+            {todoOpen && !tourActive && (
               <div className="pt-2.5 pl-2.5 pr-2 pb-1">
-                <CrayonTodoList progress={gameState.mission} variant="hud" />
+                <CrayonTodoList progress={gameState.mission} variant="hud"
+                  firstPlotHint={gameState.plots.plot_1.built ? 'Bombea agua del río y enfría tu servidor S1.'
+                    : getPlotNatureRemaining('plot_1', gameState).length
+                    ? 'Pulsa cada mata de hierba de S1 para cortarla con el machete prestado.'
+                    : 'Pulsa el terreno despejado de S1 y elige «Construir gratis».'} />
               </div>
             )}
           </div>
 
             {saveNotice && (
-              <div className="pointer-events-auto hud-glass border-[#34d399]/60 bg-[#0d241c]/88 px-3 py-1.5 text-base text-[#a7f070]">
+              <div className="pointer-events-none hud-glass border-[#34d399]/60 bg-[#0d241c]/88 px-3 py-1.5 text-base text-[#a7f070]">
                 {saveNotice}
               </div>
             )}
@@ -3512,7 +3528,7 @@ export default function App() {
                   <span className="leading-tight">
                     {attackingCount > 0
                       ? `¡${attackingCount} manifestantes atacan las parcelas (-${Math.round((1 - attackPenaltyMult) * 100)}% $ y +calor)! Acércate para dispersarlos o lanza PR.`
-                      : gameState.tankWater <= 0.5
+                      : dryServers
                       ? 'Sin agua en las parcelas activas: dejaron de generar $.'
                       : gameState.overheated
                       ? 'Alerta térmica al 100%: producción reducida hasta bajar de 80%.'
@@ -3621,7 +3637,7 @@ export default function App() {
             {serverAlertText}
           </div>
 
-          {settings.showMapHints && bulletinPhase === 'visible' && !isWideBulletin && (
+          {!tourActive && settings.showMapHints && bulletinPhase === 'visible' && !isWideBulletin && (
             <div className="mt-1 w-full">
               <NewsBulletinBar
                 bulletin={activeBulletin}
@@ -3637,7 +3653,7 @@ export default function App() {
         </div>
 
         {/* 3. BOTTOM-RIGHT ANIMATED SATIRICAL & FARÁNDULA NEWS BULLETIN (Wide viewports) */}
-        {settings.showMapHints && bulletinPhase === 'visible' && isWideBulletin && (
+        {!tourActive && settings.showMapHints && bulletinPhase === 'visible' && isWideBulletin && (
           <div
             ref={bulletinDockRef}
             style={{
@@ -3730,7 +3746,7 @@ export default function App() {
                   id="options-dialog-title"
                   className="font-pixel-title text-xs sm:text-sm text-[#73eff7] truncate"
                 >
-                  Opciones del Sistema
+                  {screen === 'PLAYING' ? 'Partida en pausa' : 'Opciones del sistema'}
                 </h3>
               </div>
               <button

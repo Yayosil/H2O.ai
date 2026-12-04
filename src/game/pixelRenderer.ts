@@ -2831,140 +2831,17 @@ export class PixelSceneRenderer {
       ctx.fillRect(cfg.x + cfg.w, cfg.y - 2, 2, cfg.h + 4);
     }
 
-    // Drop shadow
-    ctx.fillStyle = '#0f141c';
-    ctx.fillRect(bx + 2, by + 2, bw, bh);
-
-    // Roof + Front Facade
     const facadeH = Math.max(10, Math.min(16, Math.round(bh * 0.34)));
-    ctx.fillStyle =
-      u.subsidy >= 4
-        ? '#475569'
-        : hw >= 7
-        ? '#26384d'
-        : hw <= 2
-        ? '#4d3b32'
-        : hw <= 4
-        ? '#334155'
-        : '#3b4a5e';
-    ctx.fillRect(bx, by, bw, bh - facadeH);
-
-    // Recessed roof panels: early hardware uses weathered sheet metal,
-    // later tiers use precision-machined panels with cool metallic highlights.
-    const roofH = bh - facadeH;
-    ctx.fillStyle = hw <= 2 ? '#6b5140' : '#52677d';
-    ctx.fillRect(bx + 2, by + 3, bw - 4, 1);
-    ctx.fillStyle = 'rgba(9, 16, 26, 0.32)';
-    for (let py = 8; py < roofH - 2; py += 7) {
-      ctx.fillRect(bx + 2, by + py, bw - 4, 1);
+    const illustrated = this.conceptArt.server(ctx, hw, bx + bw / 2, by + bh, bw, bh);
+    if (!illustrated) {
+      ctx.fillStyle = hw <= 2 ? '#72513b' : '#506475';
+      ctx.fillRect(bx, by, bw, bh - facadeH);
+      ctx.fillStyle = '#233444';
+      ctx.fillRect(bx, by + bh - facadeH, bw, facadeH);
     }
-    ctx.fillStyle = 'rgba(192, 222, 239, 0.18)';
-    for (let px = 5; px < bw - 3; px += 9) {
-      ctx.fillRect(bx + px, by + 4, 1, Math.max(0, roofH - 7));
-    }
-
-    // Reinforced corner steel pillars (hw 6+)
-    if (hw >= 6) {
-      ctx.fillStyle = hw >= 8 ? '#ffcd75' : '#64748b';
-      ctx.fillRect(bx, by, 3, bh);
-      ctx.fillRect(bx + bw - 3, by, 3, bh);
-    }
-
-    // Roof trim (reflects cooling heat-sink upgrades, hw tier, or gold subsidy)
-    ctx.fillStyle =
-      hw >= 8
-        ? '#ffcd75'
-        : cool >= 5
-        ? '#73eff7'
-        : u.subsidy >= 4
-        ? '#ffcd75'
-        : hw <= 2
-        ? '#7a444a'
-        : '#475569';
-    ctx.fillRect(bx, by, bw, hw >= 4 || cool >= 4 ? 3 : 2);
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(bx, by + bh - facadeH, bw, facadeH);
-
-    // Facade depth and recessed equipment bays, underneath existing devices.
-    ctx.fillStyle = '#111b29';
-    ctx.fillRect(bx + 1, by + bh - 2, bw - 2, 2);
-    ctx.fillStyle = hw >= 5 ? '#536d83' : '#394653';
-    ctx.fillRect(bx + 1, by + bh - facadeH + 1, 1, facadeH - 3);
-    ctx.fillStyle = 'rgba(8, 15, 25, 0.32)';
-    for (let px = 7; px < bw - 5; px += 8) {
-      ctx.fillRect(bx + px, by + bh - facadeH + 2, 1, facadeH - 4);
-    }
-
-    // Facade horizontal trim strip (hw 2+)
-    if (hw >= 2) {
-      ctx.fillStyle = hw >= 8 ? '#73eff7' : hw >= 5 ? '#38bdf8' : '#475569';
-      ctx.fillRect(bx + 1, by + bh - facadeH, bw - 2, 1);
-    }
-
-    // Tier-dependent edge lighting, kept inside the existing footprint.
-    if (hw >= 5) {
-      ctx.fillStyle = hw >= 8 ? '#ffcd75' : '#38bdf8';
-      for (let px = 5; px < bw - 4; px += 8) {
-        ctx.fillRect(bx + px, by + bh - facadeH + 1, 2, 1);
-      }
-    }
-
-    // Roof vents & progressive hardware features (hw 1..8)
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(bx + Math.floor(bw / 2) - 4, by + 4, 8, 5);
-    ctx.fillStyle = hw >= 4 ? '#475569' : '#334155';
-    ctx.fillRect(bx + Math.floor(bw / 2) - 3, by + 5, 6, 3);
-
-    if (hw >= 2) {
-      // Side cable conduit & secondary vent
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(bx + 3, by + 5, 4, 4);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(bx + 4, by + 6, 2, 2);
-    }
-    if (hw >= 4) {
-      // Roof telemetry box + side heat-sink fins
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bx + 4, by + 11, 7, 5);
-      ctx.fillStyle = Math.floor(this.blinkTimer * 5 + cfg.index) % 2 === 0 ? '#22d3ee' : '#f59e0b';
-      ctx.fillRect(bx + 5, by + 12, 2, 2);
-      ctx.fillRect(bx + 8, by + 12, 2, 2);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(bx - 1, by + 6, 2, 9);
-      ctx.fillRect(bx + bw - 1, by + 6, 2, 9);
-    }
-    if (hw >= 5) {
-      // Roof satellite/antenna mast with blinking beacon
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(bx + bw - 9, by - 4, 2, 6);
-      ctx.fillStyle = Math.floor(this.blinkTimer * 6 + cfg.index) % 2 === 0 ? '#ef4444' : '#fca5a5';
-      ctx.fillRect(bx + bw - 9, by - 5, 2, 2);
-    }
-    if (hw >= 6) {
-      // Second balanced mast on left roof
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(bx + 7, by - 4, 2, 6);
-      ctx.fillStyle = Math.floor(this.blinkTimer * 6 + cfg.index + 1) % 2 === 0 ? '#22d3ee' : '#73eff7';
-      ctx.fillRect(bx + 7, by - 5, 2, 2);
-    }
-    if (hw >= 7) {
-      // Solar / hyper-compute glass skylight grid on roof
-      ctx.fillStyle = '#0c4a6e';
-      ctx.fillRect(bx + 13, by + 13, bw - 26, 7);
-      ctx.fillStyle = '#38bdf8';
-      for (let gx = bx + 15; gx < bx + bw - 15; gx += 6) {
-        ctx.fillRect(gx, by + 14, 4, 2);
-        ctx.fillRect(gx, by + 17, 4, 2);
-      }
-    }
-    if (hw >= 8) {
-      // Singularity 8K pulsing apex diode bar & illuminated side conduits
-      const apexCol = Math.floor(this.blinkTimer * 8 + cfg.index) % 2 === 0 ? '#73eff7' : '#ffcd75';
-      ctx.fillStyle = apexCol;
-      ctx.fillRect(bx + 10, by + 1, bw - 20, 2);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(bx + 1, by + 8, 1, bh - facadeH - 10);
-      ctx.fillRect(bx + bw - 2, by + 8, 1, bh - facadeH - 10);
+    if (u.subsidy >= 4) {
+      ctx.fillStyle = '#dfb65c';
+      ctx.fillRect(bx + 3, by + bh - 4, 4, 2);
     }
 
     // Structural cooling hardware on roof/trim (`coolingLevel` 1..6)
@@ -3149,8 +3026,10 @@ export class PixelSceneRenderer {
     for (let c = 0; c < cols; c++) {
       const rx = startRx + c * (rackW + 2);
       const ry = by + bh - facadeH + 2;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(rx, ry, rackW, rackH);
+      if (!illustrated) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(rx, ry, rackW, rackH);
+      }
       const leds = Math.max(2, Math.min(4, Math.floor((rackW - 1) / 3)));
       for (let l = 0; l < leds; l++) {
         const lit = ((Math.floor(this.blinkTimer * bSpd) + c + l) % 3) !== 0;
@@ -3815,30 +3694,22 @@ export class PixelSceneRenderer {
 
     // 5. Tienda / Upgrades Office Kiosk at (758, 86, 54, 50)
     const subLvl = state.upgrades.subsidy;
-    ctx.fillStyle = '#0f141c';
-    ctx.fillRect(761, 89, 54, 50);
-    ctx.fillStyle = subLvl >= 4 ? '#14532d' : '#1e3a2f';
-    ctx.fillRect(758, 86, 54, 50);
-    ctx.fillStyle = subLvl >= 2 ? '#ffcd75' : '#38b764';
-    ctx.fillRect(758, 86, 54, 6);
-    if (subLvl >= 2) {
-      ctx.fillStyle = '#38b764';
-      ctx.fillRect(758, 92, 54, 2);
+    if (!this.conceptArt.kiosk(ctx)) {
+      ctx.fillStyle = '#214b46';
+      ctx.fillRect(758, 86, 54, 50);
+      ctx.fillStyle = '#32424b';
+      ctx.fillRect(764, 101, 42, 22);
     }
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(765, 102, 40, 18);
+    ctx.fillStyle = activeZone === 'office' ? '#b4f075' : '#c1985b';
+    ctx.fillRect(781, 113, 8, 1);
+    if (subLvl >= 2) {
+      ctx.fillStyle = '#e1b35f';
+      ctx.fillRect(776, 110, 18, 1);
+    }
     if (subLvl >= 4) {
-      // Gold window framing & VIP doorway mat
-      ctx.fillStyle = '#feae34';
-      ctx.fillRect(764, 101, 42, 1);
-      ctx.fillRect(764, 120, 42, 1);
-      ctx.fillStyle = '#991b1b';
+      ctx.fillStyle = '#982f32';
       ctx.fillRect(776, 134, 18, 4);
     }
-    ctx.fillStyle = activeZone === 'office' ? '#a7f070' : '#34d399';
-    ctx.fillRect(768, 105, 15, 6);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(787, 105, 15, 12);
     if (subLvl >= 6) {
       // Golden sovereign spire on Tienda roof
       ctx.fillStyle = '#ffcd75';
@@ -4845,25 +4716,27 @@ export class PixelSceneRenderer {
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.fillRect(Math.round(pacoTour.pacoX - 3), Math.round(pacoTour.pacoY + 1), 6, 2);
-      // Gray hair & fisherman cap brim
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(px + 1, py, 6, 3);
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(pacoTour.pacoFacing === 'right' ? px + 2 : px, py + 1, 6, 1);
-      // Face & eye
-      ctx.fillStyle = '#f4ccb8';
-      ctx.fillRect(px + 2, py + 2, 4, 3);
-      ctx.fillStyle = '#181e28';
-      ctx.fillRect(pacoTour.pacoFacing === 'right' ? px + 5 : px + 2, py + 3, 1, 1);
-      // Sky-blue fisherman shirt & vest
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(px + 1, py + 5, 6, 4);
-      ctx.fillStyle = '#0369a1';
-      ctx.fillRect(px + 2, py + 6, 4, 3);
-      // Walking legs
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(px + 2 + stride, py + 9, 2, 2);
-      ctx.fillRect(px + 4 - stride, py + 9, 2, 2);
+      if (!this.conceptArt.paco(ctx, pacoTour.pacoX, pacoTour.pacoY + bob + 1, pacoTour.pacoFacing)) {
+        // Gray hair & fisherman cap brim
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(px + 1, py, 6, 3);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(pacoTour.pacoFacing === 'right' ? px + 2 : px, py + 1, 6, 1);
+        // Face & eye
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(px + 2, py + 2, 4, 3);
+        ctx.fillStyle = '#181e28';
+        ctx.fillRect(pacoTour.pacoFacing === 'right' ? px + 5 : px + 2, py + 3, 1, 1);
+        // Sky-blue fisherman shirt & vest
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px + 1, py + 5, 6, 4);
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(px + 2, py + 6, 4, 3);
+        // Walking legs
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 2 + stride, py + 9, 2, 2);
+        ctx.fillRect(px + 4 - stride, py + 9, 2, 2);
+      }
     }
 
     // Salaried Water Hauler NPCs (`tankLevel` 1..6): Crawl -> Walk -> Run -> Jump
@@ -5403,22 +5276,25 @@ export class PixelSceneRenderer {
     if (pt.phase !== 'idle') {
       const px = Math.round(pt.pacoX);
       const py = Math.round(aboard ? by - 7 : pt.pacoY - 10);
-      if (!aboard) {
-        const stride = Math.round(Math.sin(this.blinkTimer * 10) * 1);
-        ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.fillRect(px - 3, Math.round(pt.pacoY + 1), 6, 2);
-        // Legs walking
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(px - 2 + stride, py + 9, 2, 2);
-        ctx.fillRect(px + 1 - stride, py + 9, 2, 2);
+      const feetY = aboard ? by + 1 : pt.pacoY + 1 + Math.round(Math.sin(this.blinkTimer * 10));
+      if (!this.conceptArt.paco(ctx, px, feetY, pt.pacoFacing, aboard)) {
+        if (!aboard) {
+          const stride = Math.round(Math.sin(this.blinkTimer * 10) * 1);
+          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.fillRect(px - 3, Math.round(pt.pacoY + 1), 6, 2);
+          // Legs walking
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(px - 2 + stride, py + 9, 2, 2);
+          ctx.fillRect(px + 1 - stride, py + 9, 2, 2);
+        }
+        // Hair + Fisherman cap brim + Head + Shirt
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(px - 3, py, 6, 3);
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(px - 2, py + 2, 4, 3);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px - 3, py + 5, 6, aboard ? 3 : 4);
       }
-      // Hair + Fisherman cap brim + Head + Shirt
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(px - 3, py, 6, 3);
-      ctx.fillStyle = '#f4ccb8';
-      ctx.fillRect(px - 2, py + 2, 4, 3);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(px - 3, py + 5, 6, aboard ? 3 : 4);
       // Animated arms casting/hauling net
       if (pt.phase === 'cast_net' || pt.phase === 'haul_net') {
         const armUp = Math.floor(this.blinkTimer * 8) % 2 === 0;

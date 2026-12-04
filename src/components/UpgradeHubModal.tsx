@@ -1,3 +1,4 @@
+import { serverSpriteName } from '../game/render/ConceptArt';
 import { useEffect, useRef } from 'react';
 import {
   Droplets,
@@ -170,6 +171,7 @@ export function UpgradeHubModal({
   latestRef.current = { context, gameState, stats };
 
   useEffect(() => {
+    if (context.mode === 'plot') return;
     let raf = 0;
     const start = performance.now();
 
@@ -230,6 +232,15 @@ export function UpgradeHubModal({
 
   const activePlotCfg = context.mode === 'plot' ? PLOT_CONFIG_MAP[context.plotId] : null;
   const activePlot = context.mode === 'plot' ? gameState.plots[context.plotId] : null;
+  const remainingNature = activePlotCfg ? getPlotNatureRemaining(activePlotCfg.id, gameState) : [];
+  const clearingTasks = [
+    ['tall_grass', 'Hierba', 'machete'],
+    ['rock', 'Roca', 'pico'],
+    ['tree', 'Árbol', 'hacha'],
+  ].flatMap(([kind, label, tool]) => {
+    const count = remainingNature.filter(o => o.kind === kind).length;
+    return count ? [`${label} ×${count} · ${tool}`] : [];
+  });
   const activePlotStats = context.mode === 'plot' ? stats.plotStats[context.plotId] : null;
   const activeHaulerSpecs = activePlot ? getHaulerSpecs(activePlot.tankLevel) : null;
 
@@ -268,7 +279,7 @@ export function UpgradeHubModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-glass max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="upgrade-workbench modal-glass max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
         {/* Top Modal Header */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[#243346] bg-[#090f18]/95">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -422,11 +433,10 @@ export function UpgradeHubModal({
                     ) : (
                       <div className="border border-[#243346] bg-[#0b131e]/90 p-3 flex flex-col gap-2">
                         <div className="font-pixel-title text-[10px] text-[#fcd34d]">
-                          Parcela Disponible
+                          {isPlotBuyUnlocked(activePlotCfg.id, gameState.plots) ? 'Concesión municipal' : 'Concesión pendiente'}
                         </div>
                         <p className="text-sm text-[#9fb0c7] leading-snug">
-                          Construye un nuevo centro de datos individual en el campus para expandir tu
-                          generación de tokens.
+                          {activePlotCfg.index === 1 ? 'S1 · Caseta de segunda mano' : `${activePlotCfg.shortLabel} · Ampliación del centro de datos`}
                         </p>
                       </div>
                     )}
@@ -477,12 +487,18 @@ export function UpgradeHubModal({
                 )}
 
                 <div className="relative p-2 border border-[#22d3ee]/45 bg-[#070c14]">
-                  <canvas
+                  {activePlot ? (
+                    <figure className="plot-plate">
+                      <img src={import.meta.env.BASE_URL + 'art/reboot/' + serverSpriteName(activePlot.hardwareLevel) + '.png'}
+                        alt={activePlot.built ? 'Instalación actual' : 'Caseta prevista tras la construcción'} />
+                      <figcaption>{activePlot.built ? 'Instalación en servicio' : 'Proyecto de obra'}</figcaption>
+                    </figure>
+                  ) : <canvas
                     ref={portraitCanvasRef}
                     width={PORTRAIT_SIZE}
                     height={PORTRAIT_SIZE}
                     className="pixel-canvas block w-[200px] h-[200px] sm:w-[224px] sm:h-[224px]"
-                  />
+                  />}
                 </div>
 
                 {/* Live Telemetry Under the Detailed Sprite */}
@@ -697,8 +713,8 @@ export function UpgradeHubModal({
                           {isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
                             ? !gameState.mission?.step3PacoTour
                               ? 'Termina el paseo con Don Paco para recibir el machete inicial.'
-                              : getPlotNatureRemaining(activePlotCfg.id,gameState).length>0
-                                ? 'Despeja el terreno antes de construir: '+getPlotNatureRemaining(activePlotCfg.id,gameState).map(o=>o.kind==='tall_grass'?'hierba':o.kind==='rock'?'roca':'árbol').join(', ')+'.'
+                              : remainingNature.length > 0
+                                ? clearingTasks.join('  /  ')
                                 : activePlotCfg.index===1
                                   ? 'Concesión municipal gratuita: terreno limpio y caseta de segunda mano. La inspectora agradece su confianza en el progreso.'
                                   : 'Terreno despejado. Abona la habilitación y el montaje. La inspección ambiental está convenientemente incluida.'
@@ -708,7 +724,7 @@ export function UpgradeHubModal({
                           type="button"
                           disabled={
                             !isPlotBuyUnlocked(activePlotCfg.id, gameState.plots) ||
-                            !gameState.mission?.step3PacoTour || getPlotNatureRemaining(activePlotCfg.id,gameState).length>0 ||
+                            !gameState.mission?.step3PacoTour || remainingNature.length > 0 ||
                             gameState.money < activePlotCfg.buildCost
                           }
                           onClick={() => onBuildPlot(activePlotCfg.id)}
@@ -720,7 +736,9 @@ export function UpgradeHubModal({
                           <span>
                             {!isPlotBuyUnlocked(activePlotCfg.id, gameState.plots)
                               ? 'Bloqueado'
-                              : getPlotNatureRemaining(activePlotCfg.id,gameState).length>0 ? 'Limpiar terreno primero' : `Construir (${fmt(activePlotCfg.buildCost)})`}
+                              : !gameState.mission?.step3PacoTour ? 'Completar el paseo'
+                              : remainingNature.length > 0 ? 'Limpiar terreno primero'
+                              : activePlotCfg.buildCost === 0 ? 'Construir gratis' : `Construir · $${fmt(activePlotCfg.buildCost)}`}
                           </span>
                         </button>
                       </div>

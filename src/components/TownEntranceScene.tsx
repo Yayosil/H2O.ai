@@ -1,3 +1,4 @@
+import { ConceptArt } from '../game/render/ConceptArt';
 import { useEffect, useRef, useState } from 'react';
 import { retroAudio } from '../game/audio';
 
@@ -25,6 +26,8 @@ const ENTRANCE_LINES: ReadonlyArray<{ text: string; durationSec: number }> = [
   },
 ];
 
+const entranceArt = new ConceptArt();
+
 function drawProtagonistSprite(
   c: CanvasRenderingContext2D,
   x: number,
@@ -41,6 +44,8 @@ function drawProtagonistSprite(
   // Shadow
   c.fillStyle = 'rgba(0,0,0,0.4)';
   c.fillRect(px - 6, py + 12, 12, 3);
+
+  if (entranceArt.hero(c, px, py + 13, facing, walking, walkTime, false)) return;
 
   // Legs & shiny shoes
   c.fillStyle = '#0f172a';

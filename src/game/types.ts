@@ -704,8 +704,8 @@ export function getRemovedObstacleSet(state:GameState):Set<string>{
   return removed;
 }
 export function getPlotNatureRemaining(plotId:PlotId,state:GameState):WorldObstacleDef[]{
-  const removed=getRemovedObstacleSet(state);
-  return PLOT_NATURE.filter(o=>o.plotId===plotId&&!removed.has(o.id));
+  if (state.plots[plotId]?.built) return [];
+  return PLOT_NATURE.filter(o => o.plotId === plotId && !state.removedObstacles?.includes(o.id));
 }
 export function getActiveSolidRects(plots:Record<PlotId,PlotState>):WorldRect[]{
   return [...BASE_SOLID_RECTS,...SERVER_PLOTS.filter(p=>plots[p.id]?.built)];

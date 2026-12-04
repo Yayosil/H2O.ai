@@ -1189,7 +1189,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     >
       {/* Fullscreen 16:9 Comic Stage — exact alignment between characters and floating speech bubbles */}
       <div
-        className="relative overflow-hidden border-[4px] border-[#090c10] bg-[#070b11]"
+        className="comic-stage relative overflow-hidden border-[4px] border-[#090c10] bg-[#070b11]"
         style={{
           width: 'min(100vw, 177.78vh)',
           height: 'min(100vh, 56.25vw)',
@@ -1214,7 +1214,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
 
         {/* Crayon & Random-Sticker To-Do List inside the $900 Suit panel */}
         {panel.id === 'suit_shop' && showNarration && (
-          <div className="pointer-events-none absolute left-3 sm:left-6 bottom-5 sm:bottom-8 z-10 animate-[bulletinSlideIn_280ms_ease-out]">
+          <div className="comic-checklist pointer-events-none absolute left-3 sm:left-6 bottom-5 sm:bottom-8 z-10 animate-[bulletinSlideIn_280ms_ease-out]">
             <CrayonTodoList
               variant="comic"
               progress={{
@@ -1229,7 +1229,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
 
         {/* 1. Top Comic Yellow Narration Box (appears first) */}
         {showNarration && (
-          <div className="pointer-events-none absolute top-3 left-3 sm:top-5 sm:left-6 max-w-[min(86%,680px)] bg-[#fef08a] text-[#090c10] border-[3px] border-[#090c10] px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_260ms_ease-out]">
+          <div className="comic-narration pointer-events-none absolute top-3 left-3 sm:top-5 sm:left-6 max-w-[min(86%,680px)] bg-[#fef08a] text-[#090c10] border-[3px] border-[#090c10] px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_260ms_ease-out]">
             <p className="text-lg sm:text-2xl lg:text-[26px] leading-tight font-bold">
               {panel.narration}
             </p>
@@ -1271,7 +1271,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
           return (
             <div
               key={`${panel.id}-${idx}`}
-              className="pointer-events-none absolute max-w-[min(36vw,310px)] min-w-[170px] bg-[#f8fafc] text-[#090c10] border-[3px] border-[#090c10] px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_240ms_ease-out]"
+              className="comic-speech pointer-events-none absolute max-w-[min(36vw,310px)] min-w-[170px] bg-[#f8fafc] text-[#090c10] border-[3px] border-[#090c10] px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_240ms_ease-out]"
               style={{
                 left: `${b.anchorX}%`,
                 bottom: `${b.anchorBottom}%`,

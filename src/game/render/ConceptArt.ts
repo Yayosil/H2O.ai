@@ -61,6 +61,12 @@ function terrainSeed(x: number, y: number, salt = 0): number {
   return Math.imul(h^(h>>>16),0x45d9f3b)>>>0;
 }
 
+export function serverSpriteName(hardwareLevel: number): string {
+  if (hardwareLevel >= 6) return 'server-plant';
+  if (hardwareLevel >= 3) return 'server-works';
+  return 'server-starter';
+}
+
 export class ConceptArt {
   private images = new Map<string, HTMLImageElement>();
 
@@ -86,6 +92,10 @@ export class ConceptArt {
     ctx.drawImage(image, Math.round(centerX - w / 2), Math.round(baseY - h), w, h);
     ctx.restore();
     return true;
+  }
+
+  server(ctx: CanvasRenderingContext2D, level: number, x: number, baseY: number, width: number, height: number): boolean {
+    return this.draw(ctx, serverSpriteName(level), x, baseY, width, height);
   }
 
   landscape(ctx: CanvasRenderingContext2D, width: number, height: number, riverPct: number): boolean {
@@ -772,7 +782,27 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 
+  paco(ctx: CanvasRenderingContext2D, x: number, feetY: number, facing: 'left' | 'right', seated = false): boolean {
+    const image = this.get('npc-paco');
+    if (!image) return false;
+    const h = seated ? 15 : 26;
+    const visibleH = seated ? Math.round(image.height * .68) : image.height;
+    const w = Math.round(h * image.width / visibleH);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(x), Math.round(feetY));
+    if (facing === 'left') ctx.scale(-1, 1);
+    ctx.drawImage(image, 0, 0, image.width, visibleH, -Math.floor(w / 2), -h, w, h);
+    ctx.restore();
+    return true;
+  }
+
+  kiosk(ctx: CanvasRenderingContext2D): boolean {
+    return this.draw(ctx, 'tools-kiosk', 785, 136, 58, 54);
+  }
+
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): boolean {
+    if (id === 'paco') return this.paco(ctx, x, y + 1, 'left');
     if (!['carmen', 'bruno', 'rosa', 'sofia', 'mateo'].includes(id)) return false;
     return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
   }

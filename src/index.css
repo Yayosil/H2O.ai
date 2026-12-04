@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+@import "@fontsource/chakra-petch/latin-700.css";
+@import "@fontsource/press-start-2p/latin-400.css";
+@import "@fontsource/vt323/latin-400.css";
 
 :root {
   --hud-alpha: 0.82;
@@ -638,3 +643,48 @@
   background-color:rgba(9,18,26,max(.78,var(--hud-alpha)));
 }
 .bulletin-timer-shell {background-color:rgba(9,18,26,max(.82,var(--hud-alpha)));}
+
+/* Placa de obra esmaltada, compartida por las tres etapas del servidor. */
+.plot-plate {
+  display: grid;
+  justify-items: center;
+  width: min(54vw, 224px);
+  margin: 0;
+  background-color: #172b32;
+  background-image: linear-gradient(#587e8033 1px, transparent 1px),
+    linear-gradient(90deg, #587e8033 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.plot-plate img { width: 94%; height: 145px; object-fit: contain; image-rendering: pixelated; }
+.plot-plate figcaption {
+  width: 100%; padding: 5px 8px; border-top: 1px solid #937d52;
+  background: #172125; color: #f2d99a; text-align: center; font-size: .8rem;
+}
+.menu-actions-enter {
+  padding: 10px; border: 2px solid #8b8264; border-radius: 3px;
+  background: linear-gradient(150deg, #29424a, #101c25 72%);
+  box-shadow: inset 0 0 0 2px #12242b, 3px 4px 0 #0c181ccc;
+}
+.menu-actions-enter .pixel-btn { min-height: 40px; border-radius: 2px; }
+.upgrade-workbench .font-pixel-title { font-size: .84rem; line-height: 1.3; }
+.upgrade-workbench .pixel-btn { min-height: 36px; }
+.menu-subtitle-clean { background: #101d22d9; padding: .15em .65em; }
+
+/* En vertical el texto fluye bajo la viñeta. Las dos voces y los controles
+   conservan su orden de lectura aunque el panel sea más largo que la pantalla. */
+@media (max-width: 740px) and (orientation: portrait) {
+  .comic-stage {
+    width: 100% !important; height: 100dvh !important;
+    overflow-y: auto; padding-bottom: 5rem; border: 0;
+    background: linear-gradient(#10232c, #0a111a);
+  }
+  .comic-stage canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .comic-stage .comic-speech, .comic-stage .comic-narration, .comic-stage .comic-checklist {
+    position: relative; inset: auto !important; transform: none !important;
+    width: auto; max-width: none; margin: .7rem 1rem; animation: none;
+  }
+  .comic-stage .comic-speech p, .comic-stage .comic-narration p { font-size: 1rem; }
+  .comic-speech [aria-hidden="true"] { display: none; }
+  .comic-checklist > div { width: auto; transform: none; }
+  .comic-stage > button, .comic-stage > [aria-label^="Viñeta"] { position: fixed; }
+}

@@ -2,10 +2,11 @@ import { MissionProgress } from '../game/types';
 
 interface CrayonTodoListProps {
   progress: MissionProgress;
+  firstPlotHint?: string;
   variant?: 'comic' | 'hud';
 }
 
-export function CrayonTodoList({ progress, variant = 'hud' }: CrayonTodoListProps) {
+export function CrayonTodoList({ progress, firstPlotHint, variant = 'hud' }: CrayonTodoListProps) {
   const isComic = variant === 'comic';
 
   const steps: Array<{ key: string; label: string; done: boolean; crayonColor: string }> = [
@@ -30,7 +31,7 @@ export function CrayonTodoList({ progress, variant = 'hud' }: CrayonTodoListProp
   ];
 
   const nextHint = progress.step3PacoTour
-    ? '¡Primeros pasos listos! Bombea agua del río y enfría tu servidor S1.'
+    ? firstPlotHint ?? 'El primer lote espera junto al camino.'
     : progress.step2River
     ? 'Pista: Habla con Don Paco en el muelle norte del río.'
     : 'Pista: Ve al oeste (izquierda) para encontrar el Río Churupitono.';
