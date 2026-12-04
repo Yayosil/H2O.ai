@@ -154,3 +154,7 @@ Revisar:
 - La cinemática conserva sus siete capítulos y hechos.
 - La cinemática se siente parte del mismo universo artístico que el gameplay.
 - Build, pruebas y revisión visual se completan antes de reemplazar assets de producción.
+
+## Documento complementario de esta sesión
+
+Leer también `docs/H2O_VISUAL_TODAY_DELIVERABLES_V1.md`. Contiene la auditoría de los fotogramas reales del gameplay y la cinemática, el HUD observado, las dimensiones de assets verificadas, el estándar de escala de Don Paco/protagonista, el desglose exacto de los siete capítulos y el catálogo actual de terreno, vegetación, edificios e infraestructura. Este documento complementa el brief y no autoriza cambios de lógica ni reemplazos masivos de assets.
