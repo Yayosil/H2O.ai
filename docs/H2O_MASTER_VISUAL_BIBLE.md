@@ -172,7 +172,7 @@ La historia conserva sus siete capítulos. Se mejora la puesta en escena, no se 
 
 - Sustituir el dibujo de personajes mediante rectángulos por sprites diseñados y animados.
 - Construir fondos con capas y assets del mismo universo visual que el mapa.
-- Elevar el lienzo de trabajo de la cinemática desde su actual 320×180 hacia una composición de referencia 640×360, manteniendo pixel art nítido.
+- Mantener por defecto el canvas runtime actual de 320×180; se puede preparar arte fuente a 640×360 y reducirlo con nearest-neighbor, pero cualquier cambio de resolución interna requiere pruebas de legibilidad, escalado y rendimiento en Work.
 - Usar parallax, partículas, agua, viento, impactos y cambios de plano con moderación.
 - Mantener tipografía, globos y subtítulos legibles.
 - Reutilizar los modelos aprobados del protagonista, el niño, el robot y los personajes que reaparezcan.
