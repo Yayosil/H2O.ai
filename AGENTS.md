@@ -6,3 +6,10 @@ Conservar los diálogos de Don Paco, el préstamo del machete al finalizar el pa
 App coordina interacción, simulación y persistencia. types.ts contiene reglas, costes y geometría. PixelSceneRenderer compone las capas Canvas y ConceptArt carga los PNG. Mantener el anclaje de los pies y las huellas físicas independientes del tamaño del sprite. Usar los recursos de Villa Cuenca y el atlas industrial como referencias de escala, perspectiva y luz.
 
 Verificar con npm ci, npm test, npm run lint y npm run build. Probar una partida nueva y otra guardada al tocar progresión. Registrar lo comprobado y los límites de la prueba en docs/CONTINUIDAD.md.
+
+## Dirección del proyecto
+En cada etapa, evaluar en conjunto jugabilidad, dirección artística, UI/UX, arquitectura, rendimiento y QA. Investigar la rama, el historial y el recorrido real del jugador antes de editar. Comunicar las oportunidades importantes que surjan aunque queden fuera de la petición inmediata. Distinguir los problemas observados de las hipótesis de diseño.
+
+Cuando haya alternativas viables, explicar el efecto para el jugador, el coste de implementación y qué evidencia haría cambiar la recomendación. Priorizar según el impacto sobre la experiencia, las dependencias y el riesgo de tener que rehacer trabajo. Si se plantea revisar una decisión aprobada, identificarla y explicar las razones y consecuencias antes de sustituirla.
+
+Cerrar cada etapa indicando qué está terminado y probado, qué problemas siguen abiertos, qué mejoras se recomiendan, cuál es el siguiente desarrollo y por qué ocupa ese lugar. Actualizar la hoja de ruta y el registro de continuidad con los resultados que cambien las prioridades.
