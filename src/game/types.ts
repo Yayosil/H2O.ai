@@ -720,6 +720,11 @@ export const WORLD_OBSTACLE_MAP: Record<string, WorldObstacleDef> = WORLD_OBSTAC
   {} as Record<string, WorldObstacleDef>
 );
 
+export function restoreMacheteLevel(savedLevel: number | undefined, tourComplete: boolean): number {
+  const level = Number.isFinite(savedLevel) ? Math.trunc(savedLevel!) : 0;
+  return Math.max(tourComplete ? 1 : 0, Math.min(3, level));
+}
+
 export function getObstacleToolId(kind: ObstacleKind): 'scythe' | 'pickaxe' | 'axe' {
   if (kind === 'tall_grass') return 'scythe';
   if (kind === 'rock') return 'pickaxe';

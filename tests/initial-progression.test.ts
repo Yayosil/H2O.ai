@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createInitialState, getActiveSolidRects, getObstacleToolId, getPlotNatureRemaining,
+  restoreMacheteLevel, createInitialState, getActiveSolidRects, getObstacleToolId, getPlotNatureRemaining,
   getRemovedObstacleSet, isPlotBuyUnlocked, PLOT_CONFIG_MAP,
 } from '../src/game/types.ts';
 
@@ -33,4 +33,11 @@ test('Un servidor previamente construido conserva su huella y habilita el siguie
   assert.equal(isPlotBuyUnlocked('plot_3', state.plots), false);
   assert.ok(getPlotNatureRemaining('plot_3', state).some(o => getObstacleToolId(o.kind) === 'pickaxe'));
   assert.ok(getPlotNatureRemaining('plot_4', state).some(o => getObstacleToolId(o.kind) === 'axe'));
+});
+
+test('El préstamo se recupera al cargar sin rebajar herramientas mejoradas', () => {
+  assert.equal(restoreMacheteLevel(undefined, false), 0);
+  assert.equal(restoreMacheteLevel(undefined, true), 1);
+  assert.equal(restoreMacheteLevel(0, true), 1);
+  assert.equal(restoreMacheteLevel(3, true), 3);
 });

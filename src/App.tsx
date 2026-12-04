@@ -69,6 +69,7 @@ import {
   getHaulerSpecs,
   getNpcDialogue,
   getObstacleToolId,
+  restoreMacheteLevel,
   getPlotCoolingCost,
   getPlotHardwareCost,
   getPlotTankCost,
@@ -494,9 +495,8 @@ function loadSavedState(): GameState {
         ...fallback.upgrades,
         ...savedUpgrades,
         harvest: migratedHarvest,
-        // Compatibilidad: una partida sin S1 que ya terminó la visita no
-        // puede quedar sin el machete necesario para generar sus ingresos.
-        scythe:mission.step3PacoTour&&!plots.plot_1.built?Math.max(1,savedUpgrades.scythe??0):(savedUpgrades.scythe??fallback.upgrades.scythe),
+        // El préstamo pertenece al paseo y sigue disponible en las parcelas posteriores.
+        scythe: restoreMacheteLevel(savedUpgrades.scythe, mission.step3PacoTour),
       },
     };
   } catch {
@@ -2636,6 +2636,10 @@ export default function App() {
         if (!obs) return;
         const cur = stateRef.current;
         const toolId = getObstacleToolId(obs.kind);
+        if (toolId === 'scythe' && !cur.mission.step3PacoTour && !cur.upgrades.scythe) {
+          spawnPopup(obs.x, obs.y - 6, 'Habla con Don Paco en el muelle', '#fcd34d');
+          return;
+        }
         if ((cur.upgrades[toolId] || 0) < 1) {
           setHubContext({ mode: 'utilities' });
           const reqLabel =

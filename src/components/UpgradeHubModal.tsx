@@ -738,6 +738,7 @@ export function UpgradeHubModal({
                               ? 'Bloqueado'
                               : !gameState.mission?.step3PacoTour ? 'Completar el paseo'
                               : remainingNature.length > 0 ? 'Limpiar terreno primero'
+                              : gameState.money < activePlotCfg.buildCost ? `Faltan $${fmt(Math.ceil(activePlotCfg.buildCost - gameState.money))}`
                               : activePlotCfg.buildCost === 0 ? 'Construir gratis' : `Construir · $${fmt(activePlotCfg.buildCost)}`}
                           </span>
                         </button>
