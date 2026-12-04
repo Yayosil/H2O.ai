@@ -95,6 +95,15 @@ export class ConceptArt {
     return true;
   }
 
+  dock(ctx: CanvasRenderingContext2D): boolean {
+    return this.draw(ctx, 'ribera-muelle', 168, 114, 43, 19);
+  }
+
+  fishShop(ctx: CanvasRenderingContext2D, health: number): boolean {
+    return this.draw(ctx, health < .35 ? 'ribera-pescaderia-cerrada' : 'ribera-pescaderia',
+      219, 101, 39, 42);
+  }
+
   server(ctx: CanvasRenderingContext2D, level: number, x: number, baseY: number, width: number, height: number): boolean {
     return this.draw(ctx, serverSpriteName(level), x, baseY, width, height);
   }
@@ -183,6 +192,21 @@ export class ConceptArt {
         this.riverTexture(ctx, deep, bottom, 224, flow);
         ctx.restore();
       }
+      // Ripples downstream of the falls. The active water path clips both banks.
+      ctx.save();
+      ctx.globalAlpha *= health * .42;
+      for (let i = 0; i < 13; i++) {
+        const phase = (time * .34 + i * .618) % 1;
+        const y = 64 + i * 6 + 4 * phase;
+        const b = riverBounds(y, health);
+        const x = b.left + (b.right - b.left) * (.17 + .66 * ((i * 37 % 79) / 79));
+        ctx.strokeStyle = 'rgba(194,249,240,' + Math.sin(phase * Math.PI) + ')';
+        ctx.lineWidth = .7;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 2 + phase * 5, .7 + phase, 0, .1, Math.PI * .92);
+        ctx.stroke();
+      }
+      ctx.restore();
       // Low-opacity second scale breaks the obvious repeated caustic pattern.
       ctx.save();
       ctx.globalAlpha *= .11 * health;
@@ -234,6 +258,21 @@ export class ConceptArt {
           ctx.restore();
         }
         y += h - (7 + (i + side) % 5);
+      }
+    }
+    // Shore plants follow the full bed, including when the water recedes.
+    const wetReeds = this.get('ribera-juncos');
+    const dryReeds = this.get('ribera-juncos-secos');
+    if (wetReeds && dryReeds) {
+      for (const [y, side, width] of [[79, 1, 14], [93, 0, 18], [126, 1, 21], [133, 1, 13], [153, 0, 15], [177, 1, 19]]) {
+        const shore = riverBounds(y, 1);
+        const x = side ? shore.right - 3 : shore.left - width + 4;
+        const height = Math.round(width * .58);
+        ctx.drawImage(dryReeds, x, y - height, width, height);
+        ctx.save();
+        ctx.globalAlpha *= green;
+        ctx.drawImage(wetReeds, x, y - height, width, height);
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -677,7 +716,9 @@ export class ConceptArt {
     const health=clamp01(riverPct), seed=terrainSeed(x,y);
     // Agrupaciones estables, con claros. Al menos un grupo visible por
     // obstáculo: nunca ocultar completamente una colisión con decoración.
-    const cols=Math.max(1,Math.ceil(w/19)), rows=Math.max(1,Math.ceil(h/17));
+    const pilotMeadow = x < 550 && y < 212;
+    const cols = Math.max(1, Math.ceil(w / (pilotMeadow ? 28 : 19)));
+    const rows = Math.max(1, Math.ceil(h / (pilotMeadow ? 24 : 17)));
     const cw=w/cols, ch=h/rows;
     const cluster=.5+.5*Math.sin(x*.043+Math.sin(y*.031)*1.7);
     const green=smoothstep(.18,.73,health);
@@ -707,7 +748,7 @@ export class ConceptArt {
       const threshold=.25+((v>>>14)%34)/100;
       const foliage=smoothstep(threshold-.14,threshold+.14,health);
       const size=Math.max(4,Math.min(cw,7+(v%7)+cluster*3));
-      const isBush=v%11===0&&!!bush&&!!bushDry&&cw>=10&&ch>=10;
+      const isBush = (pilotMeadow ? v % 5 === 0 : v % 11 === 0) && !!bush && !!bushDry && cw >= 10 && ch >= 10;
       const isFlower=!isBush&&v%9===0&&!!flower;
       const wetSprite=isBush?bush!:isFlower?(v%2===0&&flowerRed?flowerRed:flower!):lush;
       const drySprite=isBush?bushDry!:dry;
@@ -891,6 +932,7 @@ export class ConceptArt {
     const seed=terrainSeed(x,baseY,4), health=clamp01(riverPct);
     const threshold=.28+(seed%23)/100;
     const foliage=smoothstep(threshold-.15,threshold+.18,health);
+    if (x < 550 && baseY < 212) width *= 1.18;
     const maxH=Math.round(width*1.25);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.fillStyle='rgba(18,30,23,.22)';

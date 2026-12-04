@@ -1942,14 +1942,6 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#6b5344';
     ctx.fillRect(176, 98, 44, 54);
     }
-    // Pier remains visible over either ground style.
-    ctx.fillStyle = '#7a444a';
-    ctx.fillRect(152, 98, 36, 14);
-    ctx.fillStyle = '#4d2b32';
-    for (let px = 154; px < 186; px += 5) {
-      ctx.fillRect(px, 98, 1, 14);
-    }
-
     // Top-Left One-Way Entrance Dirt Trail & Locked Wooden Gate (from Town Entrance)
     if (!landscapeReady) {
     ctx.fillStyle = '#6b5344';
@@ -2803,6 +2795,17 @@ export class PixelSceneRenderer {
       // Cartel rural pequeño: los terrenos bloqueados no parecen obras.
       if(displayOpts.showMapLabels){
         const sx=cfg.x+cfg.w/2-9,sy=cfg.y+cfg.h-12;
+        if (cfg.index <= 3) {
+          ctx.fillStyle = 'rgba(44,32,22,.32)';
+          ctx.fillRect(sx + 3, sy + 10, 18, 2);
+          ctx.fillStyle = '#443324';
+          ctx.fillRect(sx - 2, sy - 2, 22, 10);
+          ctx.fillStyle = '#ba965c';
+          ctx.fillRect(sx - 2, sy - 2, 21, 1);
+          ctx.fillStyle = '#d2ad74';
+          ctx.fillRect(sx, sy + 2, 1, 1);
+          ctx.fillRect(sx + 17, sy + 2, 1, 1);
+        }
         ctx.fillStyle='#513a28';ctx.fillRect(sx+8,sy+6,2,5);
         ctx.fillStyle='#553b29';ctx.fillRect(sx,sy,18,7);
         ctx.fillStyle='#ad8951';ctx.fillRect(sx,sy,18,1);
@@ -3885,93 +3888,98 @@ export class PixelSceneRenderer {
     riverPct: number,
     maxHeat: number
   ): void {
-    // Wooden Fisherman Pier extending over riverbank edge (148..188, 98..112)
-    ctx.fillStyle = '#0f141c';
-    ctx.fillRect(149, 111, 38, 3);
-    // Support pilings
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(150, 108, 3, 6);
-    ctx.fillRect(162, 108, 3, 6);
-    // Plank deck
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(148, 99, 40, 12);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(148, 99, 40, 9);
-    ctx.fillStyle = '#451a03';
-    for (let px = 152; px < 186; px += 5) {
-      ctx.fillRect(px, 99, 1, 12);
-    }
-    // Mooring bollard post on pier tip
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(149, 101, 3, 6);
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(149, 100, 3, 2);
-
-    // NW Fisherman Pescaderia Shack (204, 74, 30, 26)
-    ctx.fillStyle = '#0f141c';
-    ctx.fillRect(206, 76, 30, 26);
-    // Roof base (dark nautical slate blue)
-    ctx.fillStyle = riverPct >= 0.35 ? '#1e3a5f' : '#334155';
-    ctx.fillRect(204, 74, 30, 11);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(204, 74, 30, 2);
-    this.drawVillageRoofDetail(ctx, 204, 74, 30, 11, riverPct);
-    // Nautical blue & white striped Pescaderia awning (y = 85..90)
-    for (let sx = 0; sx < 30; sx += 3) {
-      ctx.fillStyle = (sx / 3) % 2 === 0 ? (riverPct >= 0.35 ? '#0284c7' : '#64748b') : '#f8fafc';
-      ctx.fillRect(204 + sx, 85, Math.min(3, 30 - sx), 5);
-    }
-    ctx.fillStyle = '#0369a1';
-    ctx.fillRect(204, 89, 30, 1);
-    // Weathered timber front wall
-    ctx.fillStyle = riverPct >= 0.4 ? '#d6c3a5' : '#a89a84';
-    ctx.fillRect(204, 90, 30, 10);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(204, 98, 30, 2);
-    // Wooden doorway
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(206, 92, 6, 8);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(210, 96, 1, 1);
-    // Fishmonger iced display counter window
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(214, 91, 18, 7);
-    if (riverPct >= 0.35) {
-      ctx.fillStyle = '#bae6fd'; // crushed ice bed
-      ctx.fillRect(215, 95, 16, 3);
-      ctx.fillStyle = '#73eff7';
-      ctx.fillRect(216, 95, 14, 1);
-      // Fresh fish displayed on ice
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(217, 94, 4, 2);
-      if (riverPct >= 0.55) {
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(223, 94, 4, 2);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(228, 94, 3, 2);
+    if (!this.conceptArt.dock(ctx)) {
+      // Wooden Fisherman Pier extending over riverbank edge (148..188, 98..112)
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(149, 111, 38, 3);
+      // Support pilings
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(150, 108, 3, 6);
+      ctx.fillRect(162, 108, 3, 6);
+      // Plank deck
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(148, 99, 40, 12);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(148, 99, 40, 9);
+      ctx.fillStyle = '#451a03';
+      for (let px = 152; px < 186; px += 5) {
+        ctx.fillRect(px, 99, 1, 12);
       }
+      // Mooring bollard post on pier tip
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(149, 101, 3, 6);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(149, 100, 3, 2);
+
     }
-    // Roof fish signboard
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(211, 68, 16, 7);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(212, 69, 14, 5);
-    ctx.fillStyle = riverPct >= 0.35 ? '#73eff7' : '#94a3b8';
-    ctx.fillRect(216, 71, 5, 2);
-    ctx.fillRect(221, 70, 1, 3);
-    ctx.fillRect(215, 71, 1, 1);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(217, 71, 1, 1);
-    // Hanging drying fishing net & iced fish crate beside entrance
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(203, 90, 2, 5);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(202, 92, 2, 4);
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(230, 97, 6, 4);
-    if (riverPct >= 0.35) {
-      ctx.fillStyle = '#73eff7';
-      ctx.fillRect(231, 97, 4, 1);
+    if (!this.conceptArt.fishShop(ctx, riverPct)) {
+      // NW Fisherman Pescaderia Shack (204, 74, 30, 26)
+      ctx.fillStyle = '#0f141c';
+      ctx.fillRect(206, 76, 30, 26);
+      // Roof base (dark nautical slate blue)
+      ctx.fillStyle = riverPct >= 0.35 ? '#1e3a5f' : '#334155';
+      ctx.fillRect(204, 74, 30, 11);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(204, 74, 30, 2);
+      this.drawVillageRoofDetail(ctx, 204, 74, 30, 11, riverPct);
+      // Nautical blue & white striped Pescaderia awning (y = 85..90)
+      for (let sx = 0; sx < 30; sx += 3) {
+        ctx.fillStyle = (sx / 3) % 2 === 0 ? (riverPct >= 0.35 ? '#0284c7' : '#64748b') : '#f8fafc';
+        ctx.fillRect(204 + sx, 85, Math.min(3, 30 - sx), 5);
+      }
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(204, 89, 30, 1);
+      // Weathered timber front wall
+      ctx.fillStyle = riverPct >= 0.4 ? '#d6c3a5' : '#a89a84';
+      ctx.fillRect(204, 90, 30, 10);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(204, 98, 30, 2);
+      // Wooden doorway
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(206, 92, 6, 8);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(210, 96, 1, 1);
+      // Fishmonger iced display counter window
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(214, 91, 18, 7);
+      if (riverPct >= 0.35) {
+        ctx.fillStyle = '#bae6fd'; // crushed ice bed
+        ctx.fillRect(215, 95, 16, 3);
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(216, 95, 14, 1);
+        // Fresh fish displayed on ice
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(217, 94, 4, 2);
+        if (riverPct >= 0.55) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(223, 94, 4, 2);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(228, 94, 3, 2);
+        }
+      }
+      // Roof fish signboard
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(211, 68, 16, 7);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(212, 69, 14, 5);
+      ctx.fillStyle = riverPct >= 0.35 ? '#73eff7' : '#94a3b8';
+      ctx.fillRect(216, 71, 5, 2);
+      ctx.fillRect(221, 70, 1, 3);
+      ctx.fillRect(215, 71, 1, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(217, 71, 1, 1);
+      // Hanging drying fishing net & iced fish crate beside entrance
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(203, 90, 2, 5);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(202, 92, 2, 4);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(230, 97, 6, 4);
+      if (riverPct >= 0.35) {
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(231, 97, 4, 1);
+      }
+
     }
 
     // =========================================================================

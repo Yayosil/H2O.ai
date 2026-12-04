@@ -20,3 +20,7 @@ Tomar una medición base del tiempo por fotograma al iniciar la primera entrega,
 ## Revisión del piloto de personaje · 4 de diciembre de 2026
 
 Don Paco ya tiene poses en el mapa, caminata de cuatro dibujos, gestos al hablar, poses a bordo y cuatro retratos. Revisar primero su silueta al lado del protagonista, la lectura de los pasos y la cara a la escala del HUD. Las capturas están en docs/qa/paco. Validar en móvil y recoger la aprobación artística antes de aplicar esta referencia al siguiente personaje. El escenario y los siete capítulos siguen en sus etapas previstas.
+
+## Revisión artística del piloto de la ribera
+
+La fase 2 está integrada exclusivamente en el entorno inicial. Revisar las cuatro capturas de docs/qa/ribera, especialmente la escala de las piedras del camino frente a los personajes y la lectura de S1–S3 con el río en deterioro. El siguiente paso es probar el mismo recorrido en móvil y resolver las observaciones artísticas antes de reutilizar materiales fuera de esta zona.

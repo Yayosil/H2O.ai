@@ -81,6 +81,22 @@ export class TerrainArt {
   private rain=0;
   private lastTime:number|null=null;
 
+  private pilotMaterials = new Map<string, HTMLImageElement>();
+
+  private pilotSurface(ctx: CanvasRenderingContext2D, material: string, opacity = 1): void {
+    let image = this.pilotMaterials.get(material);
+    if (!image) {
+      image = new Image();
+      image.src = import.meta.env.BASE_URL + 'art/reboot/ribera-' + material + '.webp';
+      this.pilotMaterials.set(material, image);
+    }
+    if (!image.complete || !image.naturalWidth || opacity <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.drawImage(image, 0, 0, 576, 216);
+    ctx.restore();
+  }
+
   private prepare(ctx:CanvasRenderingContext2D):CanvasPattern[]|undefined {
     if(!this.atlas){
       this.atlas=new Image();
@@ -147,8 +163,11 @@ export class TerrainArt {
     ctx.save();ctx.globalAlpha*=.53;
     ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
     ctx.fillRect(0,0,w,h);ctx.restore();
+    this.pilotSurface(ctx, 'secano');
+    this.pilotSurface(ctx, 'pradera', water);
     ctx.fillStyle='rgba(67,49,25,.30)';ctx.fill(roads.dirtEdge);
     ctx.save();ctx.clip(roads.dirt);this.paint(ctx,p[3],bounds);
+    this.pilotSurface(ctx, 'sendero');
     ctx.fillStyle='rgba(75,47,24,'+(.20*(1-water))+')';ctx.fillRect(0,0,w,h);
     ctx.restore();
     ctx.fillStyle='rgba(60,51,36,.36)';ctx.fill(roads.stoneEdge);
@@ -156,6 +175,7 @@ export class TerrainArt {
     this.paint(ctx,p[4],bounds);this.paint(ctx,p[5],bounds,1-water);
     // Ligero polvo neutro para que el camino no compita con la vegetación.
     ctx.fillStyle='rgba(126,109,89,.14)';ctx.fillRect(0,0,w,h);
+    this.pilotSurface(ctx, 'empedrado', .76 + .24 * water);
     if(this.rain>.01){
       ctx.fillStyle='rgba(24,49,68,'+(.29*this.rain)+')';ctx.fillRect(0,0,w,h);
       // Charcos anclados a las avenidas y plaza; ondas con fases independientes.
