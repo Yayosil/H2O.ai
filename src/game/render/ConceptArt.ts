@@ -801,9 +801,19 @@ export class ConceptArt {
     return this.draw(ctx, 'tools-kiosk', 785, 136, 58, 54);
   }
 
+  fieldSprite(ctx: CanvasRenderingContext2D, name: 'duck' | 'deer' | 'bluegill' | 'worker-fan',
+    x: number, baseY: number, width: number, height: number, facingRight: boolean): boolean {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(baseY));
+    if (!facingRight) ctx.scale(-1, 1);
+    const ready = this.draw(ctx, name, 0, 0, width, height);
+    ctx.restore();
+    return ready;
+  }
+
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): boolean {
     if (id === 'paco') return this.paco(ctx, x, y + 1, 'left');
-    if (!['carmen', 'bruno', 'rosa', 'sofia', 'mateo'].includes(id)) return false;
+    if (!['carmen', 'bruno', 'rosa', 'sofia', 'mateo', 'lucas', 'inspectora'].includes(id)) return false;
     return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
   }
 

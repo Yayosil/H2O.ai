@@ -181,3 +181,7 @@ El préstamo se restaura al cargar cualquier visita completada, incluso con parc
 
 ## Lectura del HUD junto a Lucas
 El diálogo usa portrait-lucas.png. Los paneles críticos tienen al menos 92% de opacidad. Los marcadores de parcelas usan los umbrales del HUD (agua ≤45%, calor ≥55%) y los destinos fuera de pantalla incluyen dirección. Comprobado en Chromium a 1423×746, de noche, con S1 construida y sin turbina. Véase capturas/hud-lucas.webp.
+
+## Personajes en el mapa y fauna
+Lucas y Solís usan sprites completos con anclaje en los pies. El ciervo vivo, el pato y el pez azul siguen los recorridos y umbrales ambientales existentes con ilustraciones orientadas según el movimiento. El soplador de niveles 3–4 usa el sprite con abanico; otras etapas conservan sus herramientas. El HUD permite envolver los estados y los indicadores de destino usan los límites reales de cámara antes de colocarse en el área segura.
+Chromium a 1423×746: capturas junto a Lucas y Solís con diálogo. Tres pruebas automatizadas, tipos y compilación correctos. Quedan por revisar el ciclo completo de pesca, la oclusión en movimiento, el resto del personal y la fauna durante sequía.

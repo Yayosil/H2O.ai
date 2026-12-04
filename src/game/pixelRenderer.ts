@@ -2390,7 +2390,9 @@ export class PixelSceneRenderer {
             : goingRight
             ? SPRITE_FISH_R
             : SPRITE_FISH_L;
-          drawMatrix(ctx, sprite, clampedX, clampedY);
+          if (!f.blue || !this.conceptArt.fieldSprite(ctx, 'bluegill', clampedX + 3, clampedY + 3, 8, 5, goingRight)) {
+            drawMatrix(ctx, sprite, clampedX, clampedY);
+          }
         }
       }
 
@@ -2399,7 +2401,9 @@ export class PixelSceneRenderer {
           const clampedY = Math.max(waterY + 18, Math.min(WORLD_H - 16, d.y));
           const bounds = illustratedRiver ? riverBounds(clampedY, riverPct) : { left: waterX, right: waterX + waterW };
           const clampedX = Math.max(bounds.left + 3, Math.min(bounds.right - 8, d.x));
-          drawMatrix(ctx, d.vx >= 0 ? SPRITE_DUCK_R : SPRITE_DUCK_L, clampedX, clampedY);
+          if (!this.conceptArt.fieldSprite(ctx, 'duck', clampedX + 2, clampedY + 4, 10, 8, d.vx >= 0)) {
+            drawMatrix(ctx, d.vx >= 0 ? SPRITE_DUCK_R : SPRITE_DUCK_L, clampedX, clampedY);
+          }
         }
       }
 
@@ -2950,21 +2954,25 @@ export class PixelSceneRenderer {
       const puff = Math.sin(cycle) > 0;
       const shirtCol = cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8';
 
-      // Shadow + NPC body (facing left toward building)
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.fillRect(sx - 3, sy + 9, 7, 2);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(sx - 2, sy + 7, 2, 2);
-      ctx.fillRect(sx + 1, sy + 7, 2, 2);
-      ctx.fillStyle = shirtCol;
-      ctx.fillRect(sx - 2, sy + 3, 5, 4);
-      // Head + hair
-      ctx.fillStyle = '#3a261e';
-      ctx.fillRect(sx - 2, sy - 1, 5, 2);
-      ctx.fillStyle = '#f4ccb8';
-      ctx.fillRect(sx - 2, sy + 1, 4, 2);
-      ctx.fillStyle = '#181e28';
-      ctx.fillRect(sx - 2, sy + 1, 1, 1);
+      const illustratedFan = cool >= 3 && cool <= 4 &&
+        this.conceptArt.fieldSprite(ctx, 'worker-fan', sx, sy + 10, 16, 22, false);
+      if (!illustratedFan) {
+        // Shadow + NPC body (facing left toward building)
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.fillRect(sx - 3, sy + 9, 7, 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(sx - 2, sy + 7, 2, 2);
+        ctx.fillRect(sx + 1, sy + 7, 2, 2);
+        ctx.fillStyle = shirtCol;
+        ctx.fillRect(sx - 2, sy + 3, 5, 4);
+        // Head + hair
+        ctx.fillStyle = '#3a261e';
+        ctx.fillRect(sx - 2, sy - 1, 5, 2);
+        ctx.fillStyle = '#f4ccb8';
+        ctx.fillRect(sx - 2, sy + 1, 4, 2);
+        ctx.fillStyle = '#181e28';
+        ctx.fillRect(sx - 2, sy + 1, 1, 1);
+      }
 
       if (cool <= 2) {
         // Blowing with mouth: puffed cheek + air puffs
@@ -2980,13 +2988,15 @@ export class PixelSceneRenderer {
         }
       } else if (cool <= 4) {
         // Waving folding hand fan (abanico)
-        const fanY = sy + 2 + (puff ? -2 : 1);
-        ctx.fillStyle = '#f4ccb8';
-        ctx.fillRect(sx - 4, sy + 4, 2, 1);
-        ctx.fillStyle = '#fcd34d';
-        ctx.fillRect(sx - 6, fanY, 3, 3);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(sx - 5, fanY + 1, 1, 2);
+        if (!illustratedFan) {
+          const fanY = sy + 2 + (puff ? -2 : 1);
+          ctx.fillStyle = '#f4ccb8';
+          ctx.fillRect(sx - 4, sy + 4, 2, 1);
+          ctx.fillStyle = '#fcd34d';
+          ctx.fillRect(sx - 6, fanY, 3, 3);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(sx - 5, fanY + 1, 1, 2);
+        }
         ctx.fillStyle = puff ? '#73eff7' : '#38bdf8';
         ctx.fillRect(sx - 9, sy + 1, 2, 1);
         ctx.fillRect(sx - 11, sy + 4, 2, 1);
@@ -4340,7 +4350,9 @@ export class PixelSceneRenderer {
     for (const dr of this.deer) {
       if (riverPct >= 0.65 && maxHeat < 85) {
         const dirRight = Math.cos(dr.phase * 0.8) >= 0;
-        drawMatrix(ctx, dirRight ? SPRITE_DEER_R : SPRITE_DEER_L, dr.x, dr.y);
+        if (!this.conceptArt.fieldSprite(ctx, 'deer', dr.x + 3, dr.y + 4, 17, 20, dirRight)) {
+          drawMatrix(ctx, dirRight ? SPRITE_DEER_R : SPRITE_DEER_L, dr.x, dr.y);
+        }
       } else if (riverPct < 0.42) {
         drawMatrix(ctx, SPRITE_DEER_SKULL, dr.x, dr.y);
       }
@@ -5392,10 +5404,7 @@ export class PixelSceneRenderer {
       const sx = st.x - camX;
       const sy = st.y - camY;
       const inView =
-        sx >= leftBound + 8 &&
-        sx <= rightBound - 8 &&
-        sy >= topBound + 8 &&
-        sy <= bottomBound - 8;
+        sx >= 0 && sx < this.viewW && sy >= 0 && sy < this.viewH;
       if (inView) continue;
 
       const dx = sx - cx;

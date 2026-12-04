@@ -694,3 +694,13 @@
   background-color: rgba(10, 22, 30, max(.92, var(--hud-alpha)));
 }
 .ground-status-hud { max-width: min(23rem, 75vw); line-height: 1.25; }
+
+.main-metrics-hud .hud-card-bg .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+@media (min-width: 1024px) and (max-width: 1480px) {
+  .main-metrics-hud .hud-card-bg { padding-inline: .35rem; }
+  .main-metrics-hud .pixel-btn { padding-inline: .4rem; }
+}
