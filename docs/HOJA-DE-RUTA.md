@@ -24,3 +24,7 @@ Don Paco ya tiene poses en el mapa, caminata de cuatro dibujos, gestos al hablar
 ## Revisión artística del piloto de la ribera
 
 La fase 2 está integrada exclusivamente en el entorno inicial. Revisar las cuatro capturas de docs/qa/ribera, especialmente la escala de las piedras del camino frente a los personajes y la lectura de S1–S3 con el río en deterioro. El siguiente paso es probar el mismo recorrido en móvil y resolver las observaciones artísticas antes de reutilizar materiales fuera de esta zona.
+
+## Revisión del estándar de terreno · fase 2.1
+
+Decidir entre A y B con las capturas de docs/qa/ribera21. La candidata B se activa con `?ribera=pulida`. Revisar primero la escala junto a las botas del protagonista, después la lectura de S1–S3 al 48 % y por último el suelo en crisis. Antes de extender un estándar a otra región, recoger la decisión artística y verificar cuánto campo de juego queda visible con el HUD en un teléfono físico.

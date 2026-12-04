@@ -74,6 +74,9 @@ function roughPath(rects:readonly Rect[],margin=0):Path2D {
 }
 
 export class TerrainArt {
+  readonly polishedBank = typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('ribera') === 'pulida';
+
   private atlas?:HTMLImageElement;
   private tiles?:HTMLCanvasElement[];
   private patterns=new WeakMap<CanvasRenderingContext2D,CanvasPattern[]>();
@@ -163,7 +166,7 @@ export class TerrainArt {
     ctx.save();ctx.globalAlpha*=.53;
     ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
     ctx.fillRect(0,0,w,h);ctx.restore();
-    this.pilotSurface(ctx, 'secano');
+    this.pilotSurface(ctx, this.polishedBank ? 'secano-b' : 'secano');
     this.pilotSurface(ctx, 'pradera', water);
     ctx.fillStyle='rgba(67,49,25,.30)';ctx.fill(roads.dirtEdge);
     ctx.save();ctx.clip(roads.dirt);this.paint(ctx,p[3],bounds);
@@ -175,7 +178,7 @@ export class TerrainArt {
     this.paint(ctx,p[4],bounds);this.paint(ctx,p[5],bounds,1-water);
     // Ligero polvo neutro para que el camino no compita con la vegetación.
     ctx.fillStyle='rgba(126,109,89,.14)';ctx.fillRect(0,0,w,h);
-    this.pilotSurface(ctx, 'empedrado', .76 + .24 * water);
+    this.pilotSurface(ctx, this.polishedBank ? 'empedrado-b' : 'empedrado', .76 + .24 * water);
     if(this.rain>.01){
       ctx.fillStyle='rgba(24,49,68,'+(.29*this.rain)+')';ctx.fillRect(0,0,w,h);
       // Charcos anclados a las avenidas y plaza; ondas con fases independientes.

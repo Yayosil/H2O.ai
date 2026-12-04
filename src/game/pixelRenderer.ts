@@ -2154,6 +2154,25 @@ export class PixelSceneRenderer {
     }
 
     // Green-zone interactive obstacles (animated tall grass, rocks, and trees)
+    // Low turf edges and survey stones sit beneath the removable vegetation.
+    if (this.terrainArt.polishedBank) {
+      for (const cfg of SERVER_PLOTS) {
+        if (cfg.index > 3 || state.plots[cfg.id].built) continue;
+        const { x, y, w, h } = cfg;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(91,73,42,.19)';
+        ctx.beginPath();
+        ctx.moveTo(2, 5); ctx.lineTo(w - 6, 2); ctx.lineTo(w - 2, 7);
+        ctx.lineTo(w - 4, h - 3); ctx.lineTo(4, h - 2); ctx.lineTo(1, h - 7);
+        ctx.closePath(); ctx.fill();
+        for (const dx of [3, w - 6]) {
+          ctx.fillStyle = '#675746'; ctx.fillRect(dx, h - 5, 4, 3);
+          ctx.fillStyle = '#b4a085'; ctx.fillRect(dx, h - 6, 3, 2);
+        }
+        ctx.restore();
+      }
+    }
     const removedSet = getRemovedObstacleSet(state);
     const windSpeed = this.currentWeatherKind === 'rain' ? 5.2 : 2.8;
     const camX = Math.round(this.camera.x);
