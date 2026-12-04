@@ -111,7 +111,7 @@ Se conserva el guion vigente completo. El rediseño es de arte, puesta en escena
 
 ## Lenguaje de cámara y animación
 
-- Lienzo de trabajo recomendado: 640×360 para acercarse a la escala visual del juego principal, en lugar del Canvas actual de 320×180. Verificar rendimiento y legibilidad antes de adoptar el cambio.
+- Mantener por defecto el canvas runtime actual de 320×180. Se puede preparar arte fuente a 640×360 y reducirlo con nearest-neighbor; cualquier cambio de resolución interna requiere pruebas de legibilidad, escalado y rendimiento en Work.
 - Fondos en capas, planos de profundidad y parallax moderado.
 - Animación limitada de alta calidad: anticipación, acción, impacto, pausa y reacción.
 - Globos/subtítulos con alto contraste, lectura cómoda y ritmo sincronizado.
