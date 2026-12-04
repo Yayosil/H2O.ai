@@ -67,6 +67,7 @@ export function serverSpriteName(hardwareLevel: number): string {
   return 'server-starter';
 }
 
+type PacoPose = 'idle' | 'walk' | 'talk' | 'boat' | 'cast' | 'haul';
 export class ConceptArt {
   private images = new Map<string, HTMLImageElement>();
 
@@ -767,7 +768,17 @@ export class ConceptArt {
 
   // Retratos de diálogo: Paco y Solís proceden de la propuesta aprobada.
   // Los otros personajes conservan sus sprites hasta su rediseño individual.
-  dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number): boolean {
+  dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, expression = 0): boolean {
+    if (id === 'paco') {
+      const faces = this.get('paco-expresiones');
+      if (faces) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(faces, expression * 64, 0, 64, 64, x, y, size, size);
+        ctx.restore();
+        return true;
+      }
+    }
     const custom=id==='paco'||id==='inspectora'||id==='lucas';
     const key=custom?'portrait-'+id:id==='hero'?'hero-idle':
       ['carmen','bruno','rosa','sofia','mateo'].includes(id)?'npc-'+id:'';
@@ -782,7 +793,25 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 
-  paco(ctx: CanvasRenderingContext2D, x: number, feetY: number, facing: 'left' | 'right', seated = false): boolean {
+  paco(ctx: CanvasRenderingContext2D, x: number, feetY: number, facing: 'left' | 'right', pose: PacoPose = 'idle', time = 0): boolean {
+    const seated = pose === 'boat' || pose === 'cast' || pose === 'haul';
+    const atlas = this.get('paco-poses');
+    if (atlas) {
+      const row = seated ? 2 : pose === 'walk' ? 0 : 1;
+      let frame = Math.floor(time * 0.85) % 2;
+      if (pose === 'walk') frame = Math.floor(time * 8) % 4;
+      if (pose === 'talk') frame = [0, 2, 2, 0, 3, 3][Math.floor(time * 2) % 6];
+      if (pose === 'cast') frame = time < 0.35 ? 1 : 2;
+      if (pose === 'haul') frame = Math.floor(time * 2) % 2 ? 1 : 3;
+      const size = seated ? 27 : 32;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(Math.round(x), Math.round(feetY));
+      if (facing === 'left') ctx.scale(-1, 1);
+      ctx.drawImage(atlas, frame * 96, row * 96, 96, 96, -size / 2, -92 * size / 96, size, size);
+      ctx.restore();
+      return true;
+    }
     const image = this.get('npc-paco');
     if (!image) return false;
     const h = seated ? 15 : 26;

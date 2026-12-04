@@ -1681,11 +1681,11 @@ export class PixelSceneRenderer {
 
     // La lluvia, la noche y las partículas no oscurecen los diálogos.
     if(pacoTour?.active&&pacoTour.speechText)
-      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets);
+      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets,0);
     else if(!pacoTour?.active&&playerSpeech)
       this.drawDialoguePanel(ctx,'hero','Protagonista',playerSpeech,riverPct,insets);
     else if(!pacoTour?.active&&nearbyNpc)
-      this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets);
+      this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets,state.publicOpinion < -10 || riverPct < .55 ? 2 : riverPct < .75 ? 3 : 1);
     else this.dialogueKey='';
 
     ctx.restore();
@@ -4365,7 +4365,7 @@ export class PixelSceneRenderer {
   private dialogueKey='';
   private dialogueOpenedAt=0;
   private drawDialoguePanel(ctx:CanvasRenderingContext2D, id:string, name:string,
-    text:string, riverPct:number, insets:HudInsets):void {
+    text:string, riverPct:number, insets:HudInsets, expression = 0):void {
     // Usar la franja inferior entre minimapa, estado y noticiero si cabe.
     // En resoluciones estrechas se mantiene el área segura superior.
     const lane=insets.dialogueLane;
@@ -4429,7 +4429,7 @@ export class PixelSceneRenderer {
       const px=x+7,py=y+Math.round((height-portrait)/2);
       ctx.fillStyle='#080f18';ctx.fillRect(px-1,py-1,portrait+2,portrait+2);
       ctx.fillStyle=edge;ctx.fillRect(px,py,portrait,portrait);
-      if(!this.conceptArt.dialoguePortrait(ctx,id,px,py,portrait)){
+      if(!this.conceptArt.dialoguePortrait(ctx,id,px,py,portrait,expression)){
         ctx.font='bold 15px '+fontFamily;ctx.textAlign='center';ctx.fillStyle=accent;
         ctx.fillText(name.split(' ').map(w=>w[0]).slice(0,2).join(''),px+portrait/2,py+portrait/2+5);
         ctx.textAlign='left';
@@ -4571,7 +4571,9 @@ export class PixelSceneRenderer {
       const nx = Math.round(npc.x - 4);
       const bobIdle = npc.id === 'bruno' ? 0 : Math.round(Math.sin(this.blinkTimer * 3 + npc.x * 0.05) * 0.6);
       const ny = Math.round(npc.y - 10 + bobIdle);
-      const illustratedNpc = this.conceptArt.villager(ctx, npc.id, npc.x, npc.y + bobIdle);
+      const illustratedNpc = npc.id === 'paco'
+        ? this.conceptArt.paco(ctx, npc.x, npc.y + 1, 'left', nearbyNpc?.id === 'paco' ? 'talk' : 'idle', this.blinkTimer)
+        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y + bobIdle);
       if (illustratedNpc && npc.id === 'bruno') {
         const ax = Math.round(npc.x - 15);
         const ay = Math.round(npc.y - 4);
@@ -4726,7 +4728,9 @@ export class PixelSceneRenderer {
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.fillRect(Math.round(pacoTour.pacoX - 3), Math.round(pacoTour.pacoY + 1), 6, 2);
-      if (!this.conceptArt.paco(ctx, pacoTour.pacoX, pacoTour.pacoY + bob + 1, pacoTour.pacoFacing)) {
+      if (!this.conceptArt.paco(ctx, pacoTour.pacoX, pacoTour.pacoY + 1, pacoTour.pacoFacing,
+        pacoTour.pacoWalking ? 'walk' : pacoTour.speechText ? 'talk' : 'idle',
+        pacoTour.pacoWalking ? pacoTour.walkTime : this.blinkTimer)) {
         // Gray hair & fisherman cap brim
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(px + 1, py, 6, 3);
@@ -5286,8 +5290,10 @@ export class PixelSceneRenderer {
     if (pt.phase !== 'idle') {
       const px = Math.round(pt.pacoX);
       const py = Math.round(aboard ? by - 7 : pt.pacoY - 10);
-      const feetY = aboard ? by + 1 : pt.pacoY + 1 + Math.round(Math.sin(this.blinkTimer * 10));
-      if (!this.conceptArt.paco(ctx, px, feetY, pt.pacoFacing, aboard)) {
+      const feetY = aboard ? by + 1 : pt.pacoY + 1;
+      const pose = pt.phase === 'cast_net' ? 'cast' : pt.phase === 'haul_net' ? 'haul' : aboard ? 'boat' : 'walk';
+      const illustrated = this.conceptArt.paco(ctx, px, feetY, pt.pacoFacing, pose, pt.phaseTime);
+      if (!illustrated) {
         if (!aboard) {
           const stride = Math.round(Math.sin(this.blinkTimer * 10) * 1);
           ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -5306,7 +5312,7 @@ export class PixelSceneRenderer {
         ctx.fillRect(px - 3, py + 5, 6, aboard ? 3 : 4);
       }
       // Animated arms casting/hauling net
-      if (pt.phase === 'cast_net' || pt.phase === 'haul_net') {
+      if (!illustrated && (pt.phase === 'cast_net' || pt.phase === 'haul_net')) {
         const armUp = Math.floor(this.blinkTimer * 8) % 2 === 0;
         ctx.fillStyle = '#f4ccb8';
         ctx.fillRect(px - 4, py + (armUp ? 2 : 5), 2, 2);
