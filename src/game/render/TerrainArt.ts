@@ -86,18 +86,81 @@ export class TerrainArt {
 
   private pilotMaterials = new Map<string, HTMLImageElement>();
 
-  private pilotSurface(ctx: CanvasRenderingContext2D, material: string, opacity = 1): void {
+  private groundLayers?: HTMLCanvasElement[];
+
+  private groundMaterial(material: string): HTMLImageElement | undefined {
     let image = this.pilotMaterials.get(material);
     if (!image) {
       image = new Image();
       image.src = import.meta.env.BASE_URL + 'art/reboot/ribera-' + material + '.webp';
       this.pilotMaterials.set(material, image);
     }
-    if (!image.complete || !image.naturalWidth || opacity <= 0) return;
-    ctx.save();
-    ctx.globalAlpha *= opacity;
-    ctx.drawImage(image, 0, 0, 576, 216);
-    ctx.restore();
+    return image.complete && image.naturalWidth ? image : undefined;
+  }
+
+  // The opaque interior of the pilot already has the correct world scale.
+  // Reflect it at adjoining edges and bake the road junctions only once.
+  private prepareGround(w: number, h: number): HTMLCanvasElement[] | undefined {
+    if (this.groundLayers) return this.groundLayers;
+    const grass = this.groundMaterial('pradera');
+    const dry = this.groundMaterial(this.polishedBank ? 'secano-b' : 'secano');
+    const stone = this.groundMaterial(this.polishedBank ? 'empedrado-b' : 'empedrado');
+    const dirt = this.groundMaterial('sendero');
+    const roads = this.roads;
+    if (!grass || !dry || !stone || !dirt || !roads) return;
+    const layers: HTMLCanvasElement[] = [];
+    for (const meadow of [dry, grass]) {
+      const layer = document.createElement('canvas');
+      layer.width = w * 2;
+      layer.height = h * 2;
+      const c = layer.getContext('2d', { alpha: false });
+      if (!c) return;
+      c.scale(2, 2);
+      const stamp = (image: HTMLImageElement) => {
+        const width = 512, height = 168;
+        for (let y = 0; y < h; y += height) for (let x = 0; x < w; x += width) {
+          const flipX = (x / width) % 2, flipY = (y / height) % 2;
+          c.save();
+          c.translate(x + width * flipX, y + height * flipY);
+          c.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+          c.drawImage(image, 0, 0, width * 2, height * 2, 0, 0, width, height);
+          c.restore();
+        }
+      };
+      stamp(meadow);
+      for (const [mask, edge, material] of [
+        [roads.dirt, roads.dirtEdge, dirt], [roads.stone, roads.stoneEdge, stone]
+      ] as const) {
+        c.fillStyle = 'rgba(64,49,28,.39)';
+        c.fill(edge);
+        c.save(); c.clip(mask); stamp(material);
+        if (meadow === dry) {
+          c.fillStyle = 'rgba(151,117,76,.24)';
+          c.fill(mask);
+        }
+        c.restore();
+      }
+      // Concentric courses of dressed stone mark the fountain square.
+      c.save();
+      c.clip(roads.stone);
+      c.translate(660, 454);
+      c.scale(1, .55);
+      for (let ring = 0; ring < 2; ring++) {
+        const count = 34 + ring * 8, radius = 29 + ring * 4;
+        for (let i = 0; i < count; i++) {
+          const angle = (i + ring * .5) * Math.PI * 2 / count;
+          c.strokeStyle = ['#9c8971', '#ad9879', '#887963', '#b39e82'][hash(i, ring) % 4];
+          c.lineWidth = 3;
+          c.beginPath();
+          c.arc(0, 0, radius, angle, angle + Math.PI * 1.85 / count);
+          c.stroke();
+        }
+      }
+      c.restore();
+      layers.push(layer);
+    }
+    this.groundLayers = layers;
+    return layers;
   }
 
   private prepare(ctx:CanvasRenderingContext2D):CanvasPattern[]|undefined {
@@ -145,8 +208,7 @@ export class TerrainArt {
 
   /** True solo cuando el atlas completo está listo. Si falta, usar arte previo. */
   landscape(ctx:CanvasRenderingContext2D,w:number,h:number,health:number,time:number,raining:boolean):boolean{
-    const p=this.prepare(ctx);if(!p)return false;
-    const water=clamp(health),bounds:Rect=[0,0,w,h];
+    const water = clamp(health);
     if(!this.roads)this.roads={
       stone:roughPath(STONE_PATHS),dirt:roughPath(DIRT_PATHS),
       stoneEdge:roughPath(STONE_PATHS,2),dirtEdge:roughPath(DIRT_PATHS,2),
@@ -156,30 +218,16 @@ export class TerrainArt {
     this.lastTime=time;
     this.rain+=(Number(raining)-this.rain)*(1-Math.exp(-1.2*dt));
     ctx.save();ctx.imageSmoothingEnabled=false;
-    // Suavizar contraste del fondo para destacar hierba, rocas y árboles reales.
-    const base=water<.5?[117+16*water,83+44*water,53]:[125-65*(water-.5)/.5,105+12*(water-.5)/.5,53];
-    const low=water<.5?2:1,high=water<.5?1:0,blend=water<.5?water*2:(water-.5)*2;
-    // Mezcla de texturas opacas y un único velo de color: no acumular
-    // opacidades parciales, que provocarían saltos de contraste al 50%.
-    this.paint(ctx,p[low],bounds);
-    this.paint(ctx,p[high],bounds,blend);
-    ctx.save();ctx.globalAlpha*=.53;
-    ctx.fillStyle='rgb('+base.map(Math.round).join(',')+')';
-    ctx.fillRect(0,0,w,h);ctx.restore();
-    this.pilotSurface(ctx, this.polishedBank ? 'secano-b' : 'secano');
-    this.pilotSurface(ctx, 'pradera', water);
-    ctx.fillStyle='rgba(67,49,25,.30)';ctx.fill(roads.dirtEdge);
-    ctx.save();ctx.clip(roads.dirt);this.paint(ctx,p[3],bounds);
-    this.pilotSurface(ctx, 'sendero');
-    ctx.fillStyle='rgba(75,47,24,'+(.20*(1-water))+')';ctx.fillRect(0,0,w,h);
+    const layers = this.prepareGround(w, h);
+    if (!layers) { ctx.restore(); return false; }
+    if (water < 1) ctx.drawImage(layers[0], 0, 0, w, h);
+    if (water > 0) {
+      ctx.globalAlpha *= water;
+      ctx.drawImage(layers[1], 0, 0, w, h);
+    }
     ctx.restore();
-    ctx.fillStyle='rgba(60,51,36,.36)';ctx.fill(roads.stoneEdge);
-    ctx.save();ctx.clip(roads.stone);
-    this.paint(ctx,p[4],bounds);this.paint(ctx,p[5],bounds,1-water);
-    // Ligero polvo neutro para que el camino no compita con la vegetación.
-    ctx.fillStyle='rgba(126,109,89,.14)';ctx.fillRect(0,0,w,h);
-    this.pilotSurface(ctx, this.polishedBank ? 'empedrado-b' : 'empedrado', .76 + .24 * water);
     if(this.rain>.01){
+      ctx.save(); ctx.clip(roads.stone);
       ctx.fillStyle='rgba(24,49,68,'+(.29*this.rain)+')';ctx.fillRect(0,0,w,h);
       // Charcos anclados a las avenidas y plaza; ondas con fases independientes.
       for(let i=0;i<38;i++){
@@ -194,8 +242,9 @@ export class TerrainArt {
         ctx.lineWidth=.65;ctx.beginPath();
         ctx.ellipse(x,y,.5+phase*(rx-.5),.4+phase*(ry-.4),0,.1,Math.PI*1.8);ctx.stroke();
       }
+      ctx.restore();
     }
-    ctx.restore();ctx.restore();return true;
+    return true;
   }
 
   // La huella del lote la recorta el renderer. Lote natural = no llamar.

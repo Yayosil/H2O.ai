@@ -142,7 +142,35 @@ export class ConceptArt {
     }
   }
 
+  private riverSurface?: HTMLCanvasElement;
+  private riverTick = -1;
+  private riverHealth = -1;
+
   river(ctx: CanvasRenderingContext2D, bottom: number, riverPct: number, time: number): boolean {
+    // Only the painted river runs at the water animation cadence. Wildlife,
+    // boat, input, camera and particles continue to update each game frame.
+    const surface = this.riverSurface ??= document.createElement('canvas');
+    const left = 22, width = 168, scale = 2;
+    const tick = Math.floor(time * 24);
+    if (surface.width !== width * scale || surface.height !== bottom * scale) {
+      surface.width = width * scale;
+      surface.height = bottom * scale;
+      this.riverTick = -1;
+    }
+    if (this.riverTick !== tick || riverPct !== this.riverHealth) {
+      const layer = surface.getContext('2d');
+      if (!layer) return false;
+      layer.setTransform(scale, 0, 0, scale, -left * scale, 0);
+      layer.clearRect(left, 0, width, bottom);
+      if (!this.paintRiver(layer, bottom, riverPct, time)) return false;
+      this.riverTick = tick;
+      this.riverHealth = riverPct;
+    }
+    ctx.drawImage(surface, left, 0, width, bottom);
+    return true;
+  }
+
+  private paintRiver(ctx: CanvasRenderingContext2D, bottom: number, riverPct: number, time: number): boolean {
     const deep = this.get('river-deep');
     const shallow = this.get('river-shallow');
     const mud = this.get('river-mud');
@@ -195,9 +223,9 @@ export class ConceptArt {
       // Ripples downstream of the falls. The active water path clips both banks.
       ctx.save();
       ctx.globalAlpha *= health * .42;
-      for (let i = 0; i < 13; i++) {
+      for (let i = 0; i < 26; i++) {
         const phase = (time * .34 + i * .618) % 1;
-        const y = 64 + i * 6 + 4 * phase;
+        const y = 64 + (i < 13 ? i * 6 : 82 + (i - 13) * 29) + 4 * phase;
         const b = riverBounds(y, health);
         const x = b.left + (b.right - b.left) * (.17 + .66 * ((i * 37 % 79) / 79));
         ctx.strokeStyle = 'rgba(194,249,240,' + Math.sin(phase * Math.PI) + ')';
@@ -264,7 +292,7 @@ export class ConceptArt {
     const wetReeds = this.get('ribera-juncos');
     const dryReeds = this.get('ribera-juncos-secos');
     if (wetReeds && dryReeds) {
-      for (const [y, side, width] of [[79, 1, 14], [93, 0, 18], [126, 1, 21], [133, 1, 13], [153, 0, 15], [177, 1, 19]]) {
+      for (const [y, side, width] of [[79, 1, 14], [93, 0, 18], [126, 1, 21], [133, 1, 13], [153, 0, 15], [177, 1, 19], [208, 0, 17], [246, 1, 20], [271, 1, 14], [304, 0, 21], [345, 0, 15], [381, 1, 20], [432, 0, 18], [474, 1, 14], [507, 1, 17]]) {
         const shore = riverBounds(y, 1);
         const x = side ? shore.right - 3 : shore.left - width + 4;
         const height = Math.round(width * .58);
@@ -716,9 +744,8 @@ export class ConceptArt {
     const health=clamp01(riverPct), seed=terrainSeed(x,y);
     // Agrupaciones estables, con claros. Al menos un grupo visible por
     // obstáculo: nunca ocultar completamente una colisión con decoración.
-    const pilotMeadow = x < 550 && y < 212;
-    const cols = Math.max(1, Math.ceil(w / (pilotMeadow ? 28 : 19)));
-    const rows = Math.max(1, Math.ceil(h / (pilotMeadow ? 24 : 17)));
+    const cols = Math.max(1, Math.ceil(w / 28));
+    const rows = Math.max(1, Math.ceil(h / 24));
     const cw=w/cols, ch=h/rows;
     const cluster=.5+.5*Math.sin(x*.043+Math.sin(y*.031)*1.7);
     const green=smoothstep(.18,.73,health);
@@ -748,7 +775,7 @@ export class ConceptArt {
       const threshold=.25+((v>>>14)%34)/100;
       const foliage=smoothstep(threshold-.14,threshold+.14,health);
       const size=Math.max(4,Math.min(cw,7+(v%7)+cluster*3));
-      const isBush = (pilotMeadow ? v % 5 === 0 : v % 11 === 0) && !!bush && !!bushDry && cw >= 10 && ch >= 10;
+      const isBush = v % 5 === 0 && !!bush && !!bushDry && cw >= 10 && ch >= 10;
       const isFlower=!isBush&&v%9===0&&!!flower;
       const wetSprite=isBush?bush!:isFlower?(v%2===0&&flowerRed?flowerRed:flower!):lush;
       const drySprite=isBush?bushDry!:dry;
@@ -867,8 +894,25 @@ export class ConceptArt {
     return true;
   }
 
-  kiosk(ctx: CanvasRenderingContext2D): boolean {
+  kiosk(ctx: CanvasRenderingContext2D, health: number): boolean {
+    if (this.draw(ctx, health < .35 ? 'villa-kiosk-dry' : 'villa-kiosk-lush', 785, 136, 59, 57)) return true;
     return this.draw(ctx, 'tools-kiosk', 785, 136, 58, 54);
+  }
+
+  garden(ctx: CanvasRenderingContext2D, health: number): boolean {
+    const dry = this.get('villa-huerto-dry'), wet = this.get('villa-huerto-lush');
+    if (!dry || !wet) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(dry, 802, 465, 108, 41);
+    ctx.globalAlpha *= smoothstep(.28, .58, health);
+    ctx.drawImage(wet, 802, 465, 108, 41);
+    ctx.restore();
+    return true;
+  }
+
+  pumpStation(ctx: CanvasRenderingContext2D, health: number): boolean {
+    return this.draw(ctx, health < .02 ? 'villa-pump-dry' : 'villa-pump-lush', 204, 264, 36, 32);
   }
 
   fieldSprite(ctx: CanvasRenderingContext2D, name: 'duck' | 'deer' | 'bluegill' | 'worker-fan',
@@ -888,7 +932,7 @@ export class ConceptArt {
   }
 
   fountain(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {
-    const variants = ['fountain-lush', 'fountain-low', 'fountain-dry'];
+    const variants = ['villa-fountain-lush', 'villa-fountain-low', 'villa-fountain-dry'];
     for (const name of variants) this.get(name);
     const variant = riverPct >= 0.55 ? variants[0] : riverPct >= 0.28 ? variants[1] : variants[2];
     if (!this.draw(ctx, variant, 660, 462, 36, 38)) return false;
@@ -918,9 +962,7 @@ export class ConceptArt {
     const threshold = name === 'smith' ? 0.25 : name === 'fruit' ? 0.30 : 0.35;
     const variant = riverPct < threshold ? 'dry' : 'lush';
     // Preload both environmental states so a transition does not flash.
-    this.get(name + '-lush');
-    this.get(name + '-dry');
-    return this.draw(ctx, name + '-' + variant, x + w / 2, y + h, w + 4, Math.round(h * 1.65));
+    return this.draw(ctx, 'villa-' + name + '-' + variant, x + w / 2, y + h, w + 4, Math.round(h * 1.65));
   }
 
   // ÁRBOLES: el tronco queda fijo. Solo se desplaza la copa por bandas.
@@ -932,7 +974,7 @@ export class ConceptArt {
     const seed=terrainSeed(x,baseY,4), health=clamp01(riverPct);
     const threshold=.28+(seed%23)/100;
     const foliage=smoothstep(threshold-.15,threshold+.18,health);
-    if (x < 550 && baseY < 212) width *= 1.18;
+    width *= 1.12 + (seed % 17) / 100;
     const maxH=Math.round(width*1.25);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.fillStyle='rgba(18,30,23,.22)';

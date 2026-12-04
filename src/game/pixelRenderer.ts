@@ -2006,93 +2006,96 @@ export class PixelSceneRenderer {
       }
     }
 
-    // Granja de Mateo: Huerta de Zanahorias y Cebollas (no signs or labels!)
-    const huertaX = 804;
-    const huertaY = 470;
-    const huertaW = 104;
-    const huertaH = 34;
-    // Wooden garden perimeter fence
-    ctx.fillStyle = riverPct >= 0.35 ? '#78350f' : '#573b2c';
-    ctx.fillRect(huertaX - 2, huertaY - 1, huertaW + 4, 2);
-    ctx.fillRect(huertaX - 2, huertaY + huertaH, huertaW + 4, 2);
-    ctx.fillRect(huertaX + huertaW, huertaY - 1, 2, huertaH + 3);
-    for (let fx = huertaX; fx <= huertaX + huertaW; fx += 12) {
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(fx, huertaY - 3, 2, 4);
-      ctx.fillRect(fx, huertaY + huertaH - 1, 2, 4);
-    }
+    if (!this.conceptArt.garden(ctx, riverPct)) {
+      // Granja de Mateo: Huerta de Zanahorias y Cebollas (no signs or labels!)
+      const huertaX = 804;
+      const huertaY = 470;
+      const huertaW = 104;
+      const huertaH = 34;
+      // Wooden garden perimeter fence
+      ctx.fillStyle = riverPct >= 0.35 ? '#78350f' : '#573b2c';
+      ctx.fillRect(huertaX - 2, huertaY - 1, huertaW + 4, 2);
+      ctx.fillRect(huertaX - 2, huertaY + huertaH, huertaW + 4, 2);
+      ctx.fillRect(huertaX + huertaW, huertaY - 1, 2, huertaH + 3);
+      for (let fx = huertaX; fx <= huertaX + huertaW; fx += 12) {
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(fx, huertaY - 3, 2, 4);
+        ctx.fillRect(fx, huertaY + huertaH - 1, 2, 4);
+      }
 
-    // Soil beds (rich moist soil -> cracked dusty soil)
-    ctx.fillStyle = riverPct >= 0.55 ? '#3f2a1d' : riverPct >= 0.28 ? '#5c4332' : '#6e5642';
-    ctx.fillRect(huertaX + 4, huertaY + 3, 44, 28); // Left patch: Zanahorias
-    ctx.fillRect(huertaX + 54, huertaY + 3, 44, 28); // Right patch: Cebollas
-    if (riverPct < 0.32) {
-      ctx.fillStyle = '#24160e';
-      ctx.fillRect(huertaX + 10, huertaY + 14, 14, 1);
-      ctx.fillRect(huertaX + 64, huertaY + 18, 12, 1);
-    }
+      // Soil beds (rich moist soil -> cracked dusty soil)
+      ctx.fillStyle = riverPct >= 0.55 ? '#3f2a1d' : riverPct >= 0.28 ? '#5c4332' : '#6e5642';
+      ctx.fillRect(huertaX + 4, huertaY + 3, 44, 28); // Left patch: Zanahorias
+      ctx.fillRect(huertaX + 54, huertaY + 3, 44, 28); // Right patch: Cebollas
+      if (riverPct < 0.32) {
+        ctx.fillStyle = '#24160e';
+        ctx.fillRect(huertaX + 10, huertaY + 14, 14, 1);
+        ctx.fillRect(huertaX + 64, huertaY + 18, 12, 1);
+      }
 
-    // Carrots (Zanahorias) on left 2 soil rows (x: 810..848) - subtle, zero text signs
-    for (let row = 0; row < 2; row++) {
-      const ry = huertaY + 9 + row * 12;
-      ctx.fillStyle = riverPct >= 0.55 ? '#2d1c12' : '#4a3525';
-      ctx.fillRect(huertaX + 6, ry + 2, 40, 2);
-      for (let col = 0; col < 5; col++) {
-        const cx = huertaX + 9 + col * 8;
-        if (riverPct >= 0.58) {
-          const sway = Math.round(Math.sin(this.blinkTimer * 2.5 + col + row) * 0.6);
-          // Feathery green carrot leaves + bright orange root shoulder peeking from soil
-          ctx.fillStyle = '#38b764';
-          ctx.fillRect(cx + sway, ry - 4, 3, 3);
-          ctx.fillStyle = '#a7f070';
-          ctx.fillRect(cx + 1 + sway, ry - 5, 1, 2);
-          ctx.fillStyle = '#f97316';
-          ctx.fillRect(cx, ry - 1, 3, 3);
-          ctx.fillStyle = '#fb923c';
-          ctx.fillRect(cx + 1, ry - 1, 1, 2);
-        } else if (riverPct >= 0.30) {
-          // Wilting olive tops & smaller pale carrot tops
-          ctx.fillStyle = '#84a93c';
-          ctx.fillRect(cx + 1, ry - 3, 2, 2);
-          ctx.fillStyle = '#ea580c';
-          ctx.fillRect(cx, ry, 2, 2);
-        } else {
-          // Dried withered stems
-          ctx.fillStyle = '#785a40';
-          ctx.fillRect(cx + 1, ry - 1, 2, 2);
+      // Carrots (Zanahorias) on left 2 soil rows (x: 810..848) - subtle, zero text signs
+      for (let row = 0; row < 2; row++) {
+        const ry = huertaY + 9 + row * 12;
+        ctx.fillStyle = riverPct >= 0.55 ? '#2d1c12' : '#4a3525';
+        ctx.fillRect(huertaX + 6, ry + 2, 40, 2);
+        for (let col = 0; col < 5; col++) {
+          const cx = huertaX + 9 + col * 8;
+          if (riverPct >= 0.58) {
+            const sway = Math.round(Math.sin(this.blinkTimer * 2.5 + col + row) * 0.6);
+            // Feathery green carrot leaves + bright orange root shoulder peeking from soil
+            ctx.fillStyle = '#38b764';
+            ctx.fillRect(cx + sway, ry - 4, 3, 3);
+            ctx.fillStyle = '#a7f070';
+            ctx.fillRect(cx + 1 + sway, ry - 5, 1, 2);
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(cx, ry - 1, 3, 3);
+            ctx.fillStyle = '#fb923c';
+            ctx.fillRect(cx + 1, ry - 1, 1, 2);
+          } else if (riverPct >= 0.30) {
+            // Wilting olive tops & smaller pale carrot tops
+            ctx.fillStyle = '#84a93c';
+            ctx.fillRect(cx + 1, ry - 3, 2, 2);
+            ctx.fillStyle = '#ea580c';
+            ctx.fillRect(cx, ry, 2, 2);
+          } else {
+            // Dried withered stems
+            ctx.fillStyle = '#785a40';
+            ctx.fillRect(cx + 1, ry - 1, 2, 2);
+          }
         }
       }
-    }
 
-    // Onions (Cebollas) on right 2 soil rows (x: 860..898) - subtle, zero text signs
-    for (let row = 0; row < 2; row++) {
-      const ry = huertaY + 9 + row * 12;
-      ctx.fillStyle = riverPct >= 0.55 ? '#2d1c12' : '#4a3525';
-      ctx.fillRect(huertaX + 56, ry + 2, 40, 2);
-      for (let col = 0; col < 5; col++) {
-        const cx = huertaX + 59 + col * 8;
-        const isPurple = (col + row) % 2 === 1;
-        if (riverPct >= 0.58) {
-          const sway = Math.round(Math.sin(this.blinkTimer * 2.2 + col * 1.3) * 0.6);
-          // Slender green onion stalks
-          ctx.fillStyle = '#22c55e';
-          ctx.fillRect(cx + 1 + sway, ry - 6, 1, 5);
-          ctx.fillRect(cx + 2 + sway, ry - 5, 1, 4);
-          // Plump onion bulb (white or purple)
-          ctx.fillStyle = isPurple ? '#c084fc' : '#f1f5f9';
-          ctx.fillRect(cx, ry - 2, 3, 3);
-          ctx.fillStyle = isPurple ? '#9333ea' : '#cbd5e1';
-          ctx.fillRect(cx + 2, ry - 1, 1, 2);
-        } else if (riverPct >= 0.30) {
-          ctx.fillStyle = '#a3a338';
-          ctx.fillRect(cx + 1, ry - 3, 2, 2);
-          ctx.fillStyle = isPurple ? '#a855f7' : '#d6d3d1';
-          ctx.fillRect(cx, ry - 1, 2, 2);
-        } else {
-          ctx.fillStyle = '#6b5344';
-          ctx.fillRect(cx + 1, ry, 2, 2);
+      // Onions (Cebollas) on right 2 soil rows (x: 860..898) - subtle, zero text signs
+      for (let row = 0; row < 2; row++) {
+        const ry = huertaY + 9 + row * 12;
+        ctx.fillStyle = riverPct >= 0.55 ? '#2d1c12' : '#4a3525';
+        ctx.fillRect(huertaX + 56, ry + 2, 40, 2);
+        for (let col = 0; col < 5; col++) {
+          const cx = huertaX + 59 + col * 8;
+          const isPurple = (col + row) % 2 === 1;
+          if (riverPct >= 0.58) {
+            const sway = Math.round(Math.sin(this.blinkTimer * 2.2 + col * 1.3) * 0.6);
+            // Slender green onion stalks
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(cx + 1 + sway, ry - 6, 1, 5);
+            ctx.fillRect(cx + 2 + sway, ry - 5, 1, 4);
+            // Plump onion bulb (white or purple)
+            ctx.fillStyle = isPurple ? '#c084fc' : '#f1f5f9';
+            ctx.fillRect(cx, ry - 2, 3, 3);
+            ctx.fillStyle = isPurple ? '#9333ea' : '#cbd5e1';
+            ctx.fillRect(cx + 2, ry - 1, 1, 2);
+          } else if (riverPct >= 0.30) {
+            ctx.fillStyle = '#a3a338';
+            ctx.fillRect(cx + 1, ry - 3, 2, 2);
+            ctx.fillStyle = isPurple ? '#a855f7' : '#d6d3d1';
+            ctx.fillRect(cx, ry - 1, 2, 2);
+          } else {
+            ctx.fillStyle = '#6b5344';
+            ctx.fillRect(cx + 1, ry, 2, 2);
+          }
         }
       }
+
     }
 
     // Subsidy Lv 1+: VIP Red & Gold carpet leading East of Tienda to Sovereign Vault
@@ -2155,9 +2158,9 @@ export class PixelSceneRenderer {
 
     // Green-zone interactive obstacles (animated tall grass, rocks, and trees)
     // Low turf edges and survey stones sit beneath the removable vegetation.
-    if (this.terrainArt.polishedBank) {
+    {
       for (const cfg of SERVER_PLOTS) {
-        if (cfg.index > 3 || state.plots[cfg.id].built) continue;
+        if (state.plots[cfg.id].built) continue;
         const { x, y, w, h } = cfg;
         ctx.save();
         ctx.translate(x, y);
@@ -2297,7 +2300,7 @@ export class PixelSceneRenderer {
     const basinW = 112;
     const basinH = WORLD_H - basinY; // Extends cleanly to the bottom edge of the map (540)
 
-    const illustratedRiver = this.conceptArt.river(ctx, WORLD_H, riverPct, this.blinkTimer);
+    const illustratedRiver = this.camera.x > 190 || this.conceptArt.river(ctx, WORLD_H, riverPct, this.blinkTimer);
     if (!illustratedRiver) {
     // Sandy/muddy outer banks running from waterfall base to the bottom edge of the map
     ctx.fillStyle = '#785a40';
@@ -2441,7 +2444,7 @@ export class PixelSceneRenderer {
     // =========================================================================
     // TOP WATERFALL CLIFF & CASCADE (x = 40..164, y = 0..56) feeding the river
     // =========================================================================
-    if (!this.conceptArt.waterfall(ctx, riverPct, this.blinkTimer)) {
+    if (this.camera.x <= 176 && this.camera.y <= 100 && !this.conceptArt.waterfall(ctx, riverPct, this.blinkTimer)) {
     // Rocky gorge walls flanking the waterfall chute
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(38, 0, 128, 16);
@@ -2814,7 +2817,7 @@ export class PixelSceneRenderer {
       // Cartel rural pequeño: los terrenos bloqueados no parecen obras.
       if(displayOpts.showMapLabels){
         const sx=cfg.x+cfg.w/2-9,sy=cfg.y+cfg.h-12;
-        if (cfg.index <= 3) {
+        {
           ctx.fillStyle = 'rgba(44,32,22,.32)';
           ctx.fillRect(sx + 3, sy + 10, 18, 2);
           ctx.fillStyle = '#443324';
@@ -3631,13 +3634,15 @@ export class PixelSceneRenderer {
     } else {
       // Automated Pipe Station — scales visually across pipe Lv.1..15
       const pLvl = u.pipe;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(193, 243, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
-      ctx.fillStyle = pLvl >= 10 ? '#334155' : '#1e293b';
-      ctx.fillRect(191, 241, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
-      ctx.fillStyle = pLvl >= 13 ? '#73eff7' : '#22d3ee';
-      ctx.fillRect(195, 245, 18, 6);
+      if (!this.conceptArt.pumpStation(ctx, stats.riverHealthPct / 100)) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(193, 243, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
+        ctx.fillStyle = pLvl >= 10 ? '#334155' : '#1e293b';
+        ctx.fillRect(191, 241, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
+        ctx.fillStyle = pLvl >= 13 ? '#73eff7' : '#22d3ee';
+        ctx.fillRect(195, 245, 18, 6);
 
+      }
       if (pLvl >= 2) {
         // Copper intake collar & pressure gauge
         ctx.fillStyle = '#d97706';
@@ -3724,7 +3729,7 @@ export class PixelSceneRenderer {
 
     // 5. Tienda / Upgrades Office Kiosk at (758, 86, 54, 50)
     const subLvl = state.upgrades.subsidy;
-    if (!this.conceptArt.kiosk(ctx)) {
+    if (!this.conceptArt.kiosk(ctx, stats.riverHealthPct / 100)) {
       ctx.fillStyle = '#214b46';
       ctx.fillRect(758, 86, 54, 50);
       ctx.fillStyle = '#32424b';
@@ -3759,18 +3764,18 @@ export class PixelSceneRenderer {
     }
 
     // 5.5 Tiny interactive wooden sign beside Río Churupitono waterfall (x: 167, y: 42)
-    ctx.fillStyle = '#0f141c';
-    ctx.fillRect(168, 44, 8, 9);
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(170, 47, 2, 5); // Post
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(167, 42, 8, 5); // Board frame
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(168, 43, 6, 3); // Wood plaque
-    ctx.fillStyle = Math.floor(this.blinkTimer * 3) % 4 === 0 ? '#73eff7' : '#fef3c7';
-    ctx.fillRect(169, 44, 4, 1);
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(169, 45, 3, 1);
+    ctx.fillStyle = '#4e3528';
+    ctx.fillRect(169, 45, 2, 8);
+    ctx.fillStyle = '#8b6844';
+    ctx.fillRect(170, 45, 1, 7);
+    ctx.fillStyle = '#533a2b';
+    ctx.fillRect(164, 40, 12, 8);
+    ctx.fillStyle = '#bf945e';
+    ctx.fillRect(165, 40, 10, 1);
+    ctx.fillStyle = '#76c9bf';
+    ctx.fillRect(167, 43, 6, 1);
+    ctx.fillRect(166, 44, 2, 1);
+    ctx.fillRect(171, 44, 2, 1);
 
     if (hoverTarget?.kind === 'waterfall_sign') {
       this.drawCornerBrackets(ctx, 164, 39, 14, 15, '#73eff7', 'LETRERO');
