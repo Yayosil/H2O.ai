@@ -720,6 +720,10 @@ export const WORLD_OBSTACLE_MAP: Record<string, WorldObstacleDef> = WORLD_OBSTAC
   {} as Record<string, WorldObstacleDef>
 );
 
+export function plotNeedsAttention(water: number, heat: number): boolean {
+  return water <= 45 || heat >= 55;
+}
+
 export function restoreMacheteLevel(savedLevel: number | undefined, tourComplete: boolean): number {
   const level = Number.isFinite(savedLevel) ? Math.trunc(savedLevel!) : 0;
   return Math.max(tourComplete ? 1 : 0, Math.min(3, level));

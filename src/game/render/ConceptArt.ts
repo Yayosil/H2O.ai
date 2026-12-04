@@ -768,7 +768,7 @@ export class ConceptArt {
   // Retratos de diálogo: Paco y Solís proceden de la propuesta aprobada.
   // Los otros personajes conservan sus sprites hasta su rediseño individual.
   dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number): boolean {
-    const custom=id==='paco'||id==='inspectora';
+    const custom=id==='paco'||id==='inspectora'||id==='lucas';
     const key=custom?'portrait-'+id:id==='hero'?'hero-idle':
       ['carmen','bruno','rosa','sofia','mateo'].includes(id)?'npc-'+id:'';
     if(!key)return false;

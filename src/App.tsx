@@ -104,6 +104,7 @@ import {
   SERVER_PLOTS,
   getActiveSolidRects,
   getRemovedObstacleSet,
+  plotNeedsAttention,
   getPlotNatureRemaining,
   STATIONS,
   UpgradeEffect,
@@ -3078,7 +3079,7 @@ export default function App() {
   for (const cfg of SERVER_PLOTS) {
     const p = gameState.plots[cfg.id];
     if (!p.built) continue;
-    if (p.water <= 45 || p.heat >= 55 || cfg.id === attackedPlotId) {
+    if (plotNeedsAttention(p.water, p.heat) || cfg.id === attackedPlotId) {
       problemServerCount++;
     }
   }

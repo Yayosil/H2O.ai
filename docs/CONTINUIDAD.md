@@ -178,3 +178,6 @@ En una partida nueva de Chromium se saltó el cómic, se completó la llegada en
 Prueba funcional en Chromium con un guardado de prueba posterior al paseo, sin dinero, sin parcelas construidas y sin campo de machete. Se usaron el estado y la simulación del juego, con reloj acelerado y sin dibujar el mapa para esta prueba. Las entradas hicieron caminar al operador, recoger agua en el río, entregarla a S1, despejar y comprar. S1 costó $0, S2 $22, el pico $28, S3 $65, el hacha $42 y S4 $150. Se comprobó la retirada de la roca de S3 y el árbol de S4. No se inyectó dinero.
 
 El préstamo se restaura al cargar cualquier visita completada, incluso con parcelas construidas. La ficha indica el importe pendiente cuando el terreno está listo. Antes del préstamo, pulsar hierba remite al muelle. Tres pruebas de reglas, comprobación de tipos y compilación correctas. Esta prueba económica no mide rendimiento ni valida animaciones.
+
+## Lectura del HUD junto a Lucas
+El diálogo usa portrait-lucas.png. Los paneles críticos tienen al menos 92% de opacidad. Los marcadores de parcelas usan los umbrales del HUD (agua ≤45%, calor ≥55%) y los destinos fuera de pantalla incluyen dirección. Comprobado en Chromium a 1423×746, de noche, con S1 construida y sin turbina. Véase capturas/hud-lucas.webp.

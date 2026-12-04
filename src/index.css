@@ -688,3 +688,9 @@
   .comic-checklist > div { width: auto; transform: none; }
   .comic-stage > button, .comic-stage > [aria-label^="Viñeta"] { position: fixed; }
 }
+
+/* La noche y el detalle del terreno no deben atravesar las lecturas críticas. */
+.main-metrics-hud, .ground-status-hud, .bulletin-timer-shell {
+  background-color: rgba(10, 22, 30, max(.92, var(--hud-alpha)));
+}
+.ground-status-hud { max-width: min(23rem, 75vw); line-height: 1.25; }

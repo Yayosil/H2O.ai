@@ -11,6 +11,7 @@ import {
   HaulerEntity,
   isPlotBuyUnlocked,
   getRemovedObstacleSet,
+  plotNeedsAttention,
   getPlotNatureRemaining,
   MinimapPosition,
   NPCS,
@@ -2753,7 +2754,6 @@ export class PixelSceneRenderer {
   ): void {
     const u = state.upgrades;
     const plot = state.plots[cfg.id];
-    const plotNeed = stats.plotStats[cfg.id];
     const isNextToBuild = !plot.built && isPlotBuyUnlocked(cfg.id, state.plots);
     const isMostUrgent = plot.built && stats.mostUrgentPlotId === cfg.id;
 
@@ -3088,7 +3088,6 @@ export class PixelSceneRenderer {
       plot.heat,
       isMostUrgent,
       state.carriedWater > 0,
-      plotNeed.needScore,
       cfg.shortLabel,
       displayOpts.showMapHints
     );
@@ -3102,7 +3101,6 @@ export class PixelSceneRenderer {
     heat: number,
     isMostUrgent: boolean,
     carrying: boolean,
-    needScore: number,
     shortLabel: string,
     showUrgencyBeacon: boolean
   ): void {
@@ -3125,11 +3123,11 @@ export class PixelSceneRenderer {
     ctx.fillStyle = heat >= 80 ? '#ef4444' : heat >= 50 ? '#f59e0b' : '#a7f070';
     ctx.fillRect(x0 + 19, barY, hFill, 4);
 
-    if (showUrgencyBeacon && isMostUrgent && (carrying || needScore >= 45)) {
+    if (showUrgencyBeacon && isMostUrgent && (carrying || plotNeedsAttention(water, heat))) {
       const bob = Math.round(Math.sin(this.blinkTimer * 7) * 1.5);
       const pulse = Math.floor(this.blinkTimer * 8) % 2 === 0;
       const tag =
-        water <= 15 ? `${shortLabel}! SECO` : carrying ? `ENTREGAR ${shortLabel}` : `${shortLabel} NECESITA`;
+        water <= 0.5 ? `${shortLabel} SIN AGUA` : carrying ? `ENTREGAR ${shortLabel}` : heat >= 55 ? `${shortLabel} CALOR` : `${shortLabel} AGUA BAJA`;
       const tw = tag.length * 5 + 4;
       const tx = cx - Math.floor(tw / 2);
       const ty = barY - 11 + bob;
@@ -3461,7 +3459,7 @@ export class PixelSceneRenderer {
 
       const isUrgentTarget =
         st.plotId === stats.mostUrgentPlotId &&
-        (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
+        (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
 
       const isInspectedTarget = st.plotId !== undefined && st.plotId === inspectedPlotId;
 
@@ -3760,7 +3758,7 @@ export class PixelSceneRenderer {
         if (st.plotId) {
           const plot = state.plots[st.plotId];
           if (!plot.built) continue;
-          const urgent = st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
+          const urgent = st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
           const inspected = st.plotId === inspectedPlotId;
           const near = Math.hypot(avatar.x - st.x, avatar.y - st.y) <= 34;
           if (!urgent && !inspected && !near) {
@@ -3774,7 +3772,7 @@ export class PixelSceneRenderer {
         }
         const bob = Math.round(Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5);
         const labelY = st.y - 32 + bob;
-        const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || stats.plotStats[st.plotId].needScore >= 50);
+        const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
         const text = urgent ? `${st.shortLabel} !` : st.label;
         const textW = text.length * 5 + 6;
         const boxX = Math.round(st.x - textW / 2);
@@ -4367,7 +4365,7 @@ export class PixelSceneRenderer {
     if(availableW<40||availableH<24)return;
     const width=Math.min(252,availableW);
     // No dibujar iniciales gigantes de personajes que aún no tienen arte.
-    const portrait=id!=='lucas'&&width>=170&&availableH>=48?30:0;
+    const portrait=width>=170&&availableH>=48?30:0;
     const textWidth=width-16-(portrait?portrait+7:0);
     const fontFamily='"IBM Plex Mono", Consolas, monospace';
     let font=8,lineHeight=10,lines:string[]=[];
@@ -5386,7 +5384,7 @@ export class PixelSceneRenderer {
       if (st.plotId) {
         const plot = state.plots[st.plotId];
         if (!plot.built) continue;
-        const isPrimaryUrgent = st.plotId === stats.mostUrgentPlotId;
+        const isPrimaryUrgent = st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(plot.water, plot.heat));
         const isCritical = plot.water <= 16 || plot.heat >= 82;
         if (!isPrimaryUrgent && !isCritical && st.plotId !== inspectedPlotId) continue;
       }
@@ -5427,12 +5425,13 @@ export class PixelSceneRenderer {
             : '#ef4444'
           : st.color;
 
-      const labelText =
+      const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
+      const labelText = direction + ' ' + (
         st.zone === 'server' && anyAttacking && Math.floor(this.blinkTimer * 4) % 2 === 0
           ? 'ATAQUE'
           : isUrgentSrv
           ? `${st.shortLabel}!`
-          : st.shortLabel;
+          : st.shortLabel);
       const labelW = labelText.length * 5 + 6;
       const rawBx = Math.max(leftBound, Math.min(rightBound - labelW, ix - Math.floor(labelW / 2)));
       const rawBy = Math.max(topBound + 8, Math.min(bottomBound - 2, iy));
@@ -5553,7 +5552,7 @@ export class PixelSceneRenderer {
       }
       const isUrgent =
         cfg.id === stats.mostUrgentPlotId &&
-        (state.carriedWater > 0 || stats.plotStats[cfg.id].needScore >= 55);
+        (state.carriedWater > 0 || plotNeedsAttention(state.plots[cfg.id].water, state.plots[cfg.id].heat));
       ctx.fillStyle =
         cfg.id === inspectedPlotId
           ? '#ffffff'
