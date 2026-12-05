@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Paquetes locales de escritorio
+desktop/release/

@@ -3,17 +3,17 @@
 ## Prioridad vigente · versión jugable para Windows
 
 1. Revisar el mapa completo de la fase 3 en `docs/qa/pc-fase3`. Decidir la escala definitiva del empedrado en presencia de personajes y edificios. A sigue activa por defecto y B se prueba con `?ribera=pulida`.
-2. Perfilar el build de producción en Windows a 1080p con teclado y ratón. Repetir en la villa y junto a la cascada, con diez parcelas, lluvia y protestas. Registrar los tiempos de fotograma antes de fijar los requisitos de hardware.
-3. Tras superar esa prueba, preparar el paquete independiente de Windows con una ubicación estable para los guardados y verificar instalación, actualización y recuperación de partidas. La distribución actual utiliza un navegador y los archivos estáticos de `dist`.
+2. El creador acepta cerrar la medición manual de rendimiento: 59,75 FPS durante 60 s en Windows con diez parcelas y lluvia, recorriendo pueblo y cascada. No repetir mediciones manuales en esta etapa.
+3. Preparar el paquete independiente de Windows con una ubicación estable para los guardados y recuperación por JSON. Candidata de escritorio 0.3.1: [empaquetado](../desktop/README.md). La edición de navegador sigue disponible.
 4. Conservar el elenco y el prólogo mientras se valida el escenario. El desarrollo móvil queda fuera del alcance actual.
 
-
-## Fase 3.1 · certificación de escritorio pendiente
+## Fase 3.1 · rendimiento aceptado por el creador
 
 - Auditoría de colisiones y controles completada en las escenas documentadas. Conservar estas pruebas al actualizar el escenario.
-- Repetir el perfil con Windows y GPU física a 1920 × 1080 usando `docs/qa/pc-fase31/benchmark.js` sobre el build de producción. Registrar GPU, controlador, navegador, tamaño interno del Canvas, FPS medio, P95/P99, pausas largas y memoria del proceso. Usar las escenas de cascada, Villa Cuenca, río seco y diez parcelas con lluvia y protestas. El protocolo y la referencia de Linux están en `docs/qa/pc-fase31/README.md` y `CONTINUIDAD.md`.
-- Si la carga sigue por debajo de 60 FPS, medir el coste de composición y las llamadas de dibujo fuera del área visible antes de modificar escala o calidad. La prioridad es mejorar los peores intervalos durante la lluvia.
-- Mantener pendiente el empaquetado hasta validar el objetivo en Windows. La aprobación artística de B sigue abierta.
+- Windows físico: GTX 1060 3 GB, pantalla 1920 × 1080, viewport 1910 × 1069–1070, promedio 59,75 FPS, P95/P99 16,8 ms. El recorrido activo duró unos 50 de los 60 s. El alcance y límites están en CONTINUIDAD.md.
+- El creador solicita no prolongar el perfil de rendimiento y seguir con el desarrollo. No se fijan aún requisitos mínimos oficiales ni se afirma una certificación en todas las escenas.
+- Siguiente entrega: aplicación Windows independiente, importación/exportación del guardado y distribución interna de una candidata. Verificar funcionamiento del instalador, no reiterar el benchmark manual.
+- La aprobación artística de B sigue abierta.
 
 ## Punto de partida
 La partida inicial permite construir S1 gratis y avanzar hasta S4 con ingresos del juego. La prueba económica usó reloj acelerado. Lucas y Solís tienen sprites de cuerpo entero y se verificaron sus encuentros en Chromium. Hay arte integrado para parte de la fauna y para el soplador de niveles 3–4. El registro de continuidad recoge el alcance de cada prueba.

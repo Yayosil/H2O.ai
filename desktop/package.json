@@ -1,0 +1,24 @@
+{
+  "name": "h2o-ai-desktop",
+  "productName": "H2O.AI",
+  "version": "0.3.1",
+  "description": "H2O.AI - juego incremental satírico para escritorio",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "stage": "npm --prefix .. run build && node stage.cjs",
+    "start": "npm run stage && electron .",
+    "dist:win": "npm run stage && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.h2oai.game",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "save.cjs", "dist/**/*", "package.json"],
+    "win": { "target": "nsis", "artifactName": "H2O.AI-${version}-Windows-x64.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "deleteAppDataOnUninstall": false }
+  }
+}

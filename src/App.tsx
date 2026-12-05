@@ -909,7 +909,7 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'PLAYING') return;
-    const saveInterval = window.setInterval(() => {
+    const saveSnapshot = () => {
       try {
         const snapshot: GameState = {
           ...stateRef.current,
@@ -919,8 +919,13 @@ export default function App() {
       } catch {
         // Ignore storage quota errors
       }
-    }, 3000);
-    return () => window.clearInterval(saveInterval);
+    };
+    const saveInterval = window.setInterval(saveSnapshot, 3000);
+    if (window.location.protocol === 'h2o:') window.addEventListener('pagehide', saveSnapshot);
+    return () => {
+      window.clearInterval(saveInterval);
+      window.removeEventListener('pagehide', saveSnapshot);
+    };
   }, [screen]);
 
   const spawnPopup = useCallback((x: number, y: number, text: string, color: string) => {
@@ -3162,6 +3167,7 @@ export default function App() {
   return (
     <div
       style={hudCssVars}
+      data-h2o-screen={screen}
       className={`relative w-screen h-screen overflow-hidden bg-[#0d1117] text-[#e6edf3] select-none hud-style-${settings.hudStyle}`}
     >
       {/* Fullscreen 100vw x 100vh Top-Down Pixel Art Canvas */}

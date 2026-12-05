@@ -2,7 +2,7 @@
 
 **Alcance vigente de producción.** PC Windows, teclado y ratón. El objetivo es 60 FPS estables. Las menciones anteriores a emulación y ensayos en teléfonos son parte del historial y quedan fuera de la planificación actual.
 
-Última actualización: 2026-12-03. Rama de trabajo: `visual-reboot-conceptual`.
+Última actualización: 2026-12-04. Rama de trabajo: `visual-reboot-conceptual`.
 Esta guía registra decisiones del rediseño; no sustituye la lectura del código ni las pruebas del juego.
 
 ## 1. Visión del creador
@@ -260,3 +260,35 @@ La certificación sigue abierta. Falta comprobar 60 FPS sostenidos en un PC Wind
 Se añadió `docs/qa/pc-fase31/benchmark.js`, un medidor independiente para ejecutar desde la consola de Chrome o Edge sobre el build de producción. Registra intervalos RAF individuales, FPS medio, P50/P95/P99, pausas superiores a 16,67/20/33,33/50 ms, FPS por segundo, dimensiones del viewport y del Canvas, DPR y heap JS cuando Chromium lo expone. No cambia el estado del juego ni escribe en el guardado. El procedimiento y los límites de la medición están en `docs/qa/pc-fase31/README.md`.
 
 El script pasó una prueba de humo en Node con una secuencia RAF sintética de 60 Hz: 600 intervalos, promedio de 60 FPS y P95 de 16,67 ms. Esto valida el cálculo y el formato del informe, no el rendimiento del juego ni la GPU. La certificación real continúa pendiente en Windows con GPU física. El heap JS reportado no representa la memoria total del proceso ni la memoria de GPU; esos datos se deben completar desde el Administrador de tareas y `chrome://gpu`.
+
+
+## Validación física de Windows y transición a escritorio · 4 de diciembre de 2026
+
+Build de producción de la rama visual-reboot-conceptual, cabecera b0a18b9 según el estado remoto consultado. Caso `stress` (diez parcelas, lluvia inicial, río al 1 %, opinión −85), iniciado mediante Continuar en una ventana privada para proteger la partida original. Medición `villa-lluvia` iniciada a 2026-12-05T03:07:08.285Z. El creador recorrió aproximadamente 50 s entre la cascada y el pueblo y permaneció estático unos 10 s. La simulación seguía activa, de modo que el clima y caudal pudieron evolucionar.
+
+| Indicador | Valor |
+|---|---:|
+| Duración | 60,01 s |
+| Intervalos | 3.585 |
+| FPS promedio | 59,75 |
+| FPS por segundo mínimo/máximo | 48 / 60 |
+| Intervalo medio / P50 / P95 / P99 | 16,74 / 16,7 / 16,8 / 16,8 ms |
+| Mayor intervalo | 33,4 ms |
+| Intervalos > 16,67 / 20 / 33,33 / 50 ms | 2.172 / 15 / 3 / 0 |
+| Heap JS | 12,3 → 13,3 MiB |
+
+Windows, Chrome 158.0.0.0 (según user agent), GPU NVIDIA GeForce GTX 1060 3 GB, controlador 32.0.15.8253, 16 GB RAM, cuatro procesadores lógicos; pantalla 1920 × 1080, DPR 1; viewport inicial 1910 × 1069 y final 1910 × 1070; Canvas inicial 2288 × 1280 y final 2284 × 1280 (dos Canvas en el documento). Tras la medición se observó 1,4 GB de VRAM dedicada en el Administrador de tareas; no es una medición aislada del juego ni un pico de la sesión.
+
+El umbral nominal de 16,67 ms es sensible al redondeo y a la variación de cadencia a 60 Hz; no representa pérdidas de fotogramas por sí solo. Solo se compartió el resumen y parte de los intervalos, no todo el JSON bruto. RAF mide la cadencia del navegador, no el tiempo exclusivo de GPU. Esta pasada no certifica todos los casos ni demuestra ausencia de fugas. El creador acepta el rendimiento como suficiente y pide no repetir pruebas manuales; se conserva el perfil como línea base de desarrollo.
+
+### Candidata de escritorio 0.3.1
+
+Se prepara un paquete Electron independiente en desktop/ con instalador NSIS x64, dependencias fijadas y build Vite copiado sin cambiar el render. Perfil estable %APPDATA%/H2O.AI y origen interno h2o://game. La clave de guardado anterior se conserva; la aplicación de navegador mantiene su perfil y comportamiento. El menú nativo ofrece importación y exportación JSON desde el menú principal del juego, validación de estructura y respaldo automático antes de reemplazar una partida con confirmación. App expone la pantalla activa para esa comprobación y guarda al salir de la página mientras juega en el runtime de escritorio, además de su autoguardado existente. No se modifican sprites, físicas, economía, narrativa ni IDs.
+
+El instalador no está firmado. Se comprobaron instalación de dependencias, los seis tests existentes, TypeScript, Vite y tres pruebas unitarias del formato de partidas. No se ha ejecutado el instalador ni verificado la persistencia del runtime en Windows. Para instrucciones y limitaciones, véase desktop/README.md.
+
+El empaquetador generó en Linux la carpeta ejecutable Windows x64 y el archivo
+ASAR con los recursos. La construcción final de NSIS falló porque el entorno no
+dispone de Wine; se entrega en su lugar la carpeta completa comprimida como ZIP
+portable. No utilizar el instalador NSIS parcial. El workflow de Windows prepara
+el instalador sin publicar un lanzamiento, sujeto a permisos de GitHub Actions.
