@@ -478,3 +478,6 @@ completo del protagonista (arte antiguo) y animación direccional frontal,
 lateral y posterior, además de ampliar las mismas orientaciones en los
 manifestantes. Prioridad siguiente: protagonista y orientación, antes de
 renovar el prólogo; después fauna. No se sustituye el protagonista todavía.
+
+### Protagonista aprobado — integración 2026-12-05
+Ocho atlas con origen común de pies (90,117), celdas de 180×150 y escala 1:3. Movimiento frontal, posterior y lateral reflejado; acciones disparadas por golpes/transferencias reales; indicador animado de destino. Los niveles avanzados tienen poses laterales aprobadas, no ciclos completos en todas las direcciones: conservar representación de respaldo para carga parcial y poses no disponibles. Los retratos de diálogo usan el recorte frontal nuevo. No se modifica economía, colisión ni datos de guardado. Próxima fase: manifestantes de espalda/frente y fauna.

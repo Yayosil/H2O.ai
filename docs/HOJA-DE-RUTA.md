@@ -12,7 +12,7 @@
 - Auditoría de colisiones y controles completada en las escenas documentadas. Conservar estas pruebas al actualizar el escenario.
 - Windows físico: GTX 1060 3 GB, pantalla 1920 × 1080, viewport 1910 × 1069–1070, promedio 59,75 FPS, P95/P99 16,8 ms. El recorrido activo duró unos 50 de los 60 s. El alcance y límites están en CONTINUIDAD.md.
 - El creador solicita no prolongar el perfil de rendimiento y seguir con el desarrollo. No se fijan aún requisitos mínimos oficiales ni se afirma una certificación en todas las escenas.
-- Acarreadores de niveles 1–6: serie de arte aprobada e integrada, con pruebas automatizadas. Sopladores de niveles 1–6: 24 poses aprobadas e integradas. Habitantes: siete personajes, 21 poses aprobadas e integradas. Manifestantes: cuatro variantes, 24 poses aprobadas e integradas. Siguiente entrega: rediseño del protagonista y orientación direccional, ampliación posterior de manifestantes y fauna (apartado 2). No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
+- Acarreadores de niveles 1–6: serie de arte aprobada e integrada, con pruebas automatizadas. Sopladores de niveles 1–6: 24 poses aprobadas e integradas. Habitantes: siete personajes, 21 poses aprobadas e integradas. Manifestantes: cuatro variantes, 24 poses aprobadas e integradas. Siguiente entrega: ampliación direccional de manifestantes y fauna; protagonista integrado con ocho atlas, acciones y destino animado (apartado 2). No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
 - La aprobación artística de B sigue abierta.
 
 ## Punto de partida

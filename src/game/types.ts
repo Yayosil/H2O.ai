@@ -216,6 +216,7 @@ export interface UpgradeEffect {
 export type ActiveZone = 'none' | 'pump' | 'server' | 'office';
 
 export interface PlayerAvatarState {
+  visualFacing?: import('./heroVisual').HeroDirection;
   x: number;
   y: number;
   targetX: number | null;

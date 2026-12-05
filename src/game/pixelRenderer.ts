@@ -1,3 +1,4 @@
+import { directionFromDelta, getHeroPose, updateDestination, type Destination } from './heroVisual';
 import { ConceptArt, riverBounds } from './render/ConceptArt';
 import { drawCoolingAir, getCoolingVisual } from './coolingVisual';
 import { TerrainArt } from './render/TerrainArt';
@@ -317,7 +318,7 @@ interface GroundFX {
   kind:'leaf'|'dust'|'splash'|'chip'|'footprint';
 }
 interface ToolFX {
-  x:number; y:number; kind:ObstacleKind; life:number;
+  x:number; y:number; kind:ObstacleKind; life:number; level:number;
 }
 interface WildlifeEntity {
   x: number;
@@ -457,6 +458,8 @@ export class PixelSceneRenderer {
   private groundDistance = 0;
   private footSide = 1;
   private toolFX: ToolFX | null = null;
+  private waterFX: {kind:"scoop"|"pour"; x:number;y:number;tx:number;ty:number;life:number}|null=null;
+  private destination:Destination|null=null;
 
   // Los rectángulos de camino coinciden con renderTerrainLayer; las huellas
   // no afectan a la velocidad ni requieren comprar botas.
@@ -479,6 +482,7 @@ export class PixelSceneRenderer {
       const next=bend*Math.exp(-4.5*dt);
       if(Math.abs(next)<.04)this.grassContact.delete(id);else this.grassContact.set(id,next);
     }
+    if(this.waterFX){this.waterFX.life+=dt;if(this.waterFX.life>=.25)this.waterFX=null;}
     if(this.toolFX){
       this.toolFX.life+=dt;
       if(this.toolFX.life>=.34)this.toolFX=null;
@@ -551,15 +555,19 @@ export class PixelSceneRenderer {
       if(obs.kind!=='tree'||removed.has(obs.id))continue;
       const x=obs.x+obs.w/2,base=obs.y+obs.h-2,w=Math.max(20,obs.w+6);
       if(avatar.y>=base-4||avatar.y<base-w*1.25-5||Math.abs(avatar.x-x)>w/2+8)continue;
-      ctx.save();ctx.beginPath();ctx.rect(avatar.x-12,avatar.y-31,24,33);ctx.clip();
+      ctx.save();ctx.beginPath();ctx.rect(avatar.x-30,avatar.y-39,60,50);ctx.clip();
       ctx.beginPath();ctx.rect(x-w/2-4,base-w*1.25-2,w+8,w*.90);ctx.clip();
       this.conceptArt.tree(ctx,x,base,w,health,obs.x%3===0,this.blinkTimer,wind);
       ctx.restore();
     }
   }
 
-  public triggerToolSwing(x:number,y:number,kind:ObstacleKind):void {
-    this.toolFX={x,y,kind,life:0};
+  public triggerHeroWaterAction(kind:"scoop"|"pour",x:number,y:number,tx:number,ty:number):void {
+    this.waterFX={kind,x,y,tx,ty,life:0};
+  }
+
+  public triggerToolSwing(x:number,y:number,kind:ObstacleKind,level=1):void {
+    this.toolFX={x,y,kind,level,life:0};
   }
 
   private renderToolSwing(ctx:CanvasRenderingContext2D,avatar:PlayerAvatarState):void {
@@ -4500,16 +4508,17 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const riverPct = stats.riverHealthPct / 100;
 
-    if (avatar.targetX !== null && avatar.targetY !== null) {
-      const tx = Math.round(avatar.targetX);
-      const ty = Math.round(avatar.targetY);
-      if (Math.floor(this.blinkTimer * 8) % 2 === 0) {
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(tx - 3, ty, 2, 1);
-        ctx.fillRect(tx + 2, ty, 2, 1);
-        ctx.fillRect(tx, ty - 2, 1, 2);
-        ctx.fillRect(tx, ty + 1, 1, 2);
-      }
+    this.destination=updateDestination(this.destination,avatar.targetX,avatar.targetY,this.blinkTimer);
+    if(this.destination){
+      const d=this.destination,age=this.blinkTimer-d.started;
+      const fade=d.ended===undefined?1:Math.max(0,1-(this.blinkTimer-d.ended)/.22);
+      const radius=5+Math.min(1,age/.35)*5;
+      ctx.save();ctx.globalAlpha=fade;ctx.lineWidth=1;
+      ctx.strokeStyle='#122b34';ctx.beginPath();ctx.ellipse(d.x,d.y,5,3,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#73eff7';ctx.beginPath();ctx.ellipse(d.x,d.y,4,2,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#e0f2fe';ctx.fillRect(Math.round(d.x),Math.round(d.y),1,1);
+      if(age<.35){ctx.globalAlpha=fade*(1-age/.35);ctx.beginPath();ctx.ellipse(d.x,d.y,radius,radius*.55,0,0,Math.PI*2);ctx.stroke();}
+      ctx.restore();
     }
 
     for (const tp of this.trailParticles) {
@@ -4938,7 +4947,21 @@ export class PixelSceneRenderer {
     ctx.beginPath();
     ctx.ellipse(Math.round(avatar.x), Math.round(avatar.y + 1), 7, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    const illustratedHero = this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
+    const hLvl = Math.max(1, u.harvest || 1);
+    const carryFrac = stats.carryCapacity > 0 ? Math.min(1, state.carriedWater / stats.carryCapacity) : 0;
+    const hasWater = state.carriedWater > 0.05;
+    const isAtPump = Math.hypot(avatar.x - 206, (avatar.y - 274) * 1.25) <= 32 * stats.zoneRadiusMult;
+    const showTool = hasWater || isAtPump || u.pipe === 0;
+    const tool=this.toolFX;
+    const water=this.waterFX&&Math.hypot(avatar.x-this.waterFX.x,avatar.y-this.waterFX.y)<6?this.waterFX:null;
+    let direction=avatar.visualFacing??avatar.facing;
+    if(tool)direction=directionFromDelta(tool.x-avatar.x,tool.y-avatar.y,direction);
+    else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
+    const pose=getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
+    const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose);
+    const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
+    const bakedWater=drawnPose&&pose.kind==='water';
+    const bakedTool=drawnPose&&pose.kind==='tool';
     const drawAx = Math.round(avatar.x - (illustratedHero ? 8 : 5));
     const drawAy = Math.round(
       avatar.y - 11 - (avatar.walking ? Math.abs(Math.sin(avatar.walkTime * 10)) * 1 : 0)
@@ -4961,14 +4984,9 @@ export class PixelSceneRenderer {
       ctx.fillRect(drawAx + (illustratedHero ? 13 : 7), handY, 2, 2);
     }
 
-    // Manual Carry Tool on Avatar (Lv 1 Hands -> Lv 2-3 Buckets -> Lv 4-5 Wheelbarrow)
-    const hLvl = Math.max(1, u.harvest || 1);
+    // Fallback equipment is retained for partial loads and unavailable atlas poses.
     const dirSign = avatar.facing === 'right' ? 1 : -1;
-    const isAtPump = Math.hypot(avatar.x - 206, (avatar.y - 274) * 1.25) <= 32 * stats.zoneRadiusMult;
-    const carryFrac = stats.carryCapacity > 0 ? Math.min(1, state.carriedWater / stats.carryCapacity) : 0;
-    const hasWater = state.carriedWater > 0.05;
-    const showTool = hasWater || isAtPump || u.pipe === 0;
-
+    if (!bakedWater && !bakedTool) {
     if (hLvl === 1) {
       if (isAtPump && (avatar.working || this.pumpFlash > 0)) {
         const splashStep = Math.floor(this.blinkTimer * 10) % 3;
@@ -5029,7 +5047,8 @@ export class PixelSceneRenderer {
       ctx.fillRect(avatar.facing === 'right' ? wx + 7 : wx + 2, wy + 6, 1, 1);
     }
 
-    this.renderToolSwing(ctx,avatar);
+    }
+    if(!bakedTool)this.renderToolSwing(ctx,avatar);
     this.renderHeroCanopy(ctx,state,avatar,riverPct);
 
     if (hasWater) {

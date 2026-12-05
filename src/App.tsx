@@ -1,3 +1,4 @@
+import { directionFromDelta } from './game/heroVisual';
 import { advanceHaulerDeliveryVisual, hasHaulerArt, markHaulerDelivery } from './game/haulerVisual';
 import { detectTallGrassOverlap, moveWithSlide } from './game/worldCollision';
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1032,7 +1033,7 @@ export default function App() {
       // la acción principal, y fragmentos por cada obstáculo retirado.
       // La economía, alcance y IDs guardados conservan su lógica original.
       const health = Math.max(0, Math.min(1, computeDerivedStats(baseState).riverHealthPct / 100));
-      renderer.triggerToolSwing(cx, cy, obs.kind);
+      renderer.triggerToolSwing(cx, cy, obs.kind, toolLvl);
       for (const item of toRemove) {
         nextRemoved.push(item.id);
         salvageBonus += perBonus;
@@ -1568,7 +1569,7 @@ export default function App() {
             av.walking = false;
             tour.speechText = step.text;
             if (step.pacoFacing) tour.pacoFacing = step.pacoFacing;
-            if (step.avatarFacing) av.facing = step.avatarFacing;
+            if (step.avatarFacing) av.visualFacing = av.facing = step.avatarFacing;
             if (tour.lastVoicedStep !== tour.stepIdx) {
               tour.lastVoicedStep = tour.stepIdx;
               retroAudio.playComicVoice('paco');
@@ -1619,6 +1620,7 @@ export default function App() {
                   const aMove = Math.min(aDist - 16, step.speed * 1.04 * dt);
                   av.x += (adx / aDist) * aMove;
                   av.y += (ady / aDist) * aMove;
+                  av.visualFacing = directionFromDelta(adx,ady,av.visualFacing??av.facing);
                   if (Math.abs(adx) > 0.3) av.facing = adx >= 0 ? 'right' : 'left';
                   av.walking = true;
                   av.walkTime += dt;
@@ -1750,6 +1752,7 @@ export default function App() {
         const prevY = av.y;
         moveWithSlide(av, av.x + mx * speed * dt, av.y + my * speed * dt, removedSet, cur.plots);
         const moved = Math.hypot(av.x - prevX, av.y - prevY);
+        av.visualFacing = directionFromDelta(av.x-prevX,av.y-prevY,av.visualFacing??av.facing);
         if (mx < 0) av.facing = 'left';
         if (mx > 0) av.facing = 'right';
         av.walking = moved > 0.001;
@@ -1773,6 +1776,7 @@ export default function App() {
             removedSet, cur.plots
           );
           const moved = Math.hypot(av.x - prevX, av.y - prevY);
+        av.visualFacing = directionFromDelta(av.x-prevX,av.y-prevY,av.visualFacing??av.facing);
           if (moved < 0.001 && step > 0.001) {
             av.targetX = null;
             av.targetY = null;
@@ -1859,6 +1863,7 @@ export default function App() {
               extraLiters += scooped;
               retroAudio.playWaterBubble();
               renderer.triggerPumpEffect();
+              renderer.triggerHeroWaterAction('scoop',av.x,av.y,206,264);
               spawnPopup(
                 av.x - 14,
                 av.y - 18,
@@ -1899,6 +1904,7 @@ export default function App() {
             const stepChunk = Math.max(3, Math.ceil(stats.carryCapacity * 0.34 * stats.manualPowerMult));
             const delivered = Math.min(nextCarried, stepChunk);
             nextCarried -= delivered;
+            renderer.triggerHeroWaterAction('pour',av.x,av.y,PLOT_CONFIG_MAP[plotAtFeet].x+PLOT_CONFIG_MAP[plotAtFeet].w/2,PLOT_CONFIG_MAP[plotAtFeet].y+PLOT_CONFIG_MAP[plotAtFeet].h/2);
             if (nextCarried < 0.05) nextCarried = 0;
 
             const tankCap = targetStats.tankCapacityLiters;
@@ -2355,7 +2361,7 @@ export default function App() {
         av.targetY = null;
         av.walking = false;
         av.working = false;
-        av.facing = 'left';
+        av.visualFacing = av.facing = 'left';
         keysRef.current = { up: false, down: false, left: false, right: false, space: false };
         pendingObstacleIdRef.current = null;
         hoverTargetRef.current = null;

@@ -1,3 +1,4 @@
+import { getHeroPose, type HeroPose } from '../heroVisual';
 import { getProtesterVisual } from '../protesterVisual';
 import { getVillagerVisual } from '../villagerVisual';
 import { getHaulerJumpLift, getHaulerVisual, hasHaulerArt } from '../haulerVisual';
@@ -818,7 +819,17 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 
+  heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose):boolean {
+    const image=this.get(pose.atlas);
+    if(!image||image.naturalWidth!==720||image.naturalHeight<(pose.row+1)*150)return false;
+    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(x),Math.round(y));
+    if(pose.mirror)ctx.scale(-1,1);
+    ctx.drawImage(image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
+    ctx.restore();return true;
+  }
+
   hero(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 'left' | 'right', walking: boolean, walkTime: number, working: boolean): boolean {
+    if(this.heroPose(ctx,x,y,getHeroPose(facing,walking,walkTime)))return true;
     const frames = ['hero-idle', 'hero-walk1', 'hero-walk2', 'hero-walk3'];
     for (const name of frames) this.get(name);
     // A constant foot anchor and height keep separately cropped frames from
@@ -855,6 +866,14 @@ export class ConceptArt {
         ctx.drawImage(faces, expression * 64, 0, 64, 64, x, y, size, size);
         ctx.restore();
         return true;
+      }
+    }
+    if(id==='hero'){
+      const hero=this.get('hero-motion');
+      if(hero){
+        ctx.save();ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(hero,65,27,50,50,x,y,size,size);
+        ctx.restore();return true;
       }
     }
     const custom=id==='paco'||id==='inspectora'||id==='lucas';
