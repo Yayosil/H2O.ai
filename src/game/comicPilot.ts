@@ -4,6 +4,8 @@ export interface ComicPilotAssets {
   background: HTMLImageElement;
   actors: HTMLImageElement;
   oath: HTMLImageElement;
+  oathBackground?: HTMLImageElement;
+  oathActors?: HTMLImageElement;
   incident?: HTMLImageElement;
   plan?: HTMLImageElement;
   shop?: HTMLImageElement;
@@ -17,7 +19,7 @@ export function loadComicPilotAssets(): ComicPilotAssets {
     image.src=import.meta.env.BASE_URL+'art/intro/'+name+'.png';
     return image;
   };
-  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus')};
+  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -59,6 +61,15 @@ export function adultComicPose(t:number){
     heroVisible:t>=2.4,
     heroX:Math.round(112+Math.min(44,Math.max(0,t-2.4)*16)),
     heroWalking:t>=2.4&&t<5.24,
+  };
+}
+/** The oath and parents' response stay aligned with the original dialogue. */
+export function oathPose(t:number){
+  return {
+    kid: t<4.4?0:t<5?1:t<10.6?(Math.floor((t-5)*3)%3===0?2:3):3,
+    father:t<5?0:t<10.6?1:t<13.2?2:3,
+    mother:t<5?0:t<10.6?1:t<13.2?2:3,
+    lightning:t>=5&&t<5.18,
   };
 }
 const ready=(image:HTMLImageElement,w:number,h:number)=>image.complete&&image.naturalWidth===w&&image.naturalHeight===h;
@@ -136,9 +147,26 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     }
   }else if(panel==='oath'){
     if(!ready(assets.oath,320,180))return false;
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(assets.oath,0,0,320,180);
-    // Single subdued lightning flash at the narrative beat; no repetitive strobing.
-    if(elapsed>=5&&elapsed<5.18){
+    ctx.imageSmoothingEnabled=false;
+    const p=oathPose(elapsed);
+    const bg=assets.oathBackground,a=assets.oathActors;
+    if(bg&&a&&ready(bg,320,180)&&ready(a,480,360)){
+      ctx.drawImage(bg,0,0,320,180);
+      const actor=(row:number,col:number,x:number,y:number)=>{
+        ctx.drawImage(a,col*120,row*120,120,120,x-(row===0?83:60),y-116,120,120);
+      };
+      // A single jagged bolt, behind the actors and synchronized with the thunder.
+      if(p.lightning){
+        ctx.fillStyle='#daeaff';
+        for(const [x,y,w,h] of [[169,0,4,11],[164,10,9,4],[163,13,3,12],[155,24,11,4],[155,28,3,13],[148,39,10,3],[148,42,3,9]]){
+          ctx.fillRect(x,y,w,h);
+        }
+      }
+      actor(0,p.kid,105,146);
+      actor(1,p.father,245,162);
+      actor(2,p.mother,288,162);
+    }else ctx.drawImage(assets.oath,0,0,320,180);
+    if(p.lightning){
       ctx.fillStyle='rgba(210,230,255,.18)';ctx.fillRect(0,0,320,180);
     }
   }else if(panel==='plan'||panel==='suit_shop'||panel==='launch'){

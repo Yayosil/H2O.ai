@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {adultComicPose,childhoodPose,incidentPose,robotDeathPose,renderComicPilot} from '../src/game/comicPilot.ts';
+import {oathPose,adultComicPose,childhoodPose,incidentPose,robotDeathPose,renderComicPilot} from '../src/game/comicPilot.ts';
 test('Piloto: fondos de 320×180 y ocho poses independientes en RGBA',()=>{
   for(const [name,w,h] of [['childhood-bg',320,180],['oath-corrected',320,180],['childhood-actors',400,200]] as const){
     const b=readFileSync('public/art/intro/'+name+'.png');
@@ -79,4 +79,31 @@ test('Noticia, cobro y llegada siguen tiempos narrativos; el autobús sale una s
   assert.equal(adultComicPose(4.6).busVisible,false);
   assert.equal(adultComicPose(6).heroWalking,false);
   assert.equal(adultComicPose(6).heroX,adultComicPose(30).heroX);
+});
+
+test('Juramento: anticipación, gesto de padres y relámpago único en el tiempo del trueno',()=>{
+  assert.equal(oathPose(4).kid,0);
+  assert.equal(oathPose(4.8).kid,1);
+  assert.equal(oathPose(5).kid,2);
+  assert.equal(oathPose(5).lightning,true);
+  assert.equal(oathPose(5.18).lightning,false);
+  assert.equal(oathPose(10.6).father,2);
+  assert.equal(oathPose(10.6).mother,2);
+  assert.equal(oathPose(15).father,3);
+});
+test('Juramento: capas completas y respaldo de la ilustración aprobada',()=>{
+  const img=(w:number,h:number)=>({complete:true,naturalWidth:w,naturalHeight:h} as HTMLImageElement);
+  const assets={background:img(320,180),actors:img(400,200),oath:img(320,180),oathBackground:img(320,180),oathActors:img(480,360)};
+  const draws:unknown[][]=[];
+  const ctx={drawImage(...args:unknown[]){draws.push(args)},fillRect(){}} as unknown as CanvasRenderingContext2D;
+  assert.equal(renderComicPilot(ctx,'oath',5.1,assets),true);
+  assert.equal(draws.length,4);
+  draws.length=0;
+  assert.equal(renderComicPilot(ctx,'oath',5.1,{...assets,oathActors:undefined}),true);
+  assert.equal(draws.length,1);
+  for(const [name,w,h] of [['oath-bg',320,180],['oath-actors',480,360]] as const){
+    const b=readFileSync('public/art/intro/'+name+'.png');
+    assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);
+    if(name==='oath-actors')assert.equal(b[25],6);
+  }
 });

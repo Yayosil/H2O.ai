@@ -46,3 +46,6 @@ Decidir entre A y B con las capturas de docs/qa/ribera21. La candidata B se acti
 
 ### Candidato de capítulos finales
 Piloto opcional extendido a noticia, compra del traje y llegada rural mediante fondos, atlas de adulto y autobús separados. Pendiente aprobación artística de estos recursos, pose final de reposo y comprobación en pantalla de globos/sonido/empalme. Completar animación del juramento antes de elegir si sustituir la versión predeterminada.
+
+### Juramento por capas
+Capítulo 4 candidato con fondo de tormenta, doce poses y relámpago sincronizado. Los siete capítulos tienen ya montaje piloto; queda ajustar reposo de llegada y validar composición, sonido, controles y transición antes de promoverlo a versión principal.
