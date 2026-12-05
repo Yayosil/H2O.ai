@@ -144,7 +144,7 @@ export class ConceptArt {
 
   private riverSurface?: HTMLCanvasElement;
   private riverTick = -1;
-  private riverHealth = -1;
+  private riverHasWater = false;
 
   river(ctx: CanvasRenderingContext2D, bottom: number, riverPct: number, time: number): boolean {
     // Only the painted river runs at the water animation cadence. Wildlife,
@@ -157,14 +157,15 @@ export class ConceptArt {
       surface.height = bottom * scale;
       this.riverTick = -1;
     }
-    if (this.riverTick !== tick || riverPct !== this.riverHealth) {
+    const hasWater = riverPct > .02;
+    if (this.riverTick !== tick || hasWater !== this.riverHasWater) {
       const layer = surface.getContext('2d');
       if (!layer) return false;
       layer.setTransform(scale, 0, 0, scale, -left * scale, 0);
       layer.clearRect(left, 0, width, bottom);
       if (!this.paintRiver(layer, bottom, riverPct, time)) return false;
       this.riverTick = tick;
-      this.riverHealth = riverPct;
+      this.riverHasWater = hasWater;
     }
     ctx.drawImage(surface, left, 0, width, bottom);
     return true;
@@ -212,13 +213,16 @@ export class ConceptArt {
       ctx.clip();
       this.riverTexture(ctx, shallow, bottom, 192, flow);
       // Feather depth with nested bands instead of a hard rectangular stripe.
-      for (let band = 0; band < 5; band++) {
-        ctx.save();
-        riverPath(ctx, bottom, health, 3 + band * 3);
-        ctx.clip();
-        ctx.globalAlpha *= clamp01((health - .13) * 1.9) * .25;
-        this.riverTexture(ctx, deep, bottom, 224, flow);
-        ctx.restore();
+      const deepOpacity = clamp01((health - .13) * 1.9) * .25;
+      if (deepOpacity > 0) {
+        for (let band = 0; band < 5; band++) {
+          ctx.save();
+          riverPath(ctx, bottom, health, 3 + band * 3);
+          ctx.clip();
+          ctx.globalAlpha *= deepOpacity;
+          this.riverTexture(ctx, deep, bottom, 224, flow);
+          ctx.restore();
+        }
       }
       // Ripples downstream of the falls. The active water path clips both banks.
       ctx.save();

@@ -663,7 +663,7 @@ export default function App() {
   const settingsRef = useRef<GameSettings>(settings);
   const hubContextRef = useRef<UpgradeHubContext | null>(hubContext);
   const hoverTargetRef = useRef<WorldHoverTarget | null>(null);
-  const rendererRef = useRef<PixelSceneRenderer>(new PixelSceneRenderer());
+  const [renderer] = useState(() => new PixelSceneRenderer());
   const hudInsetsRef = useRef<HudInsets>({ top: 24, right: 6, bottom: 42, left: 6, edgePad: 6 });
   const popupsRef = useRef<FloatingPopup[]>([]);
   const upgradeEffectsRef = useRef<UpgradeEffect[]>([]);
@@ -787,7 +787,7 @@ export default function App() {
       canvas.width = backingW;
       canvas.height = backingH;
     }
-    rendererRef.current.setViewportSize(viewW, viewH, renderScale);
+    renderer.setViewportSize(viewW, viewH, renderScale);
 
     const topRect = topHudRef.current?.getBoundingClientRect();
     const bottomRect = bottomDockRef.current?.getBoundingClientRect();
@@ -838,7 +838,7 @@ export default function App() {
 
   const handleForceResize = useCallback(() => {
     syncViewportAndInsets();
-    rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+    renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
     const target = resolveTargetResolution(settingsRef.current.resolutionPreset);
     setResizeNotice(`Reajustado (${target.label} · ${Math.round(window.innerWidth)}×${Math.round(window.innerHeight)})`);
     window.setTimeout(() => setResizeNotice(null), 2600);
@@ -900,7 +900,7 @@ export default function App() {
       setIsFullscreen(Boolean(document.fullscreenElement));
       window.setTimeout(() => {
         syncViewportAndInsets();
-        rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+        renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
       }, 60);
     };
     document.addEventListener('fullscreenchange', onFsChange);
@@ -951,15 +951,15 @@ export default function App() {
       });
       spawnPopup(x - 16, y - 16, label, color);
 
-      const cam = rendererRef.current.camera;
+      const cam = renderer.camera;
       const ins = hudInsetsRef.current;
       const sx = x - cam.x;
       const sy = y - cam.y;
       if (
         sx < ins.left + 10 ||
-        sx > rendererRef.current.viewW - ins.right - 10 ||
+        sx > renderer.viewW - ins.right - 10 ||
         sy < ins.top + 10 ||
-        sy > rendererRef.current.viewH - ins.bottom - 10
+        sy > renderer.viewH - ins.bottom - 10
       ) {
         spawnPopup(avatarRef.current.x - 22, avatarRef.current.y - 22, `VER ${label}!`, '#ffcd75');
       }
@@ -1026,11 +1026,11 @@ export default function App() {
       // la acción principal, y fragmentos por cada obstáculo retirado.
       // La economía, alcance y IDs guardados conservan su lógica original.
       const health = Math.max(0, Math.min(1, computeDerivedStats(baseState).riverHealthPct / 100));
-      rendererRef.current.triggerToolSwing(cx, cy, obs.kind);
+      renderer.triggerToolSwing(cx, cy, obs.kind);
       for (const item of toRemove) {
         nextRemoved.push(item.id);
         salvageBonus += perBonus;
-        rendererRef.current.spawnObstacleDebris(
+        renderer.spawnObstacleDebris(
           item.x + item.w / 2,
           item.y + item.h / 2,
           item.kind,
@@ -1385,7 +1385,7 @@ export default function App() {
         walkTime: 0,
       };
       const openingFocus = getMenuPanoramicFocus(menuPreviewClockRef.current);
-      rendererRef.current.snapCameraFocus(openingFocus.x, openingFocus.y, menuInsets);
+      renderer.snapCameraFocus(openingFocus.x, openingFocus.y, menuInsets);
 
       const tickMenu = (now: number) => {
         const dt = Math.min(0.1, (now - lastTime) / 1000);
@@ -1479,7 +1479,7 @@ export default function App() {
 
         const focus = getMenuPanoramicFocus(t);
 
-        rendererRef.current.update(
+        renderer.update(
           dt,
           previewState,
           previewStats,
@@ -1494,7 +1494,7 @@ export default function App() {
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.imageSmoothingEnabled = false;
-            rendererRef.current.render(
+            renderer.render(
               ctx,
               previewState,
               previewStats,
@@ -1687,13 +1687,13 @@ export default function App() {
           showMapHints: curSet.showMapHints,
           minimapPosition: curSet.minimapPosition,
         };
-        rendererRef.current.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, undefined, true);
+        renderer.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, undefined, true);
         const canvas = canvasRef.current;
         if (canvas) {
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.imageSmoothingEnabled = false;
-            rendererRef.current.render(
+            renderer.render(
               ctx,
               stateRef.current,
               stats,
@@ -1844,7 +1844,7 @@ export default function App() {
               nextCarried += scooped;
               extraLiters += scooped;
               retroAudio.playWaterBubble();
-              rendererRef.current.triggerPumpEffect();
+              renderer.triggerPumpEffect();
               spawnPopup(
                 av.x - 14,
                 av.y - 18,
@@ -2388,7 +2388,7 @@ export default function App() {
       const selectedPlotId =
         hubContextRef.current?.mode === 'plot' ? hubContextRef.current.plotId : null;
       const lockPacoIdle = !nextState.mission?.step3PacoTour;
-      rendererRef.current.update(
+      renderer.update(
         dt,
         nextState,
         stats,
@@ -2414,7 +2414,7 @@ export default function App() {
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.imageSmoothingEnabled = false;
-          rendererRef.current.render(
+          renderer.render(
             ctx,
             nextState,
             stats,
@@ -2434,7 +2434,7 @@ export default function App() {
             null,
             activePlayerSpeech
           );
-          if(import.meta.env.DEV)drawDevDiagnostics(ctx,rendererRef.current,nextState,av,insets,devRef.current,1000/devFrameMs);
+          if(import.meta.env.DEV)drawDevDiagnostics(ctx,renderer,nextState,av,insets,devRef.current,1000/devFrameMs);
         }
       }
 
@@ -2533,11 +2533,11 @@ export default function App() {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const vx = ((clientX - rect.left) / rect.width) * rendererRef.current.viewW;
-    const vy = ((clientY - rect.top) / rect.height) * rendererRef.current.viewH;
+    const vx = ((clientX - rect.left) / rect.width) * renderer.viewW;
+    const vy = ((clientY - rect.top) / rect.height) * renderer.viewH;
     return {
-      worldX: vx + rendererRef.current.camera.x,
-      worldY: vy + rendererRef.current.camera.y,
+      worldX: vx + renderer.camera.x,
+      worldY: vy + renderer.camera.y,
     };
   };
 
@@ -2576,7 +2576,7 @@ export default function App() {
     const target = detectHoverTarget(worldX, worldY);
     if (target) {
       if (target.kind === 'waterfall_sign') {
-        rendererRef.current.triggerWaterfallSign();
+        renderer.triggerWaterfallSign();
         return;
       }
       if (target.kind === 'obstacle') {
@@ -2710,7 +2710,7 @@ export default function App() {
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
 
     retroAudio.playPrestigeFanfare();
-    rendererRef.current.triggerShake();
+    renderer.triggerShake();
     spawnPopup(avatarRef.current.x - 12, avatarRef.current.y - 22, `IA v${nextPrestige + 1}.0!`, '#73eff7');
     setSaveNotice(`Glaciar colonizado · IA v${nextPrestige + 1}.0 activa (x${Math.pow(2, nextPrestige)})`);
     window.setTimeout(() => setSaveNotice(null), 4000);
@@ -2793,7 +2793,7 @@ export default function App() {
       working: false,
       walkTime: 0,
     };
-    rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+    renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
   }, []);
 
   const handleCompleteIntroComic = useCallback(() => {
@@ -2828,7 +2828,7 @@ export default function App() {
       working: false,
       walkTime: 0,
     };
-    rendererRef.current.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
+    renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
     try {
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(enteredState));
     } catch {
