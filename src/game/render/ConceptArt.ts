@@ -1,3 +1,4 @@
+import { getVillagerVisual } from '../villagerVisual';
 import { getHaulerJumpLift, getHaulerVisual, hasHaulerArt } from '../haulerVisual';
 import type { CoolingPose } from '../coolingVisual';
 import type { HaulerEntity } from '../types';
@@ -974,10 +975,26 @@ export class ConceptArt {
     return ready;
   }
 
-  villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): boolean {
+  villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number,
+    time = 0, talking = false, playerX = x): boolean {
     if (id === 'paco') return this.paco(ctx, x, y + 1, 'left');
-    if (!['carmen', 'bruno', 'rosa', 'sofia', 'mateo', 'lucas', 'inspectora'].includes(id)) return false;
-    return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
+    const pose = getVillagerVisual(id, time, talking, playerX, x);
+    if (!pose) return false;
+    const sheet = this.get(pose.atlas);
+    if (!sheet || sheet.naturalWidth !== 360 || sheet.naturalHeight !== 96) {
+      return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
+    }
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y + 1));
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (!pose.facingRight) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, pose.frame * 120, 0, 120, 96, -20, -31, 40, 32);
+    ctx.restore();
+    return true;
   }
 
   fountain(ctx: CanvasRenderingContext2D, riverPct: number, time: number): boolean {

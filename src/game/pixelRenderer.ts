@@ -4611,7 +4611,7 @@ export class PixelSceneRenderer {
       const ny = Math.round(npc.y - 10 + bobIdle);
       const illustratedNpc = npc.id === 'paco'
         ? this.conceptArt.paco(ctx, npc.x, npc.y + 1, 'left', nearbyNpc?.id === 'paco' ? 'talk' : 'idle', this.blinkTimer)
-        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y + bobIdle);
+        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, nearbyNpc?.id === npc.id, avatar.x);
       if (illustratedNpc && npc.id === 'bruno') {
         const ax = Math.round(npc.x - 15);
         const ay = Math.round(npc.y - 4);
@@ -4619,11 +4619,9 @@ export class PixelSceneRenderer {
         ctx.fillRect(ax, ay + 3, 8, 3);
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(ax - 1, ay, 10, 3);
-        if (riverPct >= 0.2 && (this.blinkTimer * 3.6) % 1 < 0.22) {
+        if (riverPct >= 0.2) {
           ctx.fillStyle = '#fbbf24';
           ctx.fillRect(ax + 3, ay - 1, 4, 1);
-          ctx.fillRect(ax + 1, ay - 4, 1, 2);
-          ctx.fillRect(ax + 7, ay - 6, 1, 1);
         }
       }
       if (!illustratedNpc) {

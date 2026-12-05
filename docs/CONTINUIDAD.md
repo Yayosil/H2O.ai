@@ -429,3 +429,27 @@ nuevos benchmarks manuales.
 Siguiente prioridad: revisar habitantes y manifestantes de Villa Cuenca,
 su lenguaje corporal y sus capas en el escenario; después, fauna y
 continuidad de animaciones antes de renovar las viñetas del prólogo.
+
+## Habitantes de Villa Cuenca · 5 de diciembre de 2026
+
+El creador aprueba las 21 poses de siete personajes: Carmen saluda,
+Bruno inspecciona su martillo, Rosa presenta un pan, Sofía muestra fruta,
+Mateo ajusta el sombrero, Lucas consulta una tableta y Solís revisa sus
+documentos. Cada personaje dispone de reposo, actividad y gesto de
+conversación, con un atlas RGBA de 360 × 96. Los ciclos de actividad
+son distintos y desfasados por posición; los diálogos alternan gesto y
+reposo y orientan al personaje hacia el avatar. Los pies permanecen
+anclados y el sprite anterior sigue disponible si no carga el atlas.
+El yunque de Bruno conserva metal caliente cuando hay agua; se retiran
+las chispas desincronizadas del dibujo ilustrado, pues la pose aprobada
+es de inspección y no de golpe. Se preserva el fallback procedural.
+
+No se alteran Don Paco, retratos, textos, ubicación, colisiones, IDs,
+economía, progresión ni guardados. Inspección de los siete atlas a
+escala reducida; npm ci --offline, 23 tests aprobados, TypeScript y
+Vite correctos (aviso habitual del tamaño del bundle). Falta comprobar
+el ciclo en vivo por ausencia del binario Chromium. Sin instaladores ni
+nuevas mediciones manuales de rendimiento.
+
+Siguiente: manifestantes, con gestos y pancartas legibles sin cambiar
+sus reglas de aparición ni desplazamiento; después, fauna.
