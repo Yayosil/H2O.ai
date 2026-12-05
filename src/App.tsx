@@ -1,4 +1,4 @@
-import { advanceHaulerDeliveryVisual, markHaulerDelivery } from './game/haulerVisual';
+import { advanceHaulerDeliveryVisual, hasHaulerArt, markHaulerDelivery } from './game/haulerVisual';
 import { detectTallGrassOverlap, moveWithSlide } from './game/worldCollision';
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1478,7 +1478,7 @@ export default function App() {
             if (h.x < cornerPtX + 5 && Math.abs(h.y - cornerPtY) > 4) {
               stepToward(cornerPtX, cornerPtY);
             } else if (stepToward(plotPtX, plotPtY)) {
-              if (p.tankLevel === 1) markHaulerDelivery(h);
+              if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h);
               h.carriedLiters = 0;
               h.phase = 'to_river';
             }
@@ -2048,7 +2048,7 @@ export default function App() {
               `+${Math.round(waterPctGain)}% H2O`,
               '#73eff7'
             );
-            if (p.tankLevel === 1) markHaulerDelivery(h);
+            if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h);
             h.carriedLiters = 0;
             h.phase = 'to_river';
           }

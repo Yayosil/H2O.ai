@@ -4789,7 +4789,7 @@ export class PixelSceneRenderer {
     for (const h of haulers) {
       const tank = state.plots[h.plotId]?.tankLevel ?? 0;
       if (tank <= 0) continue;
-      if (tank === 1 && this.conceptArt.haulerLevelOne(ctx, h)) continue;
+      if (this.conceptArt.hauler(ctx, h, tank)) continue;
       const hx = Math.round(h.x);
       const hy = Math.round(h.y);
       const dir = h.facing === 'right' ? 1 : -1;

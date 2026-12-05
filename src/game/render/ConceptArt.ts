@@ -1,4 +1,4 @@
-import { getHaulerVisual } from '../haulerVisual';
+import { getHaulerVisual, hasHaulerArt } from '../haulerVisual';
 import type { HaulerEntity } from '../types';
 
 /**
@@ -922,20 +922,26 @@ export class ConceptArt {
     return this.draw(ctx, health < .02 ? 'villa-pump-dry' : 'villa-pump-lush', 204, 264, 36, 32);
   }
 
-  haulerLevelOne(ctx: CanvasRenderingContext2D, h: HaulerEntity): boolean {
-    const sheet = this.get('hauler-lv1');
-    if (!sheet || sheet.naturalWidth !== 288 || sheet.naturalHeight !== 144) return false;
-    const pose = getHaulerVisual(h);
+  hauler(ctx: CanvasRenderingContext2D, h: HaulerEntity, level: number): boolean {
+    if (!hasHaulerArt(level)) return false;
+    const columns = level === 1 ? 3 : 4;
+    const cellWidth = level === 1 ? 96 : 120;
+    const cellHeight = level === 1 ? 72 : 96;
+    const sheet = this.get('hauler-lv' + level);
+    if (!sheet || sheet.naturalWidth !== columns * cellWidth || sheet.naturalHeight !== cellHeight * 2) return false;
+    const pose = getHaulerVisual(h, level);
     ctx.save();
     ctx.translate(Math.round(pose.x), Math.round(pose.y));
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 11, 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, level === 1 ? 11 : 6, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     if (pose.facing === 'left') ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, (pose.frame % 3) * 96, Math.floor(pose.frame / 3) * 72,
-      96, 72, -16, -23, 32, 24);
+    const width = cellWidth / 3;
+    const height = cellHeight / 3;
+    ctx.drawImage(sheet, (pose.frame % columns) * cellWidth, Math.floor(pose.frame / columns) * cellHeight,
+      cellWidth, cellHeight, -width / 2, 1 - height, width, height);
     ctx.restore();
     return true;
   }

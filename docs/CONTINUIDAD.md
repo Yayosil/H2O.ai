@@ -333,3 +333,26 @@ TypeScript y build Vite correctos (advertencia de tamaño del bundle).
 No se pudo verificar el ciclo en Chromium por falta del binario en el
 entorno de ejecución. No se han repetido benchmarks ni creado instaladores.
 Siguiente: propuesta artística de los niveles 2–3, caminando.
+
+## Acarreadores de niveles 2–3 · 4 de diciembre de 2026
+
+El creador aprueba el mismo trabajador caminando erguido con un cubo (nivel 2)
+y a paso rápido con dos cubos (nivel 3), conservando rostro, uniforme y expresión
+profesional. Se integran dos atlas RGBA de 480 × 192: ocho poses por nivel,
+con un fotograma de paso intermedio entre las dos zancadas, recogida y
+descarga. El ciclo visual usa secuencia A–paso–B–paso a 10 y 13 cambios de
+pose por segundo, respectivamente. Los niveles 1–3 comparten selector de
+poses, carga diferida del atlas, reflejo, anclaje a los pies y marcador de
+descarga sincronizado con la entrega; el nivel 1 mantiene sus seis poses
+originales. El dibujo anterior sigue como fallback.
+
+Sin cambios en capacidad (10/13 L), velocidad (52/66), extracción,
+enfriamiento, tiempos, trayectorias, huellas, economía ni guardados.
+Niveles 4–6 conservan su dibujo anterior.
+
+Verificado con npm ci --offline, 12 tests, TypeScript y build Vite (advertencia
+de tamaño del bundle). Inspección visual de ambos atlas a escala reducida;
+no se ha comprobado el ciclo dentro del navegador porque falta Chromium en
+el entorno. No se han generado instaladores ni repetido benchmarks manuales.
+
+Siguiente: propuesta artística de niveles 4–5, carrera y sprint.
