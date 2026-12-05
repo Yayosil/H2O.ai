@@ -249,6 +249,26 @@ class RetroAudioEngine {
     });
   }
 
+  public playPanelAction(kind: 'construction' | 'hardware' | 'cooling' | 'tank' | 'purchase'): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const patterns: Record<typeof kind, number[]> = {
+      construction: [110, 82, 165, 330], hardware: [220, 440, 660],
+      cooling: [170, 240, 320], tank: [360, 220, 480], purchase: [784, 1047]
+    };
+    patterns[kind].forEach((freq, i) => {
+      const t = ctx.currentTime + i * .085;
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = kind === 'construction' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * (kind === 'cooling' ? 1.25 : .78), t + .12);
+      gain.gain.setValueAtTime(.001, t);
+      gain.gain.linearRampToValueAtTime(.085, t + .008);
+      gain.gain.exponentialRampToValueAtTime(.001, t + .15);
+      osc.connect(gain); gain.connect(this.sfxGain!); osc.start(t); osc.stop(t + .16);
+    });
+  }
+
   public playUpgradeFanfare(): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;

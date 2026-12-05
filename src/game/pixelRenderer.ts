@@ -1,3 +1,4 @@
+import { interfacePilot } from './interfacePilot';
 import {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge,type MortalitySpecies} from './wildlifeVisual';
 import { landAlive,isShy,petEligible,petPose,landFrame,PET_DURATION,PET_SPEECH,type LandSpecies } from './wildlifeVisual';
 import { getRockEffect } from './protesterVisual';
@@ -5616,7 +5617,7 @@ export class PixelSceneRenderer {
       const rawBy = Math.max(topBound + 8, Math.min(bottomBound - 2, iy));
       const { bx, by } = nudgeAroundMinimap(rawBx, rawBy, labelW, 9);
 
-      ctx.fillStyle = 'rgba(13, 17, 23, 0.9)';
+      ctx.fillStyle = interfacePilot ? '#203a3b' : 'rgba(13, 17, 23, 0.9)';
       ctx.fillRect(bx, by - 7, labelW, 9);
       ctx.fillStyle = badgeColor;
       ctx.fillRect(bx, by - 7, labelW, 1);
@@ -5657,7 +5658,7 @@ export class PixelSceneRenderer {
       const rawBy = Math.max(topBound + 9, Math.min(bottomBound - 2, iy));
       const { bx, by } = nudgeAroundMinimap(rawBx, rawBy, lw, 10);
 
-      ctx.fillStyle = 'rgba(10, 14, 19, 0.94)';
+      ctx.fillStyle = interfacePilot ? '#203a3b' : 'rgba(10, 14, 19, 0.94)';
       ctx.fillRect(bx, by - 8, lw, 10);
       ctx.fillStyle = flashCol;
       ctx.fillRect(bx, by - 8, lw, 1);

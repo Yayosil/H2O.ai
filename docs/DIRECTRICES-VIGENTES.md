@@ -25,7 +25,7 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 - Prólogo: siete capítulos y llegada disponibles como piloto ?intro=piloto; el usuario observó múltiples problemas y aplazó pulido a después del contenido faltante. No aprobado definitivamente; no promover a versión predeterminada.
 - Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
 - Pantallas de carga descartadas explícitamente: no crear ni simular espera.
-- HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Próxima tarea: propuestas de paneles de construcción/mejoras; después notificaciones, sonido y pulido de la cinemática.
+- HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Arte de paneles de construcción, gestión y comercio aprobado tras capturas reales; siguiente: notificaciones, audio y pulido integral de la cinemática (arte del capítulo 1 aprobado).
 
 ## Control
 ASSET_BASELINE.json contiene el inventario protegido; las pruebas comparan dimensiones y SHA-256. Los documentos v1 de producción son referencia de identidad y criterios, no un estado actual. CONTINUIDAD.md conserva el historial y HOJA-DE-RUTA.md el orden de trabajo.

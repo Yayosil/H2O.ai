@@ -1,3 +1,4 @@
+import { approvedPanelArt } from '../game/interfacePilot';
 import { serverSpriteName } from '../game/render/ConceptArt';
 import { useEffect, useRef } from 'react';
 import {
@@ -74,6 +75,8 @@ interface OrbitalNodeCardProps {
   affordable: boolean;
   onAction: () => void;
   hotkey?: string;
+  art?: string;
+  artGrid?: [number, number, number?, number?];
 }
 
 function OrbitalNodeCard({
@@ -89,10 +92,13 @@ function OrbitalNodeCard({
   affordable,
   onAction,
   hotkey,
+  art,
+  artGrid,
 }: OrbitalNodeCardProps) {
   return (
     <div
-      className={`border p-3 flex flex-col justify-between gap-2.5 transition-colors ${
+      data-status={maxed ? "max" : !unlocked ? "locked" : affordable ? "ready" : "funds"}
+      className={`hub-card border p-3 flex flex-col justify-between gap-2.5 transition-colors ${
         !unlocked
           ? 'border-[#1f2937] bg-[#090e15]/90 opacity-75'
           : maxed
@@ -104,6 +110,11 @@ function OrbitalNodeCard({
       style={unlocked && !maxed && affordable ? { borderColor: accentColor } : undefined}
     >
       <div>
+        {approvedPanelArt && art && (artGrid ? <div className="hub-art-tray"><div className="hub-atlas-cell" style={{
+          backgroundImage: `url(${import.meta.env.BASE_URL}art/reboot/${art}.png)`,
+          backgroundSize: `${artGrid[0] * 100}% ${artGrid[1] * 100}%`,
+          backgroundPosition: `${(artGrid[2] ?? 0) * 100 / Math.max(1, artGrid[0] - 1)}% ${(artGrid[3] ?? 0) * 100 / Math.max(1, artGrid[1] - 1)}%`
+        }} /></div> : <img className="hub-item-art" src={import.meta.env.BASE_URL + 'art/reboot/' + art + '.png'} alt="" />)}
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-pixel-title text-[10px] text-[#f4f4f4] leading-snug">
             {hotkey ? `[${hotkey}] ` : ''}
@@ -225,6 +236,8 @@ export function UpgradeHubModal({
         maxed={maxed}
         affordable={affordable}
         onAction={() => onBuyUpgrade(id)}
+        art={['scythe','pickaxe','axe'].includes(id) ? 'hero-tools-front' : undefined}
+        artGrid={['scythe','pickaxe','axe'].includes(id) ? [4, 3, 2, ['scythe','pickaxe','axe'].indexOf(id)] : undefined}
         hotkey={hotkey}
       />
     );
@@ -271,7 +284,9 @@ export function UpgradeHubModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-black/72 flex items-center justify-center p-2.5 sm:p-4"
+      className={`fixed inset-0 z-40 bg-black/72 flex items-center justify-center p-2.5 sm:p-4 ${approvedPanelArt ? "panel-pilot" : ""}`}
+      data-mode={context.mode}
+      data-built={activePlot?.built ?? false}
       role="dialog"
       aria-modal="true"
       aria-labelledby="upgrade-hub-title"
@@ -375,9 +390,9 @@ export function UpgradeHubModal({
         <div className="flex-1 min-h-0 overflow-y-auto hud-scroll p-3 sm:p-5">
           {(
             /* ORBITAL / RADIAL PIXEL-ART SHOWCASE SURROUNDED BY UPGRADES */
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_248px_1fr] gap-4 items-center">
+            <div className="hub-layout grid grid-cols-1 md:grid-cols-[1fr_248px_1fr] gap-4 items-center">
               {/* LEFT SURROUNDING UPGRADES */}
-              <div className="flex flex-col gap-3 order-2 md:order-1">
+              <div className="hub-left flex flex-col gap-3 order-2 md:order-1">
                 {context.mode === 'operator' && (
                   <>
                     {renderGlobalNode('boots', '#73eff7', '1')}
@@ -410,6 +425,7 @@ export function UpgradeHubModal({
                   <>
                     {activePlot.built ? (
                       <OrbitalNodeCard
+                        art={serverSpriteName(Math.min(MAX_PLOT_HARDWARE, activePlot.hardwareLevel + 1))}
                         title='Agrega más "if" al código'
                         levelLabel={`Nv.${activePlot.hardwareLevel}/${MAX_PLOT_HARDWARE}`}
                         badgeText={getPlotStageLabel(activePlot)}
@@ -443,6 +459,8 @@ export function UpgradeHubModal({
 
                     {activePlot.built && activeHaulerSpecs && (
                       <OrbitalNodeCard
+                        art={`hauler-lv${Math.min(6, activePlot.tankLevel + 1)}`}
+                        artGrid={[[2,3,6].includes(Math.min(6, activePlot.tankLevel + 1)) ? 4 : 3, 2, 0, 1]}
                         title="Asalariado Acarreador"
                         levelLabel={`Nv.${activePlot.tankLevel}/${MAX_PLOT_TANK}`}
                         badgeText={activeHaulerSpecs.modeLabel}
@@ -479,7 +497,7 @@ export function UpgradeHubModal({
               </div>
 
               {/* CENTER: DETAILED ANIMATED PIXEL-ART SPRITE + LIVE STATS + CENTER CONNECTOR */}
-              <div className="flex flex-col items-center gap-2.5 order-1 md:order-2">
+              <div className="hub-specimen flex flex-col items-center gap-2.5 order-1 md:order-2">
                 {context.mode === 'plot' && activePlotCfg && (
                   <div className="w-full text-center font-pixel-title text-[10px] text-[#fcd34d] tabular-nums">
                     {activePlotCfg.name} ({activePlotCfg.shortLabel})
@@ -493,7 +511,10 @@ export function UpgradeHubModal({
                         alt={activePlot.built ? 'Instalación actual' : 'Caseta prevista tras la construcción'} />
                       <figcaption>{activePlot.built ? 'Instalación en servicio' : 'Proyecto de obra'}</figcaption>
                     </figure>
-                  ) : <canvas
+                  ) : approvedPanelArt && context.mode === 'utilities' ? <figure className="plot-plate">
+                    <img src={import.meta.env.BASE_URL + 'art/reboot/tools-kiosk.png'} alt="Kiosco de herramientas de Villa Cuenca" />
+                    <figcaption>Comercio local · herramientas de campo</figcaption>
+                  </figure> : <canvas
                     ref={portraitCanvasRef}
                     width={PORTRAIT_SIZE}
                     height={PORTRAIT_SIZE}
@@ -501,6 +522,7 @@ export function UpgradeHubModal({
                   />}
                 </div>
 
+                {approvedPanelArt && <div className="hub-section-label">{activePlot ? activePlot.built ? '01 / ESTADO OPERATIVO' : '01 / EXPEDIENTE DE OBRA' : '01 / EQUIPAMIENTO LOCAL'}</div>}
                 {/* Live Telemetry Under the Detailed Sprite */}
                 {context.mode === 'operator' && (
                   <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
@@ -555,6 +577,16 @@ export function UpgradeHubModal({
                   </div>
                 )}
 
+                {approvedPanelArt && activePlot?.built && <div className="hub-gauges">
+                  <label>Reserva hídrica <strong>{Math.round(activePlot.water)}%</strong></label>
+                  <progress value={activePlot.water} max={100} />
+                  <label>Temperatura local <strong>{Math.round(activePlot.heat)}%</strong></label>
+                  <progress className={`heat ${activePlot.heat >= 80 ? "critical" : activePlot.heat >= 50 ? "warm" : ""}`} value={activePlot.heat} max={100} />
+                </div>}
+                {approvedPanelArt && activePlot && !activePlot.built && activePlotCfg && <div className="hub-gauges">
+                  <div className="hub-section-label">LISTA DE REQUISITOS</div>
+                  {[[isPlotBuyUnlocked(activePlotCfg.id, gameState.plots), 'Concesión habilitada'], [!!gameState.mission?.step3PacoTour, 'Paseo con Don Paco'], [remainingNature.length === 0, 'Terreno despejado'], [gameState.money >= activePlotCfg.buildCost, 'Presupuesto disponible']].map(([ok, label]) => <div key={String(label)} className={ok ? 'req-ok' : 'req-pending'}>{ok ? '✓' : '□'} {label}</div>)}
+                </div>}
                 {context.mode === 'extraction' && (
                   <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
                     <div className="text-sm text-[#73eff7]">
@@ -591,7 +623,7 @@ export function UpgradeHubModal({
               </div>
 
               {/* RIGHT SURROUNDING UPGRADES */}
-              <div className="flex flex-col gap-3 order-3">
+              <div className="hub-right flex flex-col gap-3 order-3">
                 {context.mode === 'operator' && (
                   <>
                     {renderGlobalNode('gloves', '#73eff7', '3')}
@@ -659,6 +691,8 @@ export function UpgradeHubModal({
                     {activePlot.built ? (
                       <>
                         <OrbitalNodeCard
+                          art={activePlot.coolingLevel < 2 ? "cooling-lv1-2" : activePlot.coolingLevel < 4 ? "cooling-lv3-4" : "cooling-lv5-6"}
+                          artGrid={[4, 2, 2, (Math.min(6, activePlot.coolingLevel + 1) - 1) % 2]}
                           title="Sopladores de Aire"
                           levelLabel={`Nv.${activePlot.coolingLevel}/${MAX_PLOT_COOLING}`}
                           badgeText={getPlotBlowerStageLabel(activePlot.coolingLevel)}

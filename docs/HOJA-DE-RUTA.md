@@ -55,3 +55,9 @@ Piloto enlazado con la escena de llegada jugable sin repetir el autobús; reposo
 
 ### Interfaz
 Menú corporativo publicado como candidato sin aprobación visual; no considerarlo cerrado. El creador ha aplazado la corrección integral del piloto de cinemática hasta completar contenido faltante; no convertirlo todavía en predeterminado. Pantallas de carga descartadas por el creador: no añadir esperas artificiales. HUD e iconografía, equipamiento, H2O TV y minimapa evolutivo aprobados. Siguientes: propuestas in-game de paneles de mejoras, notificaciones y sonido de interfaz. Mostrar cada propuesta antes de publicar y esperar aprobación. Después pulido integral del prólogo. Consultar DIRECTRICES-VIGENTES.md.
+
+### Paneles y audio (candidato pendiente)
+Probar `?paneles=piloto` en construcción, servidor construido y comercio; verificar legibilidad, sprites, animación y avisos, y escuchar los cinco sonidos diferenciados. Revisar después las siete escenas del prólogo con `?intro=piloto&paneles=piloto`. No publicar hasta recibir aprobación visual.
+
+### Arte de paneles aprobado
+Construcción, servidor y comercio pasan a la interfaz predeterminada. Prioridad siguiente: comprobar animaciones y sonidos de construcción/mejoras, finalizar avisos y revisar el prólogo de siete capítulos (primer capítulo con arte aprobado; ejecución integral pendiente). No repetir aprobación de paneles.

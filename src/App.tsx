@@ -1,3 +1,4 @@
+import { interfacePilot } from './game/interfacePilot';
 import { directionFromDelta } from './game/heroVisual';
 import { advanceHaulerDeliveryVisual, hasHaulerArt, markHaulerDelivery } from './game/haulerVisual';
 import { detectTallGrassOverlap, moveWithSlide } from './game/worldCollision';
@@ -1139,7 +1140,7 @@ export default function App() {
       setGameState(updated);
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
 
-      retroAudio.playUpgradeFanfare();
+      if (interfacePilot) retroAudio.playPanelAction('purchase'); else retroAudio.playUpgradeFanfare();
       const anchor = getUpgradeVisualAnchor(id, newLevel, avatarRef.current);
       triggerWorldUpgradeFx(
         id,
@@ -1195,7 +1196,7 @@ export default function App() {
       playerSpeechRef.current={text:plotId==='plot_1'
         ? '¡H2O.AI abre sus puertas! Ahora, a traer agua del río. Robo-Amigo, esto es por ti.'
         : 'Otra sede inaugurada. El comunicado dirá crecimiento verde. El agua no tiene departamento de prensa.',timer:7};
-      retroAudio.playUpgradeFanfare();
+      if (interfacePilot) retroAudio.playPanelAction('construction'); else retroAudio.playUpgradeFanfare();
       triggerWorldUpgradeFx(
         plotId,
         cfg.x + cfg.w / 2,
@@ -1258,7 +1259,7 @@ export default function App() {
       setGameState(updated);
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
 
-      retroAudio.playUpgradeFanfare();
+      if (interfacePilot) retroAudio.playPanelAction(kind); else retroAudio.playUpgradeFanfare();
       triggerWorldUpgradeFx(plotId, cfg.x + cfg.w / 2, cfg.y + cfg.h / 2, color, tag);
     },
     [triggerWorldUpgradeFx]

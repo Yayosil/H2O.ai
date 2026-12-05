@@ -1,3 +1,4 @@
+import { interfacePilot } from '../game/interfacePilot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ComicVoiceCharacter, retroAudio } from '../game/audio';
@@ -1188,7 +1189,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     >
       {/* Fullscreen 16:9 Comic Stage — exact alignment between characters and floating speech bubbles */}
       <div
-        className="comic-stage relative overflow-hidden border-[4px] border-[#090c10] bg-[#070b11]"
+        className={`comic-stage relative overflow-hidden border-[4px] border-[#090c10] bg-[#070b11] ${interfacePilot ? "comic-panel-pilot" : ""}`}
         style={{
           width: 'min(100vw, 177.78vh)',
           height: 'min(100vh, 56.25vw)',
