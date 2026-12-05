@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {oathPose,adultComicPose,childhoodPose,incidentPose,robotDeathPose,renderComicPilot} from '../src/game/comicPilot.ts';
+import {ARRIVAL_X,ARRIVAL_FEET,canContinuePilotArrival,drawArrivalHero,oathPose,adultComicPose,childhoodPose,incidentPose,robotDeathPose,renderComicPilot} from '../src/game/comicPilot.ts';
 test('Piloto: fondos de 320×180 y ocho poses independientes en RGBA',()=>{
   for(const [name,w,h] of [['childhood-bg',320,180],['oath-corrected',320,180],['childhood-actors',400,200]] as const){
     const b=readFileSync('public/art/intro/'+name+'.png');
@@ -106,4 +106,21 @@ test('Juramento: capas completas y respaldo de la ilustración aprobada',()=>{
     assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);
     if(name==='oath-actors')assert.equal(b[25],6);
   }
+});
+
+test('Llegada: el reposo conserva el ancla final de la viñeta y exige recursos completos',()=>{
+  const img=(w:number,h:number)=>({complete:true,naturalWidth:w,naturalHeight:h} as HTMLImageElement);
+  const a={background:img(320,180),actors:img(400,200),oath:img(320,180),launch:img(320,180),adult:img(400,300),arrivalIdle:img(100,100)};
+  assert.equal(adultComicPose(30).heroX,ARRIVAL_X);
+  assert.equal(canContinuePilotArrival(a),true);
+  assert.equal(canContinuePilotArrival({...a,arrivalIdle:undefined}),false);
+  const draws:unknown[][]=[];
+  const ctx={drawImage(...args:unknown[]){draws.push(args)},save(){},restore(){},translate(){},scale(){}} as unknown as CanvasRenderingContext2D;
+  assert.equal(drawArrivalHero(ctx,a,ARRIVAL_X,ARRIVAL_FEET,false,10),true);
+  assert.equal(draws[0][0],a.arrivalIdle);
+  assert.equal(draws[0][2],Math.round(ARRIVAL_FEET-96*.85));
+  assert.equal(drawArrivalHero(ctx,a,ARRIVAL_X,ARRIVAL_FEET,true,10,'left'),true);
+  assert.equal(draws[1][0],a.adult);
+  const b=readFileSync('public/art/intro/arrival-idle.png');
+  assert.equal(b.readUInt32BE(16),100);assert.equal(b.readUInt32BE(20),100);assert.equal(b[25],6);
 });

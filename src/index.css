@@ -704,3 +704,13 @@
   .main-metrics-hud .hud-card-bg { padding-inline: .35rem; }
   .main-metrics-hud .pixel-btn { padding-inline: .4rem; }
 }
+
+/* Match the fade-out at the end of the optional arrival scene. */
+.arrival-map-fade {
+  background: #05080f;
+  animation: arrivalMapReveal 0.45s ease-out both;
+}
+@keyframes arrivalMapReveal {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

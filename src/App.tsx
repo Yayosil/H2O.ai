@@ -594,6 +594,7 @@ function detectNearbyNpc(
 
 export default function App() {
   const [screen, setScreen] = useState<AppScreen>('MAIN_MENU');
+  const [pilotArrival,setPilotArrival] = useState(false);
   const [savedSummary, setSavedSummary] = useState<SavedGameSummary | null>(() =>
     readSavedGameSummary()
   );
@@ -2822,7 +2823,8 @@ export default function App() {
     renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
   }, []);
 
-  const handleCompleteIntroComic = useCallback(() => {
+  const handleCompleteIntroComic = useCallback((arrived:boolean) => {
+    setPilotArrival(arrived);
     retroAudio.unlockOnGesture();
     retroAudio.resumeAudio();
     setScreen('TOWN_ENTRANCE');
@@ -2902,6 +2904,7 @@ export default function App() {
     }
     const loaded = loadSavedState();
     resetSessionWorld(loaded);
+    setPilotArrival(false);
     if (!loaded.mission?.enteredMainMap) {
       setScreen('TOWN_ENTRANCE');
     } else {
@@ -3697,7 +3700,11 @@ export default function App() {
 
       {/* Temporary Bus Arrival & Left-Walking Town Entrance Scene (One-way) */}
       {screen === 'TOWN_ENTRANCE' && (
-        <TownEntranceScene onEnterMainMap={handleEnterMainMapFromTown} />
+        <TownEntranceScene onEnterMainMap={handleEnterMainMapFromTown} alreadyArrived={pilotArrival} />
+      )}
+
+      {screen === 'PLAYING' && pilotArrival && (
+        <div aria-hidden="true" className="arrival-map-fade pointer-events-none fixed inset-0 z-40" onAnimationEnd={() => setPilotArrival(false)} />
       )}
 
       {/* Satirical Exit / Disconnected Screen */}

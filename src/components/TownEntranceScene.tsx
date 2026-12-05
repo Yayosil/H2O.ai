@@ -1,9 +1,11 @@
 import { ConceptArt } from '../game/render/ConceptArt';
 import { useEffect, useRef, useState } from 'react';
+import { ARRIVAL_FEET, ARRIVAL_X, canContinuePilotArrival, drawArrivalHero, loadComicPilotAssets } from '../game/comicPilot';
 import { retroAudio } from '../game/audio';
 
 interface TownEntranceSceneProps {
   onEnterMainMap: () => void;
+  alreadyArrived?: boolean;
 }
 
 type ScenePhase = 'bus_travel' | 'disembark' | 'dialogue' | 'walkable';
@@ -192,26 +194,29 @@ function drawRuralBus(
   drawWheel(x + 71, y + 32);
 }
 
-export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
+export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: TownEntranceSceneProps) {
+  const pilotAssets=alreadyArrived?loadComicPilotAssets():null;
+  const continued=!!pilotAssets&&canContinuePilotArrival(pilotAssets);
+  const minY=continued?151:114,maxY=continued?153:144,maxX=continued?ARRIVAL_X:258;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onEnterRef = useRef(onEnterMainMap);
   onEnterRef.current = onEnterMainMap;
 
-  const [phase, setPhase] = useState<ScenePhase>('bus_travel');
+  const [phase, setPhase] = useState<ScenePhase>(continued?'disembark':'bus_travel');
   const [lineIdx, setLineIdx] = useState(0);
   const [bubblePos, setBubblePos] = useState<{ leftPct: number; bottomPct: number }>({
     leftPct: 70,
     bottomPct: 38,
   });
 
-  const phaseRef = useRef<ScenePhase>('bus_travel');
+  const phaseRef = useRef<ScenePhase>(continued?'disembark':'bus_travel');
   const lineIdxRef = useRef(0);
   const lineElapsedRef = useRef(0);
   const keysRef = useRef({ left: false, right: false, up: false, down: false });
   const playerRef = useRef({
-    x: 224,
-    y: 122,
-    facing: 'left' as 'left' | 'right',
+    x: continued?ARRIVAL_X:224,
+    y: continued?ARRIVAL_FEET-13:122,
+    facing: (continued?'right':'left') as 'left' | 'right',
     walking: false,
     walkTime: 0,
     targetX: null as number | null,
@@ -278,12 +283,13 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
   useEffect(() => {
     let rafId = 0;
     let lastT = performance.now();
-    let elapsed = 0;
+    let elapsed = continued?DISEMBARK_END_SEC:0;
     let scrollX = 0;
     let chugAccum = 0;
     let brakePlayed = false;
     let busX = 164;
-    let busGone = false;
+    let busGone = continued;
+    let exitElapsed=0;
 
     const tick = (now: number) => {
       const dt = Math.min(0.08, (now - lastT) / 1000);
@@ -346,7 +352,7 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
           setLineIdx(0);
           setBubblePos({
             leftPct: Math.max(18, Math.min(82, (playerRef.current.x / 320) * 100)),
-            bottomPct: Math.max(26, ((180 - playerRef.current.y) / 180) * 100 + 8),
+            bottomPct: continued?50:Math.max(26, ((180 - playerRef.current.y) / 180) * 100 + 8),
           });
           retroAudio.playComicVoice('villain');
         } else if (phaseRef.current === 'dialogue') {
@@ -368,16 +374,16 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
           const k = keysRef.current;
           let mx = (k.right ? 1 : 0) - (k.left ? 1 : 0);
           let my = (k.down ? 1 : 0) - (k.up ? 1 : 0);
-          const walkSpeed = 78;
+          const walkSpeed = continued?48:78;
 
-          if (mx !== 0 || my !== 0) {
+          if(enteredRef.current){p.walking=false;} else if (mx !== 0 || my !== 0) {
             p.targetX = null;
             p.targetY = null;
             const len = Math.hypot(mx, my);
             mx /= len;
             my /= len;
-            p.x = Math.max(6, Math.min(258, p.x + mx * walkSpeed * dt));
-            p.y = Math.max(114, Math.min(144, p.y + my * walkSpeed * dt));
+            p.x = Math.max(6, Math.min(maxX, p.x + mx * walkSpeed * dt));
+            p.y = Math.max(minY, Math.min(maxY, p.y + my * walkSpeed * dt));
             if (mx < 0) p.facing = 'left';
             if (mx > 0) p.facing = 'right';
             p.walking = true;
@@ -391,8 +397,8 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
               p.targetY = null;
               p.walking = false;
             } else {
-              p.x = Math.max(6, Math.min(258, p.x + (dx / dist) * walkSpeed * dt));
-              p.y = Math.max(114, Math.min(144, p.y + (dy / dist) * walkSpeed * dt));
+              p.x = Math.max(6, Math.min(maxX, p.x + (dx / dist) * Math.min(dist,walkSpeed * dt)));
+              p.y = Math.max(minY, Math.min(maxY, p.y + (dy / dist) * Math.min(dist,walkSpeed * dt)));
               if (dx < -0.3) p.facing = 'left';
               if (dx > 0.3) p.facing = 'right';
               p.walking = true;
@@ -405,8 +411,11 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
           if (p.x <= 18 && !enteredRef.current) {
             enteredRef.current = true;
             retroAudio.playUiClick();
-            onEnterRef.current();
-            return;
+          }
+          if(enteredRef.current){
+            p.walking=false;
+            exitElapsed+=dt;
+            if(!continued||exitElapsed>=.46){onEnterRef.current();return;}
           }
         }
       }
@@ -419,6 +428,12 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
           c.imageSmoothingEnabled = false;
           c.clearRect(0, 0, 320, 180);
 
+          if(continued&&pilotAssets?.launch){
+            c.drawImage(pilotAssets.launch,0,0,320,180);
+            const p=playerRef.current;
+            drawArrivalHero(c,pilotAssets,p.x,p.y+13,p.walking,p.walkTime,p.facing);
+            if(enteredRef.current){c.fillStyle='rgba(5,8,15,'+Math.min(1,exitElapsed/.38)+')';c.fillRect(0,0,320,180);}
+          }else{
           // Sky
           c.fillStyle = '#38bdf8';
           c.fillRect(0, 0, 320, 86);
@@ -617,6 +632,7 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
             c.fillRect(gx, 163, 4, 3);
             c.fillRect(gx + 12, 169, 3, 2);
           }
+          }
         }
       }
 
@@ -633,24 +649,25 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
       advanceDialogue();
       return;
     }
-    if (phaseRef.current !== 'walkable') return;
+    if (phaseRef.current !== 'walkable'||enteredRef.current) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const wx = ((e.clientX - rect.left) / rect.width) * 320;
     const wy = ((e.clientY - rect.top) / rect.height) * 180;
-    playerRef.current.targetX = Math.max(6, Math.min(258, wx));
-    playerRef.current.targetY = Math.max(114, Math.min(144, wy));
+    playerRef.current.targetX = Math.max(6, Math.min(maxX, wx));
+    playerRef.current.targetY = Math.max(minY, Math.min(maxY, wy- (continued?13:0)));
   };
 
   const activeLine = ENTRANCE_LINES[lineIdx];
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-[#0d1117] select-none overflow-hidden"
+      className="fixed inset-0 z-40 bg-[#0d1117] select-none overflow-hidden flex items-center justify-center"
       role="region"
       aria-label="Llegada en autobús a Villa Cuenca"
     >
+      <div className="relative" style={continued?{width:"min(100vw, 177.777vh)",height:"min(100vh, 56.25vw)"}:{width:"100%",height:"100%"}}>
       <canvas
         ref={canvasRef}
         width={320}
@@ -707,6 +724,7 @@ export function TownEntranceScene({ onEnterMainMap }: TownEntranceSceneProps) {
           </span>
         </div>
       )}
+      </div>
     </div>
   );
 }

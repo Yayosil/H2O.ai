@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ComicVoiceCharacter, retroAudio } from '../game/audio';
-import { loadComicPilotAssets, renderComicPilot } from '../game/comicPilot';
+import { loadComicPilotAssets, renderComicPilot, canContinuePilotArrival } from '../game/comicPilot';
 import { comicCuesCrossed } from '../game/comicAudio';
 import { CrayonTodoList } from './CrayonTodoList';
 
 interface IntroComicModalProps {
-  onComplete: () => void;
+  onComplete: (arrived: boolean) => void;
 }
 
 interface ComicBubble {
@@ -1091,9 +1091,9 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       setCanAdvance(false);
       setPanelIndex((prev) => prev + 1);
     } else {
-      onComplete();
+      onComplete(pilotRendered && canContinuePilotArrival(loadComicPilotAssets()));
     }
-  }, [canAdvance, isLastPanel, onComplete]);
+  }, [canAdvance, isLastPanel, onComplete, pilotRendered]);
 
   // Timed sequential narrative + character dialogue reveal + character voices (waits for user arrow click to advance)
   useEffect(() => {
@@ -1309,7 +1309,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
             <span key={p.id} className={`h-1.5 w-3 ${i === panelIndex ? 'bg-[#fef08a]' : i < panelIndex ? 'bg-[#73eff7]' : 'bg-[#475569]'}`} />
           ))}
         </div>
-        <button type="button" onClick={onComplete} className="absolute bottom-2 left-2 z-30 border border-[#64748b] bg-[#090c10]/90 px-2 py-1 text-xs text-white hover:bg-[#334155]">
+        <button type="button" onClick={() => onComplete(false)} className="absolute bottom-2 left-2 z-30 border border-[#64748b] bg-[#090c10]/90 px-2 py-1 text-xs text-white hover:bg-[#334155]">
           Saltar intro
         </button>
 

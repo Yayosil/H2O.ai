@@ -12,14 +12,17 @@ export interface ComicPilotAssets {
   launch?: HTMLImageElement;
   adult?: HTMLImageElement;
   bus?: HTMLImageElement;
+  arrivalIdle?: HTMLImageElement;
 }
+let cachedAssets:ComicPilotAssets|undefined;
 export function loadComicPilotAssets(): ComicPilotAssets {
+  if(cachedAssets)return cachedAssets;
   const load=(name:string)=>{
     const image=new Image();
     image.src=import.meta.env.BASE_URL+'art/intro/'+name+'.png';
     return image;
   };
-  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus')};
+  return cachedAssets={background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -71,6 +74,20 @@ export function oathPose(t:number){
     mother:t<5?0:t<10.6?1:t<13.2?2:3,
     lightning:t>=5&&t<5.18,
   };
+}
+export const ARRIVAL_FEET=166;
+export const ARRIVAL_X=156;
+export function canContinuePilotArrival(assets:ComicPilotAssets):boolean {
+  return !!assets.launch&&ready(assets.launch,320,180)&&!!assets.adult&&ready(assets.adult,400,300)&&!!assets.arrivalIdle&&ready(assets.arrivalIdle,100,100);
+}
+export function drawArrivalHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,x:number,y:number,walking:boolean,t:number,facing:'left'|'right'='right',scale=.85):boolean{
+  const a=assets.adult;if(!a||!ready(a,400,300))return false;
+  const size=Math.round(100*scale),top=Math.round(y-96*scale);
+  if(facing==='left'){ctx.save();ctx.translate(Math.round(x),0);ctx.scale(-1,1);x=0;}
+  if(!walking&&assets.arrivalIdle&&ready(assets.arrivalIdle,100,100))ctx.drawImage(assets.arrivalIdle,Math.round(x-size/2),top,size,size);
+  else ctx.drawImage(a,(walking?2+Math.floor(t*5)%2:2)*100,200,100,100,Math.round(x-size/2),top,size,size);
+  if(facing==='left')ctx.restore();
+  return true;
 }
 const ready=(image:HTMLImageElement,w:number,h:number)=>image.complete&&image.naturalWidth===w&&image.naturalHeight===h;
 
@@ -196,7 +213,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       }
     }else{
       if(p.busVisible)ctx.drawImage(assets.bus!,p.busX,91,150,74);
-      if(p.heroVisible)draw(2,p.heroWalking?2+Math.floor(elapsed*5)%2:2,p.heroX,166,.85);
+      if(p.heroVisible)drawArrivalHero(ctx,assets,p.heroX,ARRIVAL_FEET,p.heroWalking,elapsed);
       for(let i=0;i<5;i++){
         ctx.fillStyle='rgba(220,255,255,.45)';
         ctx.fillRect(224+(i*17+Math.floor(elapsed*8))%91,128+(i*9)%42,3,1);

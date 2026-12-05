@@ -49,3 +49,6 @@ Piloto opcional extendido a noticia, compra del traje y llegada rural mediante f
 
 ### Juramento por capas
 Capítulo 4 candidato con fondo de tormenta, doce poses y relámpago sincronizado. Los siete capítulos tienen ya montaje piloto; queda ajustar reposo de llegada y validar composición, sonido, controles y transición antes de promoverlo a versión principal.
+
+### Empalme de entrada
+Piloto enlazado con la escena de llegada jugable sin repetir el autobús; reposo con balde, sendero controlable y fundido al mapa. No cambia la llegada clásica ni la reanudación de partidas. Pendiente revisión en ejecución y aprobación artística antes de hacer del piloto la versión predeterminada.
