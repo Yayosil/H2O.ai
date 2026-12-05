@@ -52,3 +52,6 @@ Capítulo 4 candidato con fondo de tormenta, doce poses y relámpago sincronizad
 
 ### Empalme de entrada
 Piloto enlazado con la escena de llegada jugable sin repetir el autobús; reposo con balde, sendero controlable y fundido al mapa. No cambia la llegada clásica ni la reanudación de partidas. Pendiente revisión en ejecución y aprobación artística antes de hacer del piloto la versión predeterminada.
+
+### Interfaz
+Menú corporativo integrado. El creador ha aplazado la corrección integral del piloto de cinemática hasta completar contenido faltante; no convertirlo todavía en predeterminado. Siguientes: presentación de carga real, HUD e iconografía, paneles de mejoras, boletines y sonido de interfaz. Después pulido integral del prólogo.
