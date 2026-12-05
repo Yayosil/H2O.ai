@@ -292,3 +292,20 @@ ASAR con los recursos. La construcción final de NSIS falló porque el entorno n
 dispone de Wine; se entrega en su lugar la carpeta completa comprimida como ZIP
 portable. No utilizar el instalador NSIS parcial. El workflow de Windows prepara
 el instalador sin publicar un lanzamiento, sujeto a permisos de GitHub Actions.
+
+
+## Retorno al desarrollo activo · 4 de diciembre de 2026
+
+El creador confirma que su juego local funciona y no desea dedicar tiempo a
+versiones completas o nuevos instaladores durante el desarrollo activo. Conservar
+la base de escritorio ya preparada, pero desactivar el empaquetado por cada push;
+se mantiene su receta para futuras entregas. Continuar en el repositorio,
+sin pedir nuevas mediciones manuales de rendimiento.
+
+Prioridad inmediata: acarreador de agua de nivel 1. El código actual usa
+tres fases (`to_river`, `scooping`, `to_plot`) y dibuja al trabajador con
+rectángulos; solo indica agua cuando lleva carga y la entrega reduce la carga
+instantáneamente. Conservar el gag de gatear, sus 7 litros, velocidad, tiempos
+y contabilidad de extracción/refrigeración. Proponer un sprite coherente con
+el arte existente y un ciclo de ida, recogida, regreso y descarga visual.
+La propuesta visual necesita aprobación antes de instalar arte en el juego.

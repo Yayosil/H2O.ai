@@ -1,15 +1,5 @@
 name: H2O.AI Windows (candidata)
 on:
-  push:
-    branches: [visual-reboot-conceptual]
-    paths:
-      - 'desktop/**'
-      - 'src/**'
-      - 'public/**'
-      - 'package*.json'
-      - 'vite.config.ts'
-      - 'index.html'
-      - '.github/workflows/windows-desktop.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,10 +1,10 @@
 # Evolución de H2O.AI
 
-## Prioridad vigente · versión jugable para Windows
+## Prioridad vigente · desarrollo jugable en PC
 
 1. Revisar el mapa completo de la fase 3 en `docs/qa/pc-fase3`. Decidir la escala definitiva del empedrado en presencia de personajes y edificios. A sigue activa por defecto y B se prueba con `?ribera=pulida`.
 2. El creador acepta cerrar la medición manual de rendimiento: 59,75 FPS durante 60 s en Windows con diez parcelas y lluvia, recorriendo pueblo y cascada. No repetir mediciones manuales en esta etapa.
-3. Preparar el paquete independiente de Windows con una ubicación estable para los guardados y recuperación por JSON. Candidata de escritorio 0.3.1: [empaquetado](../desktop/README.md). La edición de navegador sigue disponible.
+3. Continuar el desarrollo jugable mediante GitHub y el entorno local que ya funciona. Se aparca el empaquetado independiente hasta una etapa de distribución; no generar instaladores por cada modificación. La [base de escritorio 0.3.1](../desktop/README.md) se conserva.
 4. Conservar el elenco y el prólogo mientras se valida el escenario. El desarrollo móvil queda fuera del alcance actual.
 
 ## Fase 3.1 · rendimiento aceptado por el creador
@@ -12,7 +12,7 @@
 - Auditoría de colisiones y controles completada en las escenas documentadas. Conservar estas pruebas al actualizar el escenario.
 - Windows físico: GTX 1060 3 GB, pantalla 1920 × 1080, viewport 1910 × 1069–1070, promedio 59,75 FPS, P95/P99 16,8 ms. El recorrido activo duró unos 50 de los 60 s. El alcance y límites están en CONTINUIDAD.md.
 - El creador solicita no prolongar el perfil de rendimiento y seguir con el desarrollo. No se fijan aún requisitos mínimos oficiales ni se afirma una certificación en todas las escenas.
-- Siguiente entrega: aplicación Windows independiente, importación/exportación del guardado y distribución interna de una candidata. Verificar funcionamiento del instalador, no reiterar el benchmark manual.
+- Siguiente entrega: animación y legibilidad del ciclo del acarreador de agua, con propuesta visual previa a su integración. No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
 - La aprobación artística de B sigue abierta.
 
 ## Punto de partida
