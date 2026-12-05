@@ -1,0 +1,40 @@
+# H2O.AI — Contrato de coherencia visual
+Fecha: 2026-12-05. Rama: visual-reboot-conceptual.
+
+## Fuentes de verdad
+1. Última decisión explícita del creador y este contrato.
+2. Sprites de producción aprobados en `public/art/reboot/`, identificados en `ASSET_BASELINE.json`. Son referencia visual obligatoria, no una descripción para reinterpretar.
+3. Biblia visual, CONTINUIDAD y HOJA-DE-RUTA. Los diagnósticos antiguos describen su fecha, no el estado actual.
+4. Propuestas pendientes nunca sustituyen arte aprobado.
+
+## Modelo bloqueado del protagonista
+Referencia primaria: `public/art/reboot/hero-motion.png` (frente, lateral y espalda; 720×450).
+Chaqueta y pantalón azul marino, mangas de chaqueta completas; camisa blanca visible en cuello y puños, corbata roja, zapatos marrones, pelo castaño puntiagudo, gafas azules con borde dorado sobre la cabeza; mochila marrón y correas según orientación. Cabeza grande, cuerpo compacto, contorno oscuro. No convertir la chaqueta en chaleco ni inventar ropa, rostro, peinado o accesorios. No confundir poses alternativas o recursos legacy con el canon.
+Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, hero-advanced. Celdas 180×150, pies (90,117), escala 1:3, altura normal ~29 unidades del mundo. El retrato deriva del sprite frontal.
+
+## Otros modelos
+- Don Paco: `paco-poses.png`, `paco-expresiones.png`; sombrero de paja, barba canosa, camisa azul y chaleco oliva. Mantener las escenas de pesca y paseo.
+- Habitantes: `npc-*-poses.png`; conservar identidad por ID, retratos y vestimenta.
+- Manifestantes: `protester-0..3.png`, `protester-front.png`, `protester-back.png`, `protester-rocks.png`; cuatro variantes, 88 poses, pies (60,117) en celdas 120×120. Rocas solo si opinión ≤ -90 y ataque activo.
+- Trabajadores: `hauler-lv1..6.png`, `cooling-lv1-2.png`, `cooling-lv3-4.png`, `cooling-lv5-6.png`. Conservar identidad y progresión aprobadas por nivel.
+- Escenario: familias villa-*, landscape-*, terrain-production, river/waterfall; mantener proporción del mundo, luz, perspectiva y estética retro-premium. No autoriza reemplazos.
+
+## Protocolo obligatorio de nuevas imágenes
+1. Abrir el PNG de producción relevante y, si existe, recuperar su hoja maestra aprobada. Enviar referencia visual real a la generación; nunca solo un prompt textual. Si falta, recuperar el repo o referencia antes de diseñar.
+2. Especificar rasgos invariantes, estado, vistas, escala, anclajes y animación. Pedir únicamente el cambio requerido.
+3. Comparar contra el canon: silueta, rostro, cabello, gafas, vestuario, paleta, proporciones, perspectiva, densidad de píxel y pies. Revisar poses a escala real del juego (no solo ampliadas). Si difiere, corregir antes de enseñar la propuesta.
+4. Solicitar aprobación de cualquier nuevo diseño o cambio visual. No integrar propuestas rechazadas; no volver a pedir aprobación de recursos ya aprobados.
+5. Separar arte de propuesta y PNG listo para el motor; recortar transparencia, anclajes, celdas, estados, fallback. Revisar en composición con el juego cuando sea posible.
+6. Añadir pruebas de selección, escala, estados y carga; si un recurso protegido cambia con permiso, actualizar su hash de manera deliberada y registrar motivo y decisión.
+7. Actualizar CONTINUIDAD y HOJA-DE-RUTA. Trabajar solo en rama de desarrollo. No alterar economía, guardados, IDs, Don Paco ni crear instaladores sin petición.
+
+## Decisiones recientes y puerta de entrada siguiente
+- Manifestantes terminados en 9449a70.
+- Fauna: propuestas terrestres, ribereñas e insectos presentadas; no integradas todavía. Conservar las especies existentes y sus umbrales ambientales.
+- Rechazo explícito: caricia del héroe con chaleco y mangas blancas enrolladas. **No usar esa hoja.**
+- Corrección presentada: 16 poses con chaqueta azul marino y mochila; caricia baja (conejo) y a media altura (ciervo), lateral y espalda. La interacción se activa por clic en animal terrestre tranquilo que no huya, sin ventajas económicas. Frase textual: «Te liberaré de esta pesadilla de agua».
+- La corrección visual se mantiene como propuesta pendiente de integración. La confirmación general de continuidad no implica que se haya probado en el juego.
+- No afirmar validación visual en vivo si el navegador no está disponible. No repetir benchmark de rendimiento aceptado ni generar distribución durante desarrollo.
+
+## Control automatizado
+`npm test` incluye comparación de huellas SHA-256 y dimensiones de los atlas protegidos. Esta comprobación detecta reemplazos accidentales; no valida por sí sola la calidad de nueva ilustración. El catálogo se actualiza únicamente al aprobar e integrar un nuevo canon.

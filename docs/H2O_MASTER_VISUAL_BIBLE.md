@@ -4,7 +4,7 @@
 
 La composición se evalúa en PC Windows con teclado y ratón. Priorizar siluetas legibles a escala de juego y continuidad entre el agua, los caminos y Villa Cuenca en pantallas de escritorio.
 
-**Estado:** propuesta de dirección artística para revisión del creador.  
+**Estado:** dirección retro-premium aprobada; contrato de modelos y referencias vigentes en [COHERENCIA_VISUAL.md](COHERENCIA_VISUAL.md).
 **Rama objetivo:** `visual-reboot-conceptual`  
 **Documento de continuidad:** leer también `docs/CONTINUIDAD.md` antes de intervenir el juego.  
 **Alcance de esta versión:** dirección artística, criterios de producción y prioridades. No sustituye todavía ningún PNG ni modifica la jugabilidad.
@@ -27,7 +27,7 @@ H2O debe conservar su humor absurdo y su personalidad, pero abandonar la aparien
 - Sátira integrada en los objetos, edificios, carteles, personajes y noticias.
 - Pixel art detallado y deliberado, no bloques geométricos usados como sustituto de ilustración.
 
-## 2. Diagnóstico técnico confirmado en la rama
+## 2. Diagnóstico histórico (v1, anterior a las renovaciones de personajes)
 
 La revisión del código y de los recursos de `visual-reboot-conceptual` confirma estas diferencias:
 

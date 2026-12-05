@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "baselineCommit": "9449a709ed3227425f27cf26fc5ee446f6795868",
+  "purpose": "Referencias integradas aprobadas; cambios deliberados requieren aprobación y actualización explícita del hash.",
+  "assets": [
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-motion.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "14b6aec98bd70ad45f12a6ecd7b91fab0da15b6379690dc01f5eb5387e35f343"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-advanced.png",
+      "width": 720,
+      "height": 300,
+      "sha256": "96247b85f21a7b55ff2c5c7b83099c0a6fd837f8d7ae4d707e57420eb9edc827"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-tools-front.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "3ac404eb748d07a1ad2b50055521a0cfb1cc0d0c89ae40f2e928105c0fc295c8"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-tools-back.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "5398c46852a205e873bd6885ef07323776744a60532feae3c0e8ef94af428fd0"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-tools-side.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "01b6082cf30fd261975d216d28154a04245e17d87f25f3b28c61fe66fca8f702"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-water-front.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "e7c2634972e79ffe3d5eaf88a1b5f2948b46e1cabd5647dba54d84200cebd9d1"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-water-back.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "757f081d6295f1ec79829e4c27e5b3dc9ba5e8d4c70a20d02a02a191fc59818c"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-water-side.png",
+      "width": 720,
+      "height": 450,
+      "sha256": "6a2db5e57925509ae09dbe80e46161c71b6b99ee66e24dd00c7746adec10c1f6"
+    },
+    {
+      "group": "don-paco",
+      "path": "public/art/reboot/paco-poses.png",
+      "width": 384,
+      "height": 288,
+      "sha256": "bbe8607ff48f701ff22784b3470ebfd5ea53ccbc32cc23a2f95109db7bbd30e6"
+    },
+    {
+      "group": "don-paco",
+      "path": "public/art/reboot/paco-expresiones.png",
+      "width": 256,
+      "height": 64,
+      "sha256": "8064eb154755f9bdb0e157ffa875b113408580cae1d4ab0c525c4f21f990eb81"
+    },
+    {
+      "group": "don-paco",
+      "path": "public/art/reboot/portrait-paco.png",
+      "width": 48,
+      "height": 48,
+      "sha256": "3091d5e0d927daf9e6eae3a020083d567c6220359f5cc487ef09c98ba41201d2"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-bruno-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "3b4900f14e6ea5268782feedb49c0dca8b1786809c8a3181a94e3843f4675acc"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-carmen-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "89acddb7058853afc818d722db1cbfd75748ea8b0d66c52c2a1a88cf19f5be12"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-inspectora-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "f6b159664059d423ff7e6abed3d6fa219af0199642e4c8a8fc0ca34ba43c528a"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-lucas-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "1c4f3e0fcb5385cd404cb2c00b46aafae9a61af2f343d8d02dd894162cad5348"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-mateo-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "99b35a9cec4945298e818cff6e640f1c601472ed346d3bf9c11c5f72365957e3"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-rosa-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "ca5af392783829455e6f572032db0465e00bbfffe3975b8da38058978c82b1eb"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-sofia-poses.png",
+      "width": 360,
+      "height": 96,
+      "sha256": "e135cc34a1e3dbe160f6ee8c9ee2b14c3186f3285df4b19ea6ff6a74983aaa12"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/portrait-inspectora.png",
+      "width": 48,
+      "height": 48,
+      "sha256": "73a42f22539397b2115b54206de46101e67863bba0cb84b27ca7fe303a011e06"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/portrait-lucas.png",
+      "width": 32,
+      "height": 32,
+      "sha256": "f3bc2f8788ef801f8a98d15dac3862fc53c988d1b81fb08b61e84306371b58d7"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-0.png",
+      "width": 720,
+      "height": 120,
+      "sha256": "c4e23a77f0339cdb8876913baba6a60120583301872c8ebfe0734e3885294135"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-1.png",
+      "width": 720,
+      "height": 120,
+      "sha256": "9b7c22702fee449d2c9586e19161c35fa91f9b39034091d3aeadfc1562c05a45"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-2.png",
+      "width": 720,
+      "height": 120,
+      "sha256": "6f030454d3d0d1e4a1710f7788638a30761f98d1521889e0c1e883248dde898a"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-3.png",
+      "width": 720,
+      "height": 120,
+      "sha256": "f7baf2563181e36b7af0d1b45adbf4b8643830d2fdcb0179551d2d01fdea0b7d"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-front.png",
+      "width": 720,
+      "height": 480,
+      "sha256": "2cdced7e1fd1f57faee7151c44d35e3642c34daa189acd789abccde3988e4715"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-back.png",
+      "width": 720,
+      "height": 480,
+      "sha256": "49307a8fee9cb6129cadfdf443fab15657a47c820ba1c1c942a23c1ee6855186"
+    },
+    {
+      "group": "manifestantes",
+      "path": "public/art/reboot/protester-rocks.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "3b7a24b0dde824134f10c1767f989f4e655c85b12aaa6ea05f08c5fce845c833"
+    },
+    {
+      "group": "acarreadores",
+      "path": "public/art/reboot/hauler-lv1.png",
+      "width": 288,
+      "height": 144,
+      "sha256": "f02012a75492e6076f5dde06f5624ceb24de81db7ecfad526c567038eb4215f0"
+    },
+    {
+      "group": "acarreadores",
+      "path": "public/art/reboot/hauler-lv2.png",
+      "width": 480,
+      "height": 192,
+      "sha256": "e1454f9b165cdca2923dbe7e12a7ce32e8d38c3958f64d4db4609d78ffd3dd34"
+    },
+    {
+      "group": "acarreadores",
+      "path": "public/art/reboot/hauler-lv3.png",
+      "width": 480,
+      "height": 192,
+      "sha256": "854b58f1dcca55ddc1f9d15dda4a9f46685dde4e3bf811912c868757c6585f6a"
+    },
+    {
+      "group": "acarreadores",
+      "path": "public/art/reboot/hauler-lv4.png",
+      "width": 360,
+      "height": 192,
+      "sha256": "56bb212b68a661d0afc088fb564094069aa028e2749be31f6ddc9f7a1f295773"
+    },
+    {
+      "group": "acarreadores",
+      "path": "public/art/reboot/hauler-lv5.png",
+      "width": 360,
+      "height": 192,
+      "sha256": "6f1a56c5469fdac6c5102a46ef8749f6d3512558a8ad7d93d0362d7cfc712cdf"
+    },
+    {
+      "group": "acarreadores",
+      "path": "public/art/reboot/hauler-lv6.png",
+      "width": 480,
+      "height": 192,
+      "sha256": "be929a46e638a97cb5030c23882ee45424545d72c1c052c68cd1f6be9053191e"
+    },
+    {
+      "group": "refrigeracion",
+      "path": "public/art/reboot/cooling-lv1-2.png",
+      "width": 480,
+      "height": 192,
+      "sha256": "11b5f9eadedb612cbdb96f1bcadeeaeeb87c9b4e5cb5af856b609403f22c6ea9"
+    },
+    {
+      "group": "refrigeracion",
+      "path": "public/art/reboot/cooling-lv3-4.png",
+      "width": 480,
+      "height": 192,
+      "sha256": "2f3419438f004e10a3ccbb7d3b72157ccdc9a8e17ba2001a1a034b9b0e139187"
+    },
+    {
+      "group": "refrigeracion",
+      "path": "public/art/reboot/cooling-lv5-6.png",
+      "width": 480,
+      "height": 192,
+      "sha256": "18c6e7aedc0998155f4c08df4c27160eea465e7179a5fd010e2f6b7996c484c1"
+    }
+  ]
+}
