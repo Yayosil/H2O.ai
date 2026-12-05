@@ -44,3 +44,5 @@ Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, he
 - Habitantes en sequía: 28 poses aprobadas por el creador el 5/12/2026, atlas npc-drought.png (4 columnas, 7 filas, celdas de 120×96). Orden Bruno, Carmen, Solís, Lucas, Mateo, Rosa, Sofía. Preocupación, calor, absurdo del oficio, indignación. Mantener los siete atlas sanos y Don Paco intactos.
 
 - Prólogo: storyboard de siete capítulos aprobado el 5/12/2026 con corrección del padre (cárdigan verde, sienes grises y bigote; sin goggles ni traje). Piloto de capítulo 1 con ocho poses y fondo separado, capítulo 4 con imagen corregida; activo con `?intro=piloto`. No sustituir el render general hasta comprobar composición y globos del piloto.
+
+- Incidente del prólogo: atlas experimental `public/art/intro/incident-actors.png` (400×300, 12 celdas de 100×100, tres filas niño, conejo, robot). Basado en storyboard aprobado y atlas de infancia; conservar diseño y escala. Capítulos 2–3 disponibles solo en piloto.

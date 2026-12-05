@@ -4,6 +4,7 @@ export interface ComicPilotAssets {
   background: HTMLImageElement;
   actors: HTMLImageElement;
   oath: HTMLImageElement;
+  incident?: HTMLImageElement;
 }
 export function loadComicPilotAssets(): ComicPilotAssets {
   const load=(name:string)=>{
@@ -11,13 +12,36 @@ export function loadComicPilotAssets(): ComicPilotAssets {
     image.src=import.meta.env.BASE_URL+'art/intro/'+name+'.png';
     return image;
   };
-  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected')};
+  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),incident:load('incident-actors')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
   return {kid:phase<1.2?0:phase<1.7?1:phase<2.3?2:3,
     robot: phase<.6?0:phase<2.6?1+Math.floor(elapsed*6)%2:3,
     robotX: 188+Math.round(9*Math.sin(elapsed*1.7))};
+}
+const clamp01=(v:number)=>Math.max(0,Math.min(1,v));
+/** Positions and sprite state tied to the existing sound cues, not frame rate. */
+export function incidentPose(t:number){
+  const leap=clamp01((t-3.55)/.60);
+  const flight=clamp01((t-4.15)/1.25);
+  const leaving=t>=4.95;
+  return {
+    kid:t<3.55?0:t<4.15?0:t<5.4?1:2,
+    rabbit:t<3.55?0:t<3.85?1:t<4.35?2:3,
+    rabbitX:leaving?168-(t-4.95)*43:t<3.55?105+Math.round(42*t/3.55):147+Math.round(21*leap),
+    rabbitY:t<3.55||leaving?154:154-Math.round(24*(t<=4.15?Math.sin(leap*Math.PI/2):1-clamp01((t-4.15)/.8))),
+    rabbitVisible:t<9,
+    robotX:188+Math.round(flight*91),
+    robotY:154-Math.round(38*Math.sin(flight*Math.PI))-Math.round(32*flight),
+    robot:t<4.15?0:1,
+    robotVisible:t<5.4,
+  };
+}
+export function robotDeathPose(t:number){
+  return {robot:t<4.3?0:t<5.7?2:3,kid:t<4.3?1:3,
+    splash:t>=4.3&&t<4.9,boom:t>=5.6&&t<6.18,
+    smoke:t>=5.6&&t<9.8};
 }
 const ready=(image:HTMLImageElement,w:number,h:number)=>image.complete&&image.naturalWidth===w&&image.naturalHeight===h;
 
@@ -39,6 +63,59 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     ctx.fillRect(48,155,36,2);ctx.fillRect(p.robotX-12,154,24,2);
     ctx.drawImage(assets.actors,p.kid*100,0,100,100,12,60,100,100);
     ctx.drawImage(assets.actors,p.robot*100,100,100,100,p.robotX-50,59,100,100);
+  }else if(panel==='rabbit_attack'||panel==='robot_death'){
+    if(!ready(assets.background,320,180)||!ready(assets.actors,400,200)||!assets.incident||!ready(assets.incident,400,300))return false;
+    const atlas=assets.incident;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(assets.background,0,0,320,180);
+    const actor=(row:number,frame:number,x:number,feet:number)=>{
+      ctx.drawImage(atlas,frame*100,row*100,100,100,Math.round(x-50),Math.round(feet-96),100,100);
+    };
+    const splash=(x:number,y:number,age:number)=>{
+      const p=clamp01(age/.6);
+      ctx.fillStyle='#d5faff';
+      for(let i=0;i<7;i++){
+        const dx=(i-3)*5,dy=12+Math.abs(i-3)*2;
+        ctx.fillRect(Math.round(x+dx*p),Math.round(y-dy*4*p*(1-p)),2,2);
+      }
+      ctx.fillStyle='#91e8fa';ctx.fillRect(x-Math.round(18*p),y+1,Math.round(36*p),1);
+    };
+    if(panel==='rabbit_attack'){
+      const p=incidentPose(elapsed);
+      if(elapsed<3.55)ctx.drawImage(assets.actors,0,0,100,100,12,60,100,100);
+      else actor(0,p.kid,62,156);
+      if(p.rabbitVisible){
+        if(elapsed>=4.95){
+          ctx.save();ctx.translate(Math.round(p.rabbitX),154);ctx.scale(-1,1);
+          actor(1,p.rabbit,0,0);ctx.restore();
+        }else actor(1,p.rabbit,p.rabbitX,p.rabbitY);
+      }
+      if(p.robotVisible)actor(2,p.robot,p.robotX,p.robotY);
+      if(elapsed>=4.15&&elapsed<4.38){
+        ctx.fillStyle='#fff2a1';ctx.fillRect(178,111,19,3);ctx.fillRect(186,102,3,20);
+        ctx.fillStyle='#ff9d4c';ctx.fillRect(182,106,3,3);ctx.fillRect(193,117,3,3);
+      }
+      if(elapsed>=5.4&&elapsed<6)splash(279,122,elapsed-5.4);
+    }else{
+      const p=robotDeathPose(elapsed);
+      actor(0,p.kid,62,156);
+      // Only the upper robot is visible above the waterline.
+      ctx.save();ctx.beginPath();ctx.rect(245,70,75,52);ctx.clip();
+      actor(2,p.robot,276,134);ctx.restore();
+      if(p.splash)splash(276,122,elapsed-4.3);
+      if(p.boom){
+        const age=elapsed-5.6;
+        ctx.fillStyle='#ffe581';
+        for(let i=0;i<9;i++){const a=i*Math.PI*2/9;ctx.fillRect(Math.round(276+Math.cos(a)*age*35),Math.round(99+Math.sin(a)*age*35),3,2);}
+      }
+      if(p.smoke){
+        const age=elapsed-5.6;
+        ctx.fillStyle='rgba(77,82,85,.65)';
+        for(let i=0;i<4;i++){const n=(age+i*.48)%1.8;ctx.fillRect(Math.round(270+n*5),Math.round(94-n*19),Math.round(6+n*4),Math.round(5+n*3));}
+      }
+      // The AA battery is ejected during the comic reactor-like explosion.
+      if(elapsed>=5.6&&elapsed<6.6){const b=elapsed-5.6;ctx.fillStyle='#e8b54b';ctx.fillRect(Math.round(278+b*34),Math.round(95-Math.sin(b*Math.PI)*42),7,3);}
+    }
   }else if(panel==='oath'){
     if(!ready(assets.oath,320,180))return false;
     ctx.imageSmoothingEnabled=false;ctx.drawImage(assets.oath,0,0,320,180);
