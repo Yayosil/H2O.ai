@@ -1,7 +1,8 @@
+import { getProtesterVisual } from '../protesterVisual';
 import { getVillagerVisual } from '../villagerVisual';
 import { getHaulerJumpLift, getHaulerVisual, hasHaulerArt } from '../haulerVisual';
 import type { CoolingPose } from '../coolingVisual';
-import type { HaulerEntity } from '../types';
+import type { HaulerEntity, ProtesterEntity, PlotConfig } from '../types';
 
 /**
  * Image-backed scene artwork. World coordinates and collision footprints
@@ -973,6 +974,35 @@ export class ConceptArt {
     const ready = this.draw(ctx, name, 0, 0, width, height);
     ctx.restore();
     return ready;
+  }
+
+  protester(ctx: CanvasRenderingContext2D, p: ProtesterEntity, time: number, builtPlots: readonly PlotConfig[]): boolean {
+    const pose = getProtesterVisual(p, time, builtPlots);
+    const sheet = this.get(pose.atlas);
+    if (!sheet || sheet.naturalWidth !== 720 || sheet.naturalHeight !== 120) return false;
+    const x = Math.round(p.x), y = Math.round(p.y + 1);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    if (!pose.facingRight) ctx.scale(-1, 1);
+    if (p.hitFlash > 0) ctx.filter = 'brightness(2)';
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, pose.frame * 120, 0, 120, 120, -20, -39, 40, 40);
+    ctx.restore();
+    // Lettering is drawn after reflection: short, legible and never mirrored.
+    if (pose.sign) {
+      ctx.fillStyle = '#693e35';
+      ctx.font = 'bold 4px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('H2O', (pose.facingRight ? 1 : -1) * pose.sign[0], pose.sign[1], 8);
+    }
+    ctx.restore();
+    return true;
   }
 
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number,

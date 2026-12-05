@@ -453,3 +453,28 @@ nuevas mediciones manuales de rendimiento.
 
 Siguiente: manifestantes, con gestos y pancartas legibles sin cambiar
 sus reglas de aparición ni desplazamiento; después, fauna.
+
+## Manifestantes · 5 de diciembre de 2026
+
+Aprobadas las cuatro variantes, con 24 poses en cuatro atlas RGBA de
+720 × 120: marcha, protesta y retirada (dos dibujos por estado). Se
+selecciona por ID, se orienta horizontalmente hacia la parcela construida
+o el regreso al pueblo y se conserva la cadencia diferenciada de cada
+estado. La retirada no dibuja pancarta; durante el boicot se conserva el
+indicador de alerta. La marca H2O se dibuja después de reflejar el sprite,
+sin invertir el texto; los mensajes de boicot existentes permanecen.
+Se conserva el dibujo procedural durante la carga y el destello al dispersar.
+Sin cambios en aparición, rutas, penalizaciones, opinión, interacción,
+colisiones ni guardados.
+
+Inspección de los cuatro atlas a escala reducida; npm ci --offline,
+26 tests aprobados, TypeScript y build Vite correctos (aviso habitual de
+tamaño del bundle). Pendiente comprobación en vivo por falta del binario
+Chromium; sin nuevo benchmark manual ni instalador.
+
+El creador aprueba estos diseños por ahora e identifica una carencia:
+poses de espalda en manifestantes y protagonista. Se añade el rediseño
+completo del protagonista (arte antiguo) y animación direccional frontal,
+lateral y posterior, además de ampliar las mismas orientaciones en los
+manifestantes. Prioridad siguiente: protagonista y orientación, antes de
+renovar el prólogo; después fauna. No se sustituye el protagonista todavía.

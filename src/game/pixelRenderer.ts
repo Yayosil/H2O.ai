@@ -4869,7 +4869,16 @@ export class PixelSceneRenderer {
     }
 
     // Protesters
+    const protestTargets = protesters.length ? SERVER_PLOTS.filter(cfg => state.plots[cfg.id]?.built) : [];
     for (const pr of protesters) {
+      if (this.conceptArt.protester(ctx, pr, this.blinkTimer, protestTargets)) {
+        if (pr.attacking && !pr.retreating && Math.floor(this.blinkTimer * 10 + pr.phase) % 2 === 0) {
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(Math.round(pr.x - 1), Math.round(pr.y - 35), 2, 4);
+          ctx.fillRect(Math.round(pr.x - 1), Math.round(pr.y - 30), 2, 1);
+        }
+        continue;
+      }
       const stride = Math.round(Math.sin(this.blinkTimer * 12 + pr.phase) * 1);
       const px = Math.round(pr.x - 4);
       const py = Math.round(pr.y - 10 + (pr.attacking ? Math.abs(stride) * -1 : stride * 0.5));
