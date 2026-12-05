@@ -282,6 +282,13 @@
       "width": 480,
       "height": 360,
       "sha256": "7272fb30390bc8412b96cbf625aa53a0f5a3841a0b93cfc2b13937553452f343"
+    },
+    {
+      "group": "fauna",
+      "path": "public/art/reboot/wildlife-drought.png",
+      "width": 480,
+      "height": 480,
+      "sha256": "525243f60af6db285757a0ce50938843ea5dfea00c1cfcc7c022a26cfba3ddb1"
     }
   ]
 }

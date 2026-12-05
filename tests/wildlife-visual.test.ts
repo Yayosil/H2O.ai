@@ -30,3 +30,26 @@ test('Cuatro nuevos atlas RGBA con 76 poses y dimensiones uniformes',()=>{
   assert.equal(png.readUInt32BE(16),w);assert.equal(png.readUInt32BE(20),h);assert.equal(png[25],6);
  }
 });
+
+test('Mortalidad individual progresiva, restos tardíos y recuperación sin cambios persistentes',async()=>{
+ const {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge}=await import('../src/game/wildlifeVisual.ts');
+ assert.equal(isDroughtCasualty('fish',0,.5),false);
+ assert.equal(isDroughtCasualty('fish',0,.48),true);
+ assert.equal(isDroughtCasualty('fish',1,.48),false);
+ assert.equal(isDroughtCasualty('fish',3,.4),false);
+ assert.deepEqual(droughtCorpsePose('fish',0,.48,0),{row:0,col:0});
+ assert.deepEqual(droughtCorpsePose('fish',1,.35,0),{row:0,col:3});
+ assert.deepEqual(droughtCorpsePose('fish',0,.1,0),{row:0,col:2});
+ assert.deepEqual(droughtCorpsePose('fish',0,.1,12),{row:2,col:3});
+ assert.deepEqual(droughtCorpsePose('rabbit',0,.1,12),{row:3,col:0});
+ assert.deepEqual(droughtCorpsePose('rabbit',1,.1,12),{row:1,col:1});
+ assert.equal(droughtCorpsePose('deer',0,.8,99),null);
+ assert.equal(droughtCorpsePose('gull',0,.1,99,false),null);
+ assert.deepEqual(droughtCorpsePose('gull',0,.1,0,true),{row:2,col:1});
+ assert.equal(advanceCorpseAge(10,false,1),0);
+ assert.equal(advanceCorpseAge(10,true,1),11);
+ const png=readFileSync('public/art/reboot/wildlife-drought.png');
+ assert.equal(png.readUInt32BE(16),480);
+ assert.equal(png.readUInt32BE(20),480);
+ assert.equal(png[25],6);
+});

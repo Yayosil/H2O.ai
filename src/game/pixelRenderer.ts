@@ -1,3 +1,4 @@
+import {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge,type MortalitySpecies} from './wildlifeVisual';
 import { landAlive,isShy,petEligible,petPose,landFrame,PET_DURATION,PET_SPEECH,type LandSpecies } from './wildlifeVisual';
 import { getRockEffect } from './protesterVisual';
 import { directionFromDelta, getHeroPose, updateDestination, type Destination } from './heroVisual';
@@ -619,6 +620,22 @@ export class PixelSceneRenderer {
     { x: 244, y: 426, vx: 6, vy: 0, phase: 0.5 },
     { x: 846, y: 54, vx: -5, vy: 0, phase: 2.7 },
   ];
+  private corpseAges=new Map<string,number>();
+  private ageCorpses(dt:number,river:number){
+    const groups:[MortalitySpecies,number][]=[['fish',this.fish.length],['duck',this.ducks.length],['frog',this.frogs.length],['rabbit',this.rabbits.length],['deer',this.deer.length],['gull',this.seagulls.length]];
+    for(const [species,count] of groups)for(let index=0;index<count;index++){
+      const key=species+index,dead=isDroughtCasualty(species,index,river,species==='gull'&&this.seagulls[index].mode==='fallen');
+      this.corpseAges.set(key,advanceCorpseAge(this.corpseAges.get(key)??0,dead,dt));
+    }
+  }
+  private drawDroughtCorpse(ctx:CanvasRenderingContext2D,species:MortalitySpecies,index:number,river:number,x:number,y:number,scale:number,fallen=false){
+    const pose=droughtCorpsePose(species,index,river,this.corpseAges.get(species+index)??0,fallen);
+    if(!pose)return false;
+    if(!this.conceptArt.wildlife(ctx,'wildlife-drought',pose.row,pose.col,x,y,scale,index%2===1)){
+      drawMatrix(ctx,species==='deer'?SPRITE_DEER_SKULL:species==='fish'?SPRITE_BONE:SPRITE_SMALL_BONE,x,y);
+    }
+    return true;
+  }
   private petHover: WildlifeEntity|null=null;
   private pet: { animal:WildlifeEntity; species:LandSpecies; elapsed:number; x:number;y:number }|null=null;
 
@@ -951,7 +968,8 @@ export class PixelSceneRenderer {
     };
 
     if (riverPct >= 0.4) {
-      for (const f of this.fish) {
+      for (const [index,f] of this.fish.entries()) {
+        if(isDroughtCasualty('fish',index,riverPct))continue;
         f.x += f.vx * dt;
         f.y += f.vy * dt;
         const { min: minFishX, max: maxFishX } = swimBounds(f.y);
@@ -992,6 +1010,7 @@ export class PixelSceneRenderer {
     }
 
     this.updateSeagulls(dt, riverPct, state.dayTime ?? 0.28, weather);
+    this.ageCorpses(dt,riverPct);
 
     // Lake bubbles (also boosted when rain hits the river)
     if (riverPct > 0.06) {
@@ -2444,7 +2463,8 @@ export class PixelSceneRenderer {
       } // fallback current and foam; wildlife remains independent of artwork
 
       if (riverPct >= 0.4 && waterW > 22) {
-        for (const f of this.fish) {
+        for (const [index,f] of this.fish.entries()) {
+          if(isDroughtCasualty('fish',index,riverPct))continue;
           const clampedY = Math.max(waterY + 14, Math.min(WORLD_H - 12, f.y));
           const bounds = illustratedRiver ? riverBounds(clampedY, riverPct) : { left: waterX, right: waterX + waterW };
           const clampedX = Math.max(bounds.left + 3, Math.min(bounds.right - 9, f.x));
@@ -2600,19 +2620,23 @@ export class PixelSceneRenderer {
       drawMatrix(ctx, SPRITE_FEATHER, 134, 366);
     }
 
-    if (riverPct < 0.24) {
-      drawMatrix(ctx, SPRITE_BONE, 72, 160);
-      drawMatrix(ctx, SPRITE_BONE, 122, 314);
-      drawMatrix(ctx, SPRITE_BONE, 84, 412);
+    // Bodies are drawn even with a fully dry channel; no duplicate living counterpart.
+    for(const [index,f] of this.fish.entries()){
+      if(!isDroughtCasualty('fish',index,riverPct))continue;
+      const y=Math.max(64,Math.min(WORLD_H-20,f.y));
+      const b=riverBounds(y,riverPct),full=riverBounds(y,1);
+      const x=riverPct>=.4?Math.max(b.left+4,Math.min(b.right-4,f.x)):index%2?full.right-10:full.left+10;
+      this.drawDroughtCorpse(ctx,'fish',index,riverPct,x,y,.11);
     }
-
-    for (const fr of this.frogs) {
-      if (riverPct >= 0.55) {
-        const hop = Math.max(0, Math.round(Math.sin(this.blinkTimer * 5 + fr.phase) * 2));
-        if(!this.conceptArt.wildlife(ctx,'wildlife-water',2,Math.floor(this.blinkTimer*3+fr.phase)%6,fr.x,fr.y-hop,.09))drawMatrix(ctx, SPRITE_FROG, fr.x, fr.y - hop);
-      } else if (riverPct < 0.45) {
-        drawMatrix(ctx, SPRITE_SMALL_BONE, fr.x, fr.y);
-      }
+    for(const [index,d] of this.ducks.entries()){
+      const y=Math.max(64,Math.min(WORLD_H-20,d.y)),full=riverBounds(y,1);
+      this.drawDroughtCorpse(ctx,'duck',index,riverPct,index%2?full.right-8:full.left+8,y,.13);
+    }
+    for(const [index,fr] of this.frogs.entries()){
+      if(riverPct>=.55){
+        const hop=Math.max(0,Math.round(Math.sin(this.blinkTimer*5+fr.phase)*2));
+        if(!this.conceptArt.wildlife(ctx,'wildlife-water',2,Math.floor(this.blinkTimer*3+fr.phase)%6,fr.x,fr.y-hop,.09))drawMatrix(ctx,SPRITE_FROG,fr.x,fr.y-hop);
+      }else this.drawDroughtCorpse(ctx,'frog',index,riverPct,fr.x,fr.y,.09);
     }
 
     // Subterranean Aquifer Drill Rig (at 168, 366) — scales visually Lv.1..8
@@ -4446,7 +4470,7 @@ export class PixelSceneRenderer {
         if(this.petHover===a&&!this.pet&&!a.fleeing){
           ctx.save();ctx.font='bold 7px monospace';ctx.textAlign='center';ctx.fillStyle='#10222a';ctx.fillRect(a.x-22,a.y-(species==='deer'?32:20),44,10);ctx.fillStyle='#f1e5c7';ctx.fillText('Acariciar',a.x,a.y-(species==='deer'?24:12));ctx.restore();
         }
-      }else if(riverPct<(species==='rabbit'?.38:.42))drawMatrix(ctx,species==='rabbit'?SPRITE_SMALL_BONE:SPRITE_DEER_SKULL,a.x,a.y);
+      }else this.drawDroughtCorpse(ctx,species,index,riverPct,a.x,a.y,species==='rabbit'?.13:.24);
     }
     // Insectos decorativos, menos abundantes al deteriorarse el valle.
     const insectCount=riverPct>=.75?12:riverPct>=.45?5:0;
@@ -5150,7 +5174,7 @@ export class PixelSceneRenderer {
       this.drawCornerBrackets(ctx, drawAx - 3, drawAy - (illustratedHero ? 19 : 2), illustratedHero ? 23 : 16, illustratedHero ? 33 : 16, '#73eff7', 'OPERADOR');
     }
 
-    this.renderSeagulls(ctx);
+    this.renderSeagulls(ctx,riverPct);
 
     for (const p of this.steam) {
       const progress = p.life / p.maxLife;
@@ -5221,8 +5245,8 @@ export class PixelSceneRenderer {
     ctx.globalAlpha = 1;
   }
 
-  private renderSeagulls(ctx: CanvasRenderingContext2D): void {
-    for (const g of this.seagulls) {
+  private renderSeagulls(ctx: CanvasRenderingContext2D,riverPct:number): void {
+    for (const [index,g] of this.seagulls.entries()) {
       const gx = Math.round(g.x);
       const gy = Math.round(g.y);
       const drawY = Math.round(g.y - g.alt);
@@ -5230,7 +5254,7 @@ export class PixelSceneRenderer {
       if (g.mode === 'fallen') {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
         ctx.fillRect(gx - 3, gy + 1, 7, 2);
-        drawMatrix(ctx, SPRITE_GULL_FALLEN, gx - 3, gy - 2);
+        this.drawDroughtCorpse(ctx,'gull',index,riverPct,gx,gy,.13,true);
         continue;
       }
 
