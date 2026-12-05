@@ -1,3 +1,4 @@
+import { getRockEffect } from './protesterVisual';
 import { directionFromDelta, getHeroPose, updateDestination, type Destination } from './heroVisual';
 import { ConceptArt, riverBounds } from './render/ConceptArt';
 import { drawCoolingAir, getCoolingVisual } from './coolingVisual';
@@ -4880,7 +4881,7 @@ export class PixelSceneRenderer {
     // Protesters
     const protestTargets = protesters.length ? SERVER_PLOTS.filter(cfg => state.plots[cfg.id]?.built) : [];
     for (const pr of protesters) {
-      if (this.conceptArt.protester(ctx, pr, this.blinkTimer, protestTargets)) {
+      if (this.conceptArt.protester(ctx, pr, this.blinkTimer, protestTargets,state.publicOpinion)) {
         if (pr.attacking && !pr.retreating && Math.floor(this.blinkTimer * 10 + pr.phase) % 2 === 0) {
           ctx.fillStyle = '#ef4444';
           ctx.fillRect(Math.round(pr.x - 1), Math.round(pr.y - 35), 2, 4);
@@ -4928,6 +4929,24 @@ export class PixelSceneRenderer {
           ctx.fillRect(Math.round(pr.x + 3), py - 4, 2, 2);
         }
       }
+    }
+
+    // Visual-only projectile synchronized to the existing protest attack cycle.
+    for(const pr of protesters){
+      const fx=getRockEffect(pr,protestTargets,state.publicOpinion);
+      if(!fx)continue;
+      ctx.save();ctx.globalAlpha=fx.impact?fx.fade:1;
+      if(fx.impact){
+        ctx.fillStyle='#c3b29b';
+        for(let i=0;i<5;i++){
+          const a=i*Math.PI*2/5,r=2+(1-fx.fade)*7;
+          ctx.fillRect(Math.round(fx.tx+Math.cos(a)*r),Math.round(fx.ty+Math.sin(a)*r),2,2);
+        }
+      }else{
+        ctx.fillStyle='#3d3936';ctx.fillRect(Math.round(fx.x),Math.round(fx.y),4,3);
+        ctx.fillStyle='#aaa29a';ctx.fillRect(Math.round(fx.x),Math.round(fx.y)-1,3,2);
+      }
+      ctx.restore();
     }
 
     // Playable Avatar

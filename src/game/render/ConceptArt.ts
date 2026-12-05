@@ -995,10 +995,14 @@ export class ConceptArt {
     return ready;
   }
 
-  protester(ctx: CanvasRenderingContext2D, p: ProtesterEntity, time: number, builtPlots: readonly PlotConfig[]): boolean {
-    const pose = getProtesterVisual(p, time, builtPlots);
-    const sheet = this.get(pose.atlas);
-    if (!sheet || sheet.naturalWidth !== 720 || sheet.naturalHeight !== 120) return false;
+  protester(ctx: CanvasRenderingContext2D, p: ProtesterEntity, time: number, builtPlots: readonly PlotConfig[], opinion=0): boolean {
+    const pose = getProtesterVisual(p, time, builtPlots,opinion);
+    let sheet=this.get(pose.atlas);
+    const valid=sheet&&sheet.naturalWidth===pose.columns*120&&sheet.naturalHeight===(pose.atlas===pose.fallbackAtlas?120:480);
+    if(!valid)sheet=this.get(pose.fallbackAtlas);
+    if(!sheet)return false;
+    const fallback=!valid;
+    if(fallback&&(sheet.naturalWidth!==720||sheet.naturalHeight!==120))return false;
     const x = Math.round(p.x), y = Math.round(p.y + 1);
     ctx.save();
     ctx.translate(x, y);
@@ -1007,18 +1011,18 @@ export class ConceptArt {
     ctx.ellipse(0, 0, 5, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.save();
-    if (!pose.facingRight) ctx.scale(-1, 1);
+    if (fallback?!pose.facingRight:pose.mirror) ctx.scale(-1, 1);
     if (p.hitFlash > 0) ctx.filter = 'brightness(2)';
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, pose.frame * 120, 0, 120, 120, -20, -39, 40, 40);
+    ctx.drawImage(sheet, (fallback?pose.fallbackFrame:pose.frame)*120, fallback?0:pose.row*120, 120, 120, -20, -39, 40, 40);
     ctx.restore();
     // Lettering is drawn after reflection: short, legible and never mirrored.
-    if (pose.sign) {
+    if (pose.sign && !fallback) {
       ctx.fillStyle = '#693e35';
       ctx.font = 'bold 4px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('H2O', (pose.facingRight ? 1 : -1) * pose.sign[0], pose.sign[1], 8);
+      ctx.fillText('H2O', (pose.mirror ? -1 : 1) * pose.sign[0], pose.sign[1], 8);
     }
     ctx.restore();
     return true;
