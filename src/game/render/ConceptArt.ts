@@ -924,7 +924,7 @@ export class ConceptArt {
 
   hauler(ctx: CanvasRenderingContext2D, h: HaulerEntity, level: number): boolean {
     if (!hasHaulerArt(level)) return false;
-    const columns = level === 1 ? 3 : 4;
+    const columns = level === 2 || level === 3 ? 4 : 3;
     const cellWidth = level === 1 ? 96 : 120;
     const cellHeight = level === 1 ? 72 : 96;
     const sheet = this.get('hauler-lv' + level);

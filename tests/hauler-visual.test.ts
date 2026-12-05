@@ -115,7 +115,7 @@ test('Los niveles 2 y 3 alternan pasos, recogida y descarga con cadencia propia'
   }
 });
 
-test('El renderizador carga los atlas por nivel y conserva 4–6 sin arte nuevo', async () => {
+test('El renderizador carga los atlas por nivel y conserva el nivel 6 sin arte nuevo', async () => {
   const { ConceptArt } = await import('../src/game/render/ConceptArt.ts');
   const art = new ConceptArt();
   const sheet = { naturalWidth: 480, naturalHeight: 192 };
@@ -136,6 +136,77 @@ test('El renderizador carga los atlas por nivel y conserva 4–6 sin arte nuevo'
   h.carriedLiters = 0;
   assert.equal(art.hauler(ctx, h, 3), true);
   assert.deepEqual(draws[1], [sheet, 360, 0, 120, 96, -20, -31, 40, 32]);
-  for (const level of [0, 4, 5, 6]) assert.equal(art.hauler(ctx, h, level), false);
+  for (const level of [0, 6]) assert.equal(art.hauler(ctx, h, level), false);
   assert.deepEqual(loads, ['hauler-lv2', 'hauler-lv3']);
+});
+
+test('Carrera y sprint mantienen capacidad, velocidad, recogida y descarga real', () => {
+  for (const [level, speed, liters, rate, duration] of [[4, 92, 17, 12, 0.24], [5, 114, 22, 15, 0.22]]) {
+    const h = worker();
+    assert.equal(getHaulerVisual(h, level).frame, 0);
+    h.animTime = 1.1 / rate;
+    assert.equal(getHaulerVisual(h, level).frame, 1);
+    h.phase = 'scooping';
+    assert.equal(getHaulerVisual(h, level).frame, 2);
+    const dry = worker();
+    markHaulerDelivery(dry, level);
+    assert.equal(dry.deliveryVisual, undefined);
+    h.phase = 'to_plot';
+    h.carriedLiters = liters;
+    h.animTime = 0;
+    assert.equal(getHaulerVisual(h, level).frame, 3);
+    h.animTime = 1.1 / rate;
+    assert.equal(getHaulerVisual(h, level).frame, 4);
+    markHaulerDelivery(h, level);
+    assert.equal(h.phase, 'to_plot');
+    assert.equal(h.carriedLiters, liters);
+    assert.equal(h.deliveryVisual?.remaining, duration);
+    h.phase = 'to_river';
+    h.carriedLiters = 0;
+    h.x -= 10;
+    h.facing = 'left';
+    advanceHaulerDeliveryVisual(h, duration - 0.11);
+    assert.deepEqual(getHaulerVisual(h, level), { frame: 5, x: 300, y: 200, facing: 'right' });
+    advanceHaulerDeliveryVisual(h, 0.06);
+    assert.equal(getHaulerVisual(h, level).frame, 1);
+    assert.ok(getHaulerVisual(h, level).x > h.x);
+    advanceHaulerDeliveryVisual(h, 0.06);
+    assert.equal(getHaulerVisual(h, level).x, h.x);
+    assert.equal(getHaulerSpecs(level).speed, speed);
+    assert.equal(getHaulerSpecs(level).carryLiters, liters);
+    const sheet = readFileSync(new URL('../public/art/reboot/hauler-lv'+level+'.png', import.meta.url));
+    assert.equal(sheet.readUInt32BE(16), 360);
+    assert.equal(sheet.readUInt32BE(20), 192);
+    assert.equal(sheet[25], 6);
+  }
+});
+
+test('El renderizador utiliza tres columnas para los corredores y refleja su dirección', async () => {
+  const { ConceptArt } = await import('../src/game/render/ConceptArt.ts');
+  const art = new ConceptArt();
+  const sheet = { naturalWidth: 360, naturalHeight: 192 };
+  const loader = art as unknown as { get: (name: string) => typeof sheet | undefined };
+  const loads: string[] = [];
+  loader.get = name => { loads.push(name); return sheet; };
+  const draws: unknown[][] = [];
+  const transforms: number[][] = [];
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, ellipse() {}, fill() {}, translate() {},
+    scale(...args: number[]) { transforms.push(args); },
+    drawImage(...args: unknown[]) { draws.push(args); },
+  } as unknown as CanvasRenderingContext2D;
+  const h = worker();
+  h.phase = 'to_plot';
+  h.carriedLiters = 17;
+  h.facing = 'left';
+  assert.equal(art.hauler(ctx, h, 4), true);
+  assert.deepEqual(draws[0], [sheet, 0, 96, 120, 96, -20, -31, 40, 32]);
+  assert.deepEqual(transforms, [[-1, 1]]);
+  markHaulerDelivery(h, 5);
+  h.phase = 'to_river';
+  h.carriedLiters = 0;
+  assert.equal(art.hauler(ctx, h, 5), true);
+  assert.deepEqual(draws[1], [sheet, 240, 96, 120, 96, -20, -31, 40, 32]);
+  assert.equal(art.hauler(ctx, h, 6), false);
+  assert.deepEqual(loads, ['hauler-lv4', 'hauler-lv5']);
 });

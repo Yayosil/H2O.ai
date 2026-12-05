@@ -356,3 +356,25 @@ no se ha comprobado el ciclo dentro del navegador porque falta Chromium en
 el entorno. No se han generado instaladores ni repetido benchmarks manuales.
 
 Siguiente: propuesta artística de niveles 4–5, carrera y sprint.
+
+## Acarreadores de niveles 4–5 · 4 de diciembre de 2026
+
+Diseños aprobados por el creador: nivel 4 corre con dos cubos mayores,
+nivel 5 esprinta con dos bidones reforzados e indicadores de agua visibles.
+Se conservan identidad, uniforme y expresión profesional. Se integran
+dos atlas RGBA de 360 × 192 con seis poses cada uno (zancada y recuperación,
+vacías y cargadas; recogida; descarga). Cadencia visual de 12 y 15 cambios
+de pose por segundo; elevación de la zancada puramente gráfica sobre la
+sombra. La descarga se ancla al evento real de entrega y recupera la posición
+de la simulación en 0,24/0,22 s, para reducir el desfase visual a mayor velocidad.
+Se mantienen los niveles 1–3 tal como se habían integrado y nivel 6 sigue
+usando el dibujo anterior.
+
+Sin cambios en velocidad (92/114), capacidad (17/22 L), rutas, economía,
+extracción, refrigeración, tiempos de simulación ni guardados. Verificación:
+npm ci --offline, 14 tests aprobados, TypeScript y build Vite correctos
+(con advertencia de tamaño del bundle). Se inspeccionaron los atlas a escala
+reducida; no se verificó el ciclo en vivo por falta del binario Chromium.
+No se generaron instaladores ni benchmarks manuales.
+
+Siguiente: propuesta artística del nivel 6, salto y capacidad de 30 L.

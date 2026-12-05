@@ -1478,7 +1478,7 @@ export default function App() {
             if (h.x < cornerPtX + 5 && Math.abs(h.y - cornerPtY) > 4) {
               stepToward(cornerPtX, cornerPtY);
             } else if (stepToward(plotPtX, plotPtY)) {
-              if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h);
+              if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h, p.tankLevel);
               h.carriedLiters = 0;
               h.phase = 'to_river';
             }
@@ -2048,7 +2048,7 @@ export default function App() {
               `+${Math.round(waterPctGain)}% H2O`,
               '#73eff7'
             );
-            if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h);
+            if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h, p.tankLevel);
             h.carriedLiters = 0;
             h.phase = 'to_river';
           }
