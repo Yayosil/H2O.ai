@@ -193,7 +193,7 @@ La interfaz actual tiene una identidad oscura de simulador tecnológico. Se cons
 - IBM Plex Mono para cuerpo, Chakra Petch para títulos y Press Start 2P reservado para acentos o marca.
 - Evitar que todos los paneles se conviertan en bloques brillantes: la interfaz debe acompañar, no dominar el escenario.
 
-La prioridad actual es escenario, personajes y cinemática. El rediseño completo del HUD queda para después de fijar esos estándares.
+La prioridad actual es el HUD y la iconografía, previa vista in-game y aprobación. El prólogo experimental se pulirá después de completar el contenido faltante. No introducir pantallas de carga.
 
 ## 9. Orden de trabajo
 
@@ -235,4 +235,4 @@ La prioridad actual es escenario, personajes y cinemática. El rediseño complet
 
 ---
 
-**Estado vigente.** Don Paco está integrado y aprobado provisionalmente. La decisión artística pendiente es adoptar B como variante de terreno predeterminada. Consultar `CONTINUIDAD.md` para el estado de cada fase.
+**Estado vigente.** Don Paco está integrado y aprobado provisionalmente; el elenco y la fauna están integrados. El orden y las decisiones actuales están en `DIRECTRICES-VIGENTES.md` y `CONTINUIDAD.md`. Las secciones de diagnóstico y planificación v1 son históricas.

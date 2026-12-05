@@ -1,0 +1,31 @@
+# H2O.AI — Directrices vigentes (auditoría 2026-12-05)
+
+Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHERENCIA_VISUAL.md, ASSET_BASELINE.json, CONTINUIDAD.md, HOJA-DE-RUTA.md y los cuatro documentos H2O_* de diseño y producción. En caso de conflicto prevalece la última decisión explícita del creador; una propuesta o diagnóstico antiguo no equivale a aprobación.
+
+## Invariantes
+- Rama visual-reboot-conceptual exclusivamente. Nunca modificar o fusionar main sin autorización. Codex/Work o herramientas disponibles pueden desarrollar; el creador usa su PC y navegador.
+- PC Windows, teclado/ratón, objetivo 1920×1080 y 60 FPS. Medición manual aceptada: 59,75 FPS, P95/P99 16,8 ms, recorrido activo de unos 50 s de 60. No repetir benchmarks manuales ni generar instaladores ahora. No desarrollo móvil.
+- Conservar economía, guardados, IDs de parcelas/estaciones/obstáculos, progresión, geometría y colisiones. Revisar separadamente cualquier cambio funcional. S1 gratuita, dos matas iniciales, préstamo del machete y diálogos/paseo de Don Paco intactos.
+- Pixel art retro-premium 2D cenital neo-rural latino. Contraste naturaleza y tecnología; tierra/verde/azul naturales, cian tecnológico, ámbar/rojo para alertas. Píxel nítido, anclaje de pies, escala, luz y contornos coherentes; no isometría. No llenar escenario de decoración.
+- Protagonista: traje azul marino, camisa blanca, corbata roja, pelo castaño puntiagudo, goggles azules dorados encima de la cabeza, mochila y zapatos marrones. Don Paco: sombrero de paja, barba canosa, camisa azul, chaleco oliva. Usar PNG de producción y contrato visual; proteger hashes y dimensiones; no modificar canon sin aprobación.
+- Sátira e ironía coherentes: humor del oficio, absurdo corporativo e institucional; no burlarse de víctimas ni sufrimiento animal. Conservar diálogos protegidos y tono narrativo.
+- HUD: identidad oscura tecnológica, cian información, verde salud/progreso, ámbar/rojo peligro; IBM Plex Mono, Chakra Petch y Press Start 2P según función. Priorizar legibilidad, jerarquía, campo visible y controles. Conservar semántica, métricas reales, objetivos, minimapa, accesos y mensajes; no inventar datos.
+
+## Flujo de aprobación — puerta obligatoria
+1. Leer el estado y documentación; abrir referencia de producción pertinente.
+2. Diseñar propuesta en candidato local/aislado, usando escenario, cámara, datos, resolución y comportamiento reales.
+3. Mostrar captura o vídeo in-game antes de publicar. Una composición ilustrativa o hoja de sprites es auxiliar, no evidencia de ejecución. Si no hay entorno visual, declarar bloqueo y no publicar el diseño.
+4. Esperar aprobación explícita; conservar versión anterior y no integrar candidato rechazado o pendiente. No pedir de nuevo aprobación de diseños ya aprobados.
+5. Integrar solo lo aprobado; ejecutar pruebas, tsc y build de verificación, verificar partida nueva y anterior si afecta progresión.
+6. Registrar alcance, aprobación, límites, archivos y commit. Separar pruebas automatizadas de validación visual en ejecución. No afirmar pruebas que no se hicieron.
+
+## Estado y prioridades
+- Elenco, trabajadores, protesta y fauna integrados; validación de ejecución de varias animaciones pendiente. No rehacer sin evidencia.
+- Ribera: A permanece predeterminada en el código, B se puede probar con ?ribera=pulida. Existe preferencia del creador por B; no consta cambio de valor predeterminado en los commits revisados. No alterar terreno en esta auditoría.
+- Prólogo: siete capítulos y llegada disponibles como piloto ?intro=piloto; el usuario observó múltiples problemas y aplazó pulido a después del contenido faltante. No aprobado definitivamente; no promover a versión predeterminada.
+- Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
+- Pantallas de carga descartadas explícitamente: no crear ni simular espera.
+- Próxima tarea: propuesta in-game de HUD e iconografía, luego paneles de construcción/mejoras, boletines y notificaciones, sonido y finalmente pulido de la cinemática. No comenzar diseños durante esta auditoría.
+
+## Control
+ASSET_BASELINE.json contiene el inventario protegido; las pruebas comparan dimensiones y SHA-256. Los documentos v1 de producción son referencia de identidad y criterios, no un estado actual. CONTINUIDAD.md conserva el historial y HOJA-DE-RUTA.md el orden de trabajo.

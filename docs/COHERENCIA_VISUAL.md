@@ -23,7 +23,7 @@ Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, he
 1. Abrir el PNG de producción relevante y, si existe, recuperar su hoja maestra aprobada. Enviar referencia visual real a la generación; nunca solo un prompt textual. Si falta, recuperar el repo o referencia antes de diseñar.
 2. Especificar rasgos invariantes, estado, vistas, escala, anclajes y animación. Pedir únicamente el cambio requerido.
 3. Comparar contra el canon: silueta, rostro, cabello, gafas, vestuario, paleta, proporciones, perspectiva, densidad de píxel y pies. Revisar poses a escala real del juego (no solo ampliadas). Si difiere, corregir antes de enseñar la propuesta.
-4. Solicitar aprobación de cualquier nuevo diseño o cambio visual. No integrar propuestas rechazadas; no volver a pedir aprobación de recursos ya aprobados.
+4. Mostrar cualquier nuevo diseño o cambio visual (incluido HUD y menú) en ejecución real, en candidato aislado antes de publicar; solicitar aprobación explícita. No integrar propuestas rechazadas o no aprobadas; no volver a pedir aprobación de recursos ya aprobados. Si no se puede ejecutar, informar del bloqueo.
 5. Separar arte de propuesta y PNG listo para el motor; recortar transparencia, anclajes, celdas, estados, fallback. Revisar en composición con el juego cuando sea posible.
 6. Añadir pruebas de selección, escala, estados y carga; si un recurso protegido cambia con permiso, actualizar su hash de manera deliberada y registrar motivo y decisión.
 7. Actualizar CONTINUIDAD y HOJA-DE-RUTA. Trabajar solo en rama de desarrollo. No alterar economía, guardados, IDs, Don Paco ni crear instaladores sin petición.

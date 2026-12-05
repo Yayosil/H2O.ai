@@ -1,5 +1,5 @@
 # H2O.AI
-Trabajar desde visual-reboot-conceptual. Leer docs/CONTINUIDAD.md y docs/HOJA-DE-RUTA.md antes de modificar el juego. La entrada actual es index.html → src/main.tsx → App.tsx. El HTML independiente conserva la edición clásica.
+Trabajar desde visual-reboot-conceptual. Leer docs/DIRECTRICES-VIGENTES.md, docs/CONTINUIDAD.md y docs/HOJA-DE-RUTA.md antes de modificar el juego. La entrada actual es index.html → src/main.tsx → App.tsx. El HTML independiente conserva la edición clásica.
 
 Conservar los diálogos de Don Paco, el préstamo del machete al finalizar el paseo, las dos matas de S1 y su construcción gratuita. Mantener IDs de parcelas y obstáculos para cargar partidas anteriores.
 
@@ -19,3 +19,9 @@ Antes de proponer, generar o editar cualquier recurso visual, leer docs/COHERENC
 
 ## Tono narrativo obligatorio
 Mantener la sátira y la ironía en todas las situaciones, incluso durante el deterioro ambiental extremo. Evitar que el juego se convierta en una experiencia uniformemente depresiva: contrastar las consecuencias reales con humor visual, contradicciones absurdas, humor seco y reacciones propias del oficio y personalidad de cada personaje. La burla apunta a la hipocresía institucional, corporativa y a la normalización de lo absurdo; no a las víctimas ni al sufrimiento animal. Alternar momentos cómicos y emotivos sin convertir cada frase en un chiste. Conservar los diálogos y acciones ya protegidos de Don Paco.
+
+## Puerta obligatoria de aprobación visual
+Para cualquier diseño nuevo de arte, HUD, interfaz o cinemática: usar el mapa y los datos reales del juego, preparar una vista in-game en un candidato local o entorno de prueba aislado (sin publicar ni cambiar la versión predeterminada), mostrarla al creador antes de integrar y esperar aprobación explícita. Una composición estática, mockup o captura generada no equivale a ejecución real. Si no hay navegador disponible, indicar el bloqueo y no publicar el diseño. Las hojas de sprites son auxiliares. Registrar la aprobación y la revisión real por separado; las pruebas automatizadas no sustituyen la aprobación artística. No repetir aprobaciones ya otorgadas.
+
+## Alcance activo
+PC Windows, teclado y ratón, objetivo 1920×1080 y 60 FPS; no desarrollo móvil, instaladores ni nuevos benchmarks manuales durante esta fase. No introducir pantallas de carga ni esperas artificiales: el juego carga inmediatamente según el creador. Próxima etapa: propuestas in-game de HUD e iconografía; luego paneles, boletines y audio. Mantener el prólogo candidato hasta el pulido integral posterior. El menú renovado está publicado sin aprobación visual: no considerarlo aprobado y no extender su diseño por defecto a otras pantallas.
