@@ -403,3 +403,29 @@ manuales ni instaladores.
 
 Siguiente prioridad: completar los personajes y fauna restantes de Villa
 Cuenca revisando anclaje, capas y coherencia con los pilotos aprobados.
+
+## Sopladores de niveles 1–6 · 5 de diciembre de 2026
+
+El creador aprueba los seis diseños, con más urgencia en los niveles 1–4
+y una expresión profesional. Tres atlas RGBA de 480 × 192 (24 poses,
+cuatro por nivel) conservan la escala de los trabajadores y el anclaje
+original de cada parcela. Los niveles 1–2 se inclinan al soplar, con
+inhalación, exhalación y recuperación; 3–4 agitan uno y dos abanicos,
+respectivamente; 5–6 manejan un ventilador USB y otro industrial recargable.
+Cadencias visuales de 1,2/1,6/2/2,5/0,8/0,65 ciclos por segundo, desfasadas
+entre parcelas. Las corrientes de aire nacen de la boca o del equipo,
+sincronizadas con el gesto manual o sostenidas en los eléctricos.
+Se conserva el dibujo anterior como alternativa durante la carga de los PNG.
+
+No se modifican efectos de refrigeración, precios, consumo, calor,
+progresión, geometría, IDs ni guardados. Se inspeccionaron los tres atlas
+a escala reducida. Verificación: npm ci, 20 tests aprobados, TypeScript
+y build Vite correctos (advertencia habitual sobre tamaño del bundle).
+Los tests cubren selección de celdas, ritmo, emisión de aire, dirección,
+anclaje y alternativa de render. No se ha observado aún el ciclo dentro
+del navegador porque falta el binario de Chromium. Sin instaladores ni
+nuevos benchmarks manuales.
+
+Siguiente prioridad: revisar habitantes y manifestantes de Villa Cuenca,
+su lenguaje corporal y sus capas en el escenario; después, fauna y
+continuidad de animaciones antes de renovar las viñetas del prólogo.

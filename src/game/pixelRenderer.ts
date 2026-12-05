@@ -1,4 +1,5 @@
 import { ConceptArt, riverBounds } from './render/ConceptArt';
+import { drawCoolingAir, getCoolingVisual } from './coolingVisual';
 import { TerrainArt } from './render/TerrainArt';
 import {
   ActiveNpcDialogue,
@@ -2975,77 +2976,82 @@ export class PixelSceneRenderer {
     if (cool >= 1) {
       const sx = Math.min(cfg.x + cfg.w - 4, bx + bw + 2);
       const sy = by + bh - 10;
-      const cycle = this.blinkTimer * (cool >= 5 ? 16 : cool >= 3 ? 9 : 5.5) + cfg.index;
-      const puff = Math.sin(cycle) > 0;
-      const shirtCol = cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8';
+      const pose = getCoolingVisual(cool, this.blinkTimer, cfg.index);
+      if (pose && this.conceptArt.coolingWorker(ctx, pose, sx, sy + 10)) {
+        drawCoolingAir(ctx, pose, sx, sy + 10, this.blinkTimer, cfg.index);
+      } else {
+        const cycle = this.blinkTimer * (cool >= 5 ? 16 : cool >= 3 ? 9 : 5.5) + cfg.index;
+        const puff = Math.sin(cycle) > 0;
+        const shirtCol = cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8';
 
-      const illustratedFan = cool >= 3 && cool <= 4 &&
-        this.conceptArt.fieldSprite(ctx, 'worker-fan', sx, sy + 10, 16, 22, false);
-      if (!illustratedFan) {
-        // Shadow + NPC body (facing left toward building)
-        ctx.fillStyle = 'rgba(0,0,0,0.42)';
-        ctx.fillRect(sx - 3, sy + 9, 7, 2);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(sx - 2, sy + 7, 2, 2);
-        ctx.fillRect(sx + 1, sy + 7, 2, 2);
-        ctx.fillStyle = shirtCol;
-        ctx.fillRect(sx - 2, sy + 3, 5, 4);
-        // Head + hair
-        ctx.fillStyle = '#3a261e';
-        ctx.fillRect(sx - 2, sy - 1, 5, 2);
-        ctx.fillStyle = '#f4ccb8';
-        ctx.fillRect(sx - 2, sy + 1, 4, 2);
-        ctx.fillStyle = '#181e28';
-        ctx.fillRect(sx - 2, sy + 1, 1, 1);
-      }
-
-      if (cool <= 2) {
-        // Blowing with mouth: puffed cheek + air puffs
-        if (puff) {
-          ctx.fillStyle = '#fda4af';
-          ctx.fillRect(sx - 3, sy + 2, 1, 1);
-          ctx.fillStyle = '#73eff7';
-          ctx.fillRect(sx - 6, sy + 1, 2, 1);
-          ctx.fillRect(sx - 9, sy + 2, 2, 1);
-        } else {
-          ctx.fillStyle = '#bae6fd';
-          ctx.fillRect(sx - 5, sy + 2, 1, 1);
-        }
-      } else if (cool <= 4) {
-        // Waving folding hand fan (abanico)
+        const illustratedFan = cool >= 3 && cool <= 4 &&
+          this.conceptArt.fieldSprite(ctx, 'worker-fan', sx, sy + 10, 16, 22, false);
         if (!illustratedFan) {
-          const fanY = sy + 2 + (puff ? -2 : 1);
+          // Shadow + NPC body (facing left toward building)
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.fillRect(sx - 3, sy + 9, 7, 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(sx - 2, sy + 7, 2, 2);
+          ctx.fillRect(sx + 1, sy + 7, 2, 2);
+          ctx.fillStyle = shirtCol;
+          ctx.fillRect(sx - 2, sy + 3, 5, 4);
+          // Head + hair
+          ctx.fillStyle = '#3a261e';
+          ctx.fillRect(sx - 2, sy - 1, 5, 2);
+          ctx.fillStyle = '#f4ccb8';
+          ctx.fillRect(sx - 2, sy + 1, 4, 2);
+          ctx.fillStyle = '#181e28';
+          ctx.fillRect(sx - 2, sy + 1, 1, 1);
+        }
+
+        if (cool <= 2) {
+          // Blowing with mouth: puffed cheek + air puffs
+          if (puff) {
+            ctx.fillStyle = '#fda4af';
+            ctx.fillRect(sx - 3, sy + 2, 1, 1);
+            ctx.fillStyle = '#73eff7';
+            ctx.fillRect(sx - 6, sy + 1, 2, 1);
+            ctx.fillRect(sx - 9, sy + 2, 2, 1);
+          } else {
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(sx - 5, sy + 2, 1, 1);
+          }
+        } else if (cool <= 4) {
+          // Waving folding hand fan (abanico)
+          if (!illustratedFan) {
+            const fanY = sy + 2 + (puff ? -2 : 1);
+            ctx.fillStyle = '#f4ccb8';
+            ctx.fillRect(sx - 4, sy + 4, 2, 1);
+            ctx.fillStyle = '#fcd34d';
+            ctx.fillRect(sx - 6, fanY, 3, 3);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(sx - 5, fanY + 1, 1, 2);
+          }
+          ctx.fillStyle = puff ? '#73eff7' : '#38bdf8';
+          ctx.fillRect(sx - 9, sy + 1, 2, 1);
+          ctx.fillRect(sx - 11, sy + 4, 2, 1);
+        } else {
+          // Rechargeable handheld fan with spinning blades & battery LED
           ctx.fillStyle = '#f4ccb8';
           ctx.fillRect(sx - 4, sy + 4, 2, 1);
-          ctx.fillStyle = '#fcd34d';
-          ctx.fillRect(sx - 6, fanY, 3, 3);
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(sx - 5, fanY + 1, 1, 2);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(sx - 5, sy + 4, 1, 3); // handle
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(sx - 5, sy + 6, 1, 1); // charge LED
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(sx - 7, sy + 1, 3, 3); // fan head
+          ctx.fillStyle = '#73eff7';
+          if (puff) {
+            ctx.fillRect(sx - 7, sy + 2, 3, 1);
+          } else {
+            ctx.fillRect(sx - 6, sy + 1, 1, 3);
+          }
+          // Strong cool air stream
+          const wave = Math.floor(this.blinkTimer * 18 + cfg.index) % 4;
+          ctx.fillStyle = '#73eff7';
+          ctx.fillRect(sx - 9 - wave, sy + 1, 3, 1);
+          ctx.fillRect(sx - 11 - ((wave + 2) % 4), sy + 3, 3, 1);
         }
-        ctx.fillStyle = puff ? '#73eff7' : '#38bdf8';
-        ctx.fillRect(sx - 9, sy + 1, 2, 1);
-        ctx.fillRect(sx - 11, sy + 4, 2, 1);
-      } else {
-        // Rechargeable handheld fan with spinning blades & battery LED
-        ctx.fillStyle = '#f4ccb8';
-        ctx.fillRect(sx - 4, sy + 4, 2, 1);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(sx - 5, sy + 4, 1, 3); // handle
-        ctx.fillStyle = '#34d399';
-        ctx.fillRect(sx - 5, sy + 6, 1, 1); // charge LED
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(sx - 7, sy + 1, 3, 3); // fan head
-        ctx.fillStyle = '#73eff7';
-        if (puff) {
-          ctx.fillRect(sx - 7, sy + 2, 3, 1);
-        } else {
-          ctx.fillRect(sx - 6, sy + 1, 1, 3);
-        }
-        // Strong cool air stream
-        const wave = Math.floor(this.blinkTimer * 18 + cfg.index) % 4;
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(sx - 9 - wave, sy + 1, 3, 1);
-        ctx.fillRect(sx - 11 - ((wave + 2) % 4), sy + 3, 3, 1);
       }
     }
 

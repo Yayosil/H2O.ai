@@ -1,4 +1,5 @@
 import { getHaulerJumpLift, getHaulerVisual, hasHaulerArt } from '../haulerVisual';
+import type { CoolingPose } from '../coolingVisual';
 import type { HaulerEntity } from '../types';
 
 /**
@@ -943,6 +944,22 @@ export class ConceptArt {
     const height = cellHeight / 3;
     ctx.drawImage(sheet, (pose.frame % columns) * cellWidth, Math.floor(pose.frame / columns) * cellHeight,
       cellWidth, cellHeight, -width / 2, 1 - height - Math.round(lift), width, height);
+    ctx.restore();
+    return true;
+  }
+
+  coolingWorker(ctx: CanvasRenderingContext2D, pose: CoolingPose, x: number, baseY: number): boolean {
+    const sheet = this.get(pose.atlas);
+    if (!sheet || sheet.naturalWidth !== 480 || sheet.naturalHeight !== 192) return false;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(baseY));
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 6, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.scale(-1, 1); // Face the rack to the left.
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, pose.frame * 120, pose.row * 96, 120, 96, -20, -31, 40, 32);
     ctx.restore();
     return true;
   }

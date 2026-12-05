@@ -12,11 +12,11 @@
 - Auditoría de colisiones y controles completada en las escenas documentadas. Conservar estas pruebas al actualizar el escenario.
 - Windows físico: GTX 1060 3 GB, pantalla 1920 × 1080, viewport 1910 × 1069–1070, promedio 59,75 FPS, P95/P99 16,8 ms. El recorrido activo duró unos 50 de los 60 s. El alcance y límites están en CONTINUIDAD.md.
 - El creador solicita no prolongar el perfil de rendimiento y seguir con el desarrollo. No se fijan aún requisitos mínimos oficiales ni se afirma una certificación en todas las escenas.
-- Acarreadores de niveles 1–6: serie de arte aprobada e integrada, con pruebas automatizadas. Siguiente entrega: personal y fauna restantes de Villa Cuenca (apartado 2). No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
+- Acarreadores de niveles 1–6: serie de arte aprobada e integrada, con pruebas automatizadas. Sopladores de niveles 1–6: 24 poses aprobadas e integradas. Siguiente entrega: habitantes, manifestantes y fauna restantes de Villa Cuenca (apartado 2). No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
 - La aprobación artística de B sigue abierta.
 
 ## Punto de partida
-La partida inicial permite construir S1 gratis y avanzar hasta S4 con ingresos del juego. La prueba económica usó reloj acelerado. Lucas y Solís tienen sprites de cuerpo entero y se verificaron sus encuentros en Chromium. Hay arte integrado para parte de la fauna y para el soplador de niveles 3–4. El registro de continuidad recoge el alcance de cada prueba.
+La partida inicial permite construir S1 gratis y avanzar hasta S4 con ingresos del juego. La prueba económica usó reloj acelerado. Lucas y Solís tienen sprites de cuerpo entero y se verificaron sus encuentros en Chromium. Hay arte integrado para parte de la fauna y para los seis niveles de sopladores. El registro de continuidad recoge el alcance de cada prueba.
 
 ## 1. Hacer visible el trabajo del agua
 Niveles 1–6 implementados: ida con recipiente vacío, recogida, regreso cargado y descarga sincronizada con la entrega real. Nivel 1 gatea; nivel 2 camina con un cubo; nivel 3 camina rápido con dos; nivel 4 corre con dos cubos grandes y nivel 5 esprinta con bidones reforzados; nivel 6 salta con un depósito dorsal y manguera. Los tests verifican las poses, su cadencia y la separación entre render y simulación; queda pendiente observar el ciclo en ejecución cuando se disponga del navegador. La serie de 42 poses queda integrada; se continúa con los personajes y fauna restantes del apartado 2. El transporte se repite y explica qué se compró con la mejora.
@@ -24,7 +24,7 @@ Niveles 1–6 implementados: ida con recipiente vacío, recogida, regreso cargad
 Dos opciones si cuesta entender la entrega: animar el recipiente y el depósito, o añadir un aviso contextual. Empezar por la animación para mantener libre el HUD. Probar el aviso solo si la transferencia aún pasa inadvertida. Revisar a velocidad normal si la espera hasta S2 se entiende y resulta interesante antes de proponer cambios de precio.
 
 ## 2. Leer Villa Cuenca en movimiento
-Completar personal y fauna restantes. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
+Con los seis niveles de acarreo y refrigeración integrados, revisar habitantes, manifestantes y fauna restantes. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
 
 ## 3. Renovar el prólogo
 Conservar los siete capítulos, sus diálogos y su temporización. Llevar primero una viñeta completa a escritorio para comprobar composición, globos y controles; reutilizar lo aprendido en las otras seis. Validar la transición del traje y el protagonista desde el autobús hasta el mapa.
