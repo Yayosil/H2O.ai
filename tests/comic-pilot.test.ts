@@ -124,3 +124,49 @@ test('Llegada: el reposo conserva el ancla final de la viñeta y exige recursos 
   const b=readFileSync('public/art/intro/arrival-idle.png');
   assert.equal(b.readUInt32BE(16),100);assert.equal(b.readUInt32BE(20),100);assert.equal(b[25],6);
 });
+
+test('El candidato de llegada usa directamente el atlas jugable y mantiene ancla y ciclo',()=>{
+  const img=(w:number,h:number)=>({complete:true,naturalWidth:w,naturalHeight:h} as HTMLImageElement);
+  const a={background:img(320,180),actors:img(400,200),oath:img(320,180),adult:img(400,300),arrivalIdle:img(100,100),canonicalHero:img(720,450)};
+  const calls:unknown[][]=[];
+  const ctx={drawImage(...args:unknown[]){calls.push(args)},save(){},restore(){},translate(...args:unknown[]){calls.push(args)},scale(){}} as unknown as CanvasRenderingContext2D;
+  assert.equal(drawArrivalHero(ctx,a,ARRIVAL_X,ARRIVAL_FEET,true,.25),true);
+  assert.deepEqual(calls[0],[ARRIVAL_X,ARRIVAL_FEET]);
+  assert.equal(calls[1][0],a.canonicalHero);
+  assert.equal(calls[1][1],360);
+  assert.equal(calls[1][2],150);
+  assert.equal(calls[2][0],a.arrivalIdle);
+});
+
+test('Carretera: entrada y salida hacia la derecha, parada y descenso en acera',async()=>{
+  const {roadArrivalPose,ROAD_BUS}=await import('../src/game/comicPilot.ts');
+  const poses=Array.from({length:151},(_,i)=>roadArrivalPose(i/10));
+  assert.ok(poses.every((p,i)=>i===0||p.busX>=poses[i-1].busX));
+  assert.equal(roadArrivalPose(0).busX,-ROAD_BUS.width);
+  assert.equal(roadArrivalPose(2.4).busX,ROAD_BUS.stopX);
+  assert.equal(roadArrivalPose(5.3).busX,ROAD_BUS.stopX);
+  assert.equal(roadArrivalPose(3).doorOpen,true);
+  assert.equal(roadArrivalPose(3).heroVisible,false);
+  assert.equal(roadArrivalPose(3.8).heroWalking,true);
+  assert.equal(roadArrivalPose(6).doorOpen,false);
+  assert.equal(roadArrivalPose(5.4).heroFeet,ARRIVAL_FEET);
+  assert.equal(roadArrivalPose(5.4).heroX,ARRIVAL_X);
+  assert.equal(roadArrivalPose(9.65).busVisible,false);
+  assert.ok(roadArrivalPose(9.65).busX>320);
+  const b=readFileSync('public/art/intro/launch-road-bg.png');
+  assert.equal(b.readUInt32BE(16),640);assert.equal(b.readUInt32BE(20),360);
+});
+
+test('Llegada: velocidad continua al detenerse, puerta gradual y descenso antes de partir',async()=>{
+  const {roadArrivalPose,ROAD_BUS}=await import('../src/game/comicPilot.ts');
+  assert.ok(roadArrivalPose(2.39).speed<1);
+  assert.equal(roadArrivalPose(2.4).speed,0);
+  assert.equal(roadArrivalPose(ROAD_BUS.departAt).speed,0);
+  assert.ok(roadArrivalPose(2.85).door>0&&roadArrivalPose(2.85).door<1);
+  assert.equal(roadArrivalPose(3.1).door,1);
+  assert.equal(roadArrivalPose(3.6).heroFront,true);
+  assert.equal(roadArrivalPose(4.1).heroFeet,ARRIVAL_FEET);
+  assert.equal(roadArrivalPose(4.5).heroFront,false);
+  assert.equal(roadArrivalPose(5.5).heroX,ARRIVAL_X);
+  assert.equal(roadArrivalPose(ROAD_BUS.departAt).door,0);
+});

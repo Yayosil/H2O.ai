@@ -15,3 +15,16 @@ test('Los efectos se disparan una vez al cruzar su tiempo, incluso al saltar fot
   assert.deepEqual(comicCuesCrossed('rabbit_attack',4.3,6),['splash']);
   assert.deepEqual(comicCuesCrossed('robot_death',4.3,5),['explosion']);
 });
+
+test('Piloto: explosión se dispara en el fotograma de 5.6 s, una sola vez',()=>{
+  assert.deepEqual(comicCuesCrossed('robot_death',4.3,5.59,true),[]);
+  assert.deepEqual(comicCuesCrossed('robot_death',5.59,5.61,true),['explosion']);
+  assert.deepEqual(comicCuesCrossed('robot_death',5.61,6,true),[]);
+});
+
+test('Llegada por carretera: motor, frenado, puerta y partida en orden, sin cambiar audio clásico',()=>{
+  assert.deepEqual(comicCuesCrossed('launch',1.5,2.1,true,true),['bus-brake']);
+  assert.deepEqual(comicCuesCrossed('launch',2.1,3,true,true),['bus-door']);
+  assert.deepEqual(comicCuesCrossed('launch',5.4,10,true,true),['bus-door','villain']);
+  assert.deepEqual(comicCuesCrossed('launch',0,1.1),['bus']);
+});

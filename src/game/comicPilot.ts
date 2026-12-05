@@ -13,8 +13,18 @@ export interface ComicPilotAssets {
   adult?: HTMLImageElement;
   bus?: HTMLImageElement;
   arrivalIdle?: HTMLImageElement;
+  canonicalHero?: HTMLImageElement;
+  roadArrival?: HTMLImageElement;
 }
 let cachedAssets:ComicPilotAssets|undefined;
+/** Opt-in comparison: preserve logical scene geometry while retaining source pixels. */
+export const cinematicDetail = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('protagonista') === 'canon';
+export const CINEMATIC_PIXEL_SCALE = 3;
+export const roadArrivalPilot = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('llegada') === 'carretera';
+export const ROAD_BUS = { width:135, height:67, top:89, stopX:73, stopAt:2.4, departAt:6.25, exitAt:9.65 } as const;
+export const ROAD_HERO_SCALE=.65;
+
+
 export function loadComicPilotAssets(): ComicPilotAssets {
   if(cachedAssets)return cachedAssets;
   const load=(name:string)=>{
@@ -22,7 +32,9 @@ export function loadComicPilotAssets(): ComicPilotAssets {
     image.src=import.meta.env.BASE_URL+'art/intro/'+name+'.png';
     return image;
   };
-  return cachedAssets={background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  const canonicalHero = cinematicDetail ? new Image() : undefined;
+  if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
+  return cachedAssets={canonicalHero,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -66,6 +78,66 @@ export function adultComicPose(t:number){
     heroWalking:t>=2.4&&t<5.24,
   };
 }
+/** One continuous left-to-right route, stop, exit onto near-side sidewalk. */
+export function roadArrivalPose(t:number){
+  const b=ROAD_BUS;
+  const inPhase=clamp01(t/b.stopAt);
+  const outPhase=clamp01((t-b.departAt)/(b.exitAt-b.departAt));
+  const busX=t<b.stopAt ? -b.width+(b.stopX+b.width)*(1-(1-inPhase)**2) :
+    t<b.departAt ? b.stopX : b.stopX+(321-b.stopX)*outPhase**2;
+  const speed=t<b.stopAt?2*(b.stopX+b.width)*(1-inPhase)/b.stopAt:
+    t>=b.departAt&&t<b.exitAt?2*(321-b.stopX)*outPhase/(b.exitAt-b.departAt):0;
+  const smooth=(x:number)=>x*x*(3-2*x);
+  const door= smooth(clamp01((t-2.65)/.45))*(1-smooth(clamp01((t-5.55)/.45)));
+  // Door center in the mirrored sprite; first step towards camera, then turn along the curb.
+  const step=clamp01((t-3.2)/.8);
+  const walk=clamp01((t-4.15)/1.15);
+  return {busX, busVisible:t<b.exitAt, moving:speed>0,
+    speed, door, doorOpen:door>0, heroVisible:t>=3.2,
+    heroX:126+(ARRIVAL_X-126)*walk,
+    heroFeet:145+21*smooth(step),
+    heroFront:t<4.15, heroWalking:t>=3.2&&t<4 || t>=4.15&&t<5.3,
+    heroAnimTime:t<4.15?t-3.2:t-4.15,
+    disembark:step, wheelAngle:(busX+b.width)/8};
+}
+export function hasRoadArrival(assets:ComicPilotAssets):boolean {
+  return !!assets.roadArrival&&ready(assets.roadArrival,640,360)&&!!assets.bus&&ready(assets.bus,150,74);
+}
+export function drawArrivalBackground(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets):void{
+  const bg=hasRoadArrival(assets)?assets.roadArrival:assets.launch;
+  if(bg)ctx.drawImage(bg,0,0,320,180);
+}
+function drawRoadBus(ctx:CanvasRenderingContext2D,bus:HTMLImageElement,t:number,p:ReturnType<typeof roadArrivalPose>){
+  if(!p.busVisible)return;
+  const b=ROAD_BUS;
+  // Dust trails behind the vehicle, never over the pedestrian path.
+  if(p.moving){
+    ctx.save();ctx.globalAlpha=.27*clamp01(p.speed/85);
+    for(let i=0;i<6;i++){const k=(t*2+i*.19)%1;ctx.fillStyle=i%2?'#c9ab7a':'#a98a5c';ctx.fillRect(Math.round(p.busX-3-k*18),Math.round(153-k*5),3+Math.round(k*6),2);}
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(Math.round(p.busX+b.width),b.top+(p.moving?Math.sin(p.wheelAngle*1.4)*.65*clamp01(p.speed/85):0));
+  ctx.scale(-b.width/150,b.height/74);
+  ctx.drawImage(bus,0,0);
+  // Two folding door leaves projected from the existing adjacent bus panel.
+  const leaf=7*(1-p.door);
+  if(leaf>.05){
+    ctx.drawImage(bus,102,15,7,50,83,15,leaf,50);
+    ctx.drawImage(bus,109,15,7,50,98-leaf,15,leaf,50);
+    ctx.fillStyle='#624739';
+    ctx.fillRect(83+leaf-.7,16,.7,48);
+    ctx.fillRect(98-leaf,16,.7,48);
+  }
+  if(p.moving){
+    ctx.fillStyle='#b0a08b';
+    for(const x of [59,124]){
+      const a=-p.wheelAngle;ctx.fillRect(Math.round(x+Math.cos(a)*3),Math.round(64+Math.sin(a)*3),2,2);
+    }
+  }
+  ctx.restore();
+}
+
 /** The oath and parents' response stay aligned with the original dialogue. */
 export function oathPose(t:number){
   return {
@@ -80,7 +152,27 @@ export const ARRIVAL_X=156;
 export function canContinuePilotArrival(assets:ComicPilotAssets):boolean {
   return !!assets.launch&&ready(assets.launch,320,180)&&!!assets.adult&&ready(assets.adult,400,300)&&!!assets.arrivalIdle&&ready(assets.arrivalIdle,100,100);
 }
+export function drawCanonicalComicHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,x:number,y:number,walking:boolean,t:number,facing:'left'|'right'='right',scale=.8,withBucket=false,front=false):boolean{
+  const a=assets.canonicalHero;
+  if(!a||!ready(a,720,450))return false;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.translate(x,y);
+  if(facing==='left')ctx.scale(-1,1);
+  const frame=walking?Math.floor(t*8)%4:0;
+  const row=front?0:1;
+  ctx.drawImage(a,frame*180,row*150,180,150,-90*scale,-117*scale,180*scale,150*scale);
+  // Empty rusty bucket from the existing arrival art, not a water-filled tool pose.
+  if(withBucket&&assets.arrivalIdle&&ready(assets.arrivalIdle,100,100)){
+    const swing=walking?Math.sin(t*8*Math.PI/2)*2:0;
+    const k=scale/.85;
+    ctx.drawImage(assets.arrivalIdle,32,65,12,23,(3+swing)*k,(-34+swing)*k,12*k,23*k);
+  }
+  ctx.restore();
+  return true;
+}
 export function drawArrivalHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,x:number,y:number,walking:boolean,t:number,facing:'left'|'right'='right',scale=.85):boolean{
+  if(drawCanonicalComicHero(ctx,assets,x,y,walking,t,facing,scale,true))return true;
   const a=assets.adult;if(!a||!ready(a,400,300))return false;
   const size=Math.round(100*scale),top=Math.round(y-96*scale);
   if(facing==='left'){ctx.save();ctx.translate(Math.round(x),0);ctx.scale(-1,1);x=0;}
@@ -207,16 +299,43 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       // Counter remains foreground; tailor presents the absurd eco tie.
       draw(2,p.tailor,87,144,.87);
       ctx.drawImage(bg,0,120,116,60,0,120,116,60);
-      draw(1,p.shop,190,165,1.1);
+      if(elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,false,true))draw(1,p.shop,190,165,1.1);
       if(elapsed>=5&&elapsed<6.1){
         ctx.fillStyle='#fff0a0';ctx.fillRect(206,90,1,7);ctx.fillRect(203,93,7,1);
       }
     }else{
+      if(hasRoadArrival(assets)){
+        const r=roadArrivalPose(elapsed);
+        drawArrivalBackground(ctx,assets);
+        drawRoadBus(ctx,assets.bus!,elapsed,r);
+        // The shelter is on the near sidewalk: its opaque parts occlude the bus, not vice versa.
+        if(r.busVisible&&r.busX<58){
+          ctx.save();ctx.beginPath();
+          for(const poly of [[[0,99],[13,90],[54,103],[54,113],[45,111],[45,154],[35,156],[36,111],[12,110],[12,158],[0,158]],[[0,132],[31,132],[31,144],[51,136],[58,140],[58,154],[0,161]]]){
+            ctx.moveTo(poly[0][0],poly[0][1]);for(const [x,y] of poly.slice(1))ctx.lineTo(x,y);ctx.closePath();
+          }
+          ctx.clip();drawArrivalBackground(ctx,assets);ctx.restore();
+        }
+        if(r.heroVisible){
+          ctx.save();
+          // Inside the bus, only the part of the silhouette crossing the open doorway is visible.
+          if(r.disembark<1){
+            ctx.beginPath();
+            ctx.rect(119,102,15,54);
+            ctx.rect(0,156,320,24);
+            ctx.clip();
+          }
+          if(!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,true,r.heroFront))
+            drawArrivalHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE);
+          ctx.restore();
+        }
+      }else{
       if(p.busVisible)ctx.drawImage(assets.bus!,p.busX,91,150,74);
       if(p.heroVisible)drawArrivalHero(ctx,assets,p.heroX,ARRIVAL_FEET,p.heroWalking,elapsed);
       for(let i=0;i<5;i++){
         ctx.fillStyle='rgba(220,255,255,.45)';
         ctx.fillRect(224+(i*17+Math.floor(elapsed*8))%91,128+(i*9)%42,3,1);
+      }
       }
     }
   }else return false;

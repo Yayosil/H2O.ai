@@ -61,3 +61,15 @@ Probar `?paneles=piloto` en construcción, servidor construido y comercio; verif
 
 ### Arte de paneles aprobado
 Construcción, servidor y comercio pasan a la interfaz predeterminada. Prioridad siguiente: comprobar animaciones y sonidos de construcción/mejoras, finalizar avisos y revisar el prólogo de siete capítulos (primer capítulo con arte aprobado; ejecución integral pendiente). No repetir aprobación de paneles.
+
+### Revisión audiovisual candidata
+Avisos contextuales y siete capítulos comprobados en navegador hasta llegada jugable. Pendiente aprobación de presentación y escucha de los efectos antes de activar el piloto por defecto; no repetir benchmarks. Mantener arte y guardados intactos.
+
+### Continuidad del protagonista
+Prioridad antes de aprobar prólogo: candidato de resolución 960×540 y reutilización directa del sprite adulto canónico. Escena del traje, viñeta final y transición al mapa comprobadas; falta aprobación, revisión visual de la infancia y ropa informal y escucha. No publicar hasta aprobación.
+
+### Carretera de llegada candidata
+Revisar secuencia real de la variante `?intro=piloto&paneles=piloto&protagonista=canon&llegada=carretera`: carretera, parada, descenso, salida a la derecha y entrega de control. Escuchar efectos y aprobar arte antes de promoverla. No modificar el mapa principal para resolver el recorrido cinematográfico.
+
+### Llegada: aprobación parcial
+Arte de la llegada por carretera aprobado: no rediseñar. Animación y audio revisados como candidato, pendientes de aprobación por el creador y escucha. Mantener variante aislada y no promover el prólogo por defecto. Después revisar coherencia temporal y visual de los capítulos anteriores.

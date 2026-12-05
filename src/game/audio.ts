@@ -450,8 +450,39 @@ class RetroAudioEngine {
   }
 
 
+  private arrivalMotor: {osc: OscillatorNode; gain: GainNode; filter: BiquadFilterNode} | null = null;
+  /** Continuous motor controlled by the same speed and distance as the animation. */
+  public updateArrivalMotor(speed: number, presence: number): void {
+    if (presence <= 0 || this.muted) { this.stopArrivalMotor(); return; }
+    const ctx = this.arrivalMotor ? this.ctx : this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    if (!this.arrivalMotor) {
+      const osc=ctx.createOscillator(), gain=ctx.createGain(), filter=ctx.createBiquadFilter();
+      osc.type='sawtooth'; filter.type='lowpass'; gain.gain.value=0;
+      osc.connect(filter); filter.connect(gain); gain.connect(this.sfxGain);
+      osc.start(); this.arrivalMotor={osc,gain,filter};
+    }
+    const rev=Math.min(1,Math.max(0,speed/150)), now=ctx.currentTime;
+    const {osc,gain,filter}=this.arrivalMotor;
+    osc.frequency.setTargetAtTime(36+rev*35,now,.08);
+    filter.frequency.setTargetAtTime(110+rev*155,now,.08);
+    gain.gain.setTargetAtTime((.035+rev*.055)*Math.min(1,presence),now,.08);
+  }
+
+  public stopArrivalMotor(): void {
+    const motor=this.arrivalMotor;
+    if (!motor || !this.ctx) return;
+    this.arrivalMotor=null;
+    const now=this.ctx.currentTime;
+    motor.gain.gain.setTargetAtTime(0,now,.025);
+    motor.osc.onended=()=>{motor.osc.disconnect();motor.filter.disconnect();motor.gain.disconnect();};
+    motor.osc.stop(now+.15);
+  }
+
   /** Original synthetic foley, through the existing SFX mixer. Each source self-terminates. */
   public playComicCue(cue: ComicCue): void {
+    if (cue === 'bus-engine') return this.playBusEngineChug();
+    if (cue === 'bus-brake') return this.playBusAirBrake();
     if (cue === 'explosion') return this.playComicRobotExplosion();
     if (cue === 'thunder') return this.playComicThunder();
     if (cue === 'crayon') return this.playCrayonCrossOff();
@@ -488,6 +519,8 @@ class RetroAudioEngine {
       case 'idea': tone(523,784,.13,.06);tone(784,1047,.23,.07,.13,'sine');break;
       case 'register': noise(1500,700,.09,.08);tone(1047,1047,.23,.08,.08,'sine');tone(1568,1568,.17,.045,.12,'sine');break;
       case 'bus': tone(94,49,.70,.07,0,'sawtooth');noise(1800,550,.45,.08,.35);break;
+      case 'bus-door': noise(1400,380,.22,.045);tone(180,100,.14,.04,.08);break;
+      case 'footstep': noise(750,180,.09,.035);tone(105,65,.07,.018);break;
       case 'bucket': tone(510,330,.22,.07,0,'triangle');tone(920,680,.10,.035,.15,'sine');break;
     }
   }

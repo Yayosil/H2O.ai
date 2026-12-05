@@ -866,3 +866,14 @@
 .panel-pilot[data-mode="utilities"] .hub-art-tray{height:86px;}
 .panel-pilot .hub-card button:disabled {background:#68736c;color:#f7f1dd;}
 .panel-pilot .upgrade-workbench > div:first-child h2 {font-size:16px;}
+
+/* Single active dialogue at a time; no overlap, no dialogue over the actors' faces. */
+.comic-panel-pilot .comic-speech {bottom:9%!important;width:min(70%,700px);max-width:none;min-width:0;box-shadow:4px 4px 0 #17282b;z-index:15;padding:12px 16px;background:#fff1d4;}
+.comic-panel-pilot .comic-speech [aria-hidden="true"] {display:none;}
+.comic-panel-pilot .comic-speech p {font-size:clamp(16px,1.45vw,26px);line-height:1.25;}
+.comic-panel-pilot .comic-chapter-tag {position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#19353a;color:#f1deb7;border:1px solid #bda66c;padding:6px 10px;font:600 11px 'Chakra Petch',sans-serif;letter-spacing:.08em;z-index:12;white-space:nowrap;}
+.comic-panel-pilot .comic-chapter-tag span {margin-left:8px;font-size:13px;letter-spacing:0;}
+.comic-panel-pilot .comic-narration {top:54px!important;}
+.comic-panel-pilot .comic-checklist {z-index:10;}
+
+.comic-panel-pilot .comic-speech.comic-speech-clear-hero {bottom:auto!important;top:15%;}

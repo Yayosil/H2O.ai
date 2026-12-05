@@ -1,8 +1,9 @@
+import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { interfacePilot } from '../game/interfacePilot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ComicVoiceCharacter, retroAudio } from '../game/audio';
-import { loadComicPilotAssets, renderComicPilot, canContinuePilotArrival } from '../game/comicPilot';
+import { loadComicPilotAssets, renderComicPilot, canContinuePilotArrival, hasRoadArrival, roadArrivalPose, ROAD_BUS } from '../game/comicPilot';
 import { comicCuesCrossed } from '../game/comicAudio';
 import { CrayonTodoList } from './CrayonTodoList';
 
@@ -1107,37 +1108,45 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     let elapsed = 0;
     const pilot = new URLSearchParams(window.location.search).get('intro') === 'piloto'
       ? loadComicPilotAssets() : null;
+    const isRoad = () => panel.id === 'launch' && !!pilot && hasRoadArrival(pilot);
+    const dialogueTime = (at:number) => isRoad() ? Math.max(at,9.7) : at;
     const lastRevealSec = Math.max(
       panel.narrationAtSec,
       panel.sfxAtSec,
       ...panel.bubbles.map((b) => b.appearAtSec)
     );
-    const arrowReadyAtSec = lastRevealSec + 1.25;
+    const arrowReadyAtSec = interfacePilot ? Math.max(panel.durationSec, lastRevealSec + 3) : lastRevealSec + 1.25;
 
     const frame = (now: number) => {
       const dt = Math.min(0.08, (now - lastNow) / 1000);
       lastNow = now;
       const previousElapsed = elapsed;
       elapsed += dt;
-      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed)) retroAudio.playComicCue(cue);
+      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed, !!pilot && interfacePilot, !!pilot && hasRoadArrival(pilot))) retroAudio.playComicCue(cue);
 
+      if(isRoad()){
+        const r=roadArrivalPose(elapsed);
+        const presence=r.busVisible?Math.max(0,Math.min(1,(r.busX+ROAD_BUS.width+35)/100,(355-r.busX)/100)):0;
+        retroAudio.updateArrivalMotor(r.speed,presence);
+      }
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
+          ctx.setTransform(cinematicDetail && pilot ? CINEMATIC_PIXEL_SCALE : 1,0,0,cinematicDetail && pilot ? CINEMATIC_PIXEL_SCALE : 1,0,0);
           const rendered = !!pilot && renderComicPilot(ctx, panel.id, elapsed, pilot);
           setPilotRendered(prev => prev === rendered ? prev : rendered);
           if (!rendered) renderPanelCanvas(ctx, panel.id, elapsed);
         }
       }
 
-      const nextSfxVisible = elapsed >= panel.sfxAtSec;
+      const nextSfxVisible = elapsed >= dialogueTime(panel.sfxAtSec) && (!interfacePilot || elapsed < dialogueTime(panel.sfxAtSec) + 2.1);
       setSfxVisible((prev) => (prev === nextSfxVisible ? prev : nextSfxVisible));
 
       let nextStep = 0;
       if (elapsed >= panel.narrationAtSec) nextStep = 1;
-      if (panel.bubbles[0] && elapsed >= panel.bubbles[0].appearAtSec) nextStep = 2;
-      if (panel.bubbles[1] && elapsed >= panel.bubbles[1].appearAtSec) nextStep = 3;
+      if (panel.bubbles[0] && elapsed >= dialogueTime(panel.bubbles[0].appearAtSec)) nextStep = 2;
+      if (panel.bubbles[1] && elapsed >= dialogueTime(panel.bubbles[1].appearAtSec)) nextStep = 3;
 
       setStageStep((prev) => (prev === nextStep ? prev : nextStep));
 
@@ -1154,7 +1163,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
         }
       }
 
-      if (elapsed >= arrowReadyAtSec) {
+      if (elapsed >= (isRoad() ? Math.max(arrowReadyAtSec,15) : arrowReadyAtSec)) {
         setCanAdvance((prev) => (prev ? prev : true));
       }
 
@@ -1162,7 +1171,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     };
 
     rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
+    return () => { cancelAnimationFrame(rafId); retroAudio.stopArrivalMotor(); };
   }, [panel, panelIndex]);
 
   useEffect(() => {
@@ -1197,8 +1206,8 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       >
         <canvas
           ref={canvasRef}
-          width={W}
-          height={H}
+          width={W * (cinematicDetail && new URLSearchParams(window.location.search).get("intro") === "piloto" ? CINEMATIC_PIXEL_SCALE : 1)}
+          height={H * (cinematicDetail && new URLSearchParams(window.location.search).get("intro") === "piloto" ? CINEMATIC_PIXEL_SCALE : 1)}
           className="w-full h-full pixel-canvas block"
         />
 
@@ -1206,6 +1215,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-15"
+          hidden={cinematicDetail}
           style={{
             backgroundImage: 'radial-gradient(#090c10 1px, transparent 1px)',
             backgroundSize: '10px 10px',
@@ -1228,7 +1238,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
         )}
 
         {/* 1. Top Comic Yellow Narration Box (appears first) */}
-        {showNarration && (
+        {showNarration && (!interfacePilot || stageStep < 2) && (
           <div className="comic-narration pointer-events-none absolute top-3 left-3 sm:top-5 sm:left-6 max-w-[min(86%,680px)] bg-[#fef08a] text-[#090c10] border-[3px] border-[#090c10] px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_260ms_ease-out]">
             <p className="text-lg sm:text-2xl lg:text-[26px] leading-tight font-bold">
               {panel.narration}
@@ -1245,7 +1255,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
 
         {/* 2. Character Speech Bubbles anchored directly above each speaker, revealed 1 by 1 */}
         {panel.bubbles.map((b, idx) => {
-          const isVisible = stageStep >= idx + 2;
+          const isVisible = interfacePilot ? stageStep === idx + 2 : stageStep >= idx + 2;
           if (!isVisible) return null;
 
           const badgeColor =
@@ -1271,8 +1281,8 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
           return (
             <div
               key={`${panel.id}-${idx}`}
-              className="comic-speech pointer-events-none absolute max-w-[min(36vw,310px)] min-w-[170px] bg-[#f8fafc] text-[#090c10] border-[3px] border-[#090c10] px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_240ms_ease-out]"
-              style={{
+              className={`comic-speech ${cinematicDetail && panel.id === "launch" ? "comic-speech-clear-hero" : ""} pointer-events-none absolute max-w-[min(36vw,310px)] min-w-[170px] bg-[#f8fafc] text-[#090c10] border-[3px] border-[#090c10] px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_240ms_ease-out]`}
+              style={interfacePilot ? {left:'50%',...(cinematicDetail && panel.id === 'launch' ? {top:'15%',bottom:'auto'} : {bottom:'9%'}),transform:'translateX(-50%)'} : {
                 left: `${pilotRendered && panel.id === 'plan' ? 24 : pilotRendered && panel.id === 'suit_shop' ? (idx === 0 ? 27 : 60) : pilotRendered && panel.id === 'launch' ? 52 : b.anchorX}%`,
                 bottom: `${b.anchorBottom}%`,
                 transform:
@@ -1305,6 +1315,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
           );
         })}
 
+        {interfacePilot && <div className="comic-chapter-tag">CAPÍTULO {String(panelIndex+1).padStart(2,'0')} / 07 <span>{['El origen','El incidente','El adiós','El juramento','La idea','El traje','Villa Cuenca'][panelIndex]}</span></div>}
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-[#090c10]/80 px-2 py-1" aria-label={`Viñeta ${panelIndex + 1} de ${COMIC_PANELS.length}`}>
           {COMIC_PANELS.map((p, i) => (
             <span key={p.id} className={`h-1.5 w-3 ${i === panelIndex ? 'bg-[#fef08a]' : i < panelIndex ? 'bg-[#73eff7]' : 'bg-[#475569]'}`} />

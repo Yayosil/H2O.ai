@@ -1,6 +1,7 @@
+import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { ConceptArt } from '../game/render/ConceptArt';
 import { useEffect, useRef, useState } from 'react';
-import { ARRIVAL_FEET, ARRIVAL_X, canContinuePilotArrival, drawArrivalHero, loadComicPilotAssets } from '../game/comicPilot';
+import { ARRIVAL_FEET, ARRIVAL_X, canContinuePilotArrival, drawArrivalHero, loadComicPilotAssets, drawArrivalBackground, hasRoadArrival, ROAD_HERO_SCALE } from '../game/comicPilot';
 import { retroAudio } from '../game/audio';
 
 interface TownEntranceSceneProps {
@@ -425,13 +426,14 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
       if (canvas) {
         const c = canvas.getContext('2d');
         if (c) {
+          c.setTransform(continued && cinematicDetail ? CINEMATIC_PIXEL_SCALE : 1,0,0,continued && cinematicDetail ? CINEMATIC_PIXEL_SCALE : 1,0,0);
           c.imageSmoothingEnabled = false;
           c.clearRect(0, 0, 320, 180);
 
           if(continued&&pilotAssets?.launch){
-            c.drawImage(pilotAssets.launch,0,0,320,180);
+            drawArrivalBackground(c,pilotAssets);
             const p=playerRef.current;
-            drawArrivalHero(c,pilotAssets,p.x,p.y+13,p.walking,p.walkTime,p.facing);
+            drawArrivalHero(c,pilotAssets,p.x,p.y+13,p.walking,p.walkTime,p.facing,hasRoadArrival(pilotAssets)?ROAD_HERO_SCALE:.85);
             if(enteredRef.current){c.fillStyle='rgba(5,8,15,'+Math.min(1,exitElapsed/.38)+')';c.fillRect(0,0,320,180);}
           }else{
           // Sky
@@ -670,8 +672,8 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
       <div className="relative" style={continued?{width:"min(100vw, 177.777vh)",height:"min(100vh, 56.25vw)"}:{width:"100%",height:"100%"}}>
       <canvas
         ref={canvasRef}
-        width={320}
-        height={180}
+        width={320 * (continued && cinematicDetail ? CINEMATIC_PIXEL_SCALE : 1)}
+        height={180 * (continued && cinematicDetail ? CINEMATIC_PIXEL_SCALE : 1)}
         onClick={handleCanvasClick}
         className={`w-full h-full block ${
           phase === 'walkable'
