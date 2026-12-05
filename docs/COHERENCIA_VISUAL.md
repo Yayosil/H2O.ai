@@ -30,10 +30,10 @@ Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, he
 
 ## Decisiones recientes y puerta de entrada siguiente
 - Manifestantes terminados en 9449a70.
-- Fauna: propuestas terrestres, ribereñas e insectos presentadas; no integradas todavía. Conservar las especies existentes y sus umbrales ambientales.
+- Fauna: propuestas terrestres, ribereñas e insectos integradas en cuatro atlas junto a la caricia corregida. Conservar las especies existentes y sus umbrales ambientales.
 - Rechazo explícito: caricia del héroe con chaleco y mangas blancas enrolladas. **No usar esa hoja.**
 - Corrección presentada: 16 poses con chaqueta azul marino y mochila; caricia baja (conejo) y a media altura (ciervo), lateral y espalda. La interacción se activa por clic en animal terrestre tranquilo que no huya, sin ventajas económicas. Frase textual: «Te liberaré de esta pesadilla de agua».
-- La corrección visual se mantiene como propuesta pendiente de integración. La confirmación general de continuidad no implica que se haya probado en el juego.
+- La corrección visual se integra con 16 poses; comienza y termina con el canon original. No se ha comprobado el ciclo en vivo.
 - No afirmar validación visual en vivo si el navegador no está disponible. No repetir benchmark de rendimiento aceptado ni generar distribución durante desarrollo.
 
 ## Control automatizado

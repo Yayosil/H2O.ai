@@ -12,7 +12,7 @@
 - Auditoría de colisiones y controles completada en las escenas documentadas. Conservar estas pruebas al actualizar el escenario.
 - Windows físico: GTX 1060 3 GB, pantalla 1920 × 1080, viewport 1910 × 1069–1070, promedio 59,75 FPS, P95/P99 16,8 ms. El recorrido activo duró unos 50 de los 60 s. El alcance y límites están en CONTINUIDAD.md.
 - El creador solicita no prolongar el perfil de rendimiento y seguir con el desarrollo. No se fijan aún requisitos mínimos oficiales ni se afirma una certificación en todas las escenas.
-- Acarreadores de niveles 1–6: serie de arte aprobada e integrada, con pruebas automatizadas. Sopladores de niveles 1–6: 24 poses aprobadas e integradas. Habitantes: siete personajes, 21 poses aprobadas e integradas. Manifestantes: cuatro variantes, 88 poses aprobadas e integradas, incluidas vistas frontales y posteriores y lanzamiento de rocas con opinión ≤ -90. Siguiente entrega: fauna; protagonista integrado con ocho atlas, acciones y destino animado (apartado 2). No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
+- Acarreadores de niveles 1–6: serie de arte aprobada e integrada, con pruebas automatizadas. Sopladores de niveles 1–6: 24 poses aprobadas e integradas. Habitantes: siete personajes, 21 poses aprobadas e integradas. Manifestantes: cuatro variantes, 88 poses aprobadas e integradas, incluidas vistas frontales y posteriores y lanzamiento de rocas con opinión ≤ -90. Fauna y caricias integradas en cuatro atlas; siguiente entrega: reacciones ambientales y renovación del prólogo; protagonista integrado con ocho atlas, acciones y destino animado (apartado 2). No reiterar el benchmark manual ni generar paquetes de distribución durante el desarrollo activo.
 - La aprobación artística de B sigue abierta.
 
 ## Punto de partida
@@ -24,7 +24,7 @@ Niveles 1–6 implementados: ida con recipiente vacío, recogida, regreso cargad
 Dos opciones si cuesta entender la entrega: animar el recipiente y el depósito, o añadir un aviso contextual. Empezar por la animación para mantener libre el HUD. Probar el aviso solo si la transferencia aún pasa inadvertida. Revisar a velocidad normal si la espera hasta S2 se entiende y resulta interesante antes de proponer cambios de precio.
 
 ## 2. Leer Villa Cuenca en movimiento
-Con el acarreo, refrigeración, habitantes, protagonista y manifestantes integrados, revisar fauna y sus reacciones a la degradación ambiental. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
+Con el acarreo, refrigeración, habitantes, protagonista y manifestantes integrados, fauna y caricias integradas; revisar reacciones a la degradación ambiental. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
 
 ## 3. Renovar el prólogo
 Conservar los siete capítulos, sus diálogos y su temporización. Llevar primero una viñeta completa a escritorio para comprobar composición, globos y controles; reutilizar lo aprendido en las otras seis. Validar la transición del traje y el protagonista desde el autobús hasta el mapa.

@@ -2569,13 +2569,15 @@ export default function App() {
     if (!coords) return;
     const target = detectHoverTarget(coords.worldX, coords.worldY);
     hoverTargetRef.current = target;
-    const interactive = Boolean(target);
+    const petInteractive=renderer.canPet(coords.worldX,coords.worldY,avatarRef.current,stateRef.current,computeDerivedStats(stateRef.current).riverHealthPct/100);
+    const interactive=Boolean(target)||petInteractive;
     if (interactive !== isHoverInteractive) {
       setIsHoverInteractive(interactive);
     }
   };
 
   const handleCanvasMouseLeave = () => {
+    renderer.clearPetHover();
     hoverTargetRef.current = null;
     if (isHoverInteractive) setIsHoverInteractive(false);
   };
@@ -2585,6 +2587,8 @@ export default function App() {
     const coords = toWorldCoords(e.clientX, e.clientY);
     if (!coords) return;
     const { worldX, worldY } = coords;
+    if(renderer.startPet(worldX,worldY,avatarRef.current,stateRef.current,computeDerivedStats(stateRef.current).riverHealthPct/100)){pendingObstacleIdRef.current=null;return;}
+    renderer.cancelPet();
 
     if (!stateRef.current.mission?.step3PacoTour && Math.hypot(worldX - 184, worldY - 108) <= 20) {
       pendingObstacleIdRef.current = null;

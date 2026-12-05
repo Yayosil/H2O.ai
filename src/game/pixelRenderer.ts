@@ -1,3 +1,4 @@
+import { landAlive,isShy,petEligible,petPose,landFrame,PET_DURATION,PET_SPEECH,type LandSpecies } from './wildlifeVisual';
 import { getRockEffect } from './protesterVisual';
 import { directionFromDelta, getHeroPose, updateDestination, type Destination } from './heroVisual';
 import { ConceptArt, riverBounds } from './render/ConceptArt';
@@ -322,6 +323,7 @@ interface ToolFX {
   x:number; y:number; kind:ObstacleKind; life:number; level:number;
 }
 interface WildlifeEntity {
+  fleeing?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -617,6 +619,56 @@ export class PixelSceneRenderer {
     { x: 244, y: 426, vx: 6, vy: 0, phase: 0.5 },
     { x: 846, y: 54, vx: -5, vy: 0, phase: 2.7 },
   ];
+  private petHover: WildlifeEntity|null=null;
+  private pet: { animal:WildlifeEntity; species:LandSpecies; elapsed:number; x:number;y:number }|null=null;
+
+  private landCreatures():{animal:WildlifeEntity;species:LandSpecies;index:number}[]{
+    return [...this.rabbits.map((animal,index)=>({animal,species:'rabbit' as const,index})),...this.deer.map((animal,index)=>({animal,species:'deer' as const,index}))];
+  }
+  private findPet(x:number,y:number,avatar:PlayerAvatarState,state:GameState,river:number){
+    return this.landCreatures().filter(({animal,species,index})=>
+      !animal.fleeing&&petEligible(species,index,river,state.heat,Math.hypot(avatar.x-animal.x,avatar.y-animal.y))&&
+      Math.hypot(x-animal.x,y-(animal.y-(species==='deer'?9:2)))< (species==='deer'?13:8)
+    ).sort((a,b)=>Math.hypot(x-a.animal.x,y-a.animal.y)-Math.hypot(x-b.animal.x,y-b.animal.y))[0];
+  }
+  public canPet(x:number,y:number,avatar:PlayerAvatarState,state:GameState,river:number):boolean{
+    const found=this.findPet(x,y,avatar,state,river);
+    this.petHover=found?.animal??null;return !!found;
+  }
+  public startPet(x:number,y:number,avatar:PlayerAvatarState,state:GameState,river:number):boolean{
+    if(this.pet||avatar.working||this.toolFX||this.waterFX)return false;
+    const found=this.findPet(x,y,avatar,state,river);if(!found)return false;
+    this.pet={animal:found.animal,species:found.species,elapsed:0,x:avatar.x,y:avatar.y};
+    avatar.targetX=null;avatar.targetY=null;avatar.walking=false;
+    return true;
+  }
+  public clearPetHover(){this.petHover=null;}
+  public cancelPet(){this.pet=null;this.petHover=null;}
+  private updatePet(dt:number,avatar:PlayerAvatarState,river:number,heat:number){
+    if(!this.pet)return;
+    const p=this.pet;
+    if(avatar.walking||avatar.working||avatar.targetX!==null||Math.hypot(avatar.x-p.x,avatar.y-p.y)>2||!landAlive(p.species,river,heat)){this.pet=null;return;}
+    p.elapsed+=dt;if(p.elapsed>=PET_DURATION)this.pet=null;
+  }
+  private updateLandAnimal(a:WildlifeEntity,species:LandSpecies,index:number,dt:number,avatar:PlayerAvatarState){
+    if(this.pet?.animal===a)return;
+    const dx=a.x-avatar.x,dy=a.y-avatar.y,dist=Math.hypot(dx,dy);
+    a.fleeing=isShy(species,index)&&dist<38;
+    if(a.fleeing){
+      const speed=species==='rabbit'?35:46;
+      a.x=Math.max(236,Math.min(876,a.x+dx/Math.max(1,dist)*speed*dt));
+      a.y=Math.max(52,Math.min(470,a.y+dy/Math.max(1,dist)*speed*dt));
+      a.vx=dx<0?-speed:speed;
+      return;
+    }
+    if(dist<25)return;
+    a.phase+=dt*(species==='rabbit'?3.5:1);
+    if(species==='rabbit'&&Math.sin(a.phase)>.2){
+      a.x+=a.vx*dt;a.y+=a.vy*dt;
+      if(a.x<236||a.x>876)a.vx*=-1;
+      if(a.y<52||a.y>420)a.vy*=-1;
+    }else if(species==='deer')a.x+=Math.sin(a.phase*.8)*6*dt;
+  }
   private seagulls: SeagullEntity[] = Array.from({ length: 14 }, (_, idx) => {
     const riverPatrol = idx < 8;
     const perchedInitially = idx % 3 === 0;
@@ -932,23 +984,11 @@ export class PixelSceneRenderer {
       }
     }
 
-    if (riverPct >= 0.45) {
-      for (const rb of this.rabbits) {
-        rb.phase += dt * 3.5;
-        if (Math.sin(rb.phase) > 0.2) {
-          rb.x += rb.vx * dt;
-          rb.y += rb.vy * dt;
-          if (rb.x < 236 || rb.x > 876) rb.vx *= -1;
-          if (rb.y < 52 || rb.y > 420) rb.vy *= -1;
-        }
-      }
-    }
-
-    if (riverPct >= 0.65 && state.heat < 85) {
-      for (const dr of this.deer) {
-        dr.phase += dt;
-        dr.x += Math.sin(dr.phase * 0.8) * 6 * dt;
-      }
+    if(cameraFocus)this.cancelPet();
+    this.updatePet(dt,avatar,riverPct,state.heat);
+    if(this.petHover){const h=this.landCreatures().find(({animal})=>animal===this.petHover);if(!h||!petEligible(h.species,h.index,riverPct,state.heat,Math.hypot(avatar.x-h.animal.x,avatar.y-h.animal.y)))this.petHover=null;}
+    for(const {animal,species,index} of this.landCreatures()){
+      if(landAlive(species,riverPct,state.heat))this.updateLandAnimal(animal,species,index,dt,avatar);
     }
 
     this.updateSeagulls(dt, riverPct, state.dayTime ?? 0.28, weather);
@@ -1692,6 +1732,8 @@ export class PixelSceneRenderer {
     // La lluvia, la noche y las partículas no oscurecen los diálogos.
     if(pacoTour?.active&&pacoTour.speechText)
       this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets,0);
+    else if(!pacoTour?.active&&this.pet&&this.pet.elapsed>=.65)
+      this.drawDialoguePanel(ctx,'hero','Protagonista',PET_SPEECH,riverPct,insets);
     else if(!pacoTour?.active&&playerSpeech)
       this.drawDialoguePanel(ctx,'hero','Protagonista',playerSpeech,riverPct,insets);
     else if(!pacoTour?.active&&nearbyNpc)
@@ -2414,7 +2456,10 @@ export class PixelSceneRenderer {
             : goingRight
             ? SPRITE_FISH_R
             : SPRITE_FISH_L;
-          if (!f.blue || !this.conceptArt.fieldSprite(ctx, 'bluegill', clampedX + 3, clampedY + 3, 8, 5, goingRight)) {
+          const phase=(this.blinkTimer+f.phase)%7;
+          const col=phase>6.5?(f.blue?3:2):f.blue?(phase%1<.5?1:5):(phase%1<.5?0:4);
+          const nativeRight=col===2||col===5;
+          if (!this.conceptArt.wildlife(ctx,'wildlife-water',0,col,clampedX+3,clampedY+3,.11,nativeRight!==goingRight)&&(!f.blue || !this.conceptArt.fieldSprite(ctx, 'bluegill', clampedX + 3, clampedY + 3, 8, 5, goingRight))) {
             drawMatrix(ctx, sprite, clampedX, clampedY);
           }
         }
@@ -2425,7 +2470,9 @@ export class PixelSceneRenderer {
           const clampedY = Math.max(waterY + 18, Math.min(WORLD_H - 16, d.y));
           const bounds = illustratedRiver ? riverBounds(clampedY, riverPct) : { left: waterX, right: waterX + waterW };
           const clampedX = Math.max(bounds.left + 3, Math.min(bounds.right - 8, d.x));
-          if (!this.conceptArt.fieldSprite(ctx, 'duck', clampedX + 2, clampedY + 4, 10, 8, d.vx >= 0)) {
+          const cycle=(this.blinkTimer+d.phase)%9;
+          const col=cycle>8.4?5:cycle>7.4?4:cycle>6.8?2:cycle>6.2?3:Math.floor(cycle*3)%2;
+          if (!this.conceptArt.wildlife(ctx,'wildlife-water',1,col,clampedX+2,clampedY+4,.14,d.vx<0)&&!this.conceptArt.fieldSprite(ctx, 'duck', clampedX + 2, clampedY + 4, 10, 8, d.vx >= 0)) {
             drawMatrix(ctx, d.vx >= 0 ? SPRITE_DUCK_R : SPRITE_DUCK_L, clampedX, clampedY);
           }
         }
@@ -2562,7 +2609,7 @@ export class PixelSceneRenderer {
     for (const fr of this.frogs) {
       if (riverPct >= 0.55) {
         const hop = Math.max(0, Math.round(Math.sin(this.blinkTimer * 5 + fr.phase) * 2));
-        drawMatrix(ctx, SPRITE_FROG, fr.x, fr.y - hop);
+        if(!this.conceptArt.wildlife(ctx,'wildlife-water',2,Math.floor(this.blinkTimer*3+fr.phase)%6,fr.x,fr.y-hop,.09))drawMatrix(ctx, SPRITE_FROG, fr.x, fr.y - hop);
       } else if (riverPct < 0.45) {
         drawMatrix(ctx, SPRITE_SMALL_BONE, fr.x, fr.y);
       }
@@ -4385,25 +4432,30 @@ export class PixelSceneRenderer {
     ctx.fillRect(628, 420, 68, 1);
     ctx.fillText('VILLA CUENCA', 631, 419);
 
-    for (const rb of this.rabbits) {
-      if (riverPct >= 0.45) {
-        const hop = Math.sin(rb.phase) > 0.3 ? 1 : 0;
-        drawMatrix(ctx, SPRITE_RABBIT, rb.x, rb.y - hop);
-      } else if (riverPct < 0.38) {
-        drawMatrix(ctx, SPRITE_SMALL_BONE, rb.x, rb.y);
-      }
+    for(const {animal:a,species,index} of this.landCreatures()){
+      if(landAlive(species,riverPct,maxHeat)){
+        const petting=this.pet?.animal===a&&this.pet.elapsed>=.65;
+        const row=(species==='deer'?2:0)+index%2;
+        const frame=landFrame(species,a.phase,a.fleeing??false,petting);
+        const mirror=petting?this.pet!.x<a.x:species==='rabbit'||a.fleeing?a.vx<0:Math.cos(a.phase*.8)<0;
+        const ok=this.conceptArt.wildlife(ctx,'wildlife-land',row,frame,a.x,a.y,species==='rabbit'?.13:.24,mirror);
+        if(!ok){
+          if(species==='rabbit')drawMatrix(ctx,SPRITE_RABBIT,a.x,a.y);
+          else drawMatrix(ctx,mirror?SPRITE_DEER_L:SPRITE_DEER_R,a.x,a.y);
+        }
+        if(this.petHover===a&&!this.pet&&!a.fleeing){
+          ctx.save();ctx.font='bold 7px monospace';ctx.textAlign='center';ctx.fillStyle='#10222a';ctx.fillRect(a.x-22,a.y-(species==='deer'?32:20),44,10);ctx.fillStyle='#f1e5c7';ctx.fillText('Acariciar',a.x,a.y-(species==='deer'?24:12));ctx.restore();
+        }
+      }else if(riverPct<(species==='rabbit'?.38:.42))drawMatrix(ctx,species==='rabbit'?SPRITE_SMALL_BONE:SPRITE_DEER_SKULL,a.x,a.y);
+    }
+    // Insectos decorativos, menos abundantes al deteriorarse el valle.
+    const insectCount=riverPct>=.75?12:riverPct>=.45?5:0;
+    for(let i=0;i<insectCount;i++){
+      const time=this.blinkTimer*.7+i*1.7;
+      const x=236+(i*83)%620+Math.sin(time)*12,y=70+(i*61)%335+Math.cos(time*1.3)*8;
+      this.conceptArt.wildlife(ctx,'wildlife-insects',i%3,Math.floor(this.blinkTimer*8+i)%4,x,y,.075);
     }
 
-    for (const dr of this.deer) {
-      if (riverPct >= 0.65 && maxHeat < 85) {
-        const dirRight = Math.cos(dr.phase * 0.8) >= 0;
-        if (!this.conceptArt.fieldSprite(ctx, 'deer', dr.x + 3, dr.y + 4, 17, 20, dirRight)) {
-          drawMatrix(ctx, dirRight ? SPRITE_DEER_R : SPRITE_DEER_L, dr.x, dr.y);
-        }
-      } else if (riverPct < 0.42) {
-        drawMatrix(ctx, SPRITE_DEER_SKULL, dr.x, dr.y);
-      }
-    }
   }
 
   // INTERFAZ 2.0: panel en coordenadas de pantalla después del clima.
@@ -4976,7 +5028,8 @@ export class PixelSceneRenderer {
     let direction=avatar.visualFacing??avatar.facing;
     if(tool)direction=directionFromDelta(tool.x-avatar.x,tool.y-avatar.y,direction);
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
-    const pose=getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
+    const pet=this.pet;
+    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
     const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose);
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
     const bakedWater=drawnPose&&pose.kind==='water';
@@ -5005,7 +5058,7 @@ export class PixelSceneRenderer {
 
     // Fallback equipment is retained for partial loads and unavailable atlas poses.
     const dirSign = avatar.facing === 'right' ? 1 : -1;
-    if (!bakedWater && !bakedTool) {
+    if (!bakedWater && !bakedTool && !pet) {
     if (hLvl === 1) {
       if (isAtPump && (avatar.working || this.pumpFlash > 0)) {
         const splashStep = Math.floor(this.blinkTimer * 10) % 3;
@@ -5067,7 +5120,7 @@ export class PixelSceneRenderer {
     }
 
     }
-    if(!bakedTool)this.renderToolSwing(ctx,avatar);
+    if(!bakedTool&&!pet)this.renderToolSwing(ctx,avatar);
     this.renderHeroCanopy(ctx,state,avatar,riverPct);
 
     if (hasWater) {
@@ -5185,6 +5238,7 @@ export class PixelSceneRenderer {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
         ctx.fillRect(gx - 2, gy + 1, 5, 2);
         const hop = Math.sin(this.blinkTimer * 5 + g.phase) > 0.92 ? -1 : 0;
+        if(this.conceptArt.wildlife(ctx,'wildlife-water',3,0,gx,gy+hop,.14,g.facing==='left'))continue;
         drawMatrix(
           ctx,
           g.facing === 'right' ? SPRITE_GULL_PERCH_R : SPRITE_GULL_PERCH_L,
@@ -5207,6 +5261,7 @@ export class PixelSceneRenderer {
       }
 
       const cycle = (this.blinkTimer * 6 + g.phase) % 6;
+      if(this.conceptArt.wildlife(ctx,'wildlife-water',3,g.modeTimer<.5?5:1+Math.floor(cycle)%4,gx,drawY,.14,g.facing==='left'))continue;
       const sprite =
         cycle < 2.2 ? SPRITE_GULL_GLIDE : Math.floor(cycle * 2) % 2 === 0 ? SPRITE_GULL_FLY1 : SPRITE_GULL_FLY2;
       drawMatrix(ctx, sprite, gx - 4, drawY - 3);

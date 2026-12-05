@@ -254,6 +254,34 @@
       "width": 480,
       "height": 192,
       "sha256": "18c6e7aedc0998155f4c08df4c27160eea465e7179a5fd010e2f6b7996c484c1"
+    },
+    {
+      "group": "protagonista",
+      "path": "public/art/reboot/hero-pet.png",
+      "width": 720,
+      "height": 600,
+      "sha256": "005c909b0263c110d336b9ce846afd1c8038e500f4b234b88471ca90ae529764"
+    },
+    {
+      "group": "fauna",
+      "path": "public/art/reboot/wildlife-land.png",
+      "width": 720,
+      "height": 480,
+      "sha256": "23009894d496e0574fbb7adb72c1459e54493b19ac425663d504d8c147ba6d3a"
+    },
+    {
+      "group": "fauna",
+      "path": "public/art/reboot/wildlife-water.png",
+      "width": 720,
+      "height": 480,
+      "sha256": "51c4ee1a60551a22123eec1f8fddb0d3ff0b566eeb488b1f7091d7809299c2eb"
+    },
+    {
+      "group": "fauna",
+      "path": "public/art/reboot/wildlife-insects.png",
+      "width": 480,
+      "height": 360,
+      "sha256": "7272fb30390bc8412b96cbf625aa53a0f5a3841a0b93cfc2b13937553452f343"
     }
   ]
 }

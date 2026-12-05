@@ -819,6 +819,15 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 
+  wildlife(ctx:CanvasRenderingContext2D,atlas:string,row:number,col:number,x:number,y:number,scale:number,mirror=false):boolean {
+    const image=this.get(atlas);
+    if(!image||image.naturalWidth<(col+1)*120||image.naturalHeight<(row+1)*120)return false;
+    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(x),Math.round(y));
+    if(mirror)ctx.scale(-1,1);
+    ctx.drawImage(image,col*120,row*120,120,120,-60*scale,-117*scale,120*scale,120*scale);
+    ctx.restore();return true;
+  }
+
   heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose):boolean {
     const image=this.get(pose.atlas);
     if(!image||image.naturalWidth!==720||image.naturalHeight<(pose.row+1)*150)return false;
