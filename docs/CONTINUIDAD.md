@@ -309,3 +309,27 @@ instantáneamente. Conservar el gag de gatear, sus 7 litros, velocidad, tiempos
 y contabilidad de extracción/refrigeración. Proponer un sprite coherente con
 el arte existente y un ciclo de ida, recogida, regreso y descarga visual.
 La propuesta visual necesita aprobación antes de instalar arte en el juego.
+
+## Acarreador de nivel 1 · 4 de diciembre de 2026
+
+Arte aprobado por el creador: uniforme de trabajo, expresión profesional y
+serena, sin sufrimiento; se conserva el gag de gatear. Se integra un atlas
+RGBA de 288 × 144 con seis poses (dos vacías, recogida, dos cargadas y
+descarga). El renderer selecciona según la fase y los litros reales; refleja
+la orientación y conserva el anclaje al suelo. Se usa el dibujo anterior si
+el recurso aún no está disponible. Menú panorámico y partida utilizan el
+mismo atlas.
+
+La descarga se registra en un marcador exclusivamente visual de 0,30 s:
+muestra el vertido en la estación cuando ocurre la transferencia, y luego
+recupera la posición de la simulación. No se retrasa la ida ni se cambian
+velocidad (32), capacidad (7 L), recogida (0,45 s), rutas, contabilidad,
+huellas ni guardados. Sin carga no aparece vertido. Los niveles 2–6 quedan
+intactos.
+
+Verificación: diez tests aprobados, incluidos selección de poses, descarga,
+capacidad/velocidad, atlas, recorte/reflejo y fallback del renderizador;
+TypeScript y build Vite correctos (advertencia de tamaño del bundle).
+No se pudo verificar el ciclo en Chromium por falta del binario en el
+entorno de ejecución. No se han repetido benchmarks ni creado instaladores.
+Siguiente: propuesta artística de los niveles 2–3, caminando.

@@ -1,3 +1,6 @@
+import { getHaulerVisual } from '../haulerVisual';
+import type { HaulerEntity } from '../types';
+
 /**
  * Image-backed scene artwork. World coordinates and collision footprints
  * remain independent of sprite dimensions. Legacy drawing is the fallback
@@ -917,6 +920,24 @@ export class ConceptArt {
 
   pumpStation(ctx: CanvasRenderingContext2D, health: number): boolean {
     return this.draw(ctx, health < .02 ? 'villa-pump-dry' : 'villa-pump-lush', 204, 264, 36, 32);
+  }
+
+  haulerLevelOne(ctx: CanvasRenderingContext2D, h: HaulerEntity): boolean {
+    const sheet = this.get('hauler-lv1');
+    if (!sheet || sheet.naturalWidth !== 288 || sheet.naturalHeight !== 144) return false;
+    const pose = getHaulerVisual(h);
+    ctx.save();
+    ctx.translate(Math.round(pose.x), Math.round(pose.y));
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 11, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (pose.facing === 'left') ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, (pose.frame % 3) * 96, Math.floor(pose.frame / 3) * 72,
+      96, 72, -16, -23, 32, 24);
+    ctx.restore();
+    return true;
   }
 
   fieldSprite(ctx: CanvasRenderingContext2D, name: 'duck' | 'deer' | 'bluegill' | 'worker-fan',

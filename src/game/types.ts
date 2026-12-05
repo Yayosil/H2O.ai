@@ -154,6 +154,7 @@ export interface HaulerEntity {
   scoopTimer: number;
   carriedLiters: number;
   animTime: number;
+  deliveryVisual?: { x: number; y: number; facing: 'left' | 'right'; remaining: number };
 }
 
 export interface PlotComputedStats {

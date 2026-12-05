@@ -1,3 +1,4 @@
+import { advanceHaulerDeliveryVisual, markHaulerDelivery } from './game/haulerVisual';
 import { detectTallGrassOverlap, moveWithSlide } from './game/worldCollision';
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1434,6 +1435,7 @@ export default function App() {
           const p = previewState.plots[h.plotId];
           if (!cfg || !p) continue;
           const specs = getHaulerSpecs(p.tankLevel);
+          advanceHaulerDeliveryVisual(h, dt);
           const lane = ((cfg.index % 3) - 1) * 4;
           const riverPtX = 206 + lane;
           const riverPtY = 274 + lane;
@@ -1476,6 +1478,7 @@ export default function App() {
             if (h.x < cornerPtX + 5 && Math.abs(h.y - cornerPtY) > 4) {
               stepToward(cornerPtX, cornerPtY);
             } else if (stepToward(plotPtX, plotPtY)) {
+              if (p.tankLevel === 1) markHaulerDelivery(h);
               h.carriedLiters = 0;
               h.phase = 'to_river';
             }
@@ -1996,6 +1999,7 @@ export default function App() {
         const p = cur.plots[h.plotId];
         if (!cfg || !p) continue;
         const specs = getHaulerSpecs(p.tankLevel);
+        advanceHaulerDeliveryVisual(h, dt);
         const lane = ((cfg.index % 3) - 1) * 4;
         const riverPtX = 206 + lane;
         const riverPtY = 274 + lane;
@@ -2044,6 +2048,7 @@ export default function App() {
               `+${Math.round(waterPctGain)}% H2O`,
               '#73eff7'
             );
+            if (p.tankLevel === 1) markHaulerDelivery(h);
             h.carriedLiters = 0;
             h.phase = 'to_river';
           }
