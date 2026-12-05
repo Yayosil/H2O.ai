@@ -40,3 +40,5 @@ Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, he
 `npm test` incluye comparación de huellas SHA-256 y dimensiones de los atlas protegidos. Esta comprobación detecta reemplazos accidentales; no valida por sí sola la calidad de nueva ilustración. El catálogo se actualiza únicamente al aprobar e integrar un nuevo canon.
 
 - Fauna de sequía: wildlife-drought.png, 16 celdas aprobadas; conservar colores y proporciones del atlas vivo. Cuerpos y restos sin sangre; progresión individual y transitoria.
+
+- Habitantes en sequía: 28 poses aprobadas por el creador el 5/12/2026, atlas npc-drought.png (4 columnas, 7 filas, celdas de 120×96). Orden Bruno, Carmen, Solís, Lucas, Mateo, Rosa, Sofía. Preocupación, calor, absurdo del oficio, indignación. Mantener los siete atlas sanos y Don Paco intactos.

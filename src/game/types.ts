@@ -799,9 +799,9 @@ export function getNpcDialogue(
   switch (npc.id) {
     case 'carmen':
       if (op < -30) return '¡Basta de excusas! ¡Los vecinos marchan hacia las parcelas!';
-      if (r < 25) return '¡Secaron el Río Churupitono y los niños ya ni juegan en la fuente!';
+      if (r < 25) return 'Antes teníamos agua potable. Ahora tenemos agua imaginaria. ¡Qué modernidad!';
       if (u.greenwash >= 1 && r < 60) return 'Nos regalaron un sticker verde mientras nos cortaban el agua.';
-      if (r < 48) return 'La fuente de la plaza apenas gotea y las paredes se están agrietando.';
+      if (r < 48) return 'La fuente apenas gotea. Pronto cobrarán entrada para ver la última gota.';
       if (r < 72) return 'El agua del pueblo baja con menos fuerza; ojalá no siga bajando el río.';
       return '¡Qué alegría da ver Villa Cuenca tan viva! La fuente canta y los niños no paran de jugar.';
     case 'paco':
@@ -816,42 +816,43 @@ export function getNpcDialogue(
       return '¡El río está espléndido! Mi pescadería tiene hielo y truchas frescas todo el día.';
     case 'lucas':
       if (built===0) return '¿Todavía sin servidores? Me han contratado para una empresa que no existe. Por fin, trabajo cien por cien remoto.';
-      if (op < -20) return '¡Manifestantes afuera golpeando los racks! ¡Haz una campaña PR!';
+      if (op < -20) return '¡Manifestantes afuera golpeando los racks! ¡Haz una campaña PR! El teclado no cubre daños por piedras.';
       if (state.overheated) return '¡Alerta térmica al 100%! ¡Haz clic en el servidor caliente y enfríalo!';
       if (u.tears >= 1) return 'Ese frasco azul recicla mis lágrimas de los viernes.';
+      if (r < 48) return 'La inteligencia es artificial. El sufrimiento es bastante real.';
       if (built >= 6) return 'Ya van varias parcelas activas; contrata más sopladores o no daré abasto.';
       if (r >= 75 && built <= 2) return 'Todo fresco y tranquilo por aquí; ¡las parcelas corren como seda!';
       return 'Me pagan en experiencia y promesas de acciones de la Nube.';
     case 'inspectora':
       if (built===0 && r>=75) return 'S1 está subvencionada. Despeje el terreno y levante el taller. El formulario de impacto ambiental tiene una casilla: confío en usted.';
-      if (op < 0) return 'Su opinión pública es negativa. Sin PR habrá disturbios.';
+      if (op < 0) return 'Su opinión pública es negativa. Sin PR habrá disturbios. Por suerte, los informes siguen en verde.';
       if (u.subsidy >= 1) return 'Su nube soberana tiene exención total. ¡Sigan construyendo!';
       if (u.greenwash >= 1) return 'Con esas plantas de plástico ya cuentan como 100% verdes.';
-      if (r < 40) return 'El río agoniza... aunque una donación lo arreglaría.';
+      if (r < 40) return 'El río ha reducido su consumo de agua en un 100 %. ¡Excelente resultado!';
       if (r >= 75 && built<10) return 'Cada nueva parcela exige que la anterior funcione y que pague la habilitación. La naturaleza, por desgracia, no presenta facturas.';
       if (r >= 75) return 'Por ahora el caudal está impecable; ¡ejemplar sostenibilidad corporativa!';
       return 'Vengo a auditar sus parcelas hídricas... salvo que negociemos.';
     case 'bruno':
       if (built<=2 && r>=75) return 'Para hierba, machete; para piedra, pico; para árboles, hacha. En la tienda las venden. A ver si no confundes un bosque con una hoja de cálculo.';
-      if (op < -25 || r < 22) return '¡Sin agua para templar el hierro, la fragua arde como un horno seco!';
-      if (r < 48) return 'El barril de temple está casi vacío y el calor del pueblo es sofocante.';
+      if (op < -25 || r < 22) return 'Trabajo en una herrería y tengo más calor afuera que dentro. ¡Eso ya es talento!';
+      if (r < 48) return 'El barril de temple está vacío. Ahora enfrío el hierro con optimismo.';
       if (r < 72) return 'Sigo golpeando el yunque, pero el agua de enfriado ya sale tibia.';
       return '¡Clang, clang! Con agua fresca del río para templar, forjo herraduras y rejas de primera.';
     case 'rosa':
-      if (op < -25 || r < 22) return 'Sin agua limpia ni harina húmeda no salen ni dos panes del horno...';
-      if (r < 48) return 'Las paredes de la panadería se cuartean y la masa apenas quiere subir.';
+      if (op < -25 || r < 22) return 'Pan artesanal deshidratado. Ahora cuesta el doble.';
+      if (r < 48) return 'La masa no sube, pero el precio sí. ¡Milagros de la economía!';
       if (r < 72) return 'Aún horneamos bollos ricos, aunque cuidamos cada gota de agua en la cocina.';
       return '¡Pan calientito y crujiente! Con el río lleno el aroma llega hasta la plaza.';
     case 'sofia':
-      if (op < -25 || r < 22) return 'Mis cajas están vacías y polvorientas... ya no queda fruta que vender.';
-      if (r < 48) return 'La fruta llega pequeña y marchita; casi no hay jugo ni clientes en el puesto.';
+      if (op < -25 || r < 22) return 'Pasas de manzana. Una innovación involuntaria.';
+      if (r < 48) return 'Fruta tamaño bolsillo, precio tamaño familiar. ¡Edición limitada!';
       if (r < 72) return 'Todavía tengo manzanas y naranjas de Mateo, pero las cosechas vienen más justas.';
       return '¡Fruta fresca, dulce y jugosa recién traída de la granja vecina! ¡Pruébala!';
     case 'mateo':
-      if (op < -25) return 'Si no cuidan la cuenca ni la opinión pública, perderán el campus.';
+      if (op < -25) return 'Si no cuidan la cuenca ni la opinión pública, perderán el campus. Yo ya perdí hasta las zanahorias.';
       if (state.prestigeCount >= 1 && r >= 70) return '¿Glaciares del Ártico? Bueno, mientras rieguen mis cultivos no me quejo.';
-      if (r < 28) return 'La tierra está muerta y agrietada... ni mis hijos quieren salir a jugar.';
-      if (r < 52) return 'La huerta se resquebraja y los cultivos se marchitan sin agua suficiente.';
+      if (r < 28) return 'La cosecha de este año cabe en mi bolsillo. Y todavía me sobra espacio.';
+      if (r < 52) return 'Mis zanahorias parecen antenas de radio. Y ni siquiera captan lluvia.';
       if (r < 74) return 'El huerto sigue dando cosecha, aunque noto el suelo cada día más seco.';
       return '¡Qué buena temporada! Toda mi familia disfruta la granja y la huerta crece con fuerza.';
   }

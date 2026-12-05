@@ -289,6 +289,13 @@
       "width": 480,
       "height": 480,
       "sha256": "525243f60af6db285757a0ce50938843ea5dfea00c1cfcc7c022a26cfba3ddb1"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-drought.png",
+      "width": 480,
+      "height": 672,
+      "sha256": "8442878062f8ac53e0e8d4c0fd8ddf264505876a1c7d143b57ddb74254cb0861"
     }
   ]
 }

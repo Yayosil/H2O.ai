@@ -4697,7 +4697,7 @@ export class PixelSceneRenderer {
       const ny = Math.round(npc.y - 10 + bobIdle);
       const illustratedNpc = npc.id === 'paco'
         ? this.conceptArt.paco(ctx, npc.x, npc.y + 1, 'left', nearbyNpc?.id === 'paco' ? 'talk' : 'idle', this.blinkTimer)
-        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, nearbyNpc?.id === npc.id, avatar.x);
+        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, nearbyNpc?.id === npc.id, avatar.x, riverPct);
       if (illustratedNpc && npc.id === 'bruno') {
         const ax = Math.round(npc.x - 15);
         const ay = Math.round(npc.y - 4);

@@ -4,15 +4,26 @@ const PERIODS = {
   mateo: 7.2, lucas: 3.8, inspectora: 4.6,
 } as const;
 
-export function getVillagerVisual(id: string, time: number, talking: boolean, playerX: number, npcX: number) {
+const DROUGHT_ROWS = ['bruno', 'carmen', 'inspectora', 'lucas', 'mateo', 'rosa', 'sofia'];
+
+export function getVillagerVisual(id: string, time: number, talking: boolean, playerX: number, npcX: number, riverPct = 1) {
   if (!Object.prototype.hasOwnProperty.call(PERIODS, id)) return null;
   const period = PERIODS[id as keyof typeof PERIODS];
   const clock = time + npcX * .017;
   const phase = ((clock % period) + period) % period / period;
   const talkPhase = ((clock % 2.4) + 2.4) % 2.4;
+  const normalFrame = talking ? (talkPhase < 1.65 ? 2 : 0) : (phase >= .68 && phase < .88 ? 1 : 0);
+  const row = DROUGHT_ROWS.indexOf(id);
+  // Reuse the environmental stages; periodic gestures are presentation only.
+  const droughtFrame = riverPct < .25
+    ? (talking || phase >= .55 ? 3 : phase >= .35 ? 2 : 0)
+    : riverPct < .48
+      ? (talking || phase >= .65 ? 2 : phase >= .35 ? 1 : 0)
+      : (phase >= .62 || talking ? 1 : 0);
   return {
+    drought: riverPct < .72 ? { row, frame: droughtFrame } : null,
     atlas: 'npc-' + id + '-poses',
-    frame: talking ? (talkPhase < 1.65 ? 2 : 0) : (phase >= .68 && phase < .88 ? 1 : 0),
+    frame: normalFrame,
     facingRight: talking ? playerX >= npcX : id !== 'bruno',
   };
 }

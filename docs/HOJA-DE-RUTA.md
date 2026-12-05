@@ -24,7 +24,7 @@ Niveles 1–6 implementados: ida con recipiente vacío, recogida, regreso cargad
 Dos opciones si cuesta entender la entrega: animar el recipiente y el depósito, o añadir un aviso contextual. Empezar por la animación para mantener libre el HUD. Probar el aviso solo si la transferencia aún pasa inadvertida. Revisar a velocidad normal si la espera hasta S2 se entiende y resulta interesante antes de proponer cambios de precio.
 
 ## 2. Leer Villa Cuenca en movimiento
-Con el acarreo, refrigeración, habitantes, protagonista y manifestantes integrados, fauna y caricias integradas; revisar reacciones a la degradación ambiental. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
+Con el acarreo, refrigeración, habitantes, protagonista y manifestantes integrados, fauna y caricias integradas; reacciones humanas a la degradación ambiental integradas (28 poses satíricas). Siguiente bloque artístico: prólogo. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
 
 ## 3. Renovar el prólogo
 Conservar los siete capítulos, sus diálogos y su temporización. Llevar primero una viñeta completa a escritorio para comprobar composición, globos y controles; reutilizar lo aprendido en las otras seis. Validar la transición del traje y el protagonista desde el autobús hasta el mapa.

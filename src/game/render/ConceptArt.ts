@@ -1038,12 +1038,14 @@ export class ConceptArt {
   }
 
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number,
-    time = 0, talking = false, playerX = x): boolean {
+    time = 0, talking = false, playerX = x, riverPct = 1): boolean {
     if (id === 'paco') return this.paco(ctx, x, y + 1, 'left');
-    const pose = getVillagerVisual(id, time, talking, playerX, x);
+    const pose = getVillagerVisual(id, time, talking, playerX, x, riverPct);
     if (!pose) return false;
-    const sheet = this.get(pose.atlas);
-    if (!sheet || sheet.naturalWidth !== 360 || sheet.naturalHeight !== 96) {
+    const drought = pose.drought ? this.get('npc-drought') : undefined;
+    const useDrought = !!(pose.drought && drought?.naturalWidth === 480 && drought.naturalHeight === 672);
+    const sheet = useDrought ? drought : this.get(pose.atlas);
+    if (!sheet || (!useDrought && (sheet.naturalWidth !== 360 || sheet.naturalHeight !== 96))) {
       return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
     }
     ctx.save();
@@ -1054,7 +1056,7 @@ export class ConceptArt {
     ctx.fill();
     if (!pose.facingRight) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, pose.frame * 120, 0, 120, 96, -20, -31, 40, 32);
+    ctx.drawImage(sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, -20, -31, 40, 32);
     ctx.restore();
     return true;
   }
