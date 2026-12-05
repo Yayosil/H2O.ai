@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ComicVoiceCharacter, retroAudio } from '../game/audio';
+import { loadComicPilotAssets, renderComicPilot } from '../game/comicPilot';
+import { comicCuesCrossed } from '../game/comicAudio';
 import { CrayonTodoList } from './CrayonTodoList';
 
 interface IntroComicModalProps {
@@ -752,17 +754,22 @@ function renderPanelCanvas(
       ctx.fillRect(172 - d, 51 + d, 3, 3);
     }
 
-    // Deadpan Parents
-    ctx.fillStyle = '#334155';
+    // Deadpan Parents: father has olive cardigan, moustache and grey temples.
+    ctx.fillStyle = '#53643b';
     ctx.fillRect(224, 98, 14, 36);
     ctx.fillStyle = '#f4ccb8';
     ctx.fillRect(225, 84, 12, 13);
     ctx.fillStyle = '#451a03';
     ctx.fillRect(224, 80, 14, 5);
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(224, 84, 2, 5);
+    ctx.fillRect(236, 84, 2, 5);
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(227, 89, 3, 1);
     ctx.fillRect(232, 89, 3, 1);
     ctx.fillRect(228, 93, 5, 1);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(228, 92, 6, 2);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(218, 108, 5, 6);
 
@@ -1072,7 +1079,6 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
   const [canAdvance, setCanAdvance] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastSoundKeyRef = useRef<string>('');
-  const lastSfxBurstKeyRef = useRef<string>('');
 
   const panel = COMIC_PANELS[panelIndex];
   const isLastPanel = panelIndex === COMIC_PANELS.length - 1;
@@ -1096,6 +1102,8 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     let rafId = 0;
     let lastNow = performance.now();
     let elapsed = 0;
+    const pilot = new URLSearchParams(window.location.search).get('intro') === 'piloto'
+      ? loadComicPilotAssets() : null;
     const lastRevealSec = Math.max(
       panel.narrationAtSec,
       panel.sfxAtSec,
@@ -1106,33 +1114,20 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     const frame = (now: number) => {
       const dt = Math.min(0.08, (now - lastNow) / 1000);
       lastNow = now;
+      const previousElapsed = elapsed;
       elapsed += dt;
+      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed)) retroAudio.playComicCue(cue);
 
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          renderPanelCanvas(ctx, panel.id, elapsed);
+          if (!pilot || !renderComicPilot(ctx, panel.id, elapsed, pilot)) renderPanelCanvas(ctx, panel.id, elapsed);
         }
       }
 
       const nextSfxVisible = elapsed >= panel.sfxAtSec;
       setSfxVisible((prev) => (prev === nextSfxVisible ? prev : nextSfxVisible));
-      if (nextSfxVisible) {
-        const burstKey = `${panel.id}:sfx`;
-        if (lastSfxBurstKeyRef.current !== burstKey) {
-          lastSfxBurstKeyRef.current = burstKey;
-          if (panel.id === 'robot_death') {
-            retroAudio.playComicRobotExplosion();
-          } else if (panel.id === 'suit_shop') {
-            retroAudio.playCrayonCrossOff();
-          } else if (panel.id === 'oath') {
-            retroAudio.playComicThunder();
-          } else if (panel.id === 'launch') {
-            retroAudio.playComicVillainChord();
-          }
-        }
-      }
 
       let nextStep = 0;
       if (elapsed >= panel.narrationAtSec) nextStep = 1;

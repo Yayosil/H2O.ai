@@ -1,3 +1,5 @@
+import type { ComicCue } from './comicAudio';
+
 export interface AudioMixerConfig {
   muted: boolean;
   masterVolume: number; // 0..100
@@ -427,6 +429,48 @@ class RetroAudioEngine {
     });
   }
 
+
+  /** Original synthetic foley, through the existing SFX mixer. Each source self-terminates. */
+  public playComicCue(cue: ComicCue): void {
+    if (cue === 'explosion') return this.playComicRobotExplosion();
+    if (cue === 'thunder') return this.playComicThunder();
+    if (cue === 'crayon') return this.playCrayonCrossOff();
+    if (cue === 'villain') return this.playComicVillainChord();
+    const ctx = this.ensureContext(true);
+    if (!ctx || !this.sfxGain) return;
+    const out = this.sfxGain;
+    const now = ctx.currentTime;
+    const tone = (from:number,to:number,dur:number,vol:number,offset=0,type:OscillatorType='triangle')=>{
+      const t=now+offset, osc=ctx.createOscillator(), g=ctx.createGain();
+      osc.type=type; osc.frequency.setValueAtTime(from,t);
+      osc.frequency.exponentialRampToValueAtTime(to,t+dur);
+      g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+.008);
+      g.gain.exponentialRampToValueAtTime(.001,t+dur);
+      osc.connect(g);g.connect(out);osc.start(t);osc.stop(t+dur+.01);
+    };
+    const noise = (from:number,to:number,dur:number,vol:number,offset=0)=>{
+      const t=now+offset, buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*dur),ctx.sampleRate);
+      const data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+      const src=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+      src.buffer=buf;filter.type='bandpass';filter.Q.value=.8;
+      filter.frequency.setValueAtTime(from,t);filter.frequency.exponentialRampToValueAtTime(to,t+dur);
+      gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(vol,t+.008);
+      gain.gain.exponentialRampToValueAtTime(.001,t+dur);
+      src.connect(filter);filter.connect(gain);gain.connect(out);src.start(t);
+    };
+    switch(cue){
+      case 'river': noise(1200,550,1.4,.045);tone(2350,1900,.12,.025,.20,'sine');tone(1800,2500,.13,.025,.38,'sine');break;
+      case 'robot-beep': tone(540,820,.11,.075);tone(880,660,.13,.075,.15,'square');break;
+      case 'whoosh': noise(260,3100,.26,.13);break;
+      case 'kick': noise(1850,250,.16,.20);tone(160,45,.13,.12);tone(450,890,.20,.05,.1);break;
+      case 'splash': noise(3400,450,.46,.14);tone(180,90,.18,.055);tone(380,200,.12,.04,.15,'sine');break;
+      case 'tv': noise(3100,1700,.42,.065);tone(110,106,.42,.025,0,'sine');break;
+      case 'idea': tone(523,784,.13,.06);tone(784,1047,.23,.07,.13,'sine');break;
+      case 'register': noise(1500,700,.09,.08);tone(1047,1047,.23,.08,.08,'sine');tone(1568,1568,.17,.045,.12,'sine');break;
+      case 'bus': tone(94,49,.70,.07,0,'sawtooth');noise(1800,550,.45,.08,.35);break;
+      case 'bucket': tone(510,330,.22,.07,0,'triangle');tone(920,680,.10,.035,.15,'sine');break;
+    }
+  }
 
   public playComicPanelFlip(): void {
     const ctx = this.ensureContext(true);

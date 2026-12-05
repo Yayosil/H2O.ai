@@ -27,7 +27,7 @@ Dos opciones si cuesta entender la entrega: animar el recipiente y el depósito,
 Con el acarreo, refrigeración, habitantes, protagonista y manifestantes integrados, fauna y caricias integradas; reacciones humanas a la degradación ambiental integradas (28 poses satíricas). Siguiente bloque artístico: prólogo. Observar un ciclo de pesca de Paco, el paso detrás de una copa y el uso de herramientas junto a obstáculos. Comparar abundancia y sequía desde la misma cámara. Si el problema es de capas o de anclaje, resolverlo antes de multiplicar variantes dibujadas.
 
 ## 3. Renovar el prólogo
-Conservar los siete capítulos, sus diálogos y su temporización. Llevar primero una viñeta completa a escritorio para comprobar composición, globos y controles; reutilizar lo aprendido en las otras seis. Validar la transición del traje y el protagonista desde el autobús hasta el mapa.
+Conservar los siete capítulos, sus diálogos y su temporización. Storyboard aprobado; piloto opcional `?intro=piloto` de capítulo 1 (capas y ocho poses), capítulo 4 corregido (imagen de referencia con relámpago), sonidos de siete capítulos integrados. Comprobar composición, globos, controles y audio en escritorio antes de reemplazar el resto; reutilizar lo aprendido en las otras seis. Validar la transición del traje y el protagonista desde el autobús hasta el mapa.
 
 ## 4. Medir el coste y cerrar regresiones
 Tomar una medición base del tiempo por fotograma al iniciar la primera entrega, con render activo, resolución y equipo registrados. Repetir al final con diez instalaciones, lluvia, protestas y río seco; comparar día y noche. Una regresión significativa puede adelantar esta prioridad. Repetir también la progresión inicial y la carga de una partida anterior.

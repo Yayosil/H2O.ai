@@ -42,3 +42,5 @@ Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, he
 - Fauna de sequía: wildlife-drought.png, 16 celdas aprobadas; conservar colores y proporciones del atlas vivo. Cuerpos y restos sin sangre; progresión individual y transitoria.
 
 - Habitantes en sequía: 28 poses aprobadas por el creador el 5/12/2026, atlas npc-drought.png (4 columnas, 7 filas, celdas de 120×96). Orden Bruno, Carmen, Solís, Lucas, Mateo, Rosa, Sofía. Preocupación, calor, absurdo del oficio, indignación. Mantener los siete atlas sanos y Don Paco intactos.
+
+- Prólogo: storyboard de siete capítulos aprobado el 5/12/2026 con corrección del padre (cárdigan verde, sienes grises y bigote; sin goggles ni traje). Piloto de capítulo 1 con ocho poses y fondo separado, capítulo 4 con imagen corregida; activo con `?intro=piloto`. No sustituir el render general hasta comprobar composición y globos del piloto.
