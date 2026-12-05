@@ -224,7 +224,7 @@ La prioridad actual es escenario, personajes y cinemática. El rediseño complet
 
 ## 10. Protocolo de colaboración con Work
 
-- **No utilizar Codex** en este proyecto.
+- Codex y las herramientas integradas de Work pueden usarse para desarrollar y verificar el juego. Jugar en PC solo requiere el navegador en esta etapa.
 - Este documento es la referencia visual común para este chat y Work.
 - Work debe leer primero este documento y `docs/CONTINUIDAD.md`.
 - Trabajar únicamente en `visual-reboot-conceptual`; no modificar ni fusionar `main` sin autorización.
@@ -235,4 +235,4 @@ La prioridad actual es escenario, personajes y cinemática. El rediseño complet
 
 ---
 
-**Próxima decisión requerida:** aprobar o ajustar la dirección visual general. Después, el primer entregable gráfico será la hoja de personaje de Don Paco, comparada lado a lado con el protagonista y los NPC existentes.
+**Estado vigente.** Don Paco está integrado y aprobado provisionalmente. La decisión artística pendiente es adoptar B como variante de terreno predeterminada. Consultar `CONTINUIDAD.md` para el estado de cada fase.

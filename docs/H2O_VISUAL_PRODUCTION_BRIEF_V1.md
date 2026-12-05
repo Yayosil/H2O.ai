@@ -132,17 +132,17 @@ Revisar:
 - Definir una lista exacta de assets, nombres, pivotes, transparencias y tamaños tras inspeccionar los recursos fuente.
 - Documentar decisiones y criterios de aceptación.
 
-## 8. Qué debe ejecutar Work mañana
+## 8. Flujo de producción y verificación
 
-**No usar Codex.** Trabajar en `visual-reboot-conceptual`, no en `main`.
+Trabajar en `visual-reboot-conceptual` con Codex o las herramientas integradas de Work.
 
 1. Leer `docs/CONTINUIDAD.md`, `docs/H2O_MASTER_VISUAL_BIBLE.md`, `docs/H2O_VISUAL_PROPOSALS_V1.md` y este brief.
 2. Inspeccionar dimensiones y uso real de los assets actuales antes de sustituirlos.
 3. Crear una rama/commit de seguridad o registrar el estado actual antes de cada paquete.
-4. Implementar primero un piloto de Don Paco: sprite, ciclo de caminar, idle, retrato y diálogo.
+4. Conservar el piloto integrado de Don Paco y comprobar sus sprites y retratos en contexto.
 5. Ejecutar build/lint y abrir el juego; devolver capturas in-game comparables con el estado actual.
 6. No continuar con el resto del elenco hasta que el piloto de Paco se vea correcto.
-7. Integrar después un paquete pequeño de tiles del escenario y validarlo en el mapa real, preservando coordenadas, colisiones e IDs.
+7. Validar en el mapa real los materiales, edificios y estados ambientales integrados en la fase 3. Preservar coordenadas, colisiones e IDs.
 8. Implementar la cinemática por etapas: primero una escena piloto, después los siete capítulos.
 9. Verificar navegación, interacciones, minimapa, diálogos, guardados, rendimiento y escalado.
 10. Informar archivos modificados, pruebas ejecutadas, resultados observados y pendientes. Nunca declarar una prueba exitosa si no se ejecutó.

@@ -227,3 +227,29 @@ Pasaron la comprobación de tipos, el build y las tres pruebas existentes de pro
 Medición de 60 segundos en Chromium sin ventana sobre Linux x86-64 (AMD EPYC 9V74). Con el servidor de desarrollo, a 1600 × 900, la misma cámara en la ribera y el río al 100 %, el promedio pasó de 38,7 a 59,1 FPS. El percentil 95 del intervalo entre fotogramas pasó de 33,4 a 16,8 ms y la mediana de tiempo dentro del método de render pasó de 2,9 a 2,5 ms. La cámara quedó fija para hacer comparables las tomas. Queda pendiente validar el objetivo de 60 FPS estables en Windows con una GPU física y escenas de máxima carga.
 
 En los dos builds de producción, con Chromium 158.0.8127.0 a 1920 × 1080 y la misma partida de escritorio inicializada con el río al 48 %, se midieron 22,0 FPS en 694e452 y 47,8 FPS en la fase 3. El percentil 95 del intervalo bajó de 50,1 a 33,4 ms en muestras de 1319 y 2868 intervalos respectivamente. La pantalla se abrió con Continuar y la cámara normal del juego. La mejora de esta prueba todavía deja margen hasta el objetivo de 60 FPS.
+
+## Fase 3.1 · estabilización de escritorio en curso
+
+Base 5191550. Punto de restauración remoto 8e33da4, con el mismo árbol. Don Paco y sus animaciones siguen integrados con aprobación artística provisional. Codex y Work son herramientas de desarrollo autorizadas. La sesión de juego para el usuario se realiza en el navegador. La variante A permanece activa por defecto y B se revisa con `?ribera=pulida`.
+
+El módulo `src/game/worldCollision.ts` contiene las funciones de movimiento y detección que usaba App, con los mismos radios, límites y huellas. Las pruebas enumeran sólidos permanentes, árboles y rocas, zonas de hierba y los cuatro límites. Un recorrido automatizado de la cuadrícula con paso de 4 unidades comprobó alcance desde el punto de Continuar a las 12 estaciones, los 8 NPC, la entrada y el cartel de la cascada desde cero hasta diez parcelas construidas. Para una conversación se buscó un punto válido dentro del radio, ya que el sprite de un aldeano puede estar junto a una fachada. La franja al oeste del río resulta inaccesible desde el camino principal, de acuerdo con la huella continua del cauce.
+
+En Chromium se abrió con el ratón el panel de cada parcela, la tienda y la estación de extracción. Se activó el cartel, se verificó el avance por la avenida y los topes del muelle y la pescadería con teclado. En otro guardado se retiraron las dos matas de S1, una roca y un árbol. Se construyó S1 gratis y se recargó la partida comprobando IDs retirados, parcela y machete. El entorno de prueba colocó al personaje cerca de cada caso para aislarlo. Pasaron lint, build y las seis pruebas automáticas. Vite mantiene el aviso de tamaño del paquete principal.
+
+### Perfil de producción
+
+Chromium 158.0.8127.0 sin ventana sobre Linux x86-64, viewport 1920 × 1080, DPR 1, configuración de escala automática. Cada par proviene de los builds de 5191550 y de la fase 3.1, cargando el mismo guardado inicial por Continuar. Los escenarios tienen reloj y simulación activos. En la Villa se repitió una secuencia de desplazamiento con teclado. La simulación y la posición al terminar el trayecto pueden variar entre ejecuciones. En ambas escenas de estrés se arrancó con diez parcelas, lluvia, río al 1 % y opinión pública de −85. El río recupera agua durante la prueba y los manifestantes aparecen por la simulación.
+
+| Escena y duración | FPS base / fase 3.1 | P95 intervalo, ms | Tareas de hilo principal, ms/fotograma | Heap JS inicial → final, MiB |
+| --- | ---: | ---: | ---: | --- |
+| Ribera sana desde Continuar, 30 s | 59,9 / 59,9 | 16,7 / 16,7 | 10,6 / 10,8 | 7,8 → 9,6 / 8,3 → 7,6 |
+| Entorno de Villa Cuenca con lluvia y protestas, 30 s | 38,6 / 50,5 | 33,4 / 33,4 | 25,9 / 19,7 | 9,1 → 11,6 / 9,8 → 7,5 |
+| Ribera en estrés con diez parcelas y lluvia, 30 s | 39,6 / 46,4 | 33,4 / 33,4 | 25,2 / 21,5 | 9,8 → 8,8 / 7,8 → 7,7 |
+| Cascada desde la entrada norte, 15 s | 59,7 / 59,7 | 16,8 / 16,7 | 11,8 / 11,9 | 7,8 → 6,8 / 7,6 → 6,7 |
+| Crisis seca al 0 %, diez parcelas, 15 s | 59,7 / 59,8 | 16,8 / 16,8 | 12,5 / 12,7 | 9,0 → 7,2 / 8,6 → 6,8 |
+
+En las pruebas suplementarias se comprobó un Canvas interno de 2276 × 1280, compuesto dentro del viewport de 1920 × 1080. Las capturas y los guardados de referencia están en [QA de la fase 3.1](qa/pc-fase31/README.md).
+
+Los FPS e intervalos provienen de `requestAnimationFrame`. El tiempo de tareas y el heap corresponden a muestras del protocolo de depuración de Chromium. El heap excluye la memoria de superficies y GPU. Una muestra corta no permite concluir si existe una fuga de memoria. El perfil separado de ocho segundos en estrés contó 295 repintados de la capa fluvial en 294 intervalos RAF en la base, frente a 192 repintados en 335 intervalos en la fase 3.1. En el muestreo de CPU, `drawImage` fue la llamada individual más frecuente en ambos builds. La caché ahora repinta a la cadencia prevista de 24 Hz y refresca inmediatamente al cruzar el umbral visual existente del 2 %. Se omite el sombreado de profundidad cuando su opacidad es cero. App crea un solo renderizador por montaje.
+
+La certificación sigue abierta. Falta comprobar 60 FPS sostenidos en un PC Windows con GPU física, especialmente con el paisaje mojado y diez parcelas activas. El perfil en Linux sirve para comparar cambios en el mismo entorno.

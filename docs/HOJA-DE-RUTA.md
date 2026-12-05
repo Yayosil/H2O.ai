@@ -8,6 +8,13 @@
 4. Conservar el elenco y el prólogo mientras se valida el escenario. El desarrollo móvil queda fuera del alcance actual.
 
 
+## Fase 3.1 · certificación de escritorio pendiente
+
+- Auditoría de colisiones y controles completada en las escenas documentadas. Conservar estas pruebas al actualizar el escenario.
+- Repetir el perfil con Windows y GPU física a 1920 × 1080. Registrar GPU, controlador, navegador, tamaño interno del Canvas, P95 y memoria del proceso. Usar las escenas de cascada, Villa Cuenca, río seco y diez parcelas con lluvia y protestas. La referencia de Linux está en `CONTINUIDAD.md`.
+- Si la carga sigue por debajo de 60 FPS, medir el coste de composición y las llamadas de dibujo fuera del área visible antes de modificar escala o calidad. La prioridad es mejorar los peores intervalos durante la lluvia.
+- Mantener pendiente el empaquetado hasta validar el objetivo en Windows. La aprobación artística de B sigue abierta.
+
 ## Punto de partida
 La partida inicial permite construir S1 gratis y avanzar hasta S4 con ingresos del juego. La prueba económica usó reloj acelerado. Lucas y Solís tienen sprites de cuerpo entero y se verificaron sus encuentros en Chromium. Hay arte integrado para parte de la fauna y para el soplador de niveles 3–4. El registro de continuidad recoge el alcance de cada prueba.
 

@@ -1,0 +1,546 @@
+{
+  "initial": {
+    "liters": 0,
+    "totalLitersAllTime": 0,
+    "money": 0,
+    "heat": 6,
+    "tankWater": 74,
+    "carriedWater": 0,
+    "riverWaterPct": 100,
+    "weather": {
+      "kind": "clear",
+      "timer": 600,
+      "duration": 600
+    },
+    "dayTime": 0.32,
+    "removedObstacles": [],
+    "mission": {
+      "step1Suit": true,
+      "step2River": true,
+      "step3PacoTour": true,
+      "enteredTown": true,
+      "enteredMainMap": true
+    },
+    "plots": {
+      "plot_1": {
+        "id": "plot_1",
+        "built": false,
+        "water": 74,
+        "heat": 6,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_2": {
+        "id": "plot_2",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_3": {
+        "id": "plot_3",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_4": {
+        "id": "plot_4",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_5": {
+        "id": "plot_5",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_6": {
+        "id": "plot_6",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_7": {
+        "id": "plot_7",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_8": {
+        "id": "plot_8",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_9": {
+        "id": "plot_9",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_10": {
+        "id": "plot_10",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      }
+    },
+    "publicOpinion": 35,
+    "overheated": false,
+    "prestigeCount": 0,
+    "upgrades": {
+      "boots": 0,
+      "aura": 0,
+      "gloves": 0,
+      "fastnav": 0,
+      "harvest": 1,
+      "pipe": 0,
+      "aquifer": 0,
+      "turbine": 0,
+      "tears": 0,
+      "greenwash": 0,
+      "subsidy": 0,
+      "scythe": 1,
+      "pickaxe": 0,
+      "axe": 0
+    },
+    "lastSavedAt": 1796436543628,
+    "muted": false
+  },
+  "stress": {
+    "liters": 0,
+    "totalLitersAllTime": 0,
+    "money": 0,
+    "heat": 6,
+    "tankWater": 74,
+    "carriedWater": 0,
+    "riverWaterPct": 1,
+    "weather": {
+      "kind": "rain",
+      "timer": 180,
+      "duration": 180
+    },
+    "dayTime": 0.32,
+    "removedObstacles": [],
+    "mission": {
+      "step1Suit": true,
+      "step2River": true,
+      "step3PacoTour": true,
+      "enteredTown": true,
+      "enteredMainMap": true
+    },
+    "plots": {
+      "plot_1": {
+        "id": "plot_1",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_2": {
+        "id": "plot_2",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_3": {
+        "id": "plot_3",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_4": {
+        "id": "plot_4",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_5": {
+        "id": "plot_5",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_6": {
+        "id": "plot_6",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_7": {
+        "id": "plot_7",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_8": {
+        "id": "plot_8",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_9": {
+        "id": "plot_9",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_10": {
+        "id": "plot_10",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      }
+    },
+    "publicOpinion": -85,
+    "overheated": false,
+    "prestigeCount": 0,
+    "upgrades": {
+      "boots": 0,
+      "aura": 0,
+      "gloves": 0,
+      "fastnav": 0,
+      "harvest": 1,
+      "pipe": 1,
+      "aquifer": 2,
+      "turbine": 0,
+      "tears": 0,
+      "greenwash": 0,
+      "subsidy": 0,
+      "scythe": 1,
+      "pickaxe": 0,
+      "axe": 0
+    },
+    "lastSavedAt": 1796436543628,
+    "muted": false
+  },
+  "cascada": {
+    "liters": 0,
+    "totalLitersAllTime": 0,
+    "money": 0,
+    "heat": 6,
+    "tankWater": 74,
+    "carriedWater": 0,
+    "riverWaterPct": 100,
+    "weather": {
+      "kind": "clear",
+      "timer": 600,
+      "duration": 600
+    },
+    "dayTime": 0.32,
+    "removedObstacles": [],
+    "mission": {
+      "step1Suit": true,
+      "step2River": false,
+      "step3PacoTour": true,
+      "enteredTown": true,
+      "enteredMainMap": true
+    },
+    "plots": {
+      "plot_1": {
+        "id": "plot_1",
+        "built": false,
+        "water": 74,
+        "heat": 6,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_2": {
+        "id": "plot_2",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_3": {
+        "id": "plot_3",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_4": {
+        "id": "plot_4",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_5": {
+        "id": "plot_5",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_6": {
+        "id": "plot_6",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_7": {
+        "id": "plot_7",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_8": {
+        "id": "plot_8",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_9": {
+        "id": "plot_9",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      },
+      "plot_10": {
+        "id": "plot_10",
+        "built": false,
+        "water": 78,
+        "heat": 0,
+        "hardwareLevel": 1,
+        "coolingLevel": 0,
+        "tankLevel": 0
+      }
+    },
+    "publicOpinion": 35,
+    "overheated": false,
+    "prestigeCount": 0,
+    "upgrades": {
+      "boots": 0,
+      "aura": 0,
+      "gloves": 0,
+      "fastnav": 0,
+      "harvest": 1,
+      "pipe": 0,
+      "aquifer": 0,
+      "turbine": 0,
+      "tears": 0,
+      "greenwash": 0,
+      "subsidy": 0,
+      "scythe": 1,
+      "pickaxe": 0,
+      "axe": 0
+    },
+    "lastSavedAt": 1796436543628,
+    "muted": false
+  },
+  "crisisSeca": {
+    "liters": 0,
+    "totalLitersAllTime": 0,
+    "money": 0,
+    "heat": 6,
+    "tankWater": 74,
+    "carriedWater": 0,
+    "riverWaterPct": 0,
+    "weather": {
+      "kind": "clear",
+      "timer": 180,
+      "duration": 180
+    },
+    "dayTime": 0.32,
+    "removedObstacles": [],
+    "mission": {
+      "step1Suit": true,
+      "step2River": true,
+      "step3PacoTour": true,
+      "enteredTown": true,
+      "enteredMainMap": true
+    },
+    "plots": {
+      "plot_1": {
+        "id": "plot_1",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_2": {
+        "id": "plot_2",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_3": {
+        "id": "plot_3",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_4": {
+        "id": "plot_4",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_5": {
+        "id": "plot_5",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_6": {
+        "id": "plot_6",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_7": {
+        "id": "plot_7",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_8": {
+        "id": "plot_8",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_9": {
+        "id": "plot_9",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      },
+      "plot_10": {
+        "id": "plot_10",
+        "built": true,
+        "water": 35,
+        "heat": 82,
+        "hardwareLevel": 6,
+        "coolingLevel": 3,
+        "tankLevel": 3
+      }
+    },
+    "publicOpinion": -85,
+    "overheated": false,
+    "prestigeCount": 0,
+    "upgrades": {
+      "boots": 0,
+      "aura": 0,
+      "gloves": 0,
+      "fastnav": 0,
+      "harvest": 1,
+      "pipe": 1,
+      "aquifer": 2,
+      "turbine": 0,
+      "tears": 0,
+      "greenwash": 0,
+      "subsidy": 0,
+      "scythe": 1,
+      "pickaxe": 0,
+      "axe": 0
+    },
+    "lastSavedAt": 1796436543628,
+    "muted": false
+  }
+}

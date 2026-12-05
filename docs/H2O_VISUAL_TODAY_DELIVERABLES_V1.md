@@ -13,7 +13,7 @@ La galería de la fase 3 está en `docs/qa/pc-fase3`. Revisar el panorama, los m
 
 **Rama:** `visual-reboot-conceptual`  
 **Estado:** especificación visual y técnica preparada; pendiente de integración y validación en navegador con Work.  
-**Herramientas:** sin Codex.  
+**Herramientas de desarrollo** · Codex y las herramientas integradas de Work.
 **Regla de aprobación:** las propuestas finales se aprueban en capturas de gameplay o de cinemática en contexto. Las láminas de producción y los mockups compuestos solo sirven como documentación auxiliar; no sustituyen una vista in-game.
 
 ---
@@ -61,6 +61,8 @@ La captura muestra, en la barra superior:
 Son valores de ese fotograma, no valores iniciales ni constantes del juego. En una propuesta visual no inventar ni reemplazar cifras: mantener la semántica y enlazar los valores reales del estado del juego.
 
 ## 3. Entregable A — Don Paco
+
+El piloto está integrado y aprobado provisionalmente. Las tablas de esta sección conservan las dimensiones y criterios del diseño original.
 
 ### Identidad aprobada
 
@@ -235,40 +237,9 @@ La función `ConceptArt.landscape()` ya mezcla los fondos existentes según `riv
 
 No introducir nuevos umbrales. La cascada y el río comparten geometría y máscaras con el resto de sistemas; respetar `riverBounds()` y la lógica de continuidad.
 
-## 7. Qué queda preparado hoy y qué no
+## 7. Estado de los entregables
 
-### Preparado en esta sesión
-
-- Se revisó la captura real del juego y la composición del mapa.
-- Se verificaron dimensiones de assets principales y escalas de render.
-- Se identificó el motivo técnico por el que Don Paco no tiene todavía un ciclo de caminata real.
-- Se documentó el protagonista como referencia de escala.
-- Se extrajo el orden, los hechos y las duraciones de los siete capítulos.
-- Se inventarió el catálogo actual de terreno, agua, vegetación, edificios e infraestructura.
-- Se fijaron los criterios para aprobar propuestas únicamente en contexto in-game.
-
-### Pendiente de Work
-
-- Producir los PNG finales y hojas de animación.
-- Implementar el recorte/selección de fotogramas de Don Paco.
-- Sustituir progresivamente los dibujos primitivos de la cinemática por assets.
-- Integrar los tiles y props en el renderizador real.
-- Capturar comparativas reales antes/después.
-- Ejecutar build, lint, pruebas y QA visual.
-
-No se declara ningún asset nuevo integrado ni ninguna prueba de ejecución completada en esta sesión.
-
-## 8. Orden de implementación para mañana
-
-1. Crear commit de seguridad en `visual-reboot-conceptual`.
-2. Implementar solo el piloto de Don Paco.
-3. Ejecutar lint/build y revisar mapa, paseo, diálogo y pesca.
-4. Capturar una comparación in-game con la misma cámara y estado que la referencia.
-5. Aprobar o ajustar el piloto antes de continuar.
-6. Integrar un bloque pequeño de tiles y revisar colisiones/footprints.
-7. Implementar una escena piloto de la cinemática y verificar el canvas 320×180.
-8. Continuar con los siete capítulos solo tras aprobar la escena piloto.
-9. Revisar guardados, minimapa, rutas, rendimiento y fallbacks.
-10. Informar commits, archivos tocados, pruebas realmente ejecutadas y pendientes.
-
-**Condición de cierre:** no reemplazar en masa los assets existentes hasta aprobar cada paquete dentro del juego.
+- Don Paco está integrado con cuatro fotogramas de caminata, gestos, pesca y cuatro retratos. Las capturas se encuentran en [QA de Don Paco](qa/paco).
+- El terreno, la ribera y Villa Cuenca se renovaron en la fase 3. A es la presentación activa y B se puede revisar con `?ribera=pulida`.
+- El siguiente hito es la auditoría de navegación y rendimiento para escritorio. El detalle vigente está en [Continuidad](CONTINUIDAD.md) y [Hoja de ruta](HOJA-DE-RUTA.md).
+- El storyboard se conserva como preproducción para una fase posterior.

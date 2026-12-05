@@ -43,11 +43,9 @@ Don Paco es el vecino mayor, pescador y guía local de Villa Cuenca. Su diseño 
 5. Fishing/seated: pose sentado junto al río, con caña y cubo, más un pequeño ciclo opcional.
 6. Retratos: neutral, alegre, pensativo, preocupado, sorprendido y molesto.
 
-## Integración técnica prevista
+## Integración técnica vigente
 
-El código actual carga `npc-paco.png` como una imagen única mediante `ConceptArt.paco`; el paseo guiado desplaza y balancea esa imagen, pero no selecciona fotogramas de caminata. El protagonista, en cambio, ya tiene cuatro imágenes de movimiento. Por eso, el cambio debe incluir un ciclo real para Paco y una selección de fotogramas gobernada por su estado/tiempo de animación.
-
-Archivos a revisar al implementar: `src/game/render/ConceptArt.ts`, `src/game/pixelRenderer.ts`, recursos `public/art/reboot/npc-paco.png` y `portrait-paco.png`, además de los estados del paseo guiado en `src/App.tsx`.
+Don Paco está integrado en el paseo, la escena del río y el diálogo. `ConceptArt.paco()` selecciona fotogramas de `paco-poses.png` y el diálogo usa `paco-expresiones.png`. `npc-paco.png` y `portrait-paco.png` son respaldos. El piloto tiene aprobación provisional.
 
 Criterios de aceptación:
 - Paco conserva su identidad y escala en el mapa, el paseo, el muelle y el diálogo.
