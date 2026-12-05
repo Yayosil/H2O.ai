@@ -1,5 +1,9 @@
 # H2O — Propuestas visuales de producción v1
 
+## Alcance vigente · fase 3
+
+Comparar las dos escalas del empedrado en la partida de escritorio. A es la presentación inicial. B continúa disponible con `?ribera=pulida` hasta la decisión artística del creador.
+
 **Estado:** propuesta presentada tras la aprobación de la dirección artística retro-premium.  
 **Rama:** `visual-reboot-conceptual`  
 **Documento rector:** `docs/H2O_MASTER_VISUAL_BIBLE.md`  

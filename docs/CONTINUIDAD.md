@@ -1,5 +1,7 @@
 # H2O.AI — Guía de continuidad para desarrolladores e IA
 
+**Alcance vigente de producción.** PC Windows, teclado y ratón. El objetivo es 60 FPS estables. Las menciones anteriores a emulación y ensayos en teléfonos son parte del historial y quedan fuera de la planificación actual.
+
 Última actualización: 2026-12-03. Rama de trabajo: `visual-reboot-conceptual`.
 Esta guía registra decisiones del rediseño; no sustituye la lectura del código ni las pruebas del juego.
 
@@ -209,3 +211,19 @@ La versión A de cacae7d sigue activa por defecto. Para probar B, abrir el juego
 Las comparativas en docs/qa/ribera21 muestran el mismo encuadre y posición del protagonista en Chromium. Se cargaron estados al 100 %, 48 % y 1 %. Se verificó qué imagen dibuja la pescadería al 35 % (abierta) y al 34,9 % (cerrada). Se usaron las teclas de movimiento para recorrer la calzada y comprobar los topes frente a la pescadería y al avanzar hacia el río desde el muelle. Pasaron lint, build y las tres pruebas de progresión. Vite mantiene el aviso de tamaño del paquete.
 
 Medición exploratoria con el servidor de desarrollo en Chromium sin ventana, río al 48 %, muestra de 120 intervalos por caso. En escritorio 1620 × 810, A dio 28,9 FPS y B 29,4 FPS, ambos con percentil 95 de intervalo próximo a 50 ms. En emulación táctil horizontal de 844 × 390, DPR 2, B dio 26,8 FPS. En móvil, el HUD y el noticiero dejan una franja estrecha para jugar. Falta una prueba física de legibilidad, control táctil y rendimiento sostenido.
+
+## Fase 3 · escenario principal de PC
+
+Base 694e452. El terreno cubre las 920 × 540 unidades del mapa con los interiores opacos de los materiales de la ribera. TerrainArt precalcula dos superficies a doble resolución, combina los estados húmedo y seco y conserva los recortes originales de caminos y cruces. La plaza tiene dos hiladas circulares alrededor de la fuente. A sigue siendo la escala predeterminada. B continúa accesible en el juego mediante `?ribera=pulida`.
+
+ConceptArt usa 21 nuevos PNG de producción con el prefijo villa-. Incluyen seis edificios de Villa Cuenca en dos estados, la tienda, la huerta cercada y la estación automática de bombeo en dos estados, más tres estados de la fuente. Las variantes secas muestran cambios materiales como el horno frío, el puesto vacío o las tablas sobre la puerta. Las flores y las copas comparten ahora criterios de agrupación en ambas mitades del mapa. Las orillas incorporan juncos y ondulaciones aguas abajo. El río pintado reutiliza una superficie a una cadencia máxima nominal de 24 imágenes por segundo mientras la salud permanece constante. El desplazamiento de cámara, la fauna y el control conservan el reloj del juego. PixelSceneRenderer conserva los indicadores y las mejoras de equipos, extiende los hitos de parcela hasta S10 y descarta el dibujo del agua o cascada fuera de vista.
+
+Las fotografías de pantalla de docs/qa/pc-fase3 proceden del juego en Chromium. Para el panorama se alejó la cámara de QA y se posicionó al avatar dentro del mapa. Para comparar se fijaron los mismos encuadres y estados de muestra en ambas versiones. La escena industrial incluye tres instalaciones con niveles de hardware 1, 3 y 6 y una tubería. Los puntos 100 %, 48 % y 1 % son condiciones de prueba.
+
+Pasaron la comprobación de tipos, el build y las tres pruebas existentes de progresión. Se probó la carga por Continuar de una partida de prueba generada por el código de 694e452, conservando misión de Paco, machete de nivel 2, S1 construida, dinero y tubería. Se verificaron con teclado la avenida y las barreras físicas del muelle y la pescadería, y con el ratón la activación del cartel del río. No se auditó exhaustivamente cada colisión del mapa. Vite continúa advirtiendo del paquete JavaScript de más de 500 kB.
+
+### Rendimiento de escritorio
+
+Medición de 60 segundos en Chromium sin ventana sobre Linux x86-64 (AMD EPYC 9V74). Con el servidor de desarrollo, a 1600 × 900, la misma cámara en la ribera y el río al 100 %, el promedio pasó de 38,7 a 59,1 FPS. El percentil 95 del intervalo entre fotogramas pasó de 33,4 a 16,8 ms y la mediana de tiempo dentro del método de render pasó de 2,9 a 2,5 ms. La cámara quedó fija para hacer comparables las tomas. Queda pendiente validar el objetivo de 60 FPS estables en Windows con una GPU física y escenas de máxima carga.
+
+En los dos builds de producción, con Chromium 158.0.8127.0 a 1920 × 1080 y la misma partida de escritorio inicializada con el río al 48 %, se midieron 22,0 FPS en 694e452 y 47,8 FPS en la fase 3. El percentil 95 del intervalo bajó de 50,1 a 33,4 ms en muestras de 1319 y 2868 intervalos respectivamente. La pantalla se abrió con Continuar y la cámara normal del juego. La mejora de esta prueba todavía deja margen hasta el objetivo de 60 FPS.

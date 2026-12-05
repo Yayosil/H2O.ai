@@ -1,5 +1,9 @@
 # H2O — Biblia visual maestra v1
 
+## Alcance vigente · fase 3
+
+La composición se evalúa en PC Windows con teclado y ratón. Priorizar siluetas legibles a escala de juego y continuidad entre el agua, los caminos y Villa Cuenca en pantallas de escritorio.
+
 **Estado:** propuesta de dirección artística para revisión del creador.  
 **Rama objetivo:** `visual-reboot-conceptual`  
 **Documento de continuidad:** leer también `docs/CONTINUIDAD.md` antes de intervenir el juego.  

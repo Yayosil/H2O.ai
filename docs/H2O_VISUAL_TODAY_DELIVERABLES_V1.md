@@ -1,5 +1,16 @@
 # H2O — Entregables de preproducción visual (sesión de hoy)
 
+## Alcance vigente · fase 3
+
+La galería de la fase 3 está en `docs/qa/pc-fase3`. Revisar el panorama, los materiales a escala real y los estados del río en escritorio. Las siguientes entregas se validan para PC Windows con teclado y ratón.
+
+- [Panorama del mapa](qa/pc-fase3/panorama.webp)
+- [Villa Cuenca](qa/pc-fase3/villa.webp), [plaza y fuente](qa/pc-fase3/plaza.webp) y [ribera con Don Paco](qa/pc-fase3/ribera.webp)
+- [Tienda, parcelas S1–S10 y bombeo](qa/pc-fase3/servicios.webp)
+- [Mismas cámaras antes y después](qa/pc-fase3/comparativa.webp)
+- [Equilibrio, deterioro y crisis](qa/pc-fase3/ambiente.webp)
+
+
 **Rama:** `visual-reboot-conceptual`  
 **Estado:** especificación visual y técnica preparada; pendiente de integración y validación en navegador con Work.  
 **Herramientas:** sin Codex.  

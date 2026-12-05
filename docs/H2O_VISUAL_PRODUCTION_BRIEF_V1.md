@@ -1,5 +1,9 @@
 # H2O — Brief de producción visual v1
 
+## Alcance vigente · fase 3
+
+La entrega de producción apunta a PC Windows, teclado y ratón y 60 FPS sostenidos. Conservar mediciones antes y después con encuadre, guardado y resolución comparables. El desarrollo y QA móviles quedan fuera de esta etapa.
+
 **Rama:** `visual-reboot-conceptual`  
 **Dirección aprobada:** pixel art retro-premium, rural latino, satírico y ambiental.  
 **Regla de aprobación del creador:** todas las propuestas se revisan como capturas o escenas dentro del videojuego. No presentar posters, moodboards, fichas sobre fondo neutro ni sprites aislados como sustituto de una vista in-game. Las hojas de sprites pueden acompañar la especificación técnica, pero no son la vista principal de aprobación.
