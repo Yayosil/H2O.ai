@@ -253,3 +253,10 @@ En las pruebas suplementarias se comprobó un Canvas interno de 2276 × 1280, co
 Los FPS e intervalos provienen de `requestAnimationFrame`. El tiempo de tareas y el heap corresponden a muestras del protocolo de depuración de Chromium. El heap excluye la memoria de superficies y GPU. Una muestra corta no permite concluir si existe una fuga de memoria. El perfil separado de ocho segundos en estrés contó 295 repintados de la capa fluvial en 294 intervalos RAF en la base, frente a 192 repintados en 335 intervalos en la fase 3.1. En el muestreo de CPU, `drawImage` fue la llamada individual más frecuente en ambos builds. La caché ahora repinta a la cadencia prevista de 24 Hz y refresca inmediatamente al cruzar el umbral visual existente del 2 %. Se omite el sombreado de profundidad cuando su opacidad es cero. App crea un solo renderizador por montaje.
 
 La certificación sigue abierta. Falta comprobar 60 FPS sostenidos en un PC Windows con GPU física, especialmente con el paisaje mojado y diez parcelas activas. El perfil en Linux sirve para comparar cambios en el mismo entorno.
+
+
+## Instrumentación para certificación Windows · 4 de diciembre de 2026
+
+Se añadió `docs/qa/pc-fase31/benchmark.js`, un medidor independiente para ejecutar desde la consola de Chrome o Edge sobre el build de producción. Registra intervalos RAF individuales, FPS medio, P50/P95/P99, pausas superiores a 16,67/20/33,33/50 ms, FPS por segundo, dimensiones del viewport y del Canvas, DPR y heap JS cuando Chromium lo expone. No cambia el estado del juego ni escribe en el guardado. El procedimiento y los límites de la medición están en `docs/qa/pc-fase31/README.md`.
+
+El script pasó una prueba de humo en Node con una secuencia RAF sintética de 60 Hz: 600 intervalos, promedio de 60 FPS y P95 de 16,67 ms. Esto valida el cálculo y el formato del informe, no el rendimiento del juego ni la GPU. La certificación real continúa pendiente en Windows con GPU física. El heap JS reportado no representa la memoria total del proceso ni la memoria de GPU; esos datos se deben completar desde el Administrador de tareas y `chrome://gpu`.
