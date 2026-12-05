@@ -227,13 +227,13 @@ export function NewsBulletinBar({
       />
 
       {/* Animated Pixel TV Reporter / Paparazzi / Alert Sprite */}
-      <canvas
+      <div className="reboot-tv"><span>H2O TV</span><canvas
         ref={iconCanvasRef}
         width={18}
         height={14}
         className="pixel-canvas shrink-0"
         style={{ width: compact ? '27px' : '36px', height: compact ? '21px' : '28px' }}
-      />
+      /><i aria-hidden="true"/></div>
 
       {/* Animated Headline Content */}
       <div

@@ -592,6 +592,26 @@ function detectNearbyNpc(
   return best;
 }
 
+const conceptualHudEnabled = typeof window === "undefined" || new URLSearchParams(window.location.search).get("hud") !== "clasico";
+const instrumentPixels: Record<string,string[]> = {
+ hands:['............','...gg.ggg...','..gggbgggg..','..gggbgggg..','.ggggbggggg.','.ggggbggggg.','..gggbgggg..','..gggbgggg..','...gbbggg...','...bbb.bb...','............','............'],
+ bucket:['...bbbbbb...','..b......b..','..bbbbbbbb..','..bwwccccb..','..bwwccccb..','...bccccb...','...bacccb...','...bacccb...','....bbbb....','............','............','............'],
+ cart:['............','...bbbbbb...','...bccccb...','...bccccb...','..bbbbbbbbb.','.gggggggggb.','..bbbbbbbb..','...b..b.....','..bwb.bwb...','...b...b....','............','............'],
+ machete:['..........ww','.........wwb','........wwb.','.......wwb..','......wwb...','.....wwb....','....wwb.....','...wwb......','..gbb.......','.ggb........','ggb.........','bb..........'],
+ pick:['..wwwwwwww..','.wwbbbbbbww.','ww...gb...ww','.....gb.....','.....gb.....','.....gb.....','.....gb.....','.....gb.....','.....gb.....','.....gb.....','.....bb.....','............'],
+ axe:['..wwww......','.wwwwwgb....','.wwwwwgb....','..wwwwgb....','......gb....','......gb....','......gb....','......gb....','......gb....','......bb....','............','............'],
+
+ water:['...bbbbb....','..bwwwwbb...','..bwwwwbb...','..bbbbbbb...','.bcccccccb..','.bcaaaaacb..','.bcaaaaacb..','.bcacaaacb..','.bcaaaaacb..','.bcaaaaacb..','..bbbbbbb...','...bbbbb....'],
+ coin:['....bbbb....','..bbggggbb..','.bggggggggb.','.bgwwwwgggb.','bggwggwggggb','bggwwwwggggb','bggwggwggggb','bggwwwwggggb','.bggggggggb.','.bgggggggbb.','..bbbbbbb...','....bbbb....'],
+ heat:['....bbbb....','...bwwb.....','...bwgb.....','...bwgb.....','...bwgb.....','...bwgb.....','...bwgb.....','...brgb.....','..brrrgb....','..brrrrb....','...bbbb.....','............'],
+ river:['............','...cc.......','..cacc......','.caaacc.....','caaaccc..cc.','ccaaaccccaac','.cccaaaaaaac','...ccccccccc','ccaaaaaac...','.cccccc.....','............','............'],
+ happy:['...bbbbbb...','..bggggggb..','.bggggggggb.','.bgwggwgggb.','.bgbggbgggb.','.bggggggggb.','.bgbgggbggb.','.bggbbbgggb.','..bggggggb..','...bbbbbb...','............','............'],
+ angry:['...bbbbbb...','..brrrrrrb..','.brrrrrrrrb.','.bbrgrgbrb..','.brbrrbrrrb.','.brrrrrrrrb.','.brrbbbrrrb.','.brbrrrbrrb.','..brrrrrrb..','...bbbbbb...','............','............'],
+};
+function PixelInstrument({kind}:{kind:string}) {
+ const palette:Record<string,string>={b:'#42352a',w:'#fff0b7',c:'#60b9ba',a:'#27778b',g:'#e5b953',r:'#d96b49'};
+ return <svg className="reboot-pixel-icon" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">{instrumentPixels[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='.'?null:<rect key={y*12+x} x={x} y={y} width="1" height="1" fill={palette[c]}/>))}</svg>;
+}
 export default function App() {
   const [screen, setScreen] = useState<AppScreen>('MAIN_MENU');
   const [pilotArrival,setPilotArrival] = useState(false);
@@ -1703,6 +1723,7 @@ export default function App() {
           showMapLabels: curSet.showMapLabels,
           showMapHints: curSet.showMapHints,
           minimapPosition: curSet.minimapPosition,
+        conceptualHud: conceptualHudEnabled,
         };
         renderer.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, undefined, true);
         const canvas = canvasRef.current;
@@ -2407,6 +2428,7 @@ export default function App() {
         showMapLabels: curSet.showMapLabels,
         showMapHints: curSet.showMapHints,
         minimapPosition: curSet.minimapPosition,
+        conceptualHud: conceptualHudEnabled,
       };
       const selectedPlotId =
         hubContextRef.current?.mode === 'plot' ? hubContextRef.current.plotId : null;
@@ -3192,6 +3214,7 @@ export default function App() {
     <div
       style={hudCssVars}
       data-h2o-screen={screen}
+      data-h2o-hud={conceptualHudEnabled?"reboot":undefined}
       className={`relative w-screen h-screen overflow-hidden bg-[#0d1117] text-[#e6edf3] select-none hud-style-${settings.hudStyle}`}
     >
       {/* Fullscreen 100vw x 100vh Top-Down Pixel Art Canvas */}
@@ -3266,8 +3289,19 @@ export default function App() {
               </div>
             </div>
 
+            {/* Isolated conceptual HUD candidate: real values, no changes to game rules. */}
+            <div className="reboot-instruments">
+              <section className="reboot-resources" aria-label="Recursos">
+                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>RESERVA DE AGUA</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>+{formatNum(stats.litersPerSec)} L/s</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>CAPITAL</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
+              </section>
+              <section className="reboot-field" aria-label="Estado del entorno">
+                <div className="reboot-dial" data-danger={stats.riverHealthPct<25}><PixelInstrument kind="river"/><div><small>CAUDAL DEL RÍO</small><strong>{Math.round(stats.riverHealthPct)}<em>%</em></strong><div className="reboot-segments">{Array.from({length:10},(_,i)=><i key={i} data-lit={stats.riverHealthPct>i*10}/>)}</div><span>{waterStatusLabel}</span></div></div>
+                <div className="reboot-dial" data-danger={opinionRounded<0}><PixelInstrument kind={opinionRounded<0?'angry':'happy'}/><div><small>VILLA CUENCA</small><strong>{opinionRounded>0?'+':''}{opinionRounded}</strong><div className="reboot-social"><i style={{left:Math.max(0,Math.min(100,(opinionRounded+100)/2))+'%'}}/></div><span>{opinionStatusLabel} · {stats.netOpinionPerSec>=0?'+':''}{stats.netOpinionPerSec.toFixed(1)}/s</span></div></div>
+              </section>
+            </div>
             {/* Center: 5 Compact Live Metrics */}
-            <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-[820px] grid grid-cols-2 sm:grid-cols-5 gap-1.5 min-w-0">
+            <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-[820px] grid grid-cols-2 sm:grid-cols-5 gap-1.5 min-w-0 reboot-original-metrics">
               <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
                   <span>Agua</span>
@@ -3456,7 +3490,7 @@ export default function App() {
               title="Mostrar u ocultar lista TO-DO de primeros pasos"
             >
               <ClipboardList className="w-3 h-3 shrink-0" />
-              <span className="font-bold tracking-wide">TO-DO</span>
+              <span className="font-bold tracking-wide">TO-DO</span><span className="reboot-journal">CUADERNO</span>
               <span className="inline-flex items-center gap-0.5 px-1 py-0 bg-[#090c10]/45 border border-[#090c10]/70 text-[11px] tabular-nums">
                 {todoAllDone && <Check className="w-2.5 h-2.5 text-[#4ade80]" />}
                 {todoDoneCount}/3
@@ -3599,8 +3633,15 @@ export default function App() {
             </div>
           )}
 
+          <div className="reboot-equipment" aria-label="Equipamiento disponible">
+            <div className="reboot-equipment-title">EQUIPO DE CAMPO <span>· OPERADOR</span></div>
+            <div className="reboot-equipment-row">
+              <div className="reboot-carry"><PixelInstrument kind={hLvl===1?'hands':hLvl<=3?'bucket':'cart'}/><div><small>{manualToolShort.toUpperCase()}</small><strong>{Math.round(gameState.carriedWater)} / {stats.carryCapacity} L</strong><div className="reboot-carry-meter"><i style={{width:carryPct+'%'}}/></div></div></div>
+              {([{id:'scythe',kind:'machete',label:'Machete'},{id:'pickaxe',kind:'pick',label:'Pico'},{id:'axe',kind:'axe',label:'Hacha'}] as const).map(tool=><div className="reboot-tool" key={tool.id} data-owned={(gameState.upgrades[tool.id]||0)>0} title={tool.label+((gameState.upgrades[tool.id]||0)>0?' · Nv. '+gameState.upgrades[tool.id]:' · No adquirido')}><PixelInstrument kind={tool.kind}/><small>{tool.label}</small><b>{(gameState.upgrades[tool.id]||0)>0?'N'+gameState.upgrades[tool.id]:'—'}</b></div>)}
+            </div>
+          </div>
           <div
-            className="font-pixel-title text-xs sm:text-sm leading-snug tabular-nums"
+            className="font-pixel-title text-xs sm:text-sm leading-snug tabular-nums reboot-old-carry"
             style={{
               color: carryPct >= 99 ? '#a7f070' : '#73eff7',
               textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',

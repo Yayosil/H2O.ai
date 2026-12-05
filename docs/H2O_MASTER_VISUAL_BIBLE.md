@@ -184,7 +184,7 @@ La historia conserva sus siete capítulos. Se mejora la puesta en escena, no se 
 
 ## 8. Interfaz y presentación
 
-La interfaz actual tiene una identidad oscura de simulador tecnológico. Se conserva como contrapunto al mundo rural:
+El HUD modular aprobado combina materiales cálidos de Villa Cuenca, iconografía pixel art y medidores ambientales de metal oscuro. Los paneles tecnológicos mantienen el contraste con el mundo rural:
 
 - Fondo carbón/azul oscuro.
 - Cian para información y sistemas.
@@ -193,7 +193,7 @@ La interfaz actual tiene una identidad oscura de simulador tecnológico. Se cons
 - IBM Plex Mono para cuerpo, Chakra Petch para títulos y Press Start 2P reservado para acentos o marca.
 - Evitar que todos los paneles se conviertan en bloques brillantes: la interfaz debe acompañar, no dominar el escenario.
 
-La prioridad actual es el HUD y la iconografía, previa vista in-game y aprobación. El prólogo experimental se pulirá después de completar el contenido faltante. No introducir pantallas de carga.
+El HUD y la iconografía están aprobados, incluido el minimapa evolutivo y el noticiero H2O TV. La próxima prioridad son los paneles de construcción y mejoras, previa vista in-game y aprobación. El prólogo experimental se pulirá después de completar el contenido faltante. No introducir pantallas de carga.
 
 ## 9. Orden de trabajo
 

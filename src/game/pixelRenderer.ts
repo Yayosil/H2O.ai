@@ -55,6 +55,7 @@ export interface RenderDisplayOptions {
   showMapLabels: boolean;
   showMapHints: boolean;
   minimapPosition: MinimapPosition;
+  conceptualHud?: boolean;
 }
 
 const DEFAULT_INSETS: HudInsets = { top: 0, right: 0, bottom: 0, left: 0, edgePad: 6 };
@@ -5675,9 +5676,15 @@ export class PixelSceneRenderer {
     const sx = mmW / WORLD_W;
     const sy = mmH / WORLD_H;
 
-    ctx.fillStyle = 'rgba(10, 14, 19, 0.88)';
+    ctx.fillStyle = displayOpts.conceptualHud ? (stats.riverHealthPct<35?'#ad9063':'#869b65') : 'rgba(10, 14, 19, 0.88)';
     ctx.fillRect(mmX, mmY, mmW, mmH);
-    ctx.fillStyle = stats.riverHealthPct<35?'#d4a16d':'#73eff7';
+    if(displayOpts.conceptualHud){
+      const roads=[[192,152,28,204],[192,152,606,24],[192,332,606,24],[500,152,24,204],[774,152,24,204],[176,98,44,54]];
+      ctx.fillStyle='#d9c18d';
+      for(const [x,y,w,h] of roads) ctx.fillRect(mmX+Math.round(x*sx),mmY+Math.round(y*sy),Math.max(1,Math.round(w*sx)),Math.max(1,Math.round(h*sy)));
+      for(let y=3;y<mmH-3;y+=5) for(let x=3;x<mmW-3;x+=5){if((x*13+y*7)%11<3){ctx.fillStyle=stats.riverHealthPct<35?'#8b6844':'#536c47';ctx.fillRect(mmX+x,mmY+y,1,1)}}
+    }
+    ctx.fillStyle = displayOpts.conceptualHud?'#634b32':stats.riverHealthPct<35?'#d4a16d':'#73eff7';
     ctx.fillRect(mmX, mmY, mmW, 1);
     ctx.fillRect(mmX, mmY + mmH - 1, mmW, 1);
     ctx.fillRect(mmX, mmY, 1, mmH);
@@ -5699,6 +5706,20 @@ export class PixelSceneRenderer {
       }
     }
 
+    // Conceptual cartography: actual miniature buildings, not coloured station dots.
+    const cartographic = displayOpts.conceptualHud === true;
+    const miniHouse = (x:number,y:number,roof:string,scale=1) => {
+      const px=mmX+Math.round(x*sx), py=mmY+Math.round(y*sy);
+      const r=(dx:number,dy:number,w:number,h:number,c:string)=>{ctx.fillStyle=c;ctx.fillRect(px+dx*scale,py+dy*scale,w*scale,h*scale)};
+      r(-2,-1,5,4,'#493c2c');r(-1,0,3,2,'#dfc89b');
+      r(-2,-2,5,2,roof);r(-1,-3,3,1,roof);r(0,1,1,2,'#765d3f');r(-1,0,1,1,'#fff1be');
+    };
+    if(cartographic){
+      miniHouse(454,430,'#65676a');miniHouse(512,432,'#a66542');miniHouse(582,472,'#a34f40');
+      miniHouse(696,430,'#65574b');miniHouse(752,432,'#81924d');miniHouse(804,424,'#8d4f39');
+      miniHouse(206,274,'#537f87');miniHouse(785,164,'#98633d');
+      if(state.upgrades.turbine>0)miniHouse(268,260,'#617a85',.8);
+    }else{
     if (state.upgrades.turbine > 0) {
       ctx.fillStyle = '#22d3ee';
       ctx.fillRect(mmX + Math.round(268 * sx) - 1, mmY + Math.round(260 * sy) - 1, 2, 2);
@@ -5718,11 +5739,38 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(mmX + Math.round(804 * sx), mmY + Math.round(424 * sy), 5, 3);
 
+    }
+
     // 10 Plots on minimap
     for (const cfg of SERVER_PLOTS) {
       const plot = state.plots[cfg.id];
       const mx = mmX + Math.round((cfg.x + cfg.w / 2) * sx) - 1;
       const my = mmY + Math.round((cfg.y + cfg.h / 2) * sy) - 1;
+      if(cartographic){
+        const cx=mmX+Math.round((cfg.x+cfg.w/2)*sx), cy=mmY+Math.round((cfg.y+cfg.h/2)*sy);
+        const rect=(x:number,y:number,w:number,h:number,color:string)=>{ctx.fillStyle=color;ctx.fillRect(cx+x,cy+y,w,h)};
+        if(!plot.built){
+          // A small vacant plot with a wooden sign rather than a coloured marker.
+          rect(-2,-1,4,3,'#a89868');rect(-2,-1,4,.5,'#c4b17d');
+          rect(-.5,0,1,2,'#6b4d30');rect(-1.5,-1,3,1.5,'#78583b');rect(-1,-.75,2,.5,'#d4b37b');
+          continue;
+        }
+        // Real hardware level determines the footprint and number of roof sections.
+        const tier=plot.hardwareLevel<=2?1:plot.hardwareLevel<=4?2:3;
+        const w=tier===1?3.5:tier===2?4.5:6;
+        const h=tier===1?2.5:tier===2?3.5:4.5;
+        rect(-w/2-.5,-h/2+.5,w+1,h+1,'#b9aa8b');
+        rect(-w/2,-h/2,w,h,'#463c30');
+        rect(-w/2+.5,-h/2+.5,w-1,h-1,'#65767a');
+        rect(-w/2+.5,-h/2+.5,w-1,.5,'#c0c7b4');
+        rect(-w/2+.5,h/2-.75,w-1,.5,'#344748');
+        for(let i=0;i<tier;i++)rect(-w/2+1+i*1.5,-h/2+1,.75,Math.max(.75,h-2),'#a9b7b1');
+        if(plot.coolingLevel>0){rect(w/2-1,-h/2-.75,1.5,1.5,'#314a4a');rect(w/2-.75,-h/2-.5,1,1,'#c4d6ce')}
+        if(plot.tankLevel>0){rect(-w/2-1,h/2-1,1.5,1.5,'#365c67');rect(-w/2-.75,h/2-.75,1,.5,'#76b2bb')}
+        if(plot.heat>=82||plot.water<=16){rect(-.5,-h/2-1.5,1,1,'#a53d30')}
+        if(cfg.id===inspectedPlotId){ctx.strokeStyle='#fff0c3';ctx.lineWidth=.5;ctx.strokeRect(cx-w/2-.75,cy-h/2-.75,w+1.5,h+1.5)}
+        continue;
+      }
       if (!plot.built) {
         ctx.fillStyle = '#a38a56';
         ctx.fillRect(mx, my, 2, 2);
@@ -5743,10 +5791,12 @@ export class PixelSceneRenderer {
     }
 
     // Pump & Tienda on minimap
+    if(!cartographic){
     ctx.fillStyle = '#22d3ee';
     ctx.fillRect(mmX + Math.round(206 * sx) - 1, mmY + Math.round(274 * sy) - 1, 3, 3);
     ctx.fillStyle = '#34d399';
     ctx.fillRect(mmX + Math.round(785 * sx) - 1, mmY + Math.round(164 * sy) - 1, 3, 3);
+    }
 
     for (const pr of protesters) {
       if (!pr.retreating) {
@@ -5767,12 +5817,18 @@ export class PixelSceneRenderer {
     const vx1 = Math.min(mmW, Math.round((camX + this.viewW) * sx));
     const vy1 = Math.min(mmH, Math.round((camY + this.viewH) * sy));
     if (vx1 > vx0 && vy1 > vy0) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-      ctx.fillRect(mmX + vx0, mmY + vy0, vx1 - vx0, vy1 - vy0);
+      if(cartographic){ctx.strokeStyle='#f7e6b4';ctx.lineWidth=.5;ctx.strokeRect(mmX+vx0+.25,mmY+vy0+.25,Math.max(0,vx1-vx0-.5),Math.max(0,vy1-vy0-.5));}
+      else{ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';ctx.fillRect(mmX + vx0, mmY + vy0, vx1 - vx0, vy1 - vy0);}
     }
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(mmX + Math.round(avatar.x * sx) - 1, mmY + Math.round(avatar.y * sy) - 1, 2, 2);
+    if(displayOpts.conceptualHud){
+      ctx.fillStyle='#382c20';ctx.fillRect(mmX+Math.round(avatar.x*sx)-2,mmY+Math.round(avatar.y*sy)-2,4,4);
+      ctx.fillStyle='#fff2cf';ctx.fillRect(mmX+Math.round(avatar.x*sx)-1,mmY+Math.round(avatar.y*sy)-1,2,2);
+      ctx.strokeStyle='#5f4b33';ctx.lineWidth=1;ctx.strokeRect(mmX+.5,mmY+.5,mmW-1,mmH-1);
+    }else{
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mmX + Math.round(avatar.x * sx) - 1, mmY + Math.round(avatar.y * sy) - 1, 2, 2);
+    }
   }
 
   private renderWaterfallSignPopup(

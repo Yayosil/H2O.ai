@@ -748,3 +748,64 @@
 @media(max-height:760px) { .h2o-menu {padding:20px 35px;} .h2o-menu-logo{font-size:48px;} .h2o-menu-copy{margin:8px 0 14px;} .h2o-menu-action{padding:9px 12px;} }
 @media(max-width:760px) { .h2o-menu-content{grid-template-columns:1fr;} .h2o-menu-side{max-width:440px;} .h2o-menu-shade{background:#051018dc;} }
 @media(prefers-reduced-motion:reduce){.h2o-menu-light,.h2o-menu .menu-cinema-curtain,.h2o-menu .menu-actions-enter{animation:none;} .h2o-menu .menu-cinema-curtain{opacity:0;} .h2o-menu-action{transition:none;}}
+
+/* Approved conceptual HUD; ?hud=clasico preserves the previous appearance for comparison. */
+.reboot-instruments,.reboot-journal{display:none}
+[data-h2o-hud="reboot"] .main-metrics-hud{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0;top:18px;left:18px;right:18px;pointer-events:none}
+[data-h2o-hud="reboot"] .main-metrics-hud>div{display:grid;grid-template-columns:1fr auto;align-items:start;gap:9px}
+[data-h2o-hud="reboot"] .main-metrics-hud>div>div:first-child{grid-column:1;grid-row:2;justify-self:start;pointer-events:auto;padding:4px 7px;background:#302d24e8;border:2px solid #a68a55;box-shadow:3px 3px #1b211b;color:#f4dd9e}
+[data-h2o-hud="reboot"] .main-metrics-hud>div>div:last-child{grid-column:2;grid-row:2;justify-self:end;pointer-events:auto}
+[data-h2o-hud="reboot"] .main-metrics-hud .reboot-original-metrics{display:none}
+[data-h2o-hud="reboot"] .reboot-instruments{grid-column:1/-1;grid-row:1;display:flex;justify-content:space-between;align-items:start;gap:24px;pointer-events:none;font-family:"Chakra Petch",monospace}
+.reboot-resources{display:flex;gap:10px}
+.reboot-resource{display:flex;align-items:center;gap:10px;min-width:176px;background:#e6d3a4;color:#302b20;padding:10px 14px 9px 9px;border:3px solid #6a5336;box-shadow:inset 0 0 0 2px #f9e8be,4px 4px #24291e;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.reboot-pixel-icon{width:48px;height:48px;flex:none;image-rendering:pixelated}
+.reboot-resource small,.reboot-dial small{font-size:11px;font-weight:800;letter-spacing:.11em;display:block;line-height:1.1}
+.reboot-resource strong,.reboot-dial strong{font-size:30px;font-weight:800;display:block;line-height:1.12;font-variant-numeric:tabular-nums}
+.reboot-resource em,.reboot-dial em{font-size:16px;font-style:normal}
+.reboot-resource span,.reboot-dial span{font-size:12px;display:block;line-height:1.2;font-weight:600}
+.reboot-field{display:flex;gap:5px;background:#343b30;padding:5px;border:3px solid #aa9366;box-shadow:inset 0 0 0 2px #181f1d,4px 4px #20271d;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.reboot-dial{display:flex;gap:8px;align-items:center;color:#f2dcaa;background:#222d29;padding:7px 10px;min-width:170px;border:1px solid #77795c}
+.reboot-dial[data-danger=true]{background:#482c28;color:#ffc29b;border-color:#d96b49}
+.reboot-dial .reboot-pixel-icon{width:36px;height:36px}
+.reboot-segments{display:flex;gap:2px;margin:4px 0 2px}
+.reboot-segments i{width:8px;height:6px;background:#455149}
+.reboot-segments i[data-lit=true]{background:#86bca1}
+.reboot-dial:first-child .reboot-segments i[data-lit=true]{background:#e5b953}
+.reboot-dial[data-danger=true] .reboot-segments i[data-lit=true]{background:#df7954}
+.reboot-social{height:6px;position:relative;background:linear-gradient(to right,#c36448 0 49%,#e6d3a4 49% 51%,#84b291 51%);margin:4px 0 2px}
+.reboot-social i{position:absolute;width:4px;height:10px;top:-2px;background:#fff0cb;box-shadow:1px 0 #20271d;transform:translateX(-50%)}
+[data-h2o-hud="reboot"] .main-metrics-hud .pixel-btn{background:#e7d2a2;color:#3c3427;box-shadow:inset 0 0 0 1px #f8e8c0,2px 2px #24291e;border:2px solid #6a5336;border-radius:0;font-weight:700;padding:4px 8px}
+[data-h2o-hud="reboot"] .main-metrics-hud .pixel-btn svg{color:#54412d}
+[data-h2o-hud="reboot"] .reboot-journal{display:inline;font-weight:800;letter-spacing:.08em}
+[data-h2o-hud="reboot"] button:has(.reboot-journal){background:#d6bd80;color:#372e20;border:2px solid #614a30;box-shadow:2px 2px #23291e;border-radius:0;padding:6px 12px}
+[data-h2o-hud="reboot"] button:has(.reboot-journal)>span:first-of-type{display:none}
+[data-h2o-hud="reboot"] .ground-status-hud{background:#e6d3a4!important;border:3px solid #6a5336!important;box-shadow:inset 0 0 0 2px #f9e8be,3px 3px #22291e;padding:10px 14px;border-radius:0}
+[data-h2o-hud="reboot"] .ground-status-hud>div{color:#41382a!important;text-shadow:none!important}
+[data-h2o-hud="reboot"] .bulletin-timer-shell{background:#302920!important;border:3px solid #a88b58!important;border-radius:0;box-shadow:3px 3px #22291e}
+@media(max-width:1200px){.reboot-resource{min-width:140px;padding:6px}.reboot-dial{min-width:120px;padding:5px}.reboot-dial .reboot-pixel-icon{width:24px;height:24px}.reboot-resource .reboot-pixel-icon{width:32px;height:32px}.reboot-resource strong,.reboot-dial strong{font-size:22px}.reboot-segments i{width:5px}}
+.reboot-equipment{display:none}
+.reboot-tv{display:contents}.reboot-tv>span,.reboot-tv>i{display:none}
+[data-h2o-hud="reboot"] .reboot-dial:first-child .reboot-segments i[data-lit=true]{background:#86bca1}
+[data-h2o-hud="reboot"] .reboot-old-carry{display:none}
+[data-h2o-hud="reboot"] .reboot-equipment{display:block;width:max-content;max-width:100%}
+.reboot-equipment-title{font-family:"Chakra Petch",monospace;font-size:11px;font-weight:900;letter-spacing:.12em;border-bottom:1px solid #9e8251;padding-bottom:5px;margin-bottom:6px}
+.reboot-equipment-title span{font-weight:500;color:#766343}
+.reboot-equipment-row{display:flex;gap:5px;align-items:stretch}
+.reboot-carry{display:flex;align-items:center;gap:5px;padding-right:9px;border-right:1px solid #aa925e}
+.reboot-carry .reboot-pixel-icon{width:36px;height:36px}
+.reboot-carry small,.reboot-tool small{display:block;font-size:10px;font-weight:700}
+.reboot-carry strong{font-size:16px;white-space:nowrap}
+.reboot-carry-meter{height:6px;background:#9c8b68;margin-top:3px;border:1px solid #5e4b35}
+.reboot-carry-meter i{display:block;height:100%;background:#27778b}
+.reboot-tool{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:45px;padding:2px;background:#bba270;border:1px solid #8a7148}
+.reboot-tool .reboot-pixel-icon{width:26px;height:26px}
+.reboot-tool[data-owned=false] .reboot-pixel-icon{opacity:.36;filter:grayscale(1)}
+.reboot-tool b{font-size:9px;position:absolute;right:2px;top:0;color:#3f3326}
+[data-h2o-hud="reboot"] .reboot-tv{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;flex:none;width:85px;height:65px;background:#a98a57;border:3px solid #5d4730;box-shadow:inset 0 0 0 2px #deb879,2px 2px #141a17;padding:5px}
+[data-h2o-hud="reboot"] .reboot-tv>span{display:block;color:#33291f;font-size:9px;font-weight:900;letter-spacing:.08em;line-height:1}
+[data-h2o-hud="reboot"] .reboot-tv canvas{width:54px!important;height:42px!important;image-rendering:pixelated;border:2px solid #493a2b;background:#101a1a}
+[data-h2o-hud="reboot"] .reboot-tv>i{display:block;position:absolute;width:3px;height:3px;right:4px;bottom:5px;background:#c94e3f}
+[data-h2o-hud="reboot"] .bulletin-timer-shell{padding:8px;background:#292a21!important;gap:12px}
+[data-h2o-hud="reboot"] .bulletin-timer-shell .bulletin-enter>div>span:last-child{color:#f1d8a5;font-family:"Chakra Petch",monospace;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+[data-h2o-hud="reboot"] .bulletin-timer-shell .bulletin-enter p{font-family:"Chakra Petch",monospace;color:#f6e8ce;font-size:15px;font-weight:600}

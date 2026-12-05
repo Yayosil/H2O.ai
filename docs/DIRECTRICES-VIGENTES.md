@@ -9,7 +9,7 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 - Pixel art retro-premium 2D cenital neo-rural latino. Contraste naturaleza y tecnología; tierra/verde/azul naturales, cian tecnológico, ámbar/rojo para alertas. Píxel nítido, anclaje de pies, escala, luz y contornos coherentes; no isometría. No llenar escenario de decoración.
 - Protagonista: traje azul marino, camisa blanca, corbata roja, pelo castaño puntiagudo, goggles azules dorados encima de la cabeza, mochila y zapatos marrones. Don Paco: sombrero de paja, barba canosa, camisa azul, chaleco oliva. Usar PNG de producción y contrato visual; proteger hashes y dimensiones; no modificar canon sin aprobación.
 - Sátira e ironía coherentes: humor del oficio, absurdo corporativo e institucional; no burlarse de víctimas ni sufrimiento animal. Conservar diálogos protegidos y tono narrativo.
-- HUD: identidad oscura tecnológica, cian información, verde salud/progreso, ámbar/rojo peligro; IBM Plex Mono, Chakra Petch y Press Start 2P según función. Priorizar legibilidad, jerarquía, campo visible y controles. Conservar semántica, métricas reales, objetivos, minimapa, accesos y mensajes; no inventar datos.
+- HUD aprobado: módulos independientes, madera y metal, pergamino cálido, iconografía pixel art, contraste industrial oscuro para indicadores ambientales, verde salud/progreso y ámbar/rojo peligro; IBM Plex Mono, Chakra Petch y Press Start 2P según función. No medidor de calor global: temperatura por servidor. Minimapa cartográfico evolutivo, sin puntos como sustituto de edificaciones. Priorizar legibilidad, jerarquía, campo visible y controles. Conservar semántica, métricas reales, objetivos, minimapa, accesos y mensajes; no inventar datos.
 
 ## Flujo de aprobación — puerta obligatoria
 1. Leer el estado y documentación; abrir referencia de producción pertinente.
@@ -25,7 +25,7 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 - Prólogo: siete capítulos y llegada disponibles como piloto ?intro=piloto; el usuario observó múltiples problemas y aplazó pulido a después del contenido faltante. No aprobado definitivamente; no promover a versión predeterminada.
 - Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
 - Pantallas de carga descartadas explícitamente: no crear ni simular espera.
-- Próxima tarea: propuesta in-game de HUD e iconografía, luego paneles de construcción/mejoras, boletines y notificaciones, sonido y finalmente pulido de la cinemática. No comenzar diseños durante esta auditoría.
+- HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Próxima tarea: propuestas de paneles de construcción/mejoras; después notificaciones, sonido y pulido de la cinemática.
 
 ## Control
 ASSET_BASELINE.json contiene el inventario protegido; las pruebas comparan dimensiones y SHA-256. Los documentos v1 de producción son referencia de identidad y criterios, no un estado actual. CONTINUIDAD.md conserva el historial y HOJA-DE-RUTA.md el orden de trabajo.
