@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {childhoodPose,incidentPose,robotDeathPose,renderComicPilot} from '../src/game/comicPilot.ts';
+import {adultComicPose,childhoodPose,incidentPose,robotDeathPose,renderComicPilot} from '../src/game/comicPilot.ts';
 test('Piloto: fondos de 320×180 y ocho poses independientes en RGBA',()=>{
   for(const [name,w,h] of [['childhood-bg',320,180],['oath-corrected',320,180],['childhood-actors',400,200]] as const){
     const b=readFileSync('public/art/intro/'+name+'.png');
@@ -53,4 +53,30 @@ test('El atlas del incidente tiene doce celdas RGBA y los dos capítulos se comp
   assert.equal(renderComicPilot(ctx,'robot_death',5.6,assets),true);
   assert.equal(draws.length,7);
   assert.equal(renderComicPilot(ctx,'rabbit_attack',4.15,{...assets,incident:undefined}),false);
+});
+
+test('Los capítulos finales tienen fondos, doce poses y autobús independientes',()=>{
+  for(const [name,w,h] of [['plan-bg',320,180],['shop-bg',320,180],['launch-bg',320,180],['adult-actors',400,300],['rural-bus',150,74]] as const){
+    const b=readFileSync('public/art/intro/'+name+'.png');
+    assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);
+    if(name==='adult-actors'||name==='rural-bus')assert.equal(b[25],6);
+  }
+  const img=(w:number,h:number)=>({complete:true,naturalWidth:w,naturalHeight:h} as HTMLImageElement);
+  const assets={background:img(320,180),actors:img(400,200),oath:img(320,180),plan:img(320,180),shop:img(320,180),launch:img(320,180),adult:img(400,300),bus:img(150,74)};
+  const ctx={drawImage(){},fillRect(){}} as unknown as CanvasRenderingContext2D;
+  for(const panel of ['plan','suit_shop','launch'] as const){
+    assert.equal(renderComicPilot(ctx,panel,5.2,assets),true);
+    assert.equal(renderComicPilot(ctx,panel,5.2,{...assets,adult:undefined}),false);
+  }
+  assert.equal(renderComicPilot(ctx,'launch',5.2,{...assets,bus:undefined}),false);
+});
+test('Noticia, cobro y llegada siguen tiempos narrativos; el autobús sale una sola vez',()=>{
+  assert.equal(adultComicPose(1.15).plan,1);
+  assert.equal(adultComicPose(5.2).plan,2);
+  assert.equal(adultComicPose(5).tailor,1);
+  assert.equal(adultComicPose(2.3).heroVisible,false);
+  assert.equal(adultComicPose(2.4).heroVisible,true);
+  assert.equal(adultComicPose(4.6).busVisible,false);
+  assert.equal(adultComicPose(6).heroWalking,false);
+  assert.equal(adultComicPose(6).heroX,adultComicPose(30).heroX);
 });

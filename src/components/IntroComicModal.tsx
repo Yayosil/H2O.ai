@@ -1081,6 +1081,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
   const lastSoundKeyRef = useRef<string>('');
 
   const panel = COMIC_PANELS[panelIndex];
+  const [pilotRendered, setPilotRendered] = useState(false);
   const isLastPanel = panelIndex === COMIC_PANELS.length - 1;
 
   const handleNextPanel = useCallback(() => {
@@ -1096,6 +1097,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
 
   // Timed sequential narrative + character dialogue reveal + character voices (waits for user arrow click to advance)
   useEffect(() => {
+    setPilotRendered(false);
     setStageStep(0);
     setSfxVisible(false);
     setCanAdvance(false);
@@ -1122,7 +1124,9 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          if (!pilot || !renderComicPilot(ctx, panel.id, elapsed, pilot)) renderPanelCanvas(ctx, panel.id, elapsed);
+          const rendered = !!pilot && renderComicPilot(ctx, panel.id, elapsed, pilot);
+          setPilotRendered(prev => prev === rendered ? prev : rendered);
+          if (!rendered) renderPanelCanvas(ctx, panel.id, elapsed);
         }
       }
 
@@ -1268,7 +1272,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
               key={`${panel.id}-${idx}`}
               className="comic-speech pointer-events-none absolute max-w-[min(36vw,310px)] min-w-[170px] bg-[#f8fafc] text-[#090c10] border-[3px] border-[#090c10] px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_240ms_ease-out]"
               style={{
-                left: `${b.anchorX}%`,
+                left: `${pilotRendered && panel.id === 'plan' ? 24 : pilotRendered && panel.id === 'suit_shop' ? (idx === 0 ? 27 : 60) : pilotRendered && panel.id === 'launch' ? 52 : b.anchorX}%`,
                 bottom: `${b.anchorBottom}%`,
                 transform:
                   b.tailAlign === 'left'

@@ -5,6 +5,11 @@ export interface ComicPilotAssets {
   actors: HTMLImageElement;
   oath: HTMLImageElement;
   incident?: HTMLImageElement;
+  plan?: HTMLImageElement;
+  shop?: HTMLImageElement;
+  launch?: HTMLImageElement;
+  adult?: HTMLImageElement;
+  bus?: HTMLImageElement;
 }
 export function loadComicPilotAssets(): ComicPilotAssets {
   const load=(name:string)=>{
@@ -12,7 +17,7 @@ export function loadComicPilotAssets(): ComicPilotAssets {
     image.src=import.meta.env.BASE_URL+'art/intro/'+name+'.png';
     return image;
   };
-  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),incident:load('incident-actors')};
+  return {background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -42,6 +47,19 @@ export function robotDeathPose(t:number){
   return {robot:t<4.3?0:t<5.7?2:3,kid:t<4.3?1:3,
     splash:t>=4.3&&t<4.9,boom:t>=5.6&&t<6.18,
     smoke:t>=5.6&&t<9.8};
+}
+/** Final chapters: one-shot narrative beats, then stable idle poses. */
+export function adultComicPose(t:number){
+  return {
+    plan:t<1.15?0:t<5.2?1:t<6.7?2:3,
+    shop:t<5?0:t<6.1?2:t<11.2?1:3,
+    tailor:t<5?0:1,
+    busX: t<1?110-Math.round(t*95):t<2.4?15:15-Math.round(Math.min(2.2,t-2.4)*80),
+    busVisible:t<4.6,
+    heroVisible:t>=2.4,
+    heroX:Math.round(112+Math.min(44,Math.max(0,t-2.4)*16)),
+    heroWalking:t>=2.4&&t<5.24,
+  };
 }
 const ready=(image:HTMLImageElement,w:number,h:number)=>image.complete&&image.naturalWidth===w&&image.naturalHeight===h;
 
@@ -122,6 +140,39 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     // Single subdued lightning flash at the narrative beat; no repetitive strobing.
     if(elapsed>=5&&elapsed<5.18){
       ctx.fillStyle='rgba(210,230,255,.18)';ctx.fillRect(0,0,320,180);
+    }
+  }else if(panel==='plan'||panel==='suit_shop'||panel==='launch'){
+    const bg=panel==='plan'?assets.plan:panel==='suit_shop'?assets.shop:assets.launch;
+    const a=assets.adult;
+    if(!bg||!ready(bg,320,180)||!a||!ready(a,400,300))return false;
+    if(panel==='launch'&&(!assets.bus||!ready(assets.bus,150,74)))return false;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(bg,0,0,320,180);
+    const p=adultComicPose(elapsed);
+    const draw=(row:number,col:number,x:number,feet:number,scale=1)=>{
+      const size=Math.round(100*scale);
+      ctx.drawImage(a,col*100,row*100,100,100,Math.round(x-size/2),Math.round(feet-96*scale),size,size);
+    };
+    if(panel==='plan'){
+      draw(0,p.plan,77,137,1.1);
+      // Brief CRT scan line and live light, contained in the actual TV.
+      ctx.fillStyle='rgba(170,230,255,.16)';ctx.fillRect(216,33+Math.floor(elapsed*19)%62,74,1);
+      ctx.fillStyle=Math.floor(elapsed*2)%2?'#e94b46':'#8b3935';ctx.fillRect(218,35,3,3);
+    }else if(panel==='suit_shop'){
+      // Counter remains foreground; tailor presents the absurd eco tie.
+      draw(2,p.tailor,87,144,.87);
+      ctx.drawImage(bg,0,120,116,60,0,120,116,60);
+      draw(1,p.shop,190,165,1.1);
+      if(elapsed>=5&&elapsed<6.1){
+        ctx.fillStyle='#fff0a0';ctx.fillRect(206,90,1,7);ctx.fillRect(203,93,7,1);
+      }
+    }else{
+      if(p.busVisible)ctx.drawImage(assets.bus!,p.busX,91,150,74);
+      if(p.heroVisible)draw(2,p.heroWalking?2+Math.floor(elapsed*5)%2:2,p.heroX,166,.85);
+      for(let i=0;i<5;i++){
+        ctx.fillStyle='rgba(220,255,255,.45)';
+        ctx.fillRect(224+(i*17+Math.floor(elapsed*8))%91,128+(i*9)%42,3,1);
+      }
     }
   }else return false;
   if(elapsed<.45){ctx.fillStyle='rgba(5,8,15,'+(1-elapsed/.45)+')';ctx.fillRect(0,0,320,180);}

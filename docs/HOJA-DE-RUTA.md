@@ -43,3 +43,6 @@ La fase 2 está integrada exclusivamente en el entorno inicial. Revisar las cuat
 ## Revisión del estándar de terreno · fase 2.1
 
 Decidir entre A y B con las capturas de docs/qa/ribera21. La candidata B se activa con `?ribera=pulida`. Revisar primero la escala junto a las botas del protagonista, después la lectura de S1–S3 al 48 % y por último el suelo en crisis. Antes de extender un estándar a otra región, recoger la decisión artística y verificar cuánto campo de juego queda visible con el HUD en escritorio.
+
+### Candidato de capítulos finales
+Piloto opcional extendido a noticia, compra del traje y llegada rural mediante fondos, atlas de adulto y autobús separados. Pendiente aprobación artística de estos recursos, pose final de reposo y comprobación en pantalla de globos/sonido/empalme. Completar animación del juramento antes de elegir si sustituir la versión predeterminada.
