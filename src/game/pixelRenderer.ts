@@ -4789,7 +4789,7 @@ export class PixelSceneRenderer {
     for (const h of haulers) {
       const tank = state.plots[h.plotId]?.tankLevel ?? 0;
       if (tank <= 0) continue;
-      if (this.conceptArt.hauler(ctx, h, tank)) continue;
+      if (this.conceptArt.hauler(ctx, h, tank, riverPct > .02)) continue;
       const hx = Math.round(h.x);
       const hy = Math.round(h.y);
       const dir = h.facing === 'right' ? 1 : -1;
@@ -4858,7 +4858,7 @@ export class PixelSceneRenderer {
         }
       }
 
-      if (h.phase === 'scooping' && Math.floor(this.blinkTimer * 10) % 2 === 0) {
+      if (h.phase === 'scooping' && riverPct > .02 && Math.floor(this.blinkTimer * 10) % 2 === 0) {
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(hx - 1, hy - 14, 2, 2);
       }

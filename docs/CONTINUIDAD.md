@@ -378,3 +378,28 @@ reducida; no se verificó el ciclo en vivo por falta del binario Chromium.
 No se generaron instaladores ni benchmarks manuales.
 
 Siguiente: propuesta artística del nivel 6, salto y capacidad de 30 L.
+
+## Acarreador de nivel 6 y cierre de la serie · 4 de diciembre de 2026
+
+El creador aprueba la evolución máxima del mismo trabajador: mochila de
+depósito doble reforzado con indicador de agua, manguera y expresión
+profesional. Atlas RGBA de 480 × 192 con ocho poses: despegue, vuelo y
+aterrizaje en vacío y con carga, recogida y descarga. Se conserva la cadencia
+de salto previa, con elevación visual de hasta seis unidades y sombra
+anclada al suelo. La descarga se sincroniza con la transferencia y el
+retorno visual dura 0,20 s. Si la ribera está visualmente seca (≤2 %), la
+recogida usa una pose sin salpicadura; también se oculta el efecto del
+dibujo anterior en sequía. El menú panorámico de solo lectura limita la
+carga a la disponibilidad de agua de la escena, sin alterar el guardado.
+
+Se completan los seis niveles, 42 poses en total (6+8+8+6+6+8). Se mantienen
+intactos la velocidad (142) y capacidad (30 L) del nivel 6, y todas las
+reglas, trayectorias, tiempos, IDs, huellas y guardados del juego.
+Verificación: npm ci --offline, 16 tests aprobados, TypeScript y build Vite
+correctos (advertencia habitual de tamaño del bundle). Inspección visual del
+atlas a escala reducida. Pendiente observar el ciclo de los seis niveles en
+ejecución: no hay binario Chromium en el entorno. Sin nuevos benchmarks
+manuales ni instaladores.
+
+Siguiente prioridad: completar los personajes y fauna restantes de Villa
+Cuenca revisando anclaje, capas y coherencia con los pilotos aprobados.

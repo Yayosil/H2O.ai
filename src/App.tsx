@@ -1470,8 +1470,14 @@ export default function App() {
             h.facing = 'left';
             h.scoopTimer -= dt;
             if (h.scoopTimer <= 0) {
-              h.carriedLiters = specs.carryLiters;
-              h.phase = 'to_plot';
+              const available = ((previewState.riverWaterPct ?? previewStats.riverHealthPct) / 100) * PRESTIGE_LITERS_GOAL;
+              const scooped = Math.min(specs.carryLiters, Math.max(0, available));
+              if (scooped > 0.1) {
+                h.carriedLiters = scooped;
+                h.phase = 'to_plot';
+              } else {
+                h.scoopTimer = 0.45;
+              }
             }
           } else {
             h.animTime += dt;

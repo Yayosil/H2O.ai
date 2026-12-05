@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { advanceHaulerDeliveryVisual, getHaulerVisual, markHaulerDelivery } from '../src/game/haulerVisual.ts';
+import { advanceHaulerDeliveryVisual, getHaulerJumpLift, getHaulerVisual, hasHaulerArt, markHaulerDelivery } from '../src/game/haulerVisual.ts';
 import { getHaulerSpecs, type HaulerEntity } from '../src/game/types.ts';
 
 const worker = (): HaulerEntity => ({
@@ -115,7 +115,7 @@ test('Los niveles 2 y 3 alternan pasos, recogida y descarga con cadencia propia'
   }
 });
 
-test('El renderizador carga los atlas por nivel y conserva el nivel 6 sin arte nuevo', async () => {
+test('El renderizador carga los atlas por nivel y no intenta cargar niveles fuera de rango', async () => {
   const { ConceptArt } = await import('../src/game/render/ConceptArt.ts');
   const art = new ConceptArt();
   const sheet = { naturalWidth: 480, naturalHeight: 192 };
@@ -136,7 +136,7 @@ test('El renderizador carga los atlas por nivel y conserva el nivel 6 sin arte n
   h.carriedLiters = 0;
   assert.equal(art.hauler(ctx, h, 3), true);
   assert.deepEqual(draws[1], [sheet, 360, 0, 120, 96, -20, -31, 40, 32]);
-  for (const level of [0, 6]) assert.equal(art.hauler(ctx, h, level), false);
+  for (const level of [0, 7]) assert.equal(art.hauler(ctx, h, level), false);
   assert.deepEqual(loads, ['hauler-lv2', 'hauler-lv3']);
 });
 
@@ -207,6 +207,78 @@ test('El renderizador utiliza tres columnas para los corredores y refleja su dir
   h.carriedLiters = 0;
   assert.equal(art.hauler(ctx, h, 5), true);
   assert.deepEqual(draws[1], [sheet, 240, 96, 120, 96, -20, -31, 40, 32]);
-  assert.equal(art.hauler(ctx, h, 6), false);
+  assert.equal(art.hauler(ctx, h, 7), false);
   assert.deepEqual(loads, ['hauler-lv4', 'hauler-lv5']);
+});
+
+test('Nivel 6: las tres fases del salto y la altura son visuales, sin variar el recorrido', () => {
+  const h = worker();
+  const t = (fraction: number) => { h.animTime = fraction * Math.PI / 8.5; };
+  const checkFlight = (offset: number) => {
+    for (const [fraction, frame] of [[0, 0], [0.5, 1], [0.9, 2]]) {
+      t(fraction);
+      assert.equal(getHaulerVisual(h, 6).frame, offset + frame);
+      const lift = getHaulerJumpLift(h, 6, offset + frame);
+      assert.ok(Math.abs(lift - Math.sin(Math.PI * fraction) * 6) < 1e-10);
+      assert.equal(h.x, 300);
+      assert.equal(h.y, 200);
+    }
+  };
+  checkFlight(0);
+  h.phase = 'scooping';
+  t(0.5);
+  assert.equal(getHaulerVisual(h, 6, true).frame, 3);
+  assert.equal(getHaulerVisual(h, 6, false).frame, 0);
+  assert.equal(getHaulerJumpLift(h, 6, 3), 0);
+  assert.equal(getHaulerJumpLift(h, 6, 0), 0);
+  h.phase = 'to_plot';
+  h.carriedLiters = 30;
+  checkFlight(4);
+  markHaulerDelivery(h, 6);
+  assert.equal(h.carriedLiters, 30);
+  assert.equal(h.phase, 'to_plot');
+  h.carriedLiters = 0;
+  h.phase = 'to_river';
+  t(0.5);
+  assert.equal(getHaulerVisual(h, 6, false).frame, 7); // Water already carried can be delivered in drought.
+  assert.equal(getHaulerJumpLift(h, 6, 7), 0);
+  advanceHaulerDeliveryVisual(h, 0.21);
+  assert.equal(getHaulerVisual(h, 6, false).frame, 1);
+  assert.equal(getHaulerSpecs(6).speed, 142);
+  assert.equal(getHaulerSpecs(6).carryLiters, 30);
+  for (let level = 1; level <= 6; level++) assert.ok(hasHaulerArt(level));
+  for (const invalid of [-1, 0, 1.5, 7]) assert.ok(!hasHaulerArt(invalid));
+  assert.equal(getHaulerJumpLift(h, 5, 1), 0);
+  const sheet = readFileSync(new URL('../public/art/reboot/hauler-lv6.png', import.meta.url));
+  assert.equal(sheet.readUInt32BE(16), 480);
+  assert.equal(sheet.readUInt32BE(20), 192);
+  assert.equal(sheet[25], 6);
+});
+
+test('Nivel 6: la sombra permanece anclada, el sprite salta, la sequía no dibuja salpicadura', async () => {
+  const { ConceptArt } = await import('../src/game/render/ConceptArt.ts');
+  const art = new ConceptArt();
+  const sheet = { naturalWidth: 480, naturalHeight: 192 };
+  const loader = art as unknown as { get: (name: string) => typeof sheet | undefined };
+  const loads: string[] = [];
+  loader.get = name => { loads.push(name); return sheet; };
+  const draws: unknown[][] = [];
+  const shadows: number[][] = [];
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, fill() {}, translate() {}, scale() {},
+    ellipse(...args: number[]) { shadows.push(args); },
+    drawImage(...args: unknown[]) { draws.push(args); },
+  } as unknown as CanvasRenderingContext2D;
+  const h = worker();
+  h.animTime = 0.5 * Math.PI / 8.5;
+  assert.ok(art.hauler(ctx, h, 6));
+  assert.deepEqual(draws[0], [sheet, 120, 0, 120, 96, -20, -37, 40, 32]);
+  assert.deepEqual(shadows[0], [0, 0, 6, 2, 0, 0, Math.PI * 2]);
+  h.phase = 'scooping';
+  assert.ok(art.hauler(ctx, h, 6, false));
+  assert.deepEqual(draws[1], [sheet, 0, 0, 120, 96, -20, -31, 40, 32]);
+  assert.ok(art.hauler(ctx, h, 6, true));
+  assert.deepEqual(draws[2], [sheet, 360, 0, 120, 96, -20, -31, 40, 32]);
+  assert.deepEqual(shadows[1], shadows[0]);
+  assert.deepEqual(loads, ['hauler-lv6','hauler-lv6','hauler-lv6']);
 });

@@ -7,11 +7,11 @@ const WALK_CYCLE = [0, 1, 2, 1] as const;
 
 // Fast carriers travel farther in the same interval; limit visual catch-up.
 function deliveryDuration(level: number): number {
-  return level === 4 ? 0.24 : level === 5 ? 0.22 : DELIVERY_DURATION;
+  return level === 4 ? 0.24 : level === 5 ? 0.22 : level === 6 ? 0.20 : DELIVERY_DURATION;
 }
 
 function deliveryBlend(level: number): number {
-  return level === 4 || level === 5 ? 0.10 : RETURN_BLEND;
+  return level >= 4 && level <= 6 ? 0.10 : RETURN_BLEND;
 }
 
 export function markHaulerDelivery(h: HaulerEntity, level = 1): void {
@@ -26,22 +26,36 @@ export function advanceHaulerDeliveryVisual(h: HaulerEntity, dt: number): void {
 }
 
 export function hasHaulerArt(level: number): boolean {
-  return Number.isInteger(level) && level >= 1 && level <= 5;
+  return Number.isInteger(level) && level >= 1 && level <= 6;
 }
 
-/** Lv1, 4–5: 3x2 movement A/B, refill or pour. Lv2–3: 4x2 A/passing/B, refill or pour. */
-export function getHaulerVisual(h: HaulerEntity, level = 1) {
+// Retain the classic jump cadence, now with distinct takeoff/apex/landing poses.
+function jumpPhase(animTime: number): number {
+  return (animTime * 8.5 / Math.PI) % 1;
+}
+
+export function getHaulerJumpLift(h: HaulerEntity, level: number, frame: number): number {
+  if (level !== 6 || h.phase === 'scooping' || frame === 7 || frame === 3) return 0;
+  return Math.sin(Math.PI * jumpPhase(h.animTime)) * 6;
+}
+
+/** Lv1, 4–5: 3x2 movement A/B, refill or pour. Lv2–3 and 6: 4x2. */
+export function getHaulerVisual(h: HaulerEntity, level = 1, riverWet = true) {
   const walking = level === 2 || level === 3;
+  const jumping = level === 6;
+  const columns = walking || jumping ? 4 : 3;
   const marker = h.deliveryVisual;
   const returnBlend = deliveryBlend(level);
   if (marker && marker.remaining > returnBlend) {
-    return { frame: walking ? 7 : 5, x: marker.x, y: marker.y, facing: marker.facing };
+    return { frame: columns * 2 - 1, x: marker.x, y: marker.y, facing: marker.facing };
   }
-  const stride = walking
+  const flight = jumping ? jumpPhase(h.animTime) : 0;
+  const stride = jumping ? (flight < 0.22 ? 0 : flight < 0.78 ? 1 : 2) : walking
     ? WALK_CYCLE[Math.floor(h.animTime * (level === 3 ? 13 : 10)) % 4]
     : Math.floor(h.animTime * (level === 4 ? 12 : level === 5 ? 15 : 6)) % 2;
-  const columns = walking ? 4 : 3;
-  const frame = h.phase === 'scooping' ? columns - 1 : (h.carriedLiters > 0.1 ? columns : 0) + stride;
+  // The wet intake art has a baked splash; use the dry crouch when the river is visually dry.
+  const frame = h.phase === 'scooping' ? (jumping && !riverWet ? 0 : columns - 1)
+    : (h.carriedLiters > 0.1 ? columns : 0) + stride;
   const blend = marker ? 1 - Math.max(0, marker.remaining) / returnBlend : 1;
   return {
     frame,
