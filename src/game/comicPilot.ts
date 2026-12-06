@@ -96,6 +96,12 @@ export function robotExplosionPose(t:number){
   return {frame,progress,alpha:frame===11?1-progress:1,
     shake:Math.max(0,1-(t-ROBOT_EXPLOSION_BEAT)/.36)*(t>=ROBOT_EXPLOSION_BEAT?1:0)};
 }
+/** Warm reflected light peaks on the explosion, then fades with the embers. */
+export function robotExplosionLight(t:number){
+  const age=t-ROBOT_EXPLOSION_BEAT;
+  if(age<0||age>=1.8)return 0;
+  return Math.pow(1-age/1.8,1.8);
+}
 function drawRobotExplosion(ctx:CanvasRenderingContext2D,atlas:HTMLImageElement,t:number){
   const p=robotExplosionPose(t);
   if(!p)return;
@@ -306,6 +312,20 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
         ctx.drawImage(assets.background,0,0,320,180);
       }
       actor(0,p.kid,62,156);
+      // Redraw the same sprite with warm reflected light; no silhouette or background changes.
+      const reflected=!!effect&&ready(effect,768,432)?robotExplosionLight(elapsed):0;
+      if(reflected>0){
+        ctx.save();
+        ctx.globalAlpha=reflected*.65;
+        ctx.filter='brightness(1.35) sepia(.42) saturate(1.6)';
+        actor(0,p.kid,62,156);
+        // The child's face receives the strongest light from the river at screen right.
+        ctx.beginPath();ctx.rect(52,84,31,36);ctx.clip();
+        ctx.globalAlpha=reflected*.48;
+        ctx.filter='brightness(1.65) sepia(.55) saturate(1.5)';
+        actor(0,p.kid,62,156);
+        ctx.restore();
+      }
       // Only the upper robot is visible above the waterline.
       ctx.save();ctx.beginPath();ctx.rect(245,70,75,52);ctx.clip();
       actor(2,p.robot,276,134);ctx.restore();

@@ -570,3 +570,6 @@ Aprobados los gestos del niño y robot. Atlas adicional 800×200 RGBA: cuatro ke
 
 ## 6 de diciembre · Megaexplosión de Robo-Amigo
 Aprobada la propuesta del creador: doce fotogramas RGBA de VFX aislados (768×432), destello, bola de fuego, géiser, nube de hongo, disipación y pila AA. El cue original comienza a 5,6 s con apagado electrónico; impacto visual a 6,55 s coincide con el estruendo (+0,95 s), sacudida amortiguada de 0,36 s. Efecto anterior como respaldo. Fondo, robot, conejo, autobús, guion y lectura intactos. 68 pruebas, TypeScript y build correctos; revisión audiovisual física pendiente.
+
+## 6 de diciembre · Reflejo de la explosión y autorización de promoción
+El creador solicita reflejo de luz sobre el rostro del niño. Integrado por composición del mismo sprite, luz cálida máxima a 6,55 s y disipación de 1,8 s, sin alterar atlas ni escenario. 69 pruebas, TypeScript y build correctos; revisión visual en PC pendiente. El creador autoriza, al terminar toda la sección cinematográfica, convertir la rama visual-reboot-conceptual en la línea principal main e incorporar el piloto como predeterminado. No anticipar la promoción: completar atlas pendientes, verificar continuidad audiovisual, entrada jugable y guardado, revisar diferencias con main, preservar historial y respaldo; reconciliar directrices al promover.

@@ -214,3 +214,11 @@ test('Megaexplosión: doce imágenes, anticipación, impacto sincronizado y disi
   assert.ok(robotExplosionPose(9.75)!.alpha<.2);
   assert.equal(robotExplosionPose(9.8),null);
 });
+
+test('La luz de la explosión alcanza su máximo con el estruendo y se desvanece',async()=>{
+  const {robotExplosionLight,ROBOT_EXPLOSION_BEAT}=await import('../src/game/comicPilot.ts');
+  assert.equal(robotExplosionLight(6.54),0);
+  assert.equal(robotExplosionLight(ROBOT_EXPLOSION_BEAT),1);
+  assert.ok(robotExplosionLight(7)>robotExplosionLight(7.5));
+  assert.equal(robotExplosionLight(8.36),0);
+});

@@ -93,3 +93,6 @@ Dirección de poses aprobada; producir 8–12 fotogramas distintos por ciclo con
 Capítulo 1: atlas de ocho poses por actor integrado en piloto. Siguiente: ampliar capítulo 2–3 y producir explosión cómica exagerada previa aprobación visual; preservar fondo y tiempos.
 
 Megaexplosión aprobada e integrada en capítulo 3, doce estados animados y sincronización de audio. Continuar ampliación de las poses del incidente y capítulos 4–7, preservando los activos originales.
+
+### Cierre de la cinemática y promoción a main (autorizada)
+Reflejo cálido de la explosión integrado. Completar poses del incidente y juramento, idea, traje y llegada; verificar en PC. Al concluir esta sección, integrar piloto cinematográfico por defecto, comparar main con visual-reboot-conceptual, conservar historial y respaldo, promover la rama a main y continuar desde main. La autorización del creador es explícita, condicionada al cierre de esta sección; no promover todavía.
