@@ -171,3 +171,7 @@ El creador aprueba el último suavizado. Se integra el candidato raster en main 
 ## 6 de diciembre · Vida rural y retrato del operador
 El creador aprueba la propuesta de familia, niños de la fuente, sombrillas y operador. Se incorporan atlas rural-family (24 poses, seis identidades) y rural-rain (12 poses, tres miembros; rojo/ámbar/cian), celdas 120×120, pies y escala coherentes, fallback anterior. Familia: reposo y tres poses de caminar; fuente: tres poses de carrera y una de agotamiento, velocidad según estado existente; no cambian recorridos ni umbrales. Retrato de operador usa la celda frontal canónica de hero-motion, conserva aura, indicadores y equipo de transporte; arte aprobado del protagonista intacto. 87 pruebas de juego, 3 de guardado, TypeScript y build correctos en copia de trabajo; revisión visual jugable pendiente. Próximo: retratos Lucas/Solís, accesorios, partículas e interfaz.
 
+
+
+## 6 de diciembre · Corrección de salto e interacción sin aros
+Se separa el salto de la finalización normal de los siete capítulos: ambos botones de salto usan la entrada al mapa y guardado de partida inicial existentes, sin abrir la llegada clásica. Se eliminan los aros de estación (río, servidores, tienda) conservando proximidad, clic contextual, rangos, etiquetas, sombras y aura de equipamiento. 89 pruebas del juego (dos regresiones de código), 3 guardados de escritorio, TypeScript y build correctos; pendiente comprobación jugable en PC, sin benchmark. Siguiente: inventario legacy y accesorios/herrería ya aprobados.

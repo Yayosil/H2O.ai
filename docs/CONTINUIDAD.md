@@ -611,3 +611,7 @@ El creador aprueba la propuesta de familia, niños de la fuente, sombrillas y op
 
 ## 6 de diciembre · Retratos de diálogo
 El creador aprueba la propuesta PNG de siete retratos homogéneos. Se incorporan siete recortes independientes de 128×128 con identidad preservada: Solís (inspectora), Lucas, Bruno, Carmen, Mateo, Rosa y Sofía. Retratos anteriores como respaldo mientras cargan. Don Paco, protagonista, diálogos y sprites del mundo intactos. 87 pruebas del juego, TypeScript y build correctos; revisión jugable en PC pendiente. Siguiente: propuesta de accesorios, partículas y herrería por estados, sin variar huellas.
+
+
+## 6 de diciembre · Corrección de salto e interacción sin aros
+Se separa el salto de la finalización normal de los siete capítulos: ambos botones de salto usan la entrada al mapa y guardado de partida inicial existentes, sin abrir la llegada clásica. Se eliminan los aros de estación (río, servidores, tienda) conservando proximidad, clic contextual, rangos, etiquetas, sombras y aura de equipamiento. 89 pruebas del juego (dos regresiones de código), 3 guardados de escritorio, TypeScript y build correctos; pendiente comprobación jugable en PC, sin benchmark. Siguiente: inventario legacy y accesorios/herrería ya aprobados.

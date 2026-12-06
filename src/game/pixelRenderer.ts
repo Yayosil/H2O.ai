@@ -3593,60 +3593,7 @@ export class PixelSceneRenderer {
     displayOpts: RenderDisplayOptions,
     hoverTarget: WorldHoverTarget | null
   ): void {
-    // 1. Ground Action Circles (Pump, Tienda, and built Plot stations)
-    const rxBase = Math.round(18 * stats.zoneRadiusMult);
-    const ryBase = Math.round(8 * Math.min(1.35, stats.zoneRadiusMult));
-    for (const st of STATIONS) {
-      if (st.plotId && !state.plots[st.plotId].built) continue;
-
-      const isUrgentTarget =
-        st.plotId === stats.mostUrgentPlotId &&
-        (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
-
-      const isInspectedTarget = st.plotId !== undefined && st.plotId === inspectedPlotId;
-
-      const highlighted =
-        (st.id === 'pump' && activeZone === 'pump') ||
-        (st.zone === 'server' && activeZone === 'server' && Math.hypot(avatar.x - st.x, (avatar.y - st.y) * 1.25) <= st.radius * stats.zoneRadiusMult) ||
-        (st.id === 'office' && activeZone === 'office');
-
-      const fill =
-        st.zone === 'pump'
-          ? highlighted
-            ? 'rgba(34, 211, 238, 0.34)'
-            : 'rgba(34, 211, 238, 0.14)'
-          : isUrgentTarget && state.carriedWater > 0
-          ? 'rgba(34, 211, 238, 0.28)'
-          : st.zone === 'server'
-          ? highlighted || isInspectedTarget
-            ? 'rgba(250, 204, 21, 0.32)'
-            : 'rgba(250, 204, 21, 0.12)'
-          : highlighted
-          ? 'rgba(52, 211, 153, 0.34)'
-          : 'rgba(52, 211, 153, 0.14)';
-
-      const stroke =
-        st.zone === 'pump'
-          ? highlighted
-            ? '#73eff7'
-            : '#22d3ee'
-          : isInspectedTarget
-          ? '#73eff7'
-          : isUrgentTarget && Math.floor(this.blinkTimer * 6) % 2 === 0
-          ? state.carriedWater > 0
-            ? '#73eff7'
-            : '#ef4444'
-          : st.zone === 'server'
-          ? highlighted
-            ? '#fef08a'
-            : '#f59e0b'
-          : highlighted
-          ? '#a7f070'
-          : '#34d399';
-
-      drawPixelEllipseRing(ctx, st.x, st.y, rxBase, ryBase, fill, stroke);
-    }
-
+    // Station proximity is handled by gameplay, without ground interaction markers.
     // Operador Aura Ring beneath player's feet
     const auraLvl = state.upgrades.aura;
     if (auraLvl > 0) {

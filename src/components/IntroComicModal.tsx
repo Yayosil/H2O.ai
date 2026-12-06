@@ -12,6 +12,7 @@ import { CrayonTodoList } from './CrayonTodoList';
 
 interface IntroComicModalProps {
   onComplete: (arrived: boolean) => void;
+  onSkip: () => void;
 }
 
 interface ComicBubble {
@@ -1069,7 +1070,7 @@ function renderPanelCanvas(
   }
 }
 
-export function IntroComicModal({ onComplete }: IntroComicModalProps) {
+export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
   const [panelIndex, setPanelIndex] = useState(0);
   const [stageStep, setStageStep] = useState(0); // 0=none, 1=narration, 2=bubble1, 3=bubble2
   const [sfxVisible, setSfxVisible] = useState(false);
@@ -1187,7 +1188,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       speaker={activeBubble?.speaker ?? 'NARRADOR'} text={typed(activeBubble?.text ?? (showNarration ? panel.narration : ''))}
       tone={activeBubble?.tone ?? 'narrator'} sound={showSfx ? panel.sfxBadge : undefined}
       mission={panel.id==='suit_shop'&&showNarration} suitBought={stageStep>=2}
-      onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={()=>onComplete(false)}>
+      onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={onSkip}>
       <canvas ref={canvasRef} width={W*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
         height={H*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
         data-raster-sampling={visualPolish&&cinematicDetail&&cinematicPilot?"smooth":undefined} className="pixel-canvas" aria-label={panel.narration}/>
@@ -1326,7 +1327,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
             <span key={p.id} className={`h-1.5 w-3 ${i === panelIndex ? 'bg-[#fef08a]' : i < panelIndex ? 'bg-[#73eff7]' : 'bg-[#475569]'}`} />
           ))}
         </div>
-        <button type="button" onClick={() => onComplete(false)} className="absolute bottom-2 left-2 z-30 border border-[#64748b] bg-[#090c10]/90 px-2 py-1 text-xs text-white hover:bg-[#334155]">
+        <button type="button" onClick={onSkip} className="absolute bottom-2 left-2 z-30 border border-[#64748b] bg-[#090c10]/90 px-2 py-1 text-xs text-white hover:bg-[#334155]">
           Saltar intro
         </button>
 

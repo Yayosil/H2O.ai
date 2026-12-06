@@ -2513,7 +2513,7 @@ export default function App() {
         return {kind:'obstacle',obstacleId:obs.id};
     }
 
-    // 2. Any of the 10 individual Data Center plots (buildings/pads; walk circles stay 28px below)
+    // 2. Any of the 10 individual Data Center plots (buildings/pads; proximity remains independent of artwork)
     for (const cfg of SERVER_PLOTS) {
       if (
         worldX >= cfg.x - 3 &&
@@ -3688,7 +3688,7 @@ export default function App() {
 
       {/* Satirical Comic Origin Intro on New Game */}
       {screen === 'INTRO_COMIC' && (
-        <IntroComicModal onComplete={handleCompleteIntroComic} />
+        <IntroComicModal onComplete={handleCompleteIntroComic} onSkip={handleEnterMainMapFromTown} />
       )}
 
       {/* Temporary Bus Arrival & Left-Walking Town Entrance Scene (One-way) */}
