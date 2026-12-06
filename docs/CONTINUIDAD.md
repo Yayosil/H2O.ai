@@ -615,3 +615,7 @@ El creador aprueba la propuesta PNG de siete retratos homogéneos. Se incorporan
 
 ## 6 de diciembre · Corrección de salto e interacción sin aros
 Se separa el salto de la finalización normal de los siete capítulos: ambos botones de salto usan la entrada al mapa y guardado de partida inicial existentes, sin abrir la llegada clásica. Se eliminan los aros de estación (río, servidores, tienda) conservando proximidad, clic contextual, rangos, etiquetas, sombras y aura de equipamiento. 89 pruebas del juego (dos regresiones de código), 3 guardados de escritorio, TypeScript y build correctos; pendiente comprobación jugable en PC, sin benchmark. Siguiente: inventario legacy y accesorios/herrería ya aprobados.
+
+
+## 6 de diciembre · Herrería y primer bloque de accesorios
+Integración de la propuesta PNG aprobada de herrería: recortes RGBA de equilibrio y sequía moderada con tejado, horno, utensilios y barril; misma base física y dimensiones de dibujo en ambos estados. Se conserva el sprite de horno frío por debajo de 25% de salud del río. Yunque exterior recortado de la propuesta, chispas al terminar la pose activa de Bruno en equilibrio, humo cálido desde chimenea y partículas de polvo/agua con mayor lectura. No se modifican personajes, reglas, huellas ni guardados. 90 pruebas de juego, tsc y build correctos, sin revisión jugable física. Pendientes los demás accesorios del concepto (herramientas de mano protegidas no se sustituyen), vegetación, senderos, extracción y UI; presentar PNG para nuevos diseños.

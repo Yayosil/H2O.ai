@@ -1127,8 +1127,20 @@ export class ConceptArt {
   building(ctx: CanvasRenderingContext2D, name: VillageBuilding, x: number, y: number, w: number, h: number, riverPct: number): boolean {
     const threshold = name === 'smith' ? 0.25 : name === 'fruit' ? 0.30 : 0.35;
     const variant = riverPct < threshold ? 'dry' : 'lush';
+    if (name === 'smith') {
+      // The approved warm workshop remains in operation during moderate drought.
+      // Severe drought retains the existing cold furnace and its gameplay threshold.
+      this.get('forge-approved-lush');
+      this.get('forge-approved-dry');
+      if (riverPct >= .25 && this.draw(ctx, riverPct < .55 ? 'forge-approved-dry' : 'forge-approved-lush',
+        x + w / 2, y + h, w + 4, Math.round(h * 1.65))) return true;
+    }
     // Preload both environmental states so a transition does not flash.
     return this.draw(ctx, 'villa-' + name + '-' + variant, x + w / 2, y + h, w + 4, Math.round(h * 1.65));
+  }
+
+  forgeAnvil(ctx: CanvasRenderingContext2D, x: number, y: number): boolean {
+    return this.draw(ctx, 'forge-anvil', x, y, 13, 9);
   }
 
   // ÁRBOLES: el tronco queda fijo. Solo se desplaza la copa por bandas.

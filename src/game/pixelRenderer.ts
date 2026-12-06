@@ -560,7 +560,14 @@ export class PixelSceneRenderer {
       ctx.globalAlpha=(1-t)*(p.kind==='footprint'?.28:p.kind==='dust'?.46:.88);
       ctx.fillStyle=p.color;
       const x=Math.round(p.x),y=Math.round(p.y-p.z);
-      ctx.fillRect(x,y,p.size,p.kind==='footprint'?3:1);
+      if(p.kind==='dust'){
+        const r=1+Math.round(t*2);
+        ctx.fillStyle='#a78055';ctx.fillRect(x-r,y,r*2+1,2);
+        ctx.fillStyle='#dfbe91';ctx.fillRect(x-r+1,y-1,Math.max(1,r*2-1),2);
+      }else if(p.kind==='splash'){
+        ctx.fillStyle='#247ca4';ctx.fillRect(x,y-1,2,3);
+        ctx.fillStyle='#8de6ef';ctx.fillRect(x,y-1,1,2);
+      }else ctx.fillRect(x,y,p.size,p.kind==='footprint'?3:1);
       if(p.kind==='chip'||p.kind==='leaf')ctx.fillRect(x+1,y+1,1,1);
       if(p.kind==='splash')ctx.fillRect(x-1,y+1,1,1);
     }
@@ -1087,8 +1094,8 @@ export class PixelSceneRenderer {
       ventPositions.push({ x: 268, y: 244, heat: 35, tint: '#73eff7' });
     }
     // Subtle forge & bakery chimney smoke in Villa Cuenca (fades if river collapses)
-    if (riverPct >= 0.2) {
-      ventPositions.push({ x: 459, y: 422, heat: 26, tint: '#94a3b8', subtle: true });
+    if (riverPct >= 0.25) {
+      ventPositions.push({ x: 467, y: 419, heat: 26, tint: '#d8c0a6', subtle: true });
       if (riverPct >= 0.35) {
         ventPositions.push({ x: 517, y: 425, heat: 18, tint: '#e2e8f0', subtle: true });
       }
@@ -4679,13 +4686,30 @@ export class PixelSceneRenderer {
       if (illustratedNpc && npc.id === 'bruno') {
         const ax = Math.round(npc.x - 15);
         const ay = Math.round(npc.y - 4);
-        ctx.fillStyle = '#27303b';
-        ctx.fillRect(ax, ay + 3, 8, 3);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(ax - 1, ay, 10, 3);
-        if (riverPct >= 0.2) {
-          ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(ax + 3, ay - 1, 4, 1);
+        if (!this.conceptArt.forgeAnvil(ctx, ax + 4, ay + 6)) {
+          ctx.fillStyle = '#27303b';
+          ctx.fillRect(ax, ay + 3, 8, 3);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(ax - 1, ay, 10, 3);
+        }
+        if (riverPct >= 0.25) {
+          const phase = ((this.blinkTimer + npc.x * .017) % 4.2) / 4.2;
+          const cycle = (phase - .88) / .12;
+          const striking = riverPct >= .72 && cycle >= 0 && cycle < .22 && nearbyNpc?.id !== 'bruno';
+          ctx.fillStyle = striking ? '#fff0a3' : '#e88736';
+          ctx.fillRect(ax + 2, ay - 1, 4, 1);
+          if (striking) {
+            const progress = cycle / .22;
+            ctx.save();
+            ctx.globalAlpha = 1 - progress;
+            for (let i = 0; i < 5; i++) {
+              const x = ax + 4 + Math.round((i - 2) * (2 + progress * 3));
+              const y = ay - 3 - Math.round(progress * (5 + i % 3));
+              ctx.fillStyle = i % 2 ? '#ffb542' : '#fff0a3';
+              ctx.fillRect(x, y, 1, 2);
+            }
+            ctx.restore();
+          }
         }
       }
       if (!illustratedNpc) {
