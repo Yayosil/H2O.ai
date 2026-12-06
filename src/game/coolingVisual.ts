@@ -1,3 +1,4 @@
+import { coolingScale } from './npcScale';
 /** Pure presentation: four poses per cooling level, with air emitted from the
  * visible mouth or fan. Coordinates are relative to the anchored feet in
  * world units, in the right-facing source atlas. */
@@ -32,7 +33,8 @@ export function drawCoolingAir(ctx: CanvasRenderingContext2D, pose: CoolingPose,
   const alpha = ctx.globalAlpha;
   ctx.fillStyle = '#b4edf4';
   for (const [vx, vy] of pose.vents) {
-    const ox = Math.round(x - vx), oy = Math.round(baseY + vy);
+    const ratio = coolingScale(pose.atlas, pose.row) * 3;
+    const ox = Math.round(x - vx * ratio), oy = Math.round(baseY + vy * ratio);
     ctx.globalAlpha = alpha * .85;
     ctx.fillRect(ox - 2 - wave, oy, 2, 1);
     ctx.globalAlpha = alpha * .55;

@@ -1,3 +1,4 @@
+import { npcRect, haulerScale, coolingScale, residentScale, protesterScale } from '../src/game/npcScale';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -41,7 +42,7 @@ test('El dibujo recorta la pose y conserva el anclaje; usa sprite fijo si falta 
     drawImage(...args: unknown[]) { draws.push(args); },
   } as unknown as CanvasRenderingContext2D;
   assert.ok(art.villager(ctx, 'carmen', 0, 200, 0, true, -1));
-  assert.deepEqual(draws[0], [sheet,240,0,120,96,-20,-31,40,32]);
+  assert.deepEqual(draws[0], [sheet,240,0,120,96,...npcRect(120,96,residentScale(false))]);
   assert.deepEqual(positions, [[0,201]]);
   assert.deepEqual(scales, [[-1,1]]);
   loader.get = name => name.endsWith('-poses') ? undefined : old;
@@ -79,8 +80,8 @@ test('El atlas de sequía conserva el anclaje y vuelve al original mientras carg
   } as unknown as CanvasRenderingContext2D;
   loader.get = name => name==='npc-drought'?dry:normal;
   assert.ok(art.villager(ctx,'rosa',0,100,0,true,1,.4));
-  assert.deepEqual(calls[0],[dry,240,480,120,96,-20,-31,40,32]);
+  assert.deepEqual(calls[0],[dry,240,480,120,96,...npcRect(120,96,residentScale(true))]);
   loader.get = name => name==='npc-drought'?undefined:normal;
   assert.ok(art.villager(ctx,'rosa',0,100,0,true,1,.4));
-  assert.deepEqual(calls[1],[normal,240,0,120,96,-20,-31,40,32]);
+  assert.deepEqual(calls[1],[normal,240,0,120,96,...npcRect(120,96,residentScale(false))]);
 });

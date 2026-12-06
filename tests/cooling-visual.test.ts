@@ -1,3 +1,4 @@
+import { npcRect, haulerScale, coolingScale, residentScale, protesterScale } from '../src/game/npcScale';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ test('El aire coincide con la exhalación y el golpe de abanico; es continuo en 
   drawCoolingAir(ctx, pose(1, 0), 100, 100, 0, 0);
   assert.equal(rects.length, 0);
   drawCoolingAir(ctx, pose(1, 2), 100, 100, 0, 0);
-  assert.deepEqual(rects, [[90,85,2,1],[86,86,2,1]]);
+  assert.deepEqual(rects, [[89,83,2,1],[85,84,2,1]]);
   assert.equal(depth, 0);
 });
 
@@ -67,7 +68,7 @@ test('El sprite refleja el atlas hacia el servidor, mantiene el pie y dispone de
   } as unknown as CanvasRenderingContext2D;
   assert.ok(art.coolingWorker(ctx, pose(4, 2), 100, 200));
   assert.deepEqual(loads, ['cooling-lv3-4']);
-  assert.deepEqual(draws[0], [sheet, 240, 96, 120, 96, -20, -31, 40, 32]);
+  assert.deepEqual(draws[0], [sheet, 240, 96, 120, 96,  ...npcRect(120, 96, coolingScale('cooling-lv3-4', 1))]);
   assert.deepEqual(translations, [[100, 200]]);
   assert.deepEqual(transforms, [[-1, 1]]);
   loader.get = () => undefined;

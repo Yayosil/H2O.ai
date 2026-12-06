@@ -1,3 +1,4 @@
+import { npcRect, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
 import { getHeroPose, type HeroPose } from '../heroVisual';
 import { getProtesterVisual } from '../protesterVisual';
 import { getVillagerVisual } from '../villagerVisual';
@@ -974,10 +975,8 @@ export class ConceptArt {
     ctx.fill();
     if (pose.facing === 'left') ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    const width = cellWidth / 3;
-    const height = cellHeight / 3;
     ctx.drawImage(sheet, (pose.frame % columns) * cellWidth, Math.floor(pose.frame / columns) * cellHeight,
-      cellWidth, cellHeight, -width / 2, 1 - height - Math.round(lift), width, height);
+      cellWidth, cellHeight, ...npcRect(cellWidth, cellHeight, haulerScale(level), cellHeight - 3, Math.round(lift)));
     ctx.restore();
     return true;
   }
@@ -993,7 +992,7 @@ export class ConceptArt {
     ctx.fill();
     ctx.scale(-1, 1); // Face the rack to the left.
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, pose.frame * 120, pose.row * 96, 120, 96, -20, -31, 40, 32);
+    ctx.drawImage(sheet, pose.frame * 120, pose.row * 96, 120, 96, ...npcRect(120, 96, coolingScale(pose.atlas, pose.row)));
     ctx.restore();
     return true;
   }
@@ -1027,15 +1026,16 @@ export class ConceptArt {
     if (fallback?!pose.facingRight:pose.mirror) ctx.scale(-1, 1);
     if (p.hitFlash > 0) ctx.filter = 'brightness(2)';
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, (fallback?pose.fallbackFrame:pose.frame)*120, fallback?0:pose.row*120, 120, 120, -20, -39, 40, 40);
+    ctx.drawImage(sheet, (fallback?pose.fallbackFrame:pose.frame)*120, fallback?0:pose.row*120, 120, 120, ...npcRect(120, 120, protesterScale(pose.rock && !fallback)));
     ctx.restore();
     // Lettering is drawn after reflection: short, legible and never mirrored.
     if (pose.sign && !fallback) {
       ctx.fillStyle = '#693e35';
-      ctx.font = 'bold 4px monospace';
+      const ratio = protesterScale(false) * 3;
+      ctx.font = `bold ${4 * ratio}px monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('H2O', (pose.mirror ? -1 : 1) * pose.sign[0], pose.sign[1], 8);
+      ctx.fillText('H2O', (pose.mirror ? -1 : 1) * pose.sign[0] * ratio, pose.sign[1] * ratio, 8 * ratio);
     }
     ctx.restore();
     return true;
@@ -1050,7 +1050,7 @@ export class ConceptArt {
     const useDrought = !!(pose.drought && drought?.naturalWidth === 480 && drought.naturalHeight === 672);
     const sheet = useDrought ? drought : this.get(pose.atlas);
     if (!sheet || (!useDrought && (sheet.naturalWidth !== 360 || sheet.naturalHeight !== 96))) {
-      return this.draw(ctx, 'npc-' + id, x, y + 1, 23, 25);
+      return this.draw(ctx, 'npc-' + id, x, y + 1, 25, 27);
     }
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y + 1));
@@ -1060,7 +1060,7 @@ export class ConceptArt {
     ctx.fill();
     if (!pose.facingRight) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, -20, -31, 40, 32);
+    ctx.drawImage(sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, residentScale(useDrought)));
     ctx.restore();
     return true;
   }

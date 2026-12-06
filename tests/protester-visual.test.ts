@@ -1,3 +1,4 @@
+import { npcRect, haulerScale, coolingScale, residentScale, protesterScale } from '../src/game/npcScale';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -62,7 +63,7 @@ test('El atlas se refleja pero el texto no; la retirada carece de cartel y exist
  p.x=900;
  p.y=SERVER_PLOTS[0].y+SERVER_PLOTS[0].h+12;
  assert.ok(art.protester(ctx,p,0,[SERVER_PLOTS[0]]));
- assert.deepEqual(draws[0],[sheet,0,0,120,120,-20,-39,40,40]);
+ assert.deepEqual(draws[0],[sheet,0,0,120,120,...npcRect(120,120,protesterScale(false))]);
  assert.deepEqual(scales,[[-1,1]]);
  assert.equal(texts[0][0],'H2O');
  assert.ok(Number(texts[0][1])<0);
