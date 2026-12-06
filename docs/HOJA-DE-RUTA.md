@@ -91,3 +91,5 @@ Escritura progresiva con audio y avance inmediato al finalizar el texto, sin esp
 Dirección de poses aprobada; producir 8–12 fotogramas distintos por ciclo conservando escenas, ruta del autobús y guion. Carrera del conejo corregida con arte existente y pruebas; pendiente validar en PC y completar los nuevos atlas, incluyendo robot y sastre. No cambiar tiempos de lectura ni convertir el piloto en predeterminado todavía.
 
 Capítulo 1: atlas de ocho poses por actor integrado en piloto. Siguiente: ampliar capítulo 2–3 y producir explosión cómica exagerada previa aprobación visual; preservar fondo y tiempos.
+
+Megaexplosión aprobada e integrada en capítulo 3, doce estados animados y sincronización de audio. Continuar ampliación de las poses del incidente y capítulos 4–7, preservando los activos originales.

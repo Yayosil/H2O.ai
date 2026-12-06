@@ -199,3 +199,18 @@ test('Infancia ampliada: ocho poses por actor y ancla original',async()=>{
   for(const actor of ['kid','robot'] as const)assert.deepEqual([...new Set(samples.map(p=>p[actor]))].sort(),[0,1,2,3,4,5,6,7]);
   assert.ok(samples.every((p,i)=>p.robotX===childhoodPose(i/100).robotX));
 });
+
+test('Megaexplosión: doce imágenes, anticipación, impacto sincronizado y disipación',async()=>{
+  const {robotExplosionPose,ROBOT_EXPLOSION_BEAT}=await import('../src/game/comicPilot.ts');
+  const atlas=readFileSync('public/art/intro/robot-explosion.png');
+  assert.equal(atlas.readUInt32BE(16),768);assert.equal(atlas.readUInt32BE(20),432);assert.equal(atlas[25],6);
+  assert.equal(robotExplosionPose(5.59),null);
+  assert.equal(robotExplosionPose(6.54)?.frame,0);
+  assert.equal(robotExplosionPose(ROBOT_EXPLOSION_BEAT)?.frame,1);
+  assert.equal(robotExplosionPose(ROBOT_EXPLOSION_BEAT)?.shake,1);
+  assert.equal(robotExplosionPose(7)?.shake,0);
+  const frames=new Set(Array.from({length:420},(_,i)=>robotExplosionPose(5.6+i/100)?.frame));
+  assert.equal(frames.size,12);
+  assert.ok(robotExplosionPose(9.75)!.alpha<.2);
+  assert.equal(robotExplosionPose(9.8),null);
+});

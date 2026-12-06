@@ -567,3 +567,6 @@ El creador rechazó reinterpretar escenas y aprobó la dirección de poses adici
 
 ## 6 de diciembre · Infancia ampliada
 Aprobados los gestos del niño y robot. Atlas adicional 800×200 RGBA: cuatro keyframes originales intactos y cuatro poses nuevas por actor; mismo anclaje, proporciones y fondo. Respaldo original mientras carga. 67 pruebas, TypeScript y build correctos; revisión de movimiento en PC pendiente. El creador solicita explosión extremadamente exagerada en capítulo 3; propuesta de destello, géiser y nube cómica pendiente de aprobación. No modificar recorrido de autobús.
+
+## 6 de diciembre · Megaexplosión de Robo-Amigo
+Aprobada la propuesta del creador: doce fotogramas RGBA de VFX aislados (768×432), destello, bola de fuego, géiser, nube de hongo, disipación y pila AA. El cue original comienza a 5,6 s con apagado electrónico; impacto visual a 6,55 s coincide con el estruendo (+0,95 s), sacudida amortiguada de 0,36 s. Efecto anterior como respaldo. Fondo, robot, conejo, autobús, guion y lectura intactos. 68 pruebas, TypeScript y build correctos; revisión audiovisual física pendiente.
