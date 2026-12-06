@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ComicVoiceCharacter, retroAudio } from '../game/audio';
 import { loadComicPilotAssets, renderComicPilot, canContinuePilotArrival, hasRoadArrival, roadArrivalPose, ROAD_BUS } from '../game/comicPilot';
+import { comicTypingTimeline, comicTypingState } from '../game/comicTyping';
 import { comicCuesCrossed } from '../game/comicAudio';
 import { CrayonTodoList } from './CrayonTodoList';
 
@@ -33,7 +34,6 @@ interface ComicPanelDef {
     | 'plan'
     | 'suit_shop'
     | 'launch';
-  durationSec: number;
   narration: string;
   narrationAtSec: number;
   sfxBadge: string;
@@ -44,7 +44,6 @@ interface ComicPanelDef {
 const COMIC_PANELS: readonly ComicPanelDef[] = [
   {
     id: 'childhood',
-    durationSec: 14,
     narrationAtSec: 0.35,
     narration:
       'Años atrás, junto al pacífico Río Churupitono, el futuro fundador de H2O.AI disfrutaba de su robot a control remoto de $19.99.',
@@ -75,7 +74,6 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
   },
   {
     id: 'rabbit_attack',
-    durationSec: 14,
     narrationAtSec: 0.35,
     narration:
       'Sin previo aviso, un conejo salvaje salió de los arbustos y aplicó una patada voladora digna de película de acción.',
@@ -106,7 +104,6 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
   },
   {
     id: 'robot_death',
-    durationSec: 19,
     narrationAtSec: 0.35,
     narration:
       'Una sola gota tocó sus circuitos chinos sin IP67. Bastaba meterlo en arroz... pero explotó como Windows 98 apagándose en un reactor.',
@@ -137,7 +134,6 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
   },
   {
     id: 'oath',
-    durationSec: 16,
     narrationAtSec: 0.35,
     narration:
       'Ignorando al conejo y a la lógica básica, el niño juró venganza eterna contra el agua ante la profunda decepción de sus padres.',
@@ -168,7 +164,6 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
   },
   {
     id: 'plan',
-    durationSec: 16,
     narrationAtSec: 0.35,
     narration:
       'Diez años después, ya adulto en su casa y con $1,000 ahorrados, vio una noticia reveladora en televisión mientras armaba su plan.',
@@ -189,7 +184,6 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
   },
   {
     id: 'suit_shop',
-    durationSec: 18,
     narrationAtSec: 0.35,
     narration:
       'Con $900 de sus $1,000 compró su primer objetivo de la lista: un traje ejecutivo carísimo.',
@@ -220,7 +214,6 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
   },
   {
     id: 'launch',
-    durationSec: 15,
     narrationAtSec: 0.35,
     narration:
       'Con el traje puesto, $100 de cambio, un balde oxidado y cero ética ambiental, llega a Villa Cuenca para iniciar su plan.',
@@ -1081,7 +1074,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
   const [sfxVisible, setSfxVisible] = useState(false);
   const [canAdvance, setCanAdvance] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const lastSoundKeyRef = useRef<string>('');
+  const [typedCount, setTypedCount] = useState(0);
 
   const panel = COMIC_PANELS[panelIndex];
   const [pilotRendered, setPilotRendered] = useState(false);
@@ -1092,6 +1085,8 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     retroAudio.playUiClick();
     if (!isLastPanel) {
       setCanAdvance(false);
+      setStageStep(0);
+      setTypedCount(0);
       setPanelIndex((prev) => prev + 1);
     } else {
       onComplete(pilotRendered && canContinuePilotArrival(loadComicPilotAssets()));
@@ -1102,6 +1097,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
   useEffect(() => {
     setPilotRendered(false);
     setStageStep(0);
+    setTypedCount(0);
     setSfxVisible(false);
     setCanAdvance(false);
     let rafId = 0;
@@ -1111,12 +1107,13 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       ? loadComicPilotAssets() : null;
     const isRoad = () => panel.id === 'launch' && !!pilot && hasRoadArrival(pilot);
     const dialogueTime = (at:number) => isRoad() ? Math.max(at,9.7) : at;
-    const lastRevealSec = Math.max(
-      panel.narrationAtSec,
-      panel.sfxAtSec,
-      ...panel.bubbles.map((b) => b.appearAtSec)
-    );
-    const arrowReadyAtSec = interfacePilot ? Math.max(panel.durationSec, lastRevealSec + 3) : lastRevealSec + 1.25;
+    let previousTyping = {index:-1,count:0};
+    const timeline = (road:boolean) => comicTypingTimeline([
+      {text:panel.narration, earliest:.2},
+      ...panel.bubbles.map((bubble,index)=>({text:bubble.text,
+        earliest:index===0?(road?9.7:bubble.appearAtSec):panel.id==='oath'?7.2:0}))
+    ], panel.id==='plan'?6.7:panel.id==='suit_shop'?6.3:panel.id==='launch'&&road?9.7:0);
+    const regularTimeline=timeline(false), roadTimeline=timeline(true);
 
     const frame = (now: number) => {
       const dt = Math.min(0.08, (now - lastNow) / 1000);
@@ -1144,29 +1141,21 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       const nextSfxVisible = elapsed >= dialogueTime(panel.sfxAtSec) && (!interfacePilot || elapsed < dialogueTime(panel.sfxAtSec) + 2.1);
       setSfxVisible((prev) => (prev === nextSfxVisible ? prev : nextSfxVisible));
 
-      let nextStep = 0;
-      if (elapsed >= panel.narrationAtSec) nextStep = 1;
-      if (panel.bubbles[0] && elapsed >= dialogueTime(panel.bubbles[0].appearAtSec)) nextStep = 2;
-      if (panel.bubbles[1] && elapsed >= dialogueTime(panel.bubbles[1].appearAtSec)) nextStep = 3;
-
-      setStageStep((prev) => (prev === nextStep ? prev : nextStep));
-
-      // Per-character voice audio synced to dialogue reveal
-      const sfxKey = `${panel.id}:${nextStep}`;
-      if (lastSoundKeyRef.current !== sfxKey) {
-        lastSoundKeyRef.current = sfxKey;
-        if (nextStep === 1) {
-          retroAudio.playComicPanelFlip();
-        } else if (nextStep === 2 && panel.bubbles[0]) {
-          retroAudio.playComicVoice(panel.bubbles[0].voice);
-        } else if (nextStep === 3 && panel.bubbles[1]) {
-          retroAudio.playComicVoice(panel.bubbles[1].voice);
+      const beats=isRoad()?roadTimeline:regularTimeline;
+      const typing=comicTypingState(beats,elapsed);
+      const nextStep=typing.index+1;
+      setStageStep(prev=>prev===nextStep?prev:nextStep);
+      setTypedCount(prev=>prev===typing.count?prev:typing.count);
+      if(typing.index>=0 && typing.count>0) {
+        const prior=previousTyping.index===typing.index?previousTyping.count:0;
+        const chars=Array.from(beats[typing.index].text);
+        if(Math.floor(typing.count/3)>Math.floor(prior/3) &&
+          chars.slice(prior,typing.count).some(c=>/[\p{L}\p{N}]/u.test(c))) {
+          retroAudio.playComicTyping(typing.index===0?'narrator':panel.bubbles[typing.index-1].voice);
         }
       }
-
-      if (elapsed >= (isRoad() ? Math.max(arrowReadyAtSec,15) : arrowReadyAtSec)) {
-        setCanAdvance((prev) => (prev ? prev : true));
-      }
+      previousTyping=typing;
+      if(typing.done) setCanAdvance(true);
 
       rafId = requestAnimationFrame(frame);
     };
@@ -1190,10 +1179,11 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
   const showNarration = stageStep >= 1;
   const showSfx = sfxVisible;
   const premium = cinematicDialoguePilot;
+  const typed = (text:string) => Array.from(text).slice(0,typedCount).join('');
   const activeBubble = stageStep >= 2 ? panel.bubbles[stageStep - 2] : undefined;
   if (premium) return (
     <CinematicFrame chapter={panelIndex+1} title={['El origen','El incidente','El adiós','El juramento','La idea','El traje','Villa Cuenca'][panelIndex]}
-      speaker={activeBubble?.speaker ?? 'NARRADOR'} text={activeBubble?.text ?? (showNarration ? panel.narration : '')}
+      speaker={activeBubble?.speaker ?? 'NARRADOR'} text={typed(activeBubble?.text ?? (showNarration ? panel.narration : ''))}
       tone={activeBubble?.tone ?? 'narrator'} sound={showSfx ? panel.sfxBadge : undefined}
       mission={panel.id==='suit_shop'&&showNarration} suitBought={stageStep>=2}
       onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={()=>onComplete(false)}>
@@ -1255,7 +1245,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
         {showNarration && (!interfacePilot || stageStep < 2) && (
           <div className="comic-narration pointer-events-none absolute top-3 left-3 sm:top-5 sm:left-6 max-w-[min(86%,680px)] bg-[#fef08a] text-[#090c10] border-[3px] border-[#090c10] px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[5px_5px_0_#090c10] animate-[bulletinSlideIn_260ms_ease-out]">
             <p className="text-lg sm:text-2xl lg:text-[26px] leading-tight font-bold">
-              {panel.narration}
+              {stageStep===1?typed(panel.narration):panel.narration}
             </p>
           </div>
         )}
@@ -1313,7 +1303,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
                 {b.speaker}
               </span>
               <p className="text-base sm:text-xl lg:text-2xl leading-tight font-bold">
-                &ldquo;{b.text}&rdquo;
+                &ldquo;{stageStep===idx+2?typed(b.text):b.text}&rdquo;
               </p>
 
               {/* Speech bubble comic pointer pointing down to character */}

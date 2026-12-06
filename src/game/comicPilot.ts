@@ -155,9 +155,9 @@ function drawRoadBus(ctx:CanvasRenderingContext2D,bus:HTMLImageElement,t:number,
 /** The oath and parents' response stay aligned with the original dialogue. */
 export function oathPose(t:number){
   return {
-    kid: t<4.4?0:t<5?1:t<10.6?(Math.floor((t-5)*3)%3===0?2:3):3,
-    father:t<5?0:t<10.6?1:t<13.2?2:3,
-    mother:t<5?0:t<10.6?1:t<13.2?2:3,
+    kid: t<4.4?0:t<5?1:t<7.2?(Math.floor((t-5)*3)%3===0?2:3):3,
+    father:t<5?0:t<7.2?1:t<13.2?2:3,
+    mother:t<5?0:t<7.2?1:t<13.2?2:3,
     lightning:t>=5&&t<5.18,
   };
 }

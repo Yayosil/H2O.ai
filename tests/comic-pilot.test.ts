@@ -87,8 +87,8 @@ test('Juramento: anticipación, gesto de padres y relámpago único en el tiempo
   assert.equal(oathPose(5).kid,2);
   assert.equal(oathPose(5).lightning,true);
   assert.equal(oathPose(5.18).lightning,false);
-  assert.equal(oathPose(10.6).father,2);
-  assert.equal(oathPose(10.6).mother,2);
+  assert.equal(oathPose(7.2).father,2);
+  assert.equal(oathPose(7.2).mother,2);
   assert.equal(oathPose(15).father,3);
 });
 test('Juramento: capas completas y respaldo de la ilustración aprobada',()=>{

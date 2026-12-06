@@ -568,6 +568,23 @@ class RetroAudioEngine {
     });
   }
 
+  /** Short, speaker-specific text blip, through the normal effects volume. */
+  public playComicTyping(character: ComicVoiceCharacter | 'narrator'): void {
+    const ctx=this.ensureContext(true);
+    if(!ctx||!this.sfxGain)return;
+    const now=ctx.currentTime;
+    const pitch=character==='robot'?650:character==='rabbit'?510:character==='kid'?420:character==='villain'?210:character==='parents'?285:character==='tailor'?330:260;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=character==='robot'?'square':'triangle';
+    osc.frequency.setValueAtTime(pitch*(.95+Math.random()*.1),now);
+    osc.frequency.exponentialRampToValueAtTime(pitch*.82,now+.035);
+    gain.gain.setValueAtTime(.001,now);
+    gain.gain.linearRampToValueAtTime(.025,now+.005);
+    gain.gain.exponentialRampToValueAtTime(.001,now+.045);
+    osc.connect(gain);gain.connect(this.sfxGain);osc.start(now);osc.stop(now+.05);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  }
+
   public playComicVoice(character: ComicVoiceCharacter): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;

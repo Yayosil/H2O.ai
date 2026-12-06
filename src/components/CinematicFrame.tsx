@@ -38,7 +38,7 @@ export function CinematicFrame({ chapter, title, children, speaker, text, tone =
               <span className="cine-speaker">{speaker}</span>
               {sound && <span className="cine-sound"><Volume2 size={14} aria-hidden="true"/>{sound}</span>}
             </div>
-            <p key={speaker+text} className="cine-line" aria-live="polite">{text}</p>
+            <p key={speaker} className="cine-line" aria-live="polite">{text}</p>
           </div>
           {mission && <aside className="cine-mission" aria-label="Misión: No más agua">
             <strong>MISIÓN: NO MÁS AGUA</strong>

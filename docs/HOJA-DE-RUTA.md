@@ -83,3 +83,6 @@ Interfaz cinematográfica retro-premium aprobada e incorporada; `?dialogos=clasi
 
 ### 6 de diciembre · Transiciones de capítulos 6–7
 Propuesta aprobada e integrada como piloto canónico: verificar vestuario, descenso y sonido en PC. Después finalizar propuesta de notificaciones por servidor y pulir la totalidad del prólogo antes de promoverlo. No repetir aprobación del arte de carretera ni de la interfaz.
+
+### Ritmo del prólogo
+Escritura progresiva con audio y avance inmediato al finalizar el texto, sin espera fija. Verificar cadencia y volumen en PC; siguiente etapa continúa siendo notificaciones inteligentes.
