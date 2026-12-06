@@ -893,8 +893,7 @@ export class ConceptArt {
     return true;
   }
 
-  // Retratos de diálogo: Paco y Solís proceden de la propuesta aprobada.
-  // Los otros personajes conservan sus sprites hasta su rediseño individual.
+  // Retratos de diálogo aprobados; mantener el arte anterior como respaldo.
   dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, expression = 0): boolean {
     if (id === 'paco') {
       const faces = this.get('paco-expresiones');
@@ -912,6 +911,15 @@ export class ConceptArt {
         ctx.save();ctx.imageSmoothingEnabled=false;
         drawRaster(ctx, hero,65,27,50,50,x,y,size,size);
         ctx.restore();return true;
+      }
+    }
+    if (['inspectora','lucas','bruno','carmen','mateo','rosa','sofia'].includes(id)) {
+      const portrait = this.get('dialogue-' + id);
+      if (portrait) {
+        ctx.save();
+        drawRaster(ctx, portrait, x, y, size, size);
+        ctx.restore();
+        return true;
       }
     }
     const custom=id==='paco'||id==='inspectora'||id==='lucas';
@@ -1162,3 +1170,4 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 }
+

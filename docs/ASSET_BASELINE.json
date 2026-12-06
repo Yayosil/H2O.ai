@@ -310,6 +310,55 @@
       "width": 480,
       "height": 360,
       "sha256": "2777b5eafd6384978b4551777696aa3a9575b28cfc2f670d862557f4f315b796"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-inspectora.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "6156531953da15624b95c4aa60cdd3e8eed61185e043ab10114671497a8f766b"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-lucas.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "862a28d52ad73f79fa427fceb206e19a492b67a68b23d561e20087dde6dcd579"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-bruno.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "7d1a0f2e2fbda68fdf929be92d6276fcc8af636b5581ae14be9c868c8af9e405"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-carmen.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "037aff62d8ea30d59ee1ab63dad6a838eac971f4f1c48cc77fefe22b1ca77b69"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-mateo.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "ca34aa86cab5b603126fbf69e1509cded1b628bc5b0f6edd261171ff634dcadb"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-rosa.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "639b4759e862b9c3fcfef03c0906ff5da76ec9652406733cfc26e68316017420"
+    },
+    {
+      "group": "retratos-dialogo",
+      "path": "public/art/reboot/dialogue-sofia.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "5dc41e2cd9efa0c43d871ecfb8bd2e34b67f7319aa498b8e19e7ed2cc8c472da"
     }
   ]
 }
