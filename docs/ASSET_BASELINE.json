@@ -296,6 +296,20 @@
       "width": 480,
       "height": 672,
       "sha256": "8442878062f8ac53e0e8d4c0fd8ddf264505876a1c7d143b57ddb74254cb0861"
+    },
+    {
+      "group": "vida-rural",
+      "path": "public/art/reboot/rural-family.png",
+      "width": 480,
+      "height": 720,
+      "sha256": "571dab016ed0868467ceb10a2a8c4cc2c6566db2af3adf58c48315c9664a980b"
+    },
+    {
+      "group": "vida-rural",
+      "path": "public/art/reboot/rural-rain.png",
+      "width": 480,
+      "height": 360,
+      "sha256": "2777b5eafd6384978b4551777696aa3a9575b28cfc2f670d862557f4f315b796"
     }
   ]
 }

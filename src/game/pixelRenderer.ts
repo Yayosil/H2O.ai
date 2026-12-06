@@ -4643,6 +4643,11 @@ export class PixelSceneRenderer {
       ctx.fillStyle = 'rgba(0,0,0,0.38)';
       ctx.fillRect(fx - 3, fy + 1, 6, 2);
 
+      const familyRow = m.id === 'wife' ? 0 : m.id === 'kid1' ? 1 : 2;
+      const familyFrame = moving ? 1 + Math.floor(m.animTime * 9) % 3 : 0;
+      if (this.conceptArt.ruralPerson(ctx, familyRow, familyFrame, m.x, m.y, m.facing,
+        this.currentWeatherKind === 'rain')) continue;
+
       // Hair + face
       ctx.fillStyle = m.hairColor;
       ctx.fillRect(fx - 2, bodyTop, 5, 2);
@@ -4686,6 +4691,11 @@ export class PixelSceneRenderer {
 
       ctx.fillStyle = 'rgba(0,0,0,0.38)';
       ctx.fillRect(kx - 2, ky + 1, 5, 1);
+
+      const kidRow = 3 + this.fountainKids.indexOf(k);
+      const kidFrame = joyful ? Math.floor(k.phase*2) % 3 : sluggish ? Math.floor(k.phase) % 3 : 3;
+      const kidFacing = Math.sin(k.angle) > 0 ? 'left' : 'right';
+      if (this.conceptArt.ruralPerson(ctx, kidRow, kidFrame, kx, ky-hop, kidFacing)) continue;
 
       // Head / cap
       ctx.fillStyle = k.capColor ?? k.hairColor;

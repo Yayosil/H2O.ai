@@ -54,3 +54,7 @@ La hoja de ruta activa de HOJA-DE-RUTA.md prevalece sobre prioridades histórica
 
 ## 6 de diciembre · Aprobación del suavizado
 El creador aprueba el último suavizado. Se integra el candidato raster en main y se activa por defecto; `?visual=nitido` restaura el perfil anterior, y el modo pixel_crisp mantiene su tratamiento estricto del mundo. No se modifican PNG ni jugabilidad. 87 pruebas de juego, TypeScript y build correctos; revisión en PC pendiente, sin repetir benchmark. Siguiente: propuestas PNG de familia de Mateo, niños de la fuente, sombrillas y retrato canónico del operador; no incorporar arte sin aprobación.
+
+
+## 6 de diciembre · Vida rural y retrato del operador
+El creador aprueba la propuesta de familia, niños de la fuente, sombrillas y operador. Se incorporan atlas rural-family (24 poses, seis identidades) y rural-rain (12 poses, tres miembros; rojo/ámbar/cian), celdas 120×120, pies y escala coherentes, fallback anterior. Familia: reposo y tres poses de caminar; fuente: tres poses de carrera y una de agotamiento, velocidad según estado existente; no cambian recorridos ni umbrales. Retrato de operador usa la celda frontal canónica de hero-motion, conserva aura, indicadores y equipo de transporte; arte aprobado del protagonista intacto. 87 pruebas de juego, 3 de guardado, TypeScript y build correctos en copia de trabajo; revisión visual jugable pendiente. Próximo: retratos Lucas/Solís, accesorios, partículas e interfaz.

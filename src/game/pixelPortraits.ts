@@ -1,3 +1,5 @@
+import { ConceptArt } from './render/ConceptArt';
+const operatorArt = new ConceptArt();
 import {
   DerivedStats,
   GameState,
@@ -109,6 +111,7 @@ function drawOperatorPortrait(
   // Shadow
   rect(ctx, cx - 7, baseY - 1, 14, 2, '#060a10');
 
+  if (!operatorArt.operatorPortraitBody(ctx, cx, baseY + bob)) {
   // Legs
   rect(ctx, ox + 5, oy + 25, 4, 8, '#1e293b');
   rect(ctx, ox + 11, oy + 25, 4, 8, '#1e293b');
@@ -193,6 +196,20 @@ function drawOperatorPortrait(
   }
   // Mouth
   rect(ctx, ox + 9, oy + 11, 3, 1, '#c98e78');
+
+  } else {
+    // Equipment indicators stay separate from canonical clothing.
+    if (u.boots >= 1) {
+      const color = u.boots >= 5 ? '#ffcd75' : '#73eff7';
+      rect(ctx, cx - 10, baseY + bob - 2, 2, 2, color);
+      rect(ctx, cx + 8, baseY + bob - 2, 2, 2, color);
+    }
+    if (u.gloves >= 1) {
+      const color = u.gloves >= 5 ? '#ffcd75' : u.gloves >= 4 ? '#a7f070' : '#73eff7';
+      rect(ctx, cx - 11, baseY + bob - 13, 2, 2, color);
+      rect(ctx, cx + 9, baseY + bob - 13, 2, 2, color);
+    }
+  }
 
   // GPS Corporativo Wrist/Shoulder Beacon (when fastnav unlocked)
   if (u.fastnav >= 1) {

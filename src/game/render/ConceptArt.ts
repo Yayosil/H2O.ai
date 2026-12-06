@@ -870,6 +870,29 @@ export class ConceptArt {
     return true;
   }
 
+  ruralPerson(ctx: CanvasRenderingContext2D, row: number, frame: number,
+    x: number, feet: number, facing: 'left' | 'right', rain = false): boolean {
+    const sheet = this.get(rain ? 'rural-rain' : 'rural-family');
+    if (!sheet) return false;
+    ctx.save();
+    ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,feet,'y'));
+    if (facing === 'left') ctx.scale(-1,1);
+    drawIsolatedRaster(ctx,sheet,frame*120,row*120,120,120,-20,-112/3,40,40);
+    ctx.restore();
+    return true;
+  }
+
+  operatorPortraitBody(ctx: CanvasRenderingContext2D, x: number, feet: number): boolean {
+    const hero = this.get('hero-motion');
+    if (!hero) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'low';
+    ctx.drawImage(hero, 60, 27, 60, 90, x - 15, feet - 45, 30, 45);
+    ctx.restore();
+    return true;
+  }
+
   // Retratos de diálogo: Paco y Solís proceden de la propuesta aprobada.
   // Los otros personajes conservan sus sprites hasta su rediseño individual.
   dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, expression = 0): boolean {

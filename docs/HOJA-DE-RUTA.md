@@ -8,8 +8,8 @@ La fase de producción cinematográfica está cerrada por decisión del creador.
 |---|---|---|---|
 | 0 | Base estable | Main con escala NPC calibrada (incluidos Solís y Lucas), servidores ocupando la parcela, avisos discretos y prólogo integrado. | Integrado; revisión audiovisual pendiente donde corresponda |
 | 1 · P0 | Pulido raster | Revisar PNG comparativos a tamaño real: pueblo, ribera, industria, sequía, lluvia, fauna, HUD y capítulo 7. Aprobar el perfil antes de integrarlo; conservar opción nítida. | Aprobado e integrado; revisión PC pendiente |
-| 2 · P1 | Personajes legacy | Propuestas PNG para familia de Mateo, niños de la fuente y sombrillas de lluvia; poses y alturas naturales, anclajes y estados coherentes. | Pendiente |
-| 3 · P1 | Retrato del operador | Sustituir representación antigua por retrato basado en protagonista canónico (corbata roja, traje azul, goggles y peinado aprobados). | Pendiente de propuesta |
+| 2 · P1 | Personajes legacy | Propuestas PNG para familia de Mateo, niños de la fuente y sombrillas de lluvia; poses y alturas naturales, anclajes y estados coherentes. | Aprobado e integrado; revisión PC pendiente |
+| 3 · P1 | Retrato del operador | Sustituir representación antigua por retrato basado en protagonista canónico (corbata roja, traje azul, goggles y peinado aprobados). | Aprobado e integrado; revisión PC pendiente |
 | 4 · P2 | Retratos y accesorios | Revisar densidad de Lucas, Solís y otros retratos; partículas, herramientas, objetos y primitivas ambientales; herrería por estados sin alterar huellas. | Pendiente |
 | 5 · P2 | Acabado UI | Revisar iconos 12×12 y ventana H2O TV, legibilidad y escalado; preservar HUD y minimapa evolutivo aprobados. | Pendiente |
 | 6 | Cierre visual | Revisión jugable de conjunto, guardados, anclajes, escalas por familia, clima, transiciones y regresiones; pruebas automatizadas. Registrar límites. | Pendiente |
@@ -147,3 +147,7 @@ El creador verificó el prólogo en PC y lo da por terminado para esta fase. Sol
 
 ## 6 de diciembre · Aprobación del suavizado
 El creador aprueba el último suavizado. Se integra el candidato raster en main y se activa por defecto; `?visual=nitido` restaura el perfil anterior, y el modo pixel_crisp mantiene su tratamiento estricto del mundo. No se modifican PNG ni jugabilidad. 87 pruebas de juego, TypeScript y build correctos; revisión en PC pendiente, sin repetir benchmark. Siguiente: propuestas PNG de familia de Mateo, niños de la fuente, sombrillas y retrato canónico del operador; no incorporar arte sin aprobación.
+
+
+## 6 de diciembre · Vida rural y retrato del operador
+El creador aprueba la propuesta de familia, niños de la fuente, sombrillas y operador. Se incorporan atlas rural-family (24 poses, seis identidades) y rural-rain (12 poses, tres miembros; rojo/ámbar/cian), celdas 120×120, pies y escala coherentes, fallback anterior. Familia: reposo y tres poses de caminar; fuente: tres poses de carrera y una de agotamiento, velocidad según estado existente; no cambian recorridos ni umbrales. Retrato de operador usa la celda frontal canónica de hero-motion, conserva aura, indicadores y equipo de transporte; arte aprobado del protagonista intacto. 87 pruebas de juego, 3 de guardado, TypeScript y build correctos en copia de trabajo; revisión visual jugable pendiente. Próximo: retratos Lucas/Solís, accesorios, partículas e interfaz.
