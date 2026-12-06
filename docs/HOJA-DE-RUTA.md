@@ -1,3 +1,33 @@
+# H2O.AI — Hoja de ruta activa · 2026-12-06
+
+La fase de producción cinematográfica está cerrada por decisión del creador. La prioridad ahora es la coherencia visual integral del juego en PC, sin reiniciar el diseño aprobado. Esta sección reemplaza las prioridades históricas que siguen abajo. La aprobación del análisis y de esta planificación no constituye aprobación visual de los nuevos diseños ni autorización para activar el candidato.
+
+## Secuencia de producción
+
+| Orden | Etapa | Entregable y criterio de cierre | Estado |
+|---|---|---|---|
+| 0 | Base estable | Main con escala NPC calibrada (incluidos Solís y Lucas), servidores ocupando la parcela, avisos discretos y prólogo integrado. | Integrado; revisión audiovisual pendiente donde corresponda |
+| 1 · P0 | Pulido raster | Revisar PNG comparativos a tamaño real: pueblo, ribera, industria, sequía, lluvia, fauna, HUD y capítulo 7. Aprobar el perfil antes de integrarlo; conservar opción nítida. | Candidato desarrollado, pendiente de aprobación |
+| 2 · P1 | Personajes legacy | Propuestas PNG para familia de Mateo, niños de la fuente y sombrillas de lluvia; poses y alturas naturales, anclajes y estados coherentes. | Pendiente |
+| 3 · P1 | Retrato del operador | Sustituir representación antigua por retrato basado en protagonista canónico (corbata roja, traje azul, goggles y peinado aprobados). | Pendiente de propuesta |
+| 4 · P2 | Retratos y accesorios | Revisar densidad de Lucas, Solís y otros retratos; partículas, herramientas, objetos y primitivas ambientales; herrería por estados sin alterar huellas. | Pendiente |
+| 5 · P2 | Acabado UI | Revisar iconos 12×12 y ventana H2O TV, legibilidad y escalado; preservar HUD y minimapa evolutivo aprobados. | Pendiente |
+| 6 | Cierre visual | Revisión jugable de conjunto, guardados, anclajes, escalas por familia, clima, transiciones y regresiones; pruebas automatizadas. Registrar límites. | Pendiente |
+| 7 | Desarrollo jugable | Retomar progresión, balance, contenido y recorrido del jugador según diagnóstico posterior; no inventar mecánicas ni cambiar economía durante pulido visual. | Tras cierre visual |
+
+## Candidato y método
+
+- Rama: `preview/pulido-visual-2026-12-06`, commit `be2cb66b5f48bfb4f03a0a3613b1ca16bab80768`. Perfil experimental `?visual=suave`; sin parámetro conserva modo anterior. No fusionado a main. Al integrar tras aprobación, reconciliar estos documentos con los del candidato.
+- Auditoría técnica completa: [informe de sprites y render](qa/AUDITORIA-VISUAL-2026-12-06.md). Inventario de 154 imágenes, 53 atlas, 595 celdas no vacías. No se cambiaron PNG.
+- Render nativo, filtrado selectivo por escala, anclaje físico, aislamiento de celdas y aros antialias; no desenfoque global. Cinemática: exclusivamente presentación raster, no reabrir guion, tiempos o animaciones aprobadas.
+- Verificación del candidato: 86 pruebas de juego, 3 de guardado, TypeScript y build correctos. Muestras estáticas por Canvas software, no captura de navegador; 1920×1080 reduce 28,8% los píxeles del lienzo frente al anterior en esa configuración, no equivale a aumento de FPS.
+- Cada cambio artístico necesita referencia canónica, PNG in-game previo, aprobación explícita, integración y comprobación diferenciadas. Agrupar propuestas relacionadas para ahorrar rondas; delegar trabajo complejo cuando esté disponible, mantener una sola fuente de verdad.
+- Windows 1920×1080, objetivo 60 FPS; conservar la medición ya aceptada de 59,75 FPS. No repetir benchmarks manuales ni generar instaladores, pantallas de carga o versiones de distribución. Mantener guardados, IDs, geometría, colisiones, economía, Don Paco, S1 y tono satírico.
+
+---
+
+# Historial de planificación (no sustituye las prioridades activas)
+
 # Evolución de H2O.AI
 
 ## Prioridad vigente · desarrollo jugable en PC

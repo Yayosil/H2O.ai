@@ -595,3 +595,7 @@ El creador verificó el prólogo en PC y lo da por terminado para esta fase. Sol
 
 ## 6 de diciembre · Escala de NPC
 Auditoría de siluetas opacas de los atlas reales: protagonista ~29 unidades, vecinos ~24, refrigeradores ~20–23; transportistas con escalas heterogéneas. Se calibra por familia y nivel, con escala uniforme durante cada animación, vecinos normales y de sequía ~27 unidades, Don Paco intacto, posturas inclinadas conservadas. Se mantienen anclajes, colisiones, sombras, trayectorias y PNG; se ajustan emisiones de aire y lettering al tamaño. 80 pruebas, TypeScript y build correctos. Revisión visual en PC pendiente; no se ejecutó prueba en navegador ni benchmark.
+
+
+## 6 de diciembre · Auditoría visual integral y nueva planificación
+El creador acepta el análisis e indica actualizar la hoja de ruta y documentación. Base main e842b7dc468a5db4d42a33158627579b88927db2. Candidato separado `preview/pulido-visual-2026-12-06` (be2cb66b5f48bfb4f03a0a3613b1ca16bab80768), opt-in; no aprobado visualmente ni fusionado. Informe en docs/qa/AUDITORIA-VISUAL-2026-12-06.md: 154 imágenes, 53 atlas, 595 celdas; 86 pruebas juego, 3 guardado, tsc/build correctos; muestras estáticas software sin navegador ni benchmark. Nueva secuencia P0 raster → P1 familia/niños/sombrillas y retrato operador → P2 retratos/entorno/UI → cierre visual y desarrollo jugable. Documentación únicamente, sin tocar código ni arte, conservando historial.
