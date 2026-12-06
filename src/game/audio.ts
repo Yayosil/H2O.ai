@@ -23,6 +23,9 @@ class RetroAudioEngine {
   private ambientGain: GainNode | null = null;
   private ambientTimer: number | null = null;
   private ambientStep = 0;
+  private ambientProfile={kind:'quiet' as 'quiet'|'river'|'rain'|'industrial',frequency:130,volume:0};
+  private ambientNoise:AudioBuffer|null=null;
+  public setAmbientProfile(profile:typeof this.ambientProfile):void { this.ambientProfile=profile; }
 
   private muted = false;
   private masterVol = 0.85;
@@ -94,37 +97,29 @@ class RetroAudioEngine {
 
   private startAmbientScheduler(): void {
     if (this.ambientTimer !== null || typeof window === 'undefined') return;
-    // Gentle retro 8-bit river + server room harmonic pulse every 950ms
-    const scale = [130.81, 164.81, 196.0, 220.0, 261.63, 196.0, 164.81, 146.83];
+    // One bounded texture per interval; the existing mixer controls volume.
     const playStep = () => {
-      if (!this.ctx || !this.ambientGain || this.muted || this.ambientVol <= 0.005 || this.masterVol <= 0.005) {
-        return;
+      const ctx=this.ctx, output=this.ambientGain, p=this.ambientProfile;
+      if(!ctx||!output||this.muted||this.ambientVol<=.005||this.masterVol<=.005||ctx.state!=='running'||p.volume<=0)return;
+      const now=ctx.currentTime;
+      const filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      filter.type='lowpass';filter.frequency.value=p.kind==='rain'?1000:p.kind==='river'?p.frequency*2:p.frequency*3;
+      gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(p.volume,now+.17);gain.gain.exponentialRampToValueAtTime(.0001,now+.91);
+      let source:AudioScheduledSourceNode;
+      if(p.kind==='rain'||p.kind==='river'){
+        if(!this.ambientNoise){
+          this.ambientNoise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+          const samples=this.ambientNoise.getChannelData(0);
+          let seed=1977;
+          for(let i=0;i<samples.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;samples[i]=(seed/4294967296)*2-1;}
+        }
+        const noise=ctx.createBufferSource();noise.buffer=this.ambientNoise;source=noise;
+      }else{
+        const osc=ctx.createOscillator();osc.type=p.kind==='industrial'?'triangle':'sine';osc.frequency.value=p.frequency;source=osc;
       }
-      if (this.ctx.state !== 'running') return;
-      const now = this.ctx.currentTime;
-      const freq = scale[this.ambientStep % scale.length];
-      this.ambientStep++;
-
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const noteGain = this.ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(520, now);
-
-      noteGain.gain.setValueAtTime(0.0001, now);
-      noteGain.gain.linearRampToValueAtTime(0.055, now + 0.16);
-      noteGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.88);
-
-      osc.connect(filter);
-      filter.connect(noteGain);
-      noteGain.connect(this.ambientGain);
-
-      osc.start(now);
-      osc.stop(now + 0.9);
+      source.connect(filter);filter.connect(gain);gain.connect(output);
+      source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+      source.start(now);source.stop(now+.94);
     };
 
     playStep();
@@ -222,6 +217,15 @@ class RetroAudioEngine {
     filter.connect(gain);
     gain.connect(this.sfxGain);
     noise.start(now);
+  }
+
+  public playServerNotice():void {
+    const ctx=this.ensureContext(true);
+    if(!ctx||!this.sfxGain)return;
+    const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(440,t);osc.frequency.linearRampToValueAtTime(330,t+.12);
+    gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.001,t+.18);
+    osc.connect(gain);gain.connect(this.sfxGain);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(t);osc.stop(t+.19);
   }
 
   public playHeatAlert(): void {

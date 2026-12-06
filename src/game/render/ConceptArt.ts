@@ -112,7 +112,11 @@ export class ConceptArt {
   }
 
   server(ctx: CanvasRenderingContext2D, level: number, x: number, baseY: number, width: number, height: number): boolean {
-    return this.draw(ctx, serverSpriteName(level), x, baseY, width, height);
+    const image=this.get(serverSpriteName(level));
+    if(!image)return false;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(image,Math.round(x-width/2),Math.round(baseY-height),width,height);
+    ctx.restore();return true;
   }
 
   landscape(ctx: CanvasRenderingContext2D, width: number, height: number, riverPct: number): boolean {

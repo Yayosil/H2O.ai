@@ -1,3 +1,4 @@
+import { serverFootprint, serverSignal } from './serverOperations';
 import { interfacePilot } from './interfacePilot';
 import {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge,type MortalitySpecies} from './wildlifeVisual';
 import { landAlive,isShy,petEligible,petPose,landFrame,PET_DURATION,PET_SPEECH,type LandSpecies } from './wildlifeVisual';
@@ -2926,12 +2927,8 @@ export class PixelSceneRenderer {
     const cool = plot.coolingLevel;
     const tank = plot.tankLevel;
 
-    const sizeFrac =
-      hw === 1 ? 0.56 : hw === 2 ? 0.68 : hw === 3 ? 0.8 : hw === 4 ? 0.9 : 1.0;
-    const bw = Math.max(30, Math.round(cfg.w * sizeFrac));
-    const bh = Math.max(26, Math.round(cfg.h * sizeFrac));
-    const bx = Math.round(cfg.x + (cfg.w - bw) / 2);
-    const by = Math.round(cfg.y + cfg.h - bh);
+    const {x:bx,y:by,w:bw,h:bh}=serverFootprint(cfg);
+    const signal=serverSignal(plot,this.blinkTimer,cfg.index);
 
     // Selection highlight halo if currently inspected
     if (isInspected) {
@@ -3155,7 +3152,7 @@ export class PixelSceneRenderer {
       }
       const leds = Math.max(2, Math.min(4, Math.floor((rackW - 1) / 3)));
       for (let l = 0; l < leds; l++) {
-        const lit = ((Math.floor(this.blinkTimer * bSpd) + c + l) % 3) !== 0;
+        const lit = signal.powered && signal.pulse && ((Math.floor(this.blinkTimer * bSpd) + c + l) % 3) !== 0;
         ctx.fillStyle = lit && plot.water > 0.5 ? (l % 2 === 0 ? ledMain : ledAlt) : '#334155';
         ctx.fillRect(rx + 1 + l * 3, ry + 2, 2, 2);
         if (rackH >= 9) {
@@ -3193,13 +3190,19 @@ export class PixelSceneRenderer {
       ctx.fillRect(bx + 8, by + Math.max(13, Math.floor((bh - facadeH) / 2) + 1), bw - 16, 2);
     }
 
-    // Critical warning flash
-    if ((plot.heat >= 95 || plot.water <= 0.5) && Math.floor(this.blinkTimer * 6) % 2 === 0) {
-      ctx.fillStyle = '#e43b44';
-      ctx.fillRect(bx + Math.floor(bw / 2) - 4, by - 5, 8, 9);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(bx + Math.floor(bw / 2) - 1, by - 3, 2, 3);
-      ctx.fillRect(bx + Math.floor(bw / 2) - 1, by + 1, 2, 2);
+    // Quiet, local operating feedback: a steady indicator and two short steam pixels.
+    if(signal.condition!=='stable'){
+      ctx.fillStyle=signal.condition==='critical'||signal.condition==='dry'?'#e43b44':'#feae34';
+      ctx.fillRect(bx+bw-4,by+2,2,2);
+    }
+    if(signal.steam){
+      ctx.save();
+      ctx.globalAlpha=.38*(1-signal.phase);
+      ctx.fillStyle='#cbd5e1';
+      const rise=Math.floor(signal.phase*9);
+      ctx.fillRect(bx+Math.floor(bw/2),by-2-rise,3,2);
+      ctx.fillRect(bx+Math.floor(bw/2)+4,by-5-rise,2,2);
+      ctx.restore();
     }
 
     // Per-plot compact Water & Heat gauges + urgent beacon
@@ -3246,7 +3249,7 @@ export class PixelSceneRenderer {
     ctx.fillStyle = heat >= 80 ? '#ef4444' : heat >= 50 ? '#f59e0b' : '#a7f070';
     ctx.fillRect(x0 + 19, barY, hFill, 4);
 
-    if (showUrgencyBeacon && isMostUrgent && (carrying || plotNeedsAttention(water, heat))) {
+    if (showUrgencyBeacon && isMostUrgent && carrying) {
       const bob = Math.round(Math.sin(this.blinkTimer * 7) * 1.5);
       const pulse = Math.floor(this.blinkTimer * 8) % 2 === 0;
       const tag =
@@ -5567,8 +5570,8 @@ export class PixelSceneRenderer {
       if (st.plotId) {
         const plot = state.plots[st.plotId];
         if (!plot.built) continue;
-        const isPrimaryUrgent = st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(plot.water, plot.heat));
-        const isCritical = plot.water <= 16 || plot.heat >= 82;
+        const isPrimaryUrgent = st.plotId === stats.mostUrgentPlotId && state.carriedWater > 0;
+        const isCritical = st.plotId===stats.mostUrgentPlotId && (plot.water <= 8 || plot.heat >= 95);
         if (!isPrimaryUrgent && !isCritical && st.plotId !== inspectedPlotId) continue;
       }
 

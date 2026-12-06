@@ -50,6 +50,7 @@ import {
 } from './components/NewsBulletinBar';
 import { UpgradeHubModal } from './components/UpgradeHubModal';
 import { retroAudio } from './game/audio';
+import { ambientProfile, localProductionBoost, newServerMonitor, updateServerMonitor, SEVERITY, serverNoticeLabel, type ServerNotice } from './game/serverOperations';
 import {
   buildBulletinContext,
   BulletinItem,
@@ -108,7 +109,6 @@ import {
   SERVER_PLOTS,
   getActiveSolidRects,
   getRemovedObstacleSet,
-  plotNeedsAttention,
   getPlotNatureRemaining,
   STATIONS,
   UpgradeEffect,
@@ -629,7 +629,9 @@ export default function App() {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [prCooldown, setPrCooldown] = useState(0);
   const [attackingCount, setAttackingCount] = useState(0);
-  const [attackedPlotId, setAttackedPlotId] = useState<PlotId | null>(null);
+  const attackedPlotsRef=useRef(new Set<PlotId>());
+  const serverMonitorRef=useRef(newServerMonitor());
+  const [serverNotice,setServerNotice]=useState<ServerNotice|null>(null);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showOptionsModal, setShowOptionsModal] = useState(false);
   const simulationPaused = useRef(false);
@@ -1955,11 +1957,9 @@ export default function App() {
           plotHeatCoolings[plotAtFeet] = (plotHeatCoolings[plotAtFeet] ?? 0) + fanCool;
           serverTokenMult = k.space ? 1.5 : 1.25;
           serverFxAccumRef.current += dt;
-          if (serverFxAccumRef.current >= 0.85) {
+          if (serverFxAccumRef.current >= 3.0) {
             serverFxAccumRef.current = 0;
-            if (targetPlot.water <= 20) {
-              spawnPopup(av.x - 18, av.y - 18, '¡FALTA AGUA!', '#ef4444');
-            } else {
+            if (targetPlot.water > 20 && targetPlot.heat > 10) {
               spawnPopup(av.x - 14, av.y - 18, 'VENTILANDO', '#a7f070');
             }
           }
@@ -2182,7 +2182,7 @@ export default function App() {
           pr.attackTimer -= dt;
           if (pr.attackTimer <= 0) {
             pr.attackTimer = 1.1;
-            retroAudio.playProtestAlert();
+            // The local monitor emits a single quiet notification on attack transitions.
             if (Math.random() < 0.45) {
               spawnPopup(pr.x - 14, pr.y - 16, '¡BOICOT!', '#ef4444');
             }
@@ -2195,7 +2195,7 @@ export default function App() {
       const totalLitersGained = passiveLiters + extraLiters;
       const attackPenaltyMult = Math.max(0.35, 1 - attackingNow * 0.14);
       const moneyGained =
-        stats.effectiveMoneyPerSec * serverTokenMult * attackPenaltyMult * dt +
+        localProductionBoost(stats.effectiveMoneyPerSec,plotAtFeet?stats.plotStats[plotAtFeet].moneyPerSec:0,serverTokenMult) * attackPenaltyMult * dt +
         deliveryMoneyBonus;
 
       // 5B. Simple Weather Cycle (Clear -> Cloudy -> Rain, 10 min each change) & River Recharge
@@ -2289,7 +2289,7 @@ export default function App() {
       if (nextHeat >= 100) {
         nextHeat = 100;
         nextOverheated = true;
-        retroAudio.playHeatAlert();
+        // Local monitor handles critical alerts once, not every simulation tick.
       } else if (nextOverheated && nextHeat < 80) {
         nextOverheated = false;
       }
@@ -2488,13 +2488,10 @@ export default function App() {
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.066) {
         uiSyncAccum = 0;
-        const firstAttacked =
-          (Object.keys(plotAttackers) as PlotId[]).find((pid) => (plotAttackers[pid] ?? 0) > 0) ??
-          null;
         setGameState(nextState);
         setPrCooldown(prCooldownRef.current);
         setAttackingCount(attackingNow);
-        setAttackedPlotId(firstAttacked);
+        attackedPlotsRef.current=new Set((Object.keys(plotAttackers) as PlotId[]).filter(id=>(plotAttackers[id]??0)>0));
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -2505,6 +2502,16 @@ export default function App() {
   }, [screen, spawnPopup, performClearObstacle]);
 
   const stats = useMemo(() => computeDerivedStats(gameState), [gameState]);
+  useEffect(()=>{
+    const playing=screen==='PLAYING'&&!showOptionsModal&&!showResetModal&&!tourActive&&!pilotArrival;
+    retroAudio.setAmbientProfile(playing?ambientProfile(activeZone,gameState.weather?.kind==='rain',stats.riverHealthPct,activePlotId?gameState.plots[activePlotId]:undefined):{kind:'quiet',frequency:130,volume:0});
+    if(!playing)return;
+    const next=updateServerMonitor(serverMonitorRef.current,gameState.plots,attackedPlotsRef.current,performance.now());
+    serverMonitorRef.current=next.monitor;
+    setServerNotice(next.monitor.latest);
+    if(next.sound)retroAudio.playServerNotice();
+  },[screen,showOptionsModal,showResetModal,tourActive,pilotArrival,activeZone,activePlotId,gameState,stats.riverHealthPct]);
+
 
   const detectHoverTarget = useCallback((worldX: number, worldY: number): WorldHoverTarget | null => {
     const av = avatarRef.current;
@@ -2826,7 +2833,9 @@ export default function App() {
     setPrCooldown(0);
     attackingCountRef.current = 0;
     setAttackingCount(0);
-    setAttackedPlotId(null);
+    attackedPlotsRef.current=new Set();
+    serverMonitorRef.current=newServerMonitor();
+    setServerNotice(null);
     prevZoneRef.current = 'none';
     prevPlotRef.current = null;
     setActiveZone('none');
@@ -3015,11 +3024,8 @@ export default function App() {
   const canPrestige = gameState.liters >= PRESTIGE_LITERS_GOAL;
   const iaVersionLabel = `IA v${gameState.prestigeCount + 1}.0`;
   const attackPenaltyMult = Math.max(0.35, 1 - attackingCount * 0.14);
-  const effectiveDisplayMps =
-    (activeZone === 'server'
-      ? stats.effectiveMoneyPerSec *
-        (gameState.carriedWater > 0.05 ? (spaceHeld ? 1.8 : 1.45) : spaceHeld ? 1.5 : 1.25)
-      : stats.effectiveMoneyPerSec) * attackPenaltyMult;
+  const displayServerMultiplier=activeZone==='server'?(gameState.carriedWater>.05?(spaceHeld?1.8:1.45):(spaceHeld?1.5:1.25)):1;
+  const effectiveDisplayMps=localProductionBoost(stats.effectiveMoneyPerSec,activePlotId?stats.plotStats[activePlotId].moneyPerSec:0,displayServerMultiplier)*attackPenaltyMult;
 
   const opinionRounded = Math.round(gameState.publicOpinion);
   const opinionStatusLabel =
@@ -3032,7 +3038,7 @@ export default function App() {
       : 'POSITIVA';
 
   const heatStatusLabel = gameState.overheated
-    ? 'CRÍTICO · -50% $'
+    ? 'CRÍTICO LOCAL'
     : activeZone === 'server'
     ? 'ENFRIANDO'
     : gameState.heat >= 80
@@ -3055,7 +3061,6 @@ export default function App() {
       : dayPhase === 'dawn'
       ? 'ALBA'
       : 'SOL';
-  const dryServers = stats.builtPlotCount > 0 && gameState.tankWater <= 0.5;
   const waterStatusLabel =
     weatherKind === 'rain'
       ? 'LLUVIA +RÍO'
@@ -3073,47 +3078,20 @@ export default function App() {
   const urgentPlotLabel = getPlotShortName(urgentPlotId);
   const hasFastNav = (gameState.upgrades.fastnav ?? 0) >= 1;
 
-  // Identify which built server has problems for the minimal bottom-left alert
-  let problemServerCount = 0;
-  for (const cfg of SERVER_PLOTS) {
-    const p = gameState.plots[cfg.id];
-    if (!p.built) continue;
-    if (plotNeedsAttention(p.water, p.heat) || cfg.id === attackedPlotId) {
-      problemServerCount++;
-    }
+  const currentProblems=SERVER_PLOTS.filter(cfg=>gameState.plots[cfg.id].built&&SEVERITY[serverMonitorRef.current.conditions[cfg.id]??'stable']>0)
+    .sort((a,b)=>SEVERITY[serverMonitorRef.current.conditions[b.id]??'stable']-SEVERITY[serverMonitorRef.current.conditions[a.id]??'stable']);
+  const primary=currentProblems[0]?.id;
+  const noticeId=serverNotice&&(!primary||SEVERITY[serverNotice.condition]>=SEVERITY[serverMonitorRef.current.conditions[primary]??'stable'])?serverNotice.id:primary;
+  const noticeCondition=noticeId===serverNotice?.id?serverNotice?.condition:noticeId?serverMonitorRef.current.conditions[noticeId]:undefined;
+  let serverAlertText=stats.builtPlotCount===0?'Sin servidores construidos':'Servidores operativos';
+  let serverAlertColor='#cbd5e1';
+  if(noticeId&&noticeCondition){
+    serverAlertText=getPlotShortName(noticeId)+' · '+serverNoticeLabel(noticeCondition);
+    if(currentProblems.length>1)serverAlertText+=' · +'+(currentProblems.length-1);
+    serverAlertColor=noticeCondition==='stable'?'#a7f070':SEVERITY[noticeCondition]>=3?'#fca5a5':'#fcd34d';
   }
-
-  let serverAlertText = 'Sin problemas en servidores';
-  let serverAlertColor = '#cbd5e1';
-  if (stats.builtPlotCount === 0) {
-    serverAlertText = gameState.mission.step3PacoTour ? 'Primera concesión · S1' : 'Sin servidores construidos';
-  } else if (attackedPlotId && gameState.plots[attackedPlotId]?.built) {
-    const ap = gameState.plots[attackedPlotId];
-    serverAlertText = `⚠ Alerta ${getPlotShortName(attackedPlotId)}: ¡bajo ataque! (${Math.round(ap.water)}% H2O · ${Math.round(ap.heat)}°)`;
-    serverAlertColor = '#f87171';
-  } else if (urgentPlot.water <= 0.5) {
-    serverAlertText = `⚠ Alerta ${urgentPlotLabel}: ¡SIN AGUA! (0% H2O · ${Math.round(urgentPlot.heat)}°)`;
-    serverAlertColor = '#f87171';
-  } else if (urgentPlot.heat >= 75) {
-    serverAlertText = `⚠ Alerta ${urgentPlotLabel}: ¡SOBRECALENTADO! (${Math.round(urgentPlot.heat)}° · ${Math.round(urgentPlot.water)}% H2O)`;
-    serverAlertColor = '#f87171';
-  } else if (urgentPlot.water <= 35) {
-    serverAlertText = `⚠ Alerta ${urgentPlotLabel}: agua baja (${Math.round(urgentPlot.water)}% H2O · ${Math.round(urgentPlot.heat)}°)`;
-    serverAlertColor = '#fcd34d';
-  } else if (urgentPlot.heat >= 55 || urgentPlot.water <= 45) {
-    serverAlertText = `⚠ Atención ${urgentPlotLabel}: ${Math.round(urgentPlot.water)}% H2O · ${Math.round(urgentPlot.heat)}°`;
-    serverAlertColor = '#fde68a';
-  }
-  if (problemServerCount > 1 && serverAlertColor !== '#cbd5e1') {
-    serverAlertText += ` (+${problemServerCount - 1} más)`;
-  }
-
-  const hasAlert =
-    gameState.overheated ||
-    dryServers ||
-    stats.envPenaltyPct > 2 ||
-    attackingCount > 0 ||
-    opinionRounded < 0;
+  // Environmental/social information retains its existing dock; server alarms stay in one line.
+  const hasAlert=stats.envPenaltyPct>2||attackingCount>0||opinionRounded<0;
 
   const todoDoneCount =
     (gameState.mission.step1Suit ? 1 : 0) +
@@ -3539,16 +3517,12 @@ export default function App() {
             )}
 
             {hasAlert && (
-              <div className="pointer-events-auto hud-glass border-[#ef4444]/60 bg-[#281118]/85 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-base">
+              <div className="pointer-events-auto hud-glass border-[#ef4444]/60 bg-[#281118]/85 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 text-[#fca5a5] min-w-0">
                   <AlertTriangle className="w-4 h-4 shrink-0 text-[#ef4444]" />
                   <span className="leading-tight">
                     {attackingCount > 0
-                      ? `¡${attackingCount} manifestantes atacan las parcelas (-${Math.round((1 - attackPenaltyMult) * 100)}% $ y +calor)! Acércate para dispersarlos o lanza PR.`
-                      : dryServers
-                      ? 'Sin agua en las parcelas activas: dejaron de generar $.'
-                      : gameState.overheated
-                      ? 'Alerta térmica al 100%: producción reducida hasta bajar de 80%.'
+                      ? `Protesta activa · ${attackingCount} vecinos · -${Math.round((1 - attackPenaltyMult) * 100)}% $`
                       : opinionRounded < 0
                       ? 'Opinión pública negativa: vecinos marchando desde Villa Cuenca.'
                       : `Multa ambiental por sequía: -${Math.round(stats.envPenaltyPct)}% en $.`}
@@ -3651,15 +3625,13 @@ export default function App() {
             Carga ({manualToolShort}): {Math.round(gameState.carriedWater)} / {stats.carryCapacity} L
           </div>
 
-          <div
-            className="text-xs sm:text-sm leading-tight font-medium tabular-nums"
-            style={{
-              color: serverAlertColor,
-              textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',
-            }}
-          >
+          <button type="button" disabled={!noticeId||tourActive}
+            onClick={()=>{if(noticeId&&!tourActive)walkToPlotId(noticeId)}}
+            title={noticeId?'Ir a '+getPlotShortName(noticeId)+' · '+(noticeCondition==='hot'?'El abanico no figuraba en el presupuesto de refrigeración.':noticeCondition==='dry'?'La nube necesita agua de verdad.':'Consultar estado local.'):'Estado de los servidores'}
+            className="pointer-events-auto text-left text-xs leading-tight font-medium tabular-nums disabled:cursor-default enabled:cursor-pointer enabled:hover:underline"
+            style={{color:serverAlertColor,textShadow:'0 2px 0 #05080d'}}>
             {serverAlertText}
-          </div>
+          </button>
 
           {!tourActive && settings.showMapHints && bulletinPhase === 'visible' && !isWideBulletin && (
             <div className="mt-1 w-full">

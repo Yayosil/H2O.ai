@@ -1182,6 +1182,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   let totalActivePlotMoney = 0;
   let sumNetHeat = 0;
   let totalHardwareBeyondEarly = 0;
+  let localHeatOpinionDrain = 0;
 
   for (const cfg of SERVER_PLOTS) {
     const plot = state.plots[cfg.id];
@@ -1233,6 +1234,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
       totalActivePlotMoney += activeMps;
       sumNetHeat += plotNetHeatPerSec;
       totalHardwareBeyondEarly += Math.max(0, hw - 3);
+      localHeatOpinionDrain += plot.heat>=99.5?1.8:plot.heat>=84?0.7:0;
       if (need.score > bestNeed) {
         bestNeed = need.score;
         mostUrgentPlotId = cfg.id;
@@ -1242,11 +1244,9 @@ export function computeDerivedStats(state: GameState): DerivedStats {
 
   const greenwashPassive = u.greenwash * 0.5 * subsidyMult * prestigeMultiplier;
   const rawMoneyPerSec = totalRawPlotMoney + greenwashPassive;
-  let effectiveMoneyPerSec =
+  // The affected plot already carries its own production penalty. Do not penalize healthy plots again.
+  const effectiveMoneyPerSec =
     totalActivePlotMoney + greenwashPassive * (1 - envPenaltyPct / 100);
-  if (state.overheated) {
-    effectiveMoneyPerSec *= 0.85;
-  }
 
   const avgNetHeatPerSec = builtPlotCount > 0 ? sumNetHeat / builtPlotCount : 0;
 
@@ -1256,7 +1256,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     riverHealthPct < 75
       ? ((75 - riverHealthPct) / 75) * 3.2 * (1 - greenwashMitigationPct / 135)
       : 0;
-  const heatDrain = state.overheated ? 1.8 : state.heat >= 84 ? 0.7 : 0;
+  const heatDrain = builtPlotCount>0 ? localHeatOpinionDrain/builtPlotCount : 0;
   const industrialDrain =
     Math.max(0, builtPlotCount - 3) * 0.08 +
     totalHardwareBeyondEarly * 0.04 +

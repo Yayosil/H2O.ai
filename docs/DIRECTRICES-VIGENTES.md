@@ -22,10 +22,14 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 ## Estado y prioridades
 - Elenco, trabajadores, protesta y fauna integrados; validación de ejecución de varias animaciones pendiente. No rehacer sin evidencia.
 - Ribera: A permanece predeterminada en el código, B se puede probar con ?ribera=pulida. Existe preferencia del creador por B; no consta cambio de valor predeterminado en los commits revisados. No alterar terreno en esta auditoría.
-- Prólogo: siete capítulos ampliados, piloto cinematográfico, protagonista canónico y carretera predeterminados; ?intro=clasico para comparación. Revisión audiovisual real en PC: capítulos 1, 3, 5 y 6 aprobados; correcciones de 2, 4 y 7 integradas, pendientes de revisión audiovisual final. No modificar capítulos aprobados.
+- Prólogo: siete capítulos ampliados, piloto cinematográfico, protagonista canónico y carretera predeterminados; ?intro=clasico para comparación. Revisión audiovisual real en PC completada; cinematográfica aceptada para esta fase. No modificar capítulos aprobados.
 - Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
 - Pantallas de carga descartadas explícitamente: no crear ni simular espera.
-- HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Arte de paneles de construcción, gestión y comercio aprobado tras capturas reales; siguiente: notificaciones, audio y pulido integral de la cinemática (arte del capítulo 1 aprobado).
+- HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Arte de paneles de construcción, gestión y comercio aprobado tras capturas reales; operación local, notificaciones y audio contextual integrados; revisión jugable pendiente.
 
 ## Control
 ASSET_BASELINE.json contiene el inventario protegido; las pruebas comparan dimensiones y SHA-256. Los documentos v1 de producción son referencia de identidad y criterios, no un estado actual. CONTINUIDAD.md conserva el historial y HOJA-DE-RUTA.md el orden de trabajo.
+
+
+## 6 de diciembre · Operación de servidores y cierre de cinemática
+El creador verificó el prólogo en PC y lo da por terminado para esta fase. Solicita servidores de tamaño completo en todos los niveles y avisos discretos. Se unifica la huella visual 60×50 con la parcela, sin alterar colisiones ni PNG; luces, vapor local y señal estable por estado. Aviso inferior por parcela, prioridad crítica, recuperación, histéresis, clic de navegación y audio de transición con espera de 15 s; sin ventanas emergentes nuevas. Audio ambiental sintetizado contextual (río, lluvia, servidor, silencio en pausa). Se elimina la penalización térmica duplicada global y la bonificación manual afecta únicamente al servidor operado; impacto térmico social ponderado por parcelas activas, penalización ambiental y protesta existentes conservadas. Costes, IDs, progresión de desbloqueos, guardados, Don Paco y arte aprobado intactos. 80 pruebas automatizadas, 3 pruebas de guardado, TypeScript y build correctos; falta revisión audiovisual y jugable en PC. No se ha rehecho arte de personajes/escenario ni ejecutado nuevo benchmark.
