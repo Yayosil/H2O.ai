@@ -237,3 +237,44 @@ test('Incidente ampliado: ocho poses de carrera sin modificar trayectoria ni gol
   assert.equal(expandedRobotDeathPose(4.3).splash,true);
   assert.equal(expandedRobotDeathPose(7).smoke,true);
 });
+
+test('Capítulos finales: atlas adicionales RGBA y poses intercaladas sin cambiar los tiempos clave',async()=>{
+  const {expandedOathPose,expandedAdultPose,expandedSuitFrame,expandedDescentFrame}=await import('../src/game/comicPilot.ts');
+  for(const [name,w,h] of [['oath-actors-expanded',960,360],['adult-actors-expanded',800,300],['transition-actors-expanded',1440,300],['hero-walk-expanded',1440,150]] as const){
+    const b=readFileSync('public/art/intro/'+name+'.png');
+    assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);assert.equal(b[25],6);
+  }
+  const times=Array.from({length:800},(_,i)=>i*.025);
+  for(const key of ['kid','father','mother'] as const){
+    assert.deepEqual([...new Set(times.map(t=>expandedOathPose(t)[key]))].sort(),[0,1,2,3,4,5,6,7]);
+    for(const t of times)assert.equal(Math.floor(expandedOathPose(t)[key]/2),oathPose(t)[key]);
+  }
+  for(const key of ['plan','shop'] as const)assert.deepEqual([...new Set(times.map(t=>expandedAdultPose(t)[key]))].sort(),[0,1,2,3,4,5,6,7]);
+  assert.deepEqual([...new Set(times.map(t=>expandedAdultPose(t).tailor))].sort(),[0,1,2,3,4,5]);
+  assert.deepEqual([...new Set(times.filter(t=>t<6.3).map(expandedSuitFrame))],[0,1,2,3,4,5,6,7]);
+  assert.deepEqual([...new Set(times.filter(t=>t>=3.2&&t<4.15).map(expandedDescentFrame))],[0,1,2,3,4,5,6,7]);
+  assert.equal(expandedOathPose(5).lightning,true);
+});
+
+test('Composición ampliada: las siete escenas renderizan y la llegada conserva ancla y respaldo',async()=>{
+  const P=await import('../src/game/comicPilot.ts');
+  const img=(w:number,h:number)=>({complete:true,naturalWidth:w,naturalHeight:h} as HTMLImageElement);
+  const assets={background:img(320,180),actors:img(400,200),expandedChildhood:img(800,200),oath:img(320,180),oathBackground:img(320,180),oathActors:img(480,360),expandedOath:img(960,360),incident:img(400,300),expandedIncident:img(800,300),explosion:img(768,432),plan:img(320,180),shop:img(320,180),launch:img(320,180),adult:img(400,300),expandedAdult:img(800,300),bus:img(150,74),arrivalIdle:img(100,100),canonicalHero:img(720,450),roadArrival:img(640,360),transitionActors:img(720,300),expandedTransition:img(1440,300),expandedWalk:img(1440,150)};
+  let depth=0;
+  const ctx={drawImage(image:HTMLImageElement,...args:number[]){if(args.length===8){const [x,y,w,h]=args;assert.ok(x>=0&&y>=0&&x+w<=image.naturalWidth&&y+h<=image.naturalHeight)}},fillRect(){},save(){depth++},restore(){depth--},translate(){},scale(){},beginPath(){},rect(){},clip(){},moveTo(){},lineTo(){},closePath(){}} as unknown as CanvasRenderingContext2D;
+  for(const id of ['childhood','rabbit_attack','robot_death','oath','plan','suit_shop','launch'] as const){
+    for(let t=0;t<18;t+=.05){assert.equal(P.renderComicPilot(ctx,id,t,assets),true);assert.equal(depth,0);}
+  }
+  assert.ok(P.canContinuePilotArrival(assets));
+  assert.equal(P.roadArrivalPose(10).heroX,P.ARRIVAL_X);
+  assert.equal(P.roadArrivalPose(10).heroFeet,P.ARRIVAL_FEET);
+  assert.equal(P.roadArrivalPose(10).busVisible,false);
+});
+
+test('Prólogo predeterminado conserva comparación clásica explícita y opciones antiguas',async()=>{
+  const {cinematicOptions}=await import('../src/game/comicPilot.ts');
+  assert.deepEqual(cinematicOptions(''),{pilot:true,canonical:true,road:true});
+  assert.deepEqual(cinematicOptions('?intro=piloto&protagonista=canon&llegada=carretera'),{pilot:true,canonical:true,road:true});
+  assert.deepEqual(cinematicOptions('?intro=clasico'),{pilot:false,canonical:false,road:false});
+  assert.deepEqual(cinematicOptions('?protagonista=clasico&llegada=clasica'),{pilot:true,canonical:false,road:false});
+});

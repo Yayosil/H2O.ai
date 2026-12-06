@@ -98,3 +98,6 @@ Megaexplosión aprobada e integrada en capítulo 3, doce estados animados y sinc
 Reflejo cálido de la explosión integrado. Completar poses del incidente y juramento, idea, traje y llegada; verificar en PC. Al concluir esta sección, integrar piloto cinematográfico por defecto, comparar main con visual-reboot-conceptual, conservar historial y respaldo, promover la rama a main y continuar desde main. La autorización del creador es explícita, condicionada al cierre de esta sección; no promover todavía.
 
 Capítulos 2–3: atlas ampliado integrado con ocho poses por actor. Siguiente: juramento (niño, padre y madre), después idea, traje y llegada; mantener coreografía aprobada y completar revisión antes de main.
+
+### Cierre de producción y línea principal
+Capítulos 4–7 ampliados; siete escenas y llegada predeterminadas con opción clásica. 73 pruebas del juego, 3 de guardado, TypeScript y build correctos. Promoción autorizada a main mediante fast-forward y respaldo previo; no confundir cierre de implementación con revisión audiovisual en PC, todavía pendiente. Próximo desarrollo: notificaciones por servidor y audio con aprobación visual propia; no modificar el menú pendiente ni repetir benchmarks.

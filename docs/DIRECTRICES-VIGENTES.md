@@ -3,7 +3,7 @@
 Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHERENCIA_VISUAL.md, ASSET_BASELINE.json, CONTINUIDAD.md, HOJA-DE-RUTA.md y los cuatro documentos H2O_* de diseño y producción. En caso de conflicto prevalece la última decisión explícita del creador; una propuesta o diagnóstico antiguo no equivale a aprobación.
 
 ## Invariantes
-- Rama visual-reboot-conceptual exclusivamente. Nunca modificar o fusionar main sin autorización. Codex/Work o herramientas disponibles pueden desarrollar; el creador usa su PC y navegador.
+- Rama main como línea principal tras la promoción autorizada del 6 de diciembre; conservar visual-reboot-conceptual y backup/main-pre-cinematica-2026-12-06. Codex/Work o herramientas disponibles pueden desarrollar; el creador usa su PC y navegador.
 - PC Windows, teclado/ratón, objetivo 1920×1080 y 60 FPS. Medición manual aceptada: 59,75 FPS, P95/P99 16,8 ms, recorrido activo de unos 50 s de 60. No repetir benchmarks manuales ni generar instaladores ahora. No desarrollo móvil.
 - Conservar economía, guardados, IDs de parcelas/estaciones/obstáculos, progresión, geometría y colisiones. Revisar separadamente cualquier cambio funcional. S1 gratuita, dos matas iniciales, préstamo del machete y diálogos/paseo de Don Paco intactos.
 - Pixel art retro-premium 2D cenital neo-rural latino. Contraste naturaleza y tecnología; tierra/verde/azul naturales, cian tecnológico, ámbar/rojo para alertas. Píxel nítido, anclaje de pies, escala, luz y contornos coherentes; no isometría. No llenar escenario de decoración.
@@ -22,7 +22,7 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 ## Estado y prioridades
 - Elenco, trabajadores, protesta y fauna integrados; validación de ejecución de varias animaciones pendiente. No rehacer sin evidencia.
 - Ribera: A permanece predeterminada en el código, B se puede probar con ?ribera=pulida. Existe preferencia del creador por B; no consta cambio de valor predeterminado en los commits revisados. No alterar terreno en esta auditoría.
-- Prólogo: siete capítulos y llegada disponibles como piloto ?intro=piloto; el usuario observó múltiples problemas y aplazó pulido a después del contenido faltante. No aprobado definitivamente; no promover a versión predeterminada.
+- Prólogo: siete capítulos ampliados, piloto cinematográfico, protagonista canónico y carretera predeterminados; ?intro=clasico para comparación. Revisión audiovisual real en PC pendiente.
 - Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
 - Pantallas de carga descartadas explícitamente: no crear ni simular espera.
 - HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Arte de paneles de construcción, gestión y comercio aprobado tras capturas reales; siguiente: notificaciones, audio y pulido integral de la cinemática (arte del capítulo 1 aprobado).

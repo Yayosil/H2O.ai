@@ -7,6 +7,7 @@ export interface ComicPilotAssets {
   oath: HTMLImageElement;
   oathBackground?: HTMLImageElement;
   oathActors?: HTMLImageElement;
+  expandedOath?: HTMLImageElement;
   incident?: HTMLImageElement;
   expandedIncident?: HTMLImageElement;
   explosion?: HTMLImageElement;
@@ -14,17 +15,27 @@ export interface ComicPilotAssets {
   shop?: HTMLImageElement;
   launch?: HTMLImageElement;
   adult?: HTMLImageElement;
+  expandedAdult?: HTMLImageElement;
   bus?: HTMLImageElement;
   arrivalIdle?: HTMLImageElement;
   canonicalHero?: HTMLImageElement;
   roadArrival?: HTMLImageElement;
   transitionActors?: HTMLImageElement;
+  expandedTransition?: HTMLImageElement;
+  expandedWalk?: HTMLImageElement;
 }
 let cachedAssets:ComicPilotAssets|undefined;
 /** Opt-in comparison: preserve logical scene geometry while retaining source pixels. */
-export const cinematicDetail = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('protagonista') === 'canon';
+export function cinematicOptions(search:string){
+  const q=new URLSearchParams(search);
+  const pilot=q.get('intro')!=='clasico';
+  return {pilot,canonical:pilot&&q.get('protagonista')!=='clasico',road:pilot&&q.get('llegada')!=='clasica'};
+}
+const cinematicConfig=cinematicOptions(typeof window==='undefined'?'':window.location.search);
+export const cinematicPilot=cinematicConfig.pilot;
+export const cinematicDetail=cinematicConfig.canonical;
 export const CINEMATIC_PIXEL_SCALE = 3;
-export const roadArrivalPilot = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('llegada') === 'carretera';
+export const roadArrivalPilot = cinematicConfig.road;
 export const ROAD_BUS = { width:135, height:67, top:89, stopX:73, stopAt:2.4, departAt:6.25, exitAt:9.65 } as const;
 export const ROAD_HERO_SCALE=.65;
 
@@ -38,7 +49,7 @@ export function loadComicPilotAssets(): ComicPilotAssets {
   };
   const canonicalHero = cinematicDetail ? new Image() : undefined;
   if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
-  return cachedAssets={canonicalHero,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  return cachedAssets={canonicalHero,expandedWalk:cinematicDetail?load('hero-walk-expanded'):undefined,expandedTransition:cinematicDetail?load('transition-actors-expanded'):undefined,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),expandedOath:load('oath-actors-expanded'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),expandedAdult:load('adult-actors-expanded'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -154,9 +165,17 @@ export function suitTransitionFrame(t:number):number {
 export function descentTransitionFrame(t:number):number {
   return t<3.45?0:t<3.75?1:t<4.05?2:3;
 }
+export function expandedSuitFrame(t:number):number {
+  return t<1.2?0:t<2.4?1:t<3.3?2:t<4.2?3:t<5.05?4:t<5.8?5:t<6.05?6:t<6.3?7:8;
+}
+export function expandedDescentFrame(t:number):number {
+  return t<3.325?0:t<3.45?1:t<3.6?2:t<3.75?3:t<3.9?4:t<4.05?5:t<4.1?6:7;
+}
 function drawTransitionActor(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,row:number,col:number,x:number,feet:number,scale:number):boolean {
-  const a=assets.transitionActors;
-  if(!a||!ready(a,720,300))return false;
+  const expanded=assets.expandedTransition;
+  const useExpanded=!!expanded&&ready(expanded,1440,300);
+  const a=useExpanded?expanded:assets.transitionActors;
+  if(!a||(!useExpanded&&!ready(a,720,300)))return false;
   ctx.drawImage(a,col*180,row*150,180,150,x-90*scale,feet-117*scale,180*scale,150*scale);
   return true;
 }
@@ -229,6 +248,18 @@ export function oathPose(t:number){
     lightning:t>=5&&t<5.18,
   };
 }
+export function expandedOathPose(t:number){
+  const p=oathPose(t);
+  const pulse=(start:number,rate:number)=>Math.floor(Math.max(0,t-start)*rate)%2;
+  return {...p,kid:2*p.kid+pulse(p.kid===0?0:p.kid===1?4.4:5,5),
+    father:2*p.father+pulse(p.father===0?0:p.father===1?5:p.father===2?7.2:13.2,3),
+    mother:2*p.mother+pulse(p.mother===0?0:p.mother===1?5:p.mother===2?7.2:13.2,3)};
+}
+export function expandedAdultPose(t:number){
+  const p=adultComicPose(t);
+  return {...p,plan:2*p.plan+Math.floor(t*4)%2,shop:2*p.shop+Math.floor(t*4)%2,
+    tailor:t<5?Math.floor(t*3)%2:t<7?2+Math.floor((t-5)*3)%2:4+Math.floor((t-7)*2)%2};
+}
 export const ARRIVAL_FEET=166;
 export const ARRIVAL_X=156;
 export function canContinuePilotArrival(assets:ComicPilotAssets):boolean {
@@ -243,7 +274,10 @@ export function drawCanonicalComicHero(ctx:CanvasRenderingContext2D,assets:Comic
   if(facing==='left')ctx.scale(-1,1);
   const frame=walking?Math.floor(t*8)%4:0;
   const row=front?0:1;
-  ctx.drawImage(a,frame*180,row*150,180,150,-90*scale,-117*scale,180*scale,150*scale);
+  const expanded=assets.expandedWalk;
+  if(walking&&!front&&expanded&&ready(expanded,1440,150))
+    ctx.drawImage(expanded,(Math.floor(t*16)%8)*180,0,180,150,-90*scale,-117*scale,180*scale,150*scale);
+  else ctx.drawImage(a,frame*180,row*150,180,150,-90*scale,-117*scale,180*scale,150*scale);
   // Empty rusty bucket from the existing arrival art, not a water-filled tool pose.
   if(withBucket&&assets.arrivalIdle&&ready(assets.arrivalIdle,100,100)){
     const swing=walking?Math.sin(t*8*Math.PI/2)*2:0;
@@ -265,7 +299,7 @@ export function drawArrivalHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAs
 }
 const ready=(image:HTMLImageElement,w:number,h:number)=>image.complete&&image.naturalWidth===w&&image.naturalHeight===h;
 
-/** Experimental 320x180 layer compositor; legacy scene remains fallback and default. */
+/** Layer compositor; the legacy scene remains an explicit comparison and fallback. */
 export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId,elapsed:number,assets:ComicPilotAssets):boolean{
   if(panel==='childhood'){
     if(!ready(assets.background,320,180)||!ready(assets.actors,400,200))return false;
@@ -369,9 +403,11 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
   }else if(panel==='oath'){
     if(!ready(assets.oath,320,180))return false;
     ctx.imageSmoothingEnabled=false;
-    const p=oathPose(elapsed);
-    const bg=assets.oathBackground,a=assets.oathActors;
-    if(bg&&a&&ready(bg,320,180)&&ready(a,480,360)){
+    const expanded=assets.expandedOath;
+    const useExpanded=!!expanded&&ready(expanded,960,360);
+    const p=useExpanded?expandedOathPose(elapsed):oathPose(elapsed);
+    const bg=assets.oathBackground,a=useExpanded?expanded:assets.oathActors;
+    if(bg&&a&&ready(bg,320,180)&&(useExpanded||ready(a,480,360))){
       ctx.drawImage(bg,0,0,320,180);
       const actor=(row:number,col:number,x:number,y:number)=>{
         ctx.drawImage(a,col*120,row*120,120,120,x-(row===0?83:60),y-116,120,120);
@@ -392,12 +428,14 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     }
   }else if(panel==='plan'||panel==='suit_shop'||panel==='launch'){
     const bg=panel==='plan'?assets.plan:panel==='suit_shop'?assets.shop:assets.launch;
-    const a=assets.adult;
-    if(!bg||!ready(bg,320,180)||!a||!ready(a,400,300))return false;
+    const expanded=assets.expandedAdult;
+    const useExpanded=!!expanded&&ready(expanded,800,300);
+    const a=useExpanded?expanded:assets.adult;
+    if(!bg||!ready(bg,320,180)||!a||(!useExpanded&&!ready(a,400,300)))return false;
     if(panel==='launch'&&(!assets.bus||!ready(assets.bus,150,74)))return false;
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(bg,0,0,320,180);
-    const p=adultComicPose(elapsed);
+    const p=useExpanded?expandedAdultPose(elapsed):adultComicPose(elapsed);
     const draw=(row:number,col:number,x:number,feet:number,scale=1)=>{
       const size=Math.round(100*scale);
       ctx.drawImage(a,col*100,row*100,100,100,Math.round(x-size/2),Math.round(feet-96*scale),size,size);
@@ -411,8 +449,9 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       // Counter remains foreground; tailor presents the absurd eco tie.
       draw(2,p.tailor,87,144,.87);
       ctx.drawImage(bg,0,120,116,60,0,120,116,60);
-      const suitFrame=suitTransitionFrame(elapsed);
-      if(!(suitFrame<3&&drawTransitionActor(ctx,assets,0,suitFrame,190,165,1.0)) && (elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,false,true)))draw(1,p.shop,190,165,1.1);
+      const enhancedTransition=!!assets.expandedTransition&&ready(assets.expandedTransition,1440,300);
+      const suitFrame=enhancedTransition?expandedSuitFrame(elapsed):suitTransitionFrame(elapsed);
+      if(!(suitFrame<(enhancedTransition?8:3)&&drawTransitionActor(ctx,assets,0,suitFrame,190,165,1.0)) && (elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,false,true)))draw(1,p.shop,190,165,1.1);
       if(elapsed>=5&&elapsed<6.1){
         ctx.fillStyle='#fff0a0';ctx.fillRect(206,90,1,7);ctx.fillRect(203,93,7,1);
       }
@@ -439,7 +478,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
             ctx.rect(0,156,320,24);
             ctx.clip();
           }
-          if(!(r.heroFront&&drawTransitionActor(ctx,assets,1,descentTransitionFrame(elapsed),r.heroX,r.heroFeet,ROAD_HERO_SCALE))&&!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,true,r.heroFront))
+          if(!(r.heroFront&&drawTransitionActor(ctx,assets,1,(assets.expandedTransition&&ready(assets.expandedTransition,1440,300)?expandedDescentFrame(elapsed):descentTransitionFrame(elapsed)),r.heroX,r.heroFeet,ROAD_HERO_SCALE))&&!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,true,r.heroFront))
             drawArrivalHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE);
           ctx.restore();
         }

@@ -1,5 +1,5 @@
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
-import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
+import { cinematicPilot, cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { interfacePilot } from '../game/interfacePilot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
@@ -1103,7 +1103,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
     let rafId = 0;
     let lastNow = performance.now();
     let elapsed = 0;
-    const pilot = new URLSearchParams(window.location.search).get('intro') === 'piloto'
+    const pilot = cinematicPilot
       ? loadComicPilotAssets() : null;
     const isRoad = () => panel.id === 'launch' && !!pilot && hasRoadArrival(pilot);
     const dialogueTime = (at:number) => isRoad() ? Math.max(at,9.7) : at;
@@ -1112,7 +1112,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       {text:panel.narration, earliest:.2},
       ...panel.bubbles.map((bubble,index)=>({text:bubble.text,
         earliest:index===0?(road?9.7:bubble.appearAtSec):panel.id==='oath'?7.2:0}))
-    ], panel.id==='plan'?6.7:panel.id==='suit_shop'?6.3:panel.id==='launch'&&road?9.7:0);
+    ], panel.id==='robot_death'&&cinematicPilot?9.8:panel.id==='plan'?6.7:panel.id==='suit_shop'?6.3:panel.id==='launch'&&road?9.7:0);
     const regularTimeline=timeline(false), roadTimeline=timeline(true);
 
     const frame = (now: number) => {
@@ -1120,7 +1120,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       lastNow = now;
       const previousElapsed = elapsed;
       elapsed += dt;
-      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed, !!pilot && interfacePilot, !!pilot && hasRoadArrival(pilot), !!pilot?.transitionActors?.complete && pilot.transitionActors.naturalWidth===720)) retroAudio.playComicCue(cue);
+      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed, !!pilot, !!pilot && hasRoadArrival(pilot), !!pilot?.transitionActors?.complete && pilot.transitionActors.naturalWidth===720)) retroAudio.playComicCue(cue);
 
       if(isRoad()){
         const r=roadArrivalPose(elapsed);
@@ -1155,7 +1155,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
         }
       }
       previousTyping=typing;
-      if(typing.done) setCanAdvance(true);
+      setCanAdvance(prev=>prev===typing.done?prev:typing.done);
 
       rafId = requestAnimationFrame(frame);
     };
@@ -1187,8 +1187,8 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       tone={activeBubble?.tone ?? 'narrator'} sound={showSfx ? panel.sfxBadge : undefined}
       mission={panel.id==='suit_shop'&&showNarration} suitBought={stageStep>=2}
       onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={()=>onComplete(false)}>
-      <canvas ref={canvasRef} width={W*(cinematicDetail&&new URLSearchParams(window.location.search).get('intro')==='piloto'?CINEMATIC_PIXEL_SCALE:1)}
-        height={H*(cinematicDetail&&new URLSearchParams(window.location.search).get('intro')==='piloto'?CINEMATIC_PIXEL_SCALE:1)}
+      <canvas ref={canvasRef} width={W*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
+        height={H*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
         className="pixel-canvas" aria-label={panel.narration}/>
     </CinematicFrame>
   );
@@ -1210,8 +1210,8 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       >
         <canvas
           ref={canvasRef}
-          width={W * (cinematicDetail && new URLSearchParams(window.location.search).get("intro") === "piloto" ? CINEMATIC_PIXEL_SCALE : 1)}
-          height={H * (cinematicDetail && new URLSearchParams(window.location.search).get("intro") === "piloto" ? CINEMATIC_PIXEL_SCALE : 1)}
+          width={W * (cinematicDetail && cinematicPilot ? CINEMATIC_PIXEL_SCALE : 1)}
+          height={H * (cinematicDetail && cinematicPilot ? CINEMATIC_PIXEL_SCALE : 1)}
           className="w-full h-full pixel-canvas block"
         />
 
