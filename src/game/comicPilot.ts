@@ -15,6 +15,7 @@ export interface ComicPilotAssets {
   arrivalIdle?: HTMLImageElement;
   canonicalHero?: HTMLImageElement;
   roadArrival?: HTMLImageElement;
+  transitionActors?: HTMLImageElement;
 }
 let cachedAssets:ComicPilotAssets|undefined;
 /** Opt-in comparison: preserve logical scene geometry while retaining source pixels. */
@@ -34,7 +35,7 @@ export function loadComicPilotAssets(): ComicPilotAssets {
   };
   const canonicalHero = cinematicDetail ? new Image() : undefined;
   if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
-  return cachedAssets={canonicalHero,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  return cachedAssets={canonicalHero,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -77,6 +78,19 @@ export function adultComicPose(t:number){
     heroX:Math.round(112+Math.min(44,Math.max(0,t-2.4)*16)),
     heroWalking:t>=2.4&&t<5.24,
   };
+}
+/** Approved chapter-six action beats; final pose returns to the playable atlas. */
+export function suitTransitionFrame(t:number):number {
+  return t<2.4?0:t<4.2?1:t<6.3?2:3;
+}
+export function descentTransitionFrame(t:number):number {
+  return t<3.45?0:t<3.75?1:t<4.05?2:3;
+}
+function drawTransitionActor(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,row:number,col:number,x:number,feet:number,scale:number):boolean {
+  const a=assets.transitionActors;
+  if(!a||!ready(a,720,300))return false;
+  ctx.drawImage(a,col*180,row*150,180,150,x-90*scale,feet-117*scale,180*scale,150*scale);
+  return true;
 }
 /** One continuous left-to-right route, stop, exit onto near-side sidewalk. */
 export function roadArrivalPose(t:number){
@@ -299,7 +313,8 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       // Counter remains foreground; tailor presents the absurd eco tie.
       draw(2,p.tailor,87,144,.87);
       ctx.drawImage(bg,0,120,116,60,0,120,116,60);
-      if(elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,false,true))draw(1,p.shop,190,165,1.1);
+      const suitFrame=suitTransitionFrame(elapsed);
+      if(!(suitFrame<3&&drawTransitionActor(ctx,assets,0,suitFrame,190,165,1.0)) && (elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,false,true)))draw(1,p.shop,190,165,1.1);
       if(elapsed>=5&&elapsed<6.1){
         ctx.fillStyle='#fff0a0';ctx.fillRect(206,90,1,7);ctx.fillRect(203,93,7,1);
       }
@@ -321,11 +336,12 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
           // Inside the bus, only the part of the silhouette crossing the open doorway is visible.
           if(r.disembark<1){
             ctx.beginPath();
-            ctx.rect(119,102,15,54);
+            const opening=15+Math.max(0,r.disembark-.25)*36;
+            ctx.rect(126-opening/2,102,opening,54);
             ctx.rect(0,156,320,24);
             ctx.clip();
           }
-          if(!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,true,r.heroFront))
+          if(!(r.heroFront&&drawTransitionActor(ctx,assets,1,descentTransitionFrame(elapsed),r.heroX,r.heroFeet,ROAD_HERO_SCALE))&&!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,true,r.heroFront))
             drawArrivalHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE);
           ctx.restore();
         }

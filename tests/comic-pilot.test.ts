@@ -170,3 +170,11 @@ test('Llegada: velocidad continua al detenerse, puerta gradual y descenso antes 
   assert.equal(roadArrivalPose(5.5).heroX,ARRIVAL_X);
   assert.equal(roadArrivalPose(ROAD_BUS.departAt).door,0);
 });
+
+test('Traje y descenso: poses intermedias de producción, cronología y atlas RGBA',async()=>{
+  const {suitTransitionFrame,descentTransitionFrame}=await import('../src/game/comicPilot.ts');
+  assert.deepEqual([0,2.4,4.2,6.3,18].map(suitTransitionFrame),[0,1,2,3,3]);
+  assert.deepEqual([3.2,3.45,3.75,4.05,5].map(descentTransitionFrame),[0,1,2,3,3]);
+  const b=readFileSync('public/art/intro/transition-actors.png');
+  assert.equal(b.readUInt32BE(16),720);assert.equal(b.readUInt32BE(20),300);assert.equal(b[25],6);
+});

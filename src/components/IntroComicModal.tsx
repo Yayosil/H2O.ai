@@ -1123,7 +1123,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       lastNow = now;
       const previousElapsed = elapsed;
       elapsed += dt;
-      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed, !!pilot && interfacePilot, !!pilot && hasRoadArrival(pilot))) retroAudio.playComicCue(cue);
+      for (const cue of comicCuesCrossed(panel.id, previousElapsed, elapsed, !!pilot && interfacePilot, !!pilot && hasRoadArrival(pilot), !!pilot?.transitionActors?.complete && pilot.transitionActors.naturalWidth===720)) retroAudio.playComicCue(cue);
 
       if(isRoad()){
         const r=roadArrivalPose(elapsed);

@@ -80,3 +80,6 @@ Candidato local `&dialogos=premium` compartido por los siete capítulos y llegad
 Aclaración vigente: presentar la propuesta PNG de diálogos antes de incorporar; no esperar a disponer de un navegador para mostrar el concepto. Validar ejecución por separado tras la aprobación.
 
 Interfaz cinematográfica retro-premium aprobada e incorporada; `?dialogos=clasico` permite comparar. Próxima prioridad: propuestas de continuidad del traje y descenso del autobús; validar en PC la interfaz sin repetir benchmarks. 
+
+### 6 de diciembre · Transiciones de capítulos 6–7
+Propuesta aprobada e integrada como piloto canónico: verificar vestuario, descenso y sonido en PC. Después finalizar propuesta de notificaciones por servidor y pulir la totalidad del prólogo antes de promoverlo. No repetir aprobación del arte de carretera ni de la interfaz.

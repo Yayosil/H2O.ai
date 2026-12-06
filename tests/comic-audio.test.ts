@@ -28,3 +28,9 @@ test('Llegada por carretera: motor, frenado, puerta y partida en orden, sin camb
   assert.deepEqual(comicCuesCrossed('launch',5.4,10,true,true),['bus-door','villain']);
   assert.deepEqual(comicCuesCrossed('launch',0,1.1),['bus']);
 });
+
+test('El traje tiene roce de tela sincronizado únicamente si el atlas candidato está disponible',()=>{
+  assert.deepEqual(comicCuesCrossed('suit_shop',0,6,true,false,true),['fabric','fabric','register','crayon']);
+  assert.deepEqual(comicCuesCrossed('suit_shop',0,6,true,false,false),['register','crayon']);
+  assert.deepEqual(comicCuesCrossed('suit_shop',6,18,true,false,true),[]);
+});

@@ -520,6 +520,7 @@ class RetroAudioEngine {
       case 'register': noise(1500,700,.09,.08);tone(1047,1047,.23,.08,.08,'sine');tone(1568,1568,.17,.045,.12,'sine');break;
       case 'bus': tone(94,49,.70,.07,0,'sawtooth');noise(1800,550,.45,.08,.35);break;
       case 'bus-door': noise(1400,380,.22,.045);tone(180,100,.14,.04,.08);break;
+      case 'fabric': noise(1900,420,.24,.034);noise(850,420,.13,.018,.16);break;
       case 'footstep': noise(750,180,.09,.035);tone(105,65,.07,.018);break;
       case 'bucket': tone(510,330,.22,.07,0,'triangle');tone(920,680,.10,.035,.15,'sine');break;
     }
