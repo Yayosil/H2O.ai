@@ -1,3 +1,4 @@
+import { visualPolish } from '../game/render/rasterSampling';
 import { approvedPanelArt } from '../game/interfacePilot';
 import { serverSpriteName } from '../game/render/ConceptArt';
 import { useEffect, useRef } from 'react';
@@ -111,6 +112,9 @@ function OrbitalNodeCard({
     >
       <div>
         {approvedPanelArt && art && (artGrid ? <div className="hub-art-tray"><div className="hub-atlas-cell" style={{
+          ...(visualPolish ? {width: art === 'hauler-lv1' ? 100 : art?.startsWith('hero-tools-') ? 96 : 100,
+          height: art === 'hauler-lv1' ? 75 : 80,
+          imageRendering: 'auto' as const} : {}),
           backgroundImage: `url(${import.meta.env.BASE_URL}art/reboot/${art}.png)`,
           backgroundSize: `${artGrid[0] * 100}% ${artGrid[1] * 100}%`,
           backgroundPosition: `${(artGrid[2] ?? 0) * 100 / Math.max(1, artGrid[0] - 1)}% ${(artGrid[3] ?? 0) * 100 / Math.max(1, artGrid[1] - 1)}%`

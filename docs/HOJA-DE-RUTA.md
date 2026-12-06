@@ -1,13 +1,13 @@
 # H2O.AI — Hoja de ruta activa · 2026-12-06
 
-La fase de producción cinematográfica está cerrada por decisión del creador. La prioridad ahora es la coherencia visual integral del juego en PC, sin reiniciar el diseño aprobado. Esta sección reemplaza las prioridades históricas que siguen abajo. La aprobación del análisis y de esta planificación no constituye aprobación visual de los nuevos diseños ni autorización para activar el candidato.
+La fase de producción cinematográfica está cerrada por decisión del creador. La prioridad ahora es la coherencia visual integral del juego en PC, sin reiniciar el diseño aprobado. Esta sección reemplaza las prioridades históricas que siguen abajo. El creador aprobó el suavizado; los nuevos diseños siguen sujetos a aprobación.
 
 ## Secuencia de producción
 
 | Orden | Etapa | Entregable y criterio de cierre | Estado |
 |---|---|---|---|
 | 0 | Base estable | Main con escala NPC calibrada (incluidos Solís y Lucas), servidores ocupando la parcela, avisos discretos y prólogo integrado. | Integrado; revisión audiovisual pendiente donde corresponda |
-| 1 · P0 | Pulido raster | Revisar PNG comparativos a tamaño real: pueblo, ribera, industria, sequía, lluvia, fauna, HUD y capítulo 7. Aprobar el perfil antes de integrarlo; conservar opción nítida. | Candidato desarrollado, pendiente de aprobación |
+| 1 · P0 | Pulido raster | Revisar PNG comparativos a tamaño real: pueblo, ribera, industria, sequía, lluvia, fauna, HUD y capítulo 7. Aprobar el perfil antes de integrarlo; conservar opción nítida. | Aprobado e integrado; revisión PC pendiente |
 | 2 · P1 | Personajes legacy | Propuestas PNG para familia de Mateo, niños de la fuente y sombrillas de lluvia; poses y alturas naturales, anclajes y estados coherentes. | Pendiente |
 | 3 · P1 | Retrato del operador | Sustituir representación antigua por retrato basado en protagonista canónico (corbata roja, traje azul, goggles y peinado aprobados). | Pendiente de propuesta |
 | 4 · P2 | Retratos y accesorios | Revisar densidad de Lucas, Solís y otros retratos; partículas, herramientas, objetos y primitivas ambientales; herrería por estados sin alterar huellas. | Pendiente |
@@ -17,7 +17,7 @@ La fase de producción cinematográfica está cerrada por decisión del creador.
 
 ## Candidato y método
 
-- Rama: `preview/pulido-visual-2026-12-06`, commit `be2cb66b5f48bfb4f03a0a3613b1ca16bab80768`. Perfil experimental `?visual=suave`; sin parámetro conserva modo anterior. No fusionado a main. Al integrar tras aprobación, reconciliar estos documentos con los del candidato.
+- Rama: `preview/pulido-visual-2026-12-06`, commit `be2cb66b5f48bfb4f03a0a3613b1ca16bab80768`. Aprobado e integrado en main; suavizado predeterminado. `?visual=nitido` conserva el perfil anterior.
 - Auditoría técnica completa: [informe de sprites y render](qa/AUDITORIA-VISUAL-2026-12-06.md). Inventario de 154 imágenes, 53 atlas, 595 celdas no vacías. No se cambiaron PNG.
 - Render nativo, filtrado selectivo por escala, anclaje físico, aislamiento de celdas y aros antialias; no desenfoque global. Cinemática: exclusivamente presentación raster, no reabrir guion, tiempos o animaciones aprobadas.
 - Verificación del candidato: 86 pruebas de juego, 3 de guardado, TypeScript y build correctos. Muestras estáticas por Canvas software, no captura de navegador; 1920×1080 reduce 28,8% los píxeles del lienzo frente al anterior en esa configuración, no equivale a aumento de FPS.
@@ -143,3 +143,7 @@ El creador aprueba la propuesta de carrera y descenso, pide corregir la deformac
 
 ## 6 de diciembre · Operación de servidores y cierre de cinemática
 El creador verificó el prólogo en PC y lo da por terminado para esta fase. Solicita servidores de tamaño completo en todos los niveles y avisos discretos. Se unifica la huella visual 60×50 con la parcela, sin alterar colisiones ni PNG; luces, vapor local y señal estable por estado. Aviso inferior por parcela, prioridad crítica, recuperación, histéresis, clic de navegación y audio de transición con espera de 15 s; sin ventanas emergentes nuevas. Audio ambiental sintetizado contextual (río, lluvia, servidor, silencio en pausa). Se elimina la penalización térmica duplicada global y la bonificación manual afecta únicamente al servidor operado; impacto térmico social ponderado por parcelas activas, penalización ambiental y protesta existentes conservadas. Costes, IDs, progresión de desbloqueos, guardados, Don Paco y arte aprobado intactos. 80 pruebas automatizadas, 3 pruebas de guardado, TypeScript y build correctos; falta revisión audiovisual y jugable en PC. No se ha rehecho arte de personajes/escenario ni ejecutado nuevo benchmark.
+
+
+## 6 de diciembre · Aprobación del suavizado
+El creador aprueba el último suavizado. Se integra el candidato raster en main y se activa por defecto; `?visual=nitido` restaura el perfil anterior, y el modo pixel_crisp mantiene su tratamiento estricto del mundo. No se modifican PNG ni jugabilidad. 87 pruebas de juego, TypeScript y build correctos; revisión en PC pendiente, sin repetir benchmark. Siguiente: propuestas PNG de familia de Mateo, niños de la fuente, sombrillas y retrato canónico del operador; no incorporar arte sin aprobación.

@@ -1,3 +1,4 @@
+import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { ConceptArt } from '../game/render/ConceptArt';
@@ -670,7 +671,7 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
       onNext={phase==='dialogue'&&activeLine?advanceDialogue:undefined} nextLabel="Continuar diálogo" walking={phase==='walkable'}>
       <canvas ref={canvasRef} width={320*(continued&&cinematicDetail?CINEMATIC_PIXEL_SCALE:1)}
         height={180*(continued&&cinematicDetail?CINEMATIC_PIXEL_SCALE:1)} onClick={handleCanvasClick}
-        className={phase==='dialogue'||phase==='walkable'?'cursor-pointer':''} style={{imageRendering:'pixelated'}}/>
+        className={phase==='dialogue'||phase==='walkable'?'cursor-pointer':''} style={{imageRendering:visualPolish&&continued&&cinematicDetail?'auto':'pixelated'}}/>
     </CinematicFrame>
   );
 
@@ -693,7 +694,7 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
             ? 'cursor-pointer'
             : 'cursor-default'
         }`}
-        style={{ imageRendering: 'pixelated' }}
+        style={{ imageRendering: visualPolish&&continued&&cinematicDetail?'auto':'pixelated' }}
       />
 
       {/* Protagonist Speech Bubble on Bus Arrival */}

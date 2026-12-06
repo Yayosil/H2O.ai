@@ -1,3 +1,4 @@
+import { resolveRasterViewport, visualPolish } from './game/render/rasterSampling';
 import { interfacePilot } from './game/interfacePilot';
 import { directionFromDelta } from './game/heroVisual';
 import { advanceHaulerDeliveryVisual, hasHaulerArt, markHaulerDelivery } from './game/haulerVisual';
@@ -783,37 +784,15 @@ export default function App() {
     const cssW = Math.max(320, window.innerWidth);
     const cssH = Math.max(240, window.innerHeight);
     const dpr = Math.max(1, window.devicePixelRatio || 1);
-    const aspect = cssW / cssH;
-    const isLandscape = cssW >= cssH;
-
-    let viewH: number;
-    if (curSettings.scaleMode === 'wide_view') {
-      viewH = isLandscape ? 440 : Math.max(360, Math.round(330 / aspect));
-    } else {
-      viewH = isLandscape ? 320 : Math.max(320, Math.round(280 / aspect));
-    }
-    const viewW = isLandscape ? Math.max(320, Math.round(viewH * aspect)) : Math.round(viewH * aspect);
-
-    const targetResH = isLandscape ? targetRes.height : Math.round(targetRes.height / aspect);
-    let renderScale: number;
-    if (curSettings.scaleMode === 'pixel_crisp') {
-      renderScale = Math.max(1, Math.round(targetResH / viewH));
-    } else {
-      const minTargetH =
-        curSettings.resolutionPreset === 'recommended'
-          ? Math.max(targetResH, Math.round(cssH * dpr))
-          : targetResH;
-      renderScale = Math.max(1, Math.ceil(minTargetH / viewH));
-    }
-
-    const backingW = Math.max(320, Math.round(viewW * renderScale));
-    const backingH = Math.max(240, Math.round(viewH * renderScale));
+    const {viewW,viewH,backingW,backingH,scale:renderScale,smooth} =
+      resolveRasterViewport(cssW,cssH,dpr,targetRes.height,curSettings.resolutionPreset==='recommended',curSettings.scaleMode,visualPolish);
+    canvas.dataset.rasterSampling=smooth?'smooth':'strict';
 
     if (canvas.width !== backingW || canvas.height !== backingH) {
       canvas.width = backingW;
       canvas.height = backingH;
     }
-    renderer.setViewportSize(viewW, viewH, renderScale);
+    renderer.setViewportSize(viewW, viewH, renderScale, smooth);
 
     const topRect = topHudRef.current?.getBoundingClientRect();
     const bottomRect = bottomDockRef.current?.getBoundingClientRect();
@@ -2589,8 +2568,8 @@ export default function App() {
     const vx = ((clientX - rect.left) / rect.width) * renderer.viewW;
     const vy = ((clientY - rect.top) / rect.height) * renderer.viewH;
     return {
-      worldX: vx + renderer.camera.x,
-      worldY: vy + renderer.camera.y,
+      worldX: vx + (visualPolish?Math.round(renderer.camera.x*renderer.renderScale)/renderer.renderScale:renderer.camera.x),
+      worldY: vy + (visualPolish?Math.round(renderer.camera.y*renderer.renderScale)/renderer.renderScale:renderer.camera.y),
     };
   };
 
@@ -3991,7 +3970,7 @@ export default function App() {
                           {
                             id: 'auto',
                             title: 'Ajustar a Ventana',
-                            desc: 'Auto-resize fluido 100vw×100vh según DPR.',
+                            desc: visualPolish ? 'Resolución física nativa y suavizado selectivo.' : 'Auto-resize fluido 100vw×100vh según DPR.',
                           },
                           {
                             id: 'pixel_crisp',
