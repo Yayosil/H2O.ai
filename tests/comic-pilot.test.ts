@@ -33,6 +33,18 @@ test('La patada coincide con el golpe, el robot vuela y desaparece al llegar al 
   assert.equal(d.robotVisible,false);
   assert.equal(incidentPose(9).rabbitVisible,false);
 });
+test('El conejo alterna cuatro poses y despega del suelo al entrar y huir',()=>{
+  for(const [start,end] of [[0,3.55],[4.95,8.8]]){
+    const samples=Array.from({length:100},(_,i)=>incidentPose(start+(end-start)*i/100));
+    assert.deepEqual([...new Set(samples.map(p=>p.rabbit))].sort(),[0,1,2,3]);
+    assert.ok(samples.some(p=>p.rabbitY<154));
+    assert.ok(samples.some(p=>p.rabbitY===154));
+    assert.ok(samples.every(p=>p.rabbitY>=149&&p.rabbitY<=154));
+    assert.ok(samples.every((p,i)=>i===0||(start===0?p.rabbitX>=samples[i-1].rabbitX:p.rabbitX<=samples[i-1].rabbitX)));
+  }
+  assert.equal(incidentPose(3.55).rabbitX,147);
+  assert.equal(incidentPose(4.95).rabbitX,168);
+});
 test('El robot se avería tras salpicadura y explota cuando llega el estruendo',()=>{
   assert.equal(robotDeathPose(4.29).robot,0);
   assert.equal(robotDeathPose(4.3).splash,true);
