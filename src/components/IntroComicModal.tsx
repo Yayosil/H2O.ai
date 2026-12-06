@@ -1,3 +1,4 @@
+import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicPilot, cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { interfacePilot } from '../game/interfacePilot';
@@ -1189,7 +1190,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
       onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={()=>onComplete(false)}>
       <canvas ref={canvasRef} width={W*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
         height={H*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
-        className="pixel-canvas" aria-label={panel.narration}/>
+        data-raster-sampling={visualPolish&&cinematicDetail&&cinematicPilot?"smooth":undefined} className="pixel-canvas" aria-label={panel.narration}/>
     </CinematicFrame>
   );
 
@@ -1212,7 +1213,7 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
           ref={canvasRef}
           width={W * (cinematicDetail && cinematicPilot ? CINEMATIC_PIXEL_SCALE : 1)}
           height={H * (cinematicDetail && cinematicPilot ? CINEMATIC_PIXEL_SCALE : 1)}
-          className="w-full h-full pixel-canvas block"
+          data-raster-sampling={visualPolish&&cinematicDetail&&cinematicPilot?"smooth":undefined} className="w-full h-full pixel-canvas block"
         />
 
         {/* Comic Halftone Vignette Overlay */}

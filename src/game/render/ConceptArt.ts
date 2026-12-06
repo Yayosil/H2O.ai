@@ -1,3 +1,4 @@
+import { drawRaster, drawIsolatedRaster, snapArtCoordinate } from './rasterSampling';
 import { npcRect, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
 import { getHeroPose, type HeroPose } from '../heroVisual';
 import { getProtesterVisual } from '../protesterVisual';
@@ -98,7 +99,7 @@ export class ConceptArt {
     const h = Math.round(image.naturalHeight * scale);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(image, Math.round(centerX - w / 2), Math.round(baseY - h), w, h);
+    drawRaster(ctx, image, Math.round(centerX - w / 2), Math.round(baseY - h), w, h);
     ctx.restore();
     return true;
   }
@@ -116,7 +117,7 @@ export class ConceptArt {
     const image=this.get(serverSpriteName(level));
     if(!image)return false;
     ctx.save();ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(image,Math.round(x-width/2),Math.round(baseY-height),width,height);
+    drawRaster(ctx, image,Math.round(x-width/2),Math.round(baseY-height),width,height);
     ctx.restore();return true;
   }
 
@@ -132,10 +133,10 @@ export class ConceptArt {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     // Avoid a second full-screen draw at either endpoint.
-    if (blend < 1) ctx.drawImage(lower, 0, 0, width, height);
+    if (blend < 1) drawRaster(ctx, lower, 0, 0, width, height);
     if (blend > 0) {
       ctx.globalAlpha *= blend;
-      ctx.drawImage(upper, 0, 0, width, height);
+      drawRaster(ctx, upper, 0, 0, width, height);
     }
     ctx.restore();
     return true;
@@ -149,7 +150,7 @@ export class ConceptArt {
       ctx.save();
       ctx.translate(102, Math.round(y) + tile / 2);
       ctx.scale(i % 2 === 0 ? 1 : -1, 1);
-      ctx.drawImage(image, -tile / 2, -tile / 2, tile, tile);
+      drawRaster(ctx, image, -tile / 2, -tile / 2, tile, tile);
       ctx.restore();
     }
   }
@@ -179,7 +180,7 @@ export class ConceptArt {
       this.riverTick = tick;
       this.riverHasWater = hasWater;
     }
-    ctx.drawImage(surface, left, 0, width, bottom);
+    drawRaster(ctx, surface, left, 0, width, bottom);
     return true;
   }
 
@@ -209,7 +210,7 @@ export class ConceptArt {
         const bounds = riverBounds(y, 1);
         const x = bounds.left + 12 + ((i * 37 + 19) % 71);
         const size = 5 + i % 5;
-        ctx.drawImage(rockDry, x - size / 2, y - size / 2, size, size * .85);
+        drawRaster(ctx, rockDry, x - size / 2, y - size / 2, size, size * .85);
       }
     }
     if (health > .02) {
@@ -277,10 +278,10 @@ export class ConceptArt {
       ctx.save();
       ctx.translate(Math.round(x + (mirror ? w : 0)), Math.round(y));
       ctx.scale(mirror ? -1 : 1, 1);
-      ctx.drawImage(bankDry, 0, 0, w, h);
+      drawRaster(ctx, bankDry, 0, 0, w, h);
       if (green > 0) {
         ctx.globalAlpha *= green;
-        ctx.drawImage(bank, 0, 0, w, h);
+        drawRaster(ctx, bank, 0, 0, w, h);
       }
       ctx.restore();
     };
@@ -295,10 +296,10 @@ export class ConceptArt {
           const size = 7 + (i * 3 % 6);
           const rx = side === 0 ? x + w - 3 : x - 4;
           const ry = y + h - 8;
-          ctx.drawImage(rockDry, rx - size / 2, ry, size, size * .9);
+          drawRaster(ctx, rockDry, rx - size / 2, ry, size, size * .9);
           ctx.save();
           ctx.globalAlpha *= green;
-          ctx.drawImage(rock, rx - size / 2, ry, size, size * .9);
+          drawRaster(ctx, rock, rx - size / 2, ry, size, size * .9);
           ctx.restore();
         }
         y += h - (7 + (i + side) % 5);
@@ -312,10 +313,10 @@ export class ConceptArt {
         const shore = riverBounds(y, 1);
         const x = side ? shore.right - 3 : shore.left - width + 4;
         const height = Math.round(width * .58);
-        ctx.drawImage(dryReeds, x, y - height, width, height);
+        drawRaster(ctx, dryReeds, x, y - height, width, height);
         ctx.save();
         ctx.globalAlpha *= green;
-        ctx.drawImage(wetReeds, x, y - height, width, height);
+        drawRaster(ctx, wetReeds, x, y - height, width, height);
         ctx.restore();
       }
     }
@@ -450,7 +451,7 @@ export class ConceptArt {
     fade.addColorStop(1,'rgba(0,0,0,0)');
     oc.fillStyle=fade;oc.fillRect(0,0,128,48);
     oc.globalCompositeOperation='source-over';
-    ctx.drawImage(c,38,start);
+    drawRaster(ctx, c,38,start);
 
     // Strong flows have irregular broken foam arcs, not synchronized rings.
     const strength=smoothstep(.18,.65,health);
@@ -567,7 +568,7 @@ export class ConceptArt {
     ctx.fillStyle='#176c79';
     ctx.fillRect(78,0,54,20);
     const tile=80, shift=Math.floor(time*(3+8*health))%tile;
-    for(let y=shift-tile;y<end;y+=tile)ctx.drawImage(texture,62,y,tile,tile);
+    for(let y=shift-tile;y<end;y+=tile)drawRaster(ctx, texture,62,y,tile,tile);
     for(let i=0;i<7;i++){
       const p=phase01(time*(.52+i*.027)+i*.173);
       const y=p*end, cx=center+half*.65*Math.sin(i*2.399);
@@ -587,14 +588,14 @@ export class ConceptArt {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (health <= .02) {
-      ctx.drawImage(dry, x, 0, w, h);
+      drawRaster(ctx, dry, x, 0, w, h);
       ctx.restore();
       return true;
     }
     if (!this.prepareFalls(lush) || !this.fallsLayers) {
-      ctx.drawImage(dry, x, 0, w, h);
+      drawRaster(ctx, dry, x, 0, w, h);
       ctx.globalAlpha *= health;
-      ctx.drawImage(lush, x, 0, w, h);
+      drawRaster(ctx, lush, x, 0, w, h);
       ctx.restore();
       return true;
     }
@@ -604,10 +605,10 @@ export class ConceptArt {
     const green = clamp01((health - .12) / .83);
     // At full health there is no dry art behind the original silhouette.
     // Below full health the dry cliff fills the newly exposed rock.
-    if (health < .995) ctx.drawImage(dry, x, 0, w, h);
+    if (health < .995) drawRaster(ctx, dry, x, 0, w, h);
     ctx.save();
     ctx.globalAlpha *= green;
-    ctx.drawImage(land, x, 0, w, h);
+    drawRaster(ctx, land, x, 0, w, h);
     ctx.restore();
 
     // Under the animated water, but over the exposed ground, so the source
@@ -683,7 +684,7 @@ export class ConceptArt {
       // image of the entire original cascade.
       const full=health>=.995;
       if(full){
-        ctx.drawImage(moving,x,0,w,h);
+        drawRaster(ctx, moving,x,0,w,h);
       }else{
         // Compose at native resolution and downsample once. Integer strips
         // avoid the subpixel gaps that can break a tiny waterfall into bands.
@@ -708,7 +709,7 @@ export class ConceptArt {
             const targetCenter=sw/2+(originalCenter-sw/2)*scale;
             sc.drawImage(moving,left,yy,sourceWidth,count,Math.round(targetCenter-width/2),yy,width,count);
           }
-          ctx.drawImage(shaped,x,0,w,h);
+          drawRaster(ctx, shaped,x,0,w,h);
         }
       }
       // Impact droplets follow small ballistic arcs; the number and spread
@@ -747,7 +748,7 @@ export class ConceptArt {
       const sy=Math.round(sh*cuts[i]), ey=Math.round(sh*cuts[i+1]);
       const dy=Math.round(h*cuts[i]), de=Math.round(h*cuts[i+1]);
       const offset=i===2?0:Math.round(sway*(i===0?1:.45));
-      if(ey>sy&&de>dy)ctx.drawImage(image,0,sy,sw,ey-sy,left+offset,top+dy,w,de-dy);
+      if(ey>sy&&de>dy)drawRaster(ctx, image,0,sy,sw,ey-sy,left+offset,top+dy,w,de-dy);
     }
   }
 
@@ -827,18 +828,18 @@ export class ConceptArt {
   wildlife(ctx:CanvasRenderingContext2D,atlas:string,row:number,col:number,x:number,y:number,scale:number,mirror=false):boolean {
     const image=this.get(atlas);
     if(!image||image.naturalWidth<(col+1)*120||image.naturalHeight<(row+1)*120)return false;
-    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(x),Math.round(y));
+    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
     if(mirror)ctx.scale(-1,1);
-    ctx.drawImage(image,col*120,row*120,120,120,-60*scale,-117*scale,120*scale,120*scale);
+    drawRaster(ctx, image,col*120,row*120,120,120,-60*scale,-117*scale,120*scale,120*scale);
     ctx.restore();return true;
   }
 
   heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose):boolean {
     const image=this.get(pose.atlas);
     if(!image||image.naturalWidth!==720||image.naturalHeight<(pose.row+1)*150)return false;
-    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(x),Math.round(y));
+    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
     if(pose.mirror)ctx.scale(-1,1);
-    ctx.drawImage(image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
+    drawRaster(ctx, image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
     ctx.restore();return true;
   }
 
@@ -864,7 +865,7 @@ export class ConceptArt {
     ctx.translate(snap(x), snap(y + 1 - bob));
     if (facing === 'left') ctx.scale(-1, 1);
     ctx.translate(lean, 0);
-    ctx.drawImage(image, snap(-width / 2), -height, width, height);
+    drawRaster(ctx, image, snap(-width / 2), -height, width, height);
     ctx.restore();
     return true;
   }
@@ -877,7 +878,7 @@ export class ConceptArt {
       if (faces) {
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(faces, expression * 64, 0, 64, 64, x, y, size, size);
+        drawIsolatedRaster(ctx, faces, expression * 64, 0, 64, 64, x, y, size, size);
         ctx.restore();
         return true;
       }
@@ -886,7 +887,7 @@ export class ConceptArt {
       const hero=this.get('hero-motion');
       if(hero){
         ctx.save();ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(hero,65,27,50,50,x,y,size,size);
+        drawRaster(ctx, hero,65,27,50,50,x,y,size,size);
         ctx.restore();return true;
       }
     }
@@ -900,7 +901,7 @@ export class ConceptArt {
     const scale=Math.min(size/sw,size/sh);
     const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
     ctx.save();ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(image,0,0,sw,sh,Math.round(x+(size-w)/2),Math.round(y+(size-h)/2),w,h);
+    drawRaster(ctx, image,0,0,sw,sh,Math.round(x+(size-w)/2),Math.round(y+(size-h)/2),w,h);
     ctx.restore();return true;
   }
 
@@ -917,9 +918,9 @@ export class ConceptArt {
       const size = seated ? 27 : 32;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.translate(Math.round(x), Math.round(feetY));
+      ctx.translate(snapArtCoordinate(ctx,x,'x'), snapArtCoordinate(ctx,feetY,'y'));
       if (facing === 'left') ctx.scale(-1, 1);
-      ctx.drawImage(atlas, frame * 96, row * 96, 96, 96, -size / 2, -92 * size / 96, size, size);
+      drawIsolatedRaster(ctx, atlas, frame * 96, row * 96, 96, 96, -size / 2, -92 * size / 96, size, size);
       ctx.restore();
       return true;
     }
@@ -930,9 +931,9 @@ export class ConceptArt {
     const w = Math.round(h * image.width / visibleH);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.translate(Math.round(x), Math.round(feetY));
+    ctx.translate(snapArtCoordinate(ctx,x,'x'), snapArtCoordinate(ctx,feetY,'y'));
     if (facing === 'left') ctx.scale(-1, 1);
-    ctx.drawImage(image, 0, 0, image.width, visibleH, -Math.floor(w / 2), -h, w, h);
+    drawRaster(ctx, image, 0, 0, image.width, visibleH, -Math.floor(w / 2), -h, w, h);
     ctx.restore();
     return true;
   }
@@ -947,9 +948,9 @@ export class ConceptArt {
     if (!dry || !wet) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(dry, 802, 465, 108, 41);
+    drawRaster(ctx, dry, 802, 465, 108, 41);
     ctx.globalAlpha *= smoothstep(.28, .58, health);
-    ctx.drawImage(wet, 802, 465, 108, 41);
+    drawRaster(ctx, wet, 802, 465, 108, 41);
     ctx.restore();
     return true;
   }
@@ -968,14 +969,14 @@ export class ConceptArt {
     const pose = getHaulerVisual(h, level, riverWet);
     const lift = getHaulerJumpLift(h, level, pose.frame);
     ctx.save();
-    ctx.translate(Math.round(pose.x), Math.round(pose.y));
+    ctx.translate(snapArtCoordinate(ctx,pose.x,'x'), snapArtCoordinate(ctx,pose.y,'y'));
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
     ctx.beginPath();
     ctx.ellipse(0, 0, level === 1 ? 11 : 6, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     if (pose.facing === 'left') ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, (pose.frame % columns) * cellWidth, Math.floor(pose.frame / columns) * cellHeight,
+    drawRaster(ctx, sheet, (pose.frame % columns) * cellWidth, Math.floor(pose.frame / columns) * cellHeight,
       cellWidth, cellHeight, ...npcRect(cellWidth, cellHeight, haulerScale(level), cellHeight - 3, Math.round(lift)));
     ctx.restore();
     return true;
@@ -985,14 +986,14 @@ export class ConceptArt {
     const sheet = this.get(pose.atlas);
     if (!sheet || sheet.naturalWidth !== 480 || sheet.naturalHeight !== 192) return false;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(baseY));
+    ctx.translate(snapArtCoordinate(ctx,x,'x'), snapArtCoordinate(ctx,baseY,'y'));
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
     ctx.beginPath();
     ctx.ellipse(0, 0, 6, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.scale(-1, 1); // Face the rack to the left.
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, pose.frame * 120, pose.row * 96, 120, 96, ...npcRect(120, 96, coolingScale(pose.atlas, pose.row)));
+    drawRaster(ctx, sheet, pose.frame * 120, pose.row * 96, 120, 96, ...npcRect(120, 96, coolingScale(pose.atlas, pose.row)));
     ctx.restore();
     return true;
   }
@@ -1000,7 +1001,7 @@ export class ConceptArt {
   fieldSprite(ctx: CanvasRenderingContext2D, name: 'duck' | 'deer' | 'bluegill' | 'worker-fan',
     x: number, baseY: number, width: number, height: number, facingRight: boolean): boolean {
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(baseY));
+    ctx.translate(snapArtCoordinate(ctx,x,'x'), snapArtCoordinate(ctx,baseY,'y'));
     if (!facingRight) ctx.scale(-1, 1);
     const ready = this.draw(ctx, name, 0, 0, width, height);
     ctx.restore();
@@ -1026,7 +1027,7 @@ export class ConceptArt {
     if (fallback?!pose.facingRight:pose.mirror) ctx.scale(-1, 1);
     if (p.hitFlash > 0) ctx.filter = 'brightness(2)';
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, (fallback?pose.fallbackFrame:pose.frame)*120, fallback?0:pose.row*120, 120, 120, ...npcRect(120, 120, protesterScale(pose.rock && !fallback)));
+    drawRaster(ctx, sheet, (fallback?pose.fallbackFrame:pose.frame)*120, fallback?0:pose.row*120, 120, 120, ...npcRect(120, 120, protesterScale(pose.rock && !fallback)));
     ctx.restore();
     // Lettering is drawn after reflection: short, legible and never mirrored.
     if (pose.sign && !fallback) {
@@ -1060,7 +1061,7 @@ export class ConceptArt {
     ctx.fill();
     if (!pose.facingRight) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, residentScale(useDrought)));
+    drawRaster(ctx, sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, residentScale(useDrought)));
     ctx.restore();
     return true;
   }

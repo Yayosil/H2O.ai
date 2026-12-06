@@ -952,3 +952,6 @@
 .cine-footer:has(.cine-mission) .cine-speaker {min-height:24px;padding:3px 7px;}
 .cine-footer:has(.cine-mission) .cine-line {font-size:clamp(14px,1.18vw,20px);}
 @media(max-height:800px){.cine-layout{width:min(calc(100% - 16px),calc((100dvh - 174px) * 16 / 9));grid-template-rows:36px auto 122px;gap:8px}.cine-footer{padding:7px 10px}.cine-header{padding:0 14px}.cine-dialogue{padding:8px;gap:8px}.cine-line{font-size:clamp(14px,1.15vw,18px)}.cine-secondary{font-size:10px}}
+
+/* Only the candidate world canvas; pixel HUD assets retain their own rules. */
+.pixel-canvas[data-raster-sampling="smooth"], .cine-art canvas[data-raster-sampling="smooth"] { image-rendering: auto; }

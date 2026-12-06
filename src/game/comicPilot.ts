@@ -1,3 +1,4 @@
+import { visualPolish } from './render/rasterSampling';
 import type { ComicPanelId } from './comicAudio';
 
 export interface ComicPilotAssets {
@@ -36,7 +37,7 @@ export function cinematicOptions(search:string){
 const cinematicConfig=cinematicOptions(typeof window==='undefined'?'':window.location.search);
 export const cinematicPilot=cinematicConfig.pilot;
 export const cinematicDetail=cinematicConfig.canonical;
-export const CINEMATIC_PIXEL_SCALE = 3;
+export const CINEMATIC_PIXEL_SCALE = visualPolish ? 6 : 3;
 export const roadArrivalPilot = cinematicConfig.road;
 export const ROAD_BUS = { width:135, height:67, top:89, stopX:73, stopAt:2.4, departAt:6.25, exitAt:9.65 } as const;
 export const ROAD_HERO_SCALE=.65;

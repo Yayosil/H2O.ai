@@ -1,3 +1,4 @@
+import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
 import { serverFootprint, serverSignal } from './serverOperations';
 import { interfacePilot } from './interfacePilot';
 import {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge,type MortalitySpecies} from './wildlifeVisual';
@@ -267,6 +268,18 @@ function drawPixelEllipseRing(
   fill: string,
   stroke: string
 ): void {
+  if (isRasterSampling(ctx) && rx > 0 && ry > 0) {
+    // Same center, radii and 0.72 squared-radius transition, without the one-world-unit staircase.
+    const inner = Math.sqrt(.72);
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,rx*inner,ry*inner,0,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
+    ctx.ellipse(cx,cy,rx*inner,ry*inner,0,0,Math.PI*2);
+    ctx.fillStyle=stroke;ctx.fill('evenodd');
+    return;
+  }
   for (let dy = -ry; dy <= ry; dy++) {
     for (let dx = -rx; dx <= rx; dx++) {
       const dist = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
@@ -456,6 +469,7 @@ export class PixelSceneRenderer {
   public viewW = CANVAS_W;
   public viewH = CANVAS_H;
   public renderScale = 3;
+  private smoothRaster = false;
   private steam: SteamParticle[] = [];
   private lakeBubbles: LakeBubble[] = [];
   private trailParticles: TrailParticle[] = [];
@@ -821,10 +835,11 @@ export class PixelSceneRenderer {
   private readonly waterfallSignDuration = 8.5;
   private currentWeatherKind: WeatherState['kind'] = 'clear';
 
-  public setViewportSize(width: number, height: number, scale = 3): void {
-    this.viewW = Math.max(200, Math.round(width));
+  public setViewportSize(width: number, height: number, scale = 3, smoothRaster = false): void {
+    this.smoothRaster = smoothRaster;
+    this.viewW = Math.max(200, smoothRaster ? width : Math.round(width));
     this.viewH = Math.max(150, Math.round(height));
-    this.renderScale = Math.max(1, scale);
+    this.renderScale = Math.max(.5, scale);
   }
 
   public snapCameraFocus(
@@ -1652,6 +1667,7 @@ export class PixelSceneRenderer {
     pacoTour: PacoTourGuideState | null = null,
     playerSpeech: string | null = null
   ): void {
+    setRasterSampling(ctx, this.smoothRaster);
     // Snap only to physical backing pixels, not coarse world pixels.
     const camX = Math.round(this.camera.x * this.renderScale) / this.renderScale;
     const camY = Math.round(this.camera.y * this.renderScale) / this.renderScale;

@@ -1,3 +1,4 @@
+import { drawRaster, isRasterSampling } from './rasterSampling';
 /**
  * H2O.AI — terreno de producción, paquete 1.
  * Atlas PNG 192×32, seis celdas de 32×32 extraídas de la propuesta aprobada.
@@ -220,10 +221,10 @@ export class TerrainArt {
     ctx.save();ctx.imageSmoothingEnabled=false;
     const layers = this.prepareGround(w, h);
     if (!layers) { ctx.restore(); return false; }
-    if (water < 1) ctx.drawImage(layers[0], 0, 0, w, h);
+    if (water < 1) drawRaster(ctx, layers[0], 0, 0, w, h);
     if (water > 0) {
       ctx.globalAlpha *= water;
-      ctx.drawImage(layers[1], 0, 0, w, h);
+      drawRaster(ctx, layers[1], 0, 0, w, h);
     }
     ctx.restore();
     if(this.rain>.01){
@@ -251,7 +252,8 @@ export class TerrainArt {
   plot(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,built:boolean,health:number):boolean{
     const p=this.prepare(ctx);if(!p)return false;
     const bounds:Rect=[x,y,w,h];
-    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.save();ctx.imageSmoothingEnabled=isRasterSampling(ctx);
+    if(isRasterSampling(ctx))ctx.imageSmoothingQuality="low";
     this.paint(ctx,p[built?4:3],bounds);
     if(built)this.paint(ctx,p[5],bounds,1-clamp(health));
     else{
