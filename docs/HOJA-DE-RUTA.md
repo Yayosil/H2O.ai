@@ -2,6 +2,25 @@
 
 La fase de producción cinematográfica está cerrada por decisión del creador. La prioridad ahora es la coherencia visual integral del juego en PC, sin reiniciar el diseño aprobado. Esta sección reemplaza las prioridades históricas que siguen abajo. El creador aprobó el suavizado; los nuevos diseños siguen sujetos a aprobación.
 
+
+
+## 6 de diciembre · Incidencias nuevas reportadas por el creador
+
+### P0 · Salto de introducción con destino obsoleto
+El botón «Saltar intro» conduce a una viñeta antigua en vez de terminar la introducción actual y entrar al estado jugable correcto. Auditar el flujo completo de omisión y finalización: índice/destino de la última viñeta, callback del botón, limpieza de estado y transición al mapa. Criterio de cierre: completar la cinemática y saltarla llevan al mismo destino jugable; ninguna ruta puede reabrir una viñeta legacy. Conservar guion, escenas, tiempos y arte aprobados.
+
+### P0 · Eliminar marcadores circulares de interacción en el suelo
+El creador solicita retirar todos los círculos/elipses de interacción dibujados sobre el terreno, incluido el aro cian visible junto a «RÍO · RECOGER» en la captura del 6/12. Aplicar una regla global: interactuar con el río, servidores y cualquier objeto mediante proximidad suficiente o clic directo, sin anillos de suelo ni áreas circulares visibles. No eliminar sombras de apoyo, indicadores de selección de parcelas (por ejemplo, la etiqueta S1) ni otros elementos que no sean marcadores de interacción; comprobar cada caso para evitar quitar información funcional distinta. Mantener rangos, hitboxes y reglas de interacción salvo que la auditoría detecte un defecto separado.
+
+### P1 · Inventario de arte legacy del escenario
+Primeras referencias recibidas: ribera con marcador «RÍO · RECOGER» y aro de interacción, tramo de sendero/empedrado con vegetación y árbol ornamental, y etiqueta de parcela S1. Registrar los diseños anticuados que el creador señale en las próximas capturas; no rediseñar ni sustituir estos elementos todavía. Preparar inventario por familia/escena, comparar con el estándar retro-premium aprobado y presentar propuestas PNG representativas a escala real antes de integrar. La etiqueta S1 no se considera obsoleta por sí sola ni debe eliminarse sin indicación expresa.
+
+### Orden de trabajo actualizado
+1. Corregir y probar el destino de «Saltar intro».
+2. Auditar y retirar exclusivamente los marcadores circulares de interacción en suelo; verificar proximidad y clic en río, servidores y resto de interactuables.
+3. Seguir recibiendo capturas de arte legacy y ampliar el inventario de renovación visual.
+4. Continuar el bloque ya aprobado de herrería, accesorios y efectos ambientales; luego iconografía/H2O TV, conforme a las etapas superiores.
+
 ## Secuencia de producción
 
 | Orden | Etapa | Entregable y criterio de cierre | Estado |
