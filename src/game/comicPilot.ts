@@ -103,7 +103,7 @@ export function expandedIncidentPose(t:number){
   const running=t<3.55||leaving;
   const period=leaving?.24:3.55/6;
   const phase=((leaving?t-4.95:t)%period)/period;
-  const rabbit=running?(phase<.10?0:phase<.18?1:phase<.28?2:phase<.38?3:phase<.58?4:phase<.70?5:phase<.85?6:7):t<3.7?2:t<3.85?3:t<4.35?4:t<4.65?5:t<4.82?6:7;
+  const rabbit=running?(phase<.15?0:phase<.28?1:phase<.45?2:phase<.65?3:phase<.85?6:7):t<3.7?2:t<3.85?3:t<4.35?4:t<4.65?5:t<4.82?6:7;
   return {...p,rabbit,kid:t<3.55?Math.floor(t*2)%2:t<4.15?1:t<4.45?2:t<5.4?3:t<5.8?4:5,
     robot:t<4.15?(Math.floor(t*3)%2):t<4.45?2:3};
 }
@@ -251,7 +251,7 @@ export function oathPose(t:number){
 export function expandedOathPose(t:number){
   const p=oathPose(t);
   const pulse=(start:number,rate:number)=>Math.floor(Math.max(0,t-start)*rate)%2;
-  return {...p,kid:2*p.kid+pulse(p.kid===0?0:p.kid===1?4.4:5,5),
+  return {...p,kid:p.kid===0?0:2*p.kid+pulse(p.kid===1?4.4:5,5),
     father:2*p.father+pulse(p.father===0?0:p.father===1?5:p.father===2?7.2:13.2,3),
     mother:2*p.mother+pulse(p.mother===0?0:p.mother===1?5:p.mother===2?7.2:13.2,3)};
 }
@@ -265,7 +265,7 @@ export const ARRIVAL_X=156;
 export function canContinuePilotArrival(assets:ComicPilotAssets):boolean {
   return !!assets.launch&&ready(assets.launch,320,180)&&!!assets.adult&&ready(assets.adult,400,300)&&!!assets.arrivalIdle&&ready(assets.arrivalIdle,100,100);
 }
-export function drawCanonicalComicHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,x:number,y:number,walking:boolean,t:number,facing:'left'|'right'='right',scale=.8,withBucket=false,front=false):boolean{
+export function drawCanonicalComicHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,x:number,y:number,walking:boolean,t:number,facing:'left'|'right'='right',scale=.8,front=false):boolean{
   const a=assets.canonicalHero;
   if(!a||!ready(a,720,450))return false;
   ctx.save();
@@ -278,17 +278,11 @@ export function drawCanonicalComicHero(ctx:CanvasRenderingContext2D,assets:Comic
   if(walking&&!front&&expanded&&ready(expanded,1440,150))
     ctx.drawImage(expanded,(Math.floor(t*16)%8)*180,0,180,150,-90*scale,-117*scale,180*scale,150*scale);
   else ctx.drawImage(a,frame*180,row*150,180,150,-90*scale,-117*scale,180*scale,150*scale);
-  // Empty rusty bucket from the existing arrival art, not a water-filled tool pose.
-  if(withBucket&&assets.arrivalIdle&&ready(assets.arrivalIdle,100,100)){
-    const swing=walking?Math.sin(t*8*Math.PI/2)*2:0;
-    const k=scale/.85;
-    ctx.drawImage(assets.arrivalIdle,32,65,12,23,(3+swing)*k,(-34+swing)*k,12*k,23*k);
-  }
   ctx.restore();
   return true;
 }
 export function drawArrivalHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets,x:number,y:number,walking:boolean,t:number,facing:'left'|'right'='right',scale=.85):boolean{
-  if(drawCanonicalComicHero(ctx,assets,x,y,walking,t,facing,scale,true))return true;
+  if(drawCanonicalComicHero(ctx,assets,x,y,walking,t,facing,scale))return true;
   const a=assets.adult;if(!a||!ready(a,400,300))return false;
   const size=Math.round(100*scale),top=Math.round(y-96*scale);
   if(facing==='left'){ctx.save();ctx.translate(Math.round(x),0);ctx.scale(-1,1);x=0;}
@@ -451,7 +445,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       ctx.drawImage(bg,0,120,116,60,0,120,116,60);
       const enhancedTransition=!!assets.expandedTransition&&ready(assets.expandedTransition,1440,300);
       const suitFrame=enhancedTransition?expandedSuitFrame(elapsed):suitTransitionFrame(elapsed);
-      if(!(suitFrame<(enhancedTransition?8:3)&&drawTransitionActor(ctx,assets,0,suitFrame,190,165,1.0)) && (elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,false,true)))draw(1,p.shop,190,165,1.1);
+      if(!(suitFrame<(enhancedTransition?8:3)&&drawTransitionActor(ctx,assets,0,suitFrame,190,165,1.0)) && (elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,true)))draw(1,p.shop,190,165,1.1);
       if(elapsed>=5&&elapsed<6.1){
         ctx.fillStyle='#fff0a0';ctx.fillRect(206,90,1,7);ctx.fillRect(203,93,7,1);
       }
@@ -478,7 +472,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
             ctx.rect(0,156,320,24);
             ctx.clip();
           }
-          if(!(r.heroFront&&drawTransitionActor(ctx,assets,1,(assets.expandedTransition&&ready(assets.expandedTransition,1440,300)?expandedDescentFrame(elapsed):descentTransitionFrame(elapsed)),r.heroX,r.heroFeet,ROAD_HERO_SCALE))&&!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,true,r.heroFront))
+          if(!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,r.heroFront))
             drawArrivalHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE);
           ctx.restore();
         }

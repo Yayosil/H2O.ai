@@ -101,3 +101,7 @@ Capítulos 2–3: atlas ampliado integrado con ocho poses por actor. Siguiente: 
 
 ### Cierre de producción y línea principal
 Capítulos 4–7 ampliados; siete escenas y llegada predeterminadas con opción clásica. 73 pruebas del juego, 3 de guardado, TypeScript y build correctos. Promoción autorizada a main mediante fast-forward y respaldo previo; no confundir cierre de implementación con revisión audiovisual en PC, todavía pendiente. Próximo desarrollo: notificaciones por servidor y audio con aprobación visual propia; no modificar el menú pendiente ni repetir benchmarks.
+
+
+## 6 de diciembre · Revisión audiovisual del creador
+Capítulos 1, 3, 5 y 6 aprobados en PC, no modificar. Capítulo 2: se excluyen poses 4 y 5 de patada del ciclo de carrera; impacto original intacto. Capítulo 4: primera pose del niño estable hasta 4,4 s. Capítulo 7: retirada de la cubeta superpuesta y uso provisional del atlas canónico sin cubeta durante el descenso; pendiente animación específica integrada con peldaños y puerta del autobús, previa aprobación PNG. Pendiente también ciclo de carrera natural dedicado. Sin modificaciones de arte protegido, guion, audio o ruta. 73 pruebas, TypeScript y build correctos; revisión visual de correcciones pendiente.

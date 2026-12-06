@@ -147,7 +147,7 @@ test('El candidato de llegada usa directamente el atlas jugable y mantiene ancla
   assert.equal(calls[1][0],a.canonicalHero);
   assert.equal(calls[1][1],360);
   assert.equal(calls[1][2],150);
-  assert.equal(calls[2][0],a.arrivalIdle);
+  assert.equal(calls.length,2); // no detached bucket overlay
 });
 
 test('Carretera: entrada y salida hacia la derecha, parada y descenso en acera',async()=>{
@@ -223,13 +223,13 @@ test('La luz de la explosión alcanza su máximo con el estruendo y se desvanece
   assert.equal(robotExplosionLight(8.36),0);
 });
 
-test('Incidente ampliado: ocho poses de carrera sin modificar trayectoria ni golpe',async()=>{
+test('Incidente ampliado: seis poses de carrera sin patada sin modificar trayectoria ni golpe',async()=>{
   const {expandedIncidentPose,expandedRobotDeathPose}=await import('../src/game/comicPilot.ts');
   const b=readFileSync('public/art/intro/incident-actors-expanded.png');
   assert.equal(b.readUInt32BE(16),800);assert.equal(b.readUInt32BE(20),300);assert.equal(b[25],6);
   for(const [start,end] of [[0,3.55],[4.95,9]]){
     const times=Array.from({length:400},(_,i)=>start+(end-start)*i/400);
-    assert.deepEqual([...new Set(times.map(t=>expandedIncidentPose(t).rabbit))].sort(),[0,1,2,3,4,5,6,7]);
+    assert.deepEqual([...new Set(times.map(t=>expandedIncidentPose(t).rabbit))].sort(),[0,1,2,3,6,7]);
     for(const t of times){const p=expandedIncidentPose(t),q=incidentPose(t);assert.equal(p.rabbitX,q.rabbitX);assert.equal(p.rabbitY,q.rabbitY);assert.equal(p.robotX,q.robotX);}
   }
   assert.equal(expandedIncidentPose(4.15).rabbit,4);
@@ -246,7 +246,7 @@ test('Capítulos finales: atlas adicionales RGBA y poses intercaladas sin cambia
   }
   const times=Array.from({length:800},(_,i)=>i*.025);
   for(const key of ['kid','father','mother'] as const){
-    assert.deepEqual([...new Set(times.map(t=>expandedOathPose(t)[key]))].sort(),[0,1,2,3,4,5,6,7]);
+    assert.deepEqual([...new Set(times.map(t=>expandedOathPose(t)[key]))].sort(),key==='kid'?[0,2,3,4,5,6,7]:[0,1,2,3,4,5,6,7]);
     for(const t of times)assert.equal(Math.floor(expandedOathPose(t)[key]/2),oathPose(t)[key]);
   }
   for(const key of ['plan','shop'] as const)assert.deepEqual([...new Set(times.map(t=>expandedAdultPose(t)[key]))].sort(),[0,1,2,3,4,5,6,7]);
