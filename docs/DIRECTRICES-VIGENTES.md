@@ -13,8 +13,8 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 
 ## Flujo de aprobación — puerta obligatoria
 1. Leer el estado y documentación; abrir referencia de producción pertinente.
-2. Diseñar propuesta en candidato local/aislado, usando escenario, cámara, datos, resolución y comportamiento reales.
-3. Mostrar captura o vídeo in-game antes de publicar. Una composición ilustrativa o hoja de sprites es auxiliar, no evidencia de ejecución. Si no hay entorno visual, declarar bloqueo y no publicar el diseño.
+2. Diseñar propuesta visual PNG representativa del juego, usando escenario, cámara, arte, datos y resolución reales.
+3. Mostrar la propuesta PNG antes de incorporar. «In-game» significa una muestra visual representativa según aclaración del creador, no una captura obligatoria; distinguir una propuesta de una prueba real. La falta de navegador no bloquea la presentación de la propuesta.
 4. Esperar aprobación explícita; conservar versión anterior y no integrar candidato rechazado o pendiente. No pedir de nuevo aprobación de diseños ya aprobados.
 5. Integrar solo lo aprobado; ejecutar pruebas, tsc y build de verificación, verificar partida nueva y anterior si afecta progresión.
 6. Registrar alcance, aprobación, límites, archivos y commit. Separar pruebas automatizadas de validación visual en ejecución. No afirmar pruebas que no se hicieron.

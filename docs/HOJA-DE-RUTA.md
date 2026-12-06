@@ -73,3 +73,10 @@ Revisar secuencia real de la variante `?intro=piloto&paneles=piloto&protagonista
 
 ### Llegada: aprobación parcial
 Arte de la llegada por carretera aprobado: no rediseñar. Animación y audio revisados como candidato, pendientes de aprobación por el creador y escucha. Mantener variante aislada y no promover el prólogo por defecto. Después revisar coherencia temporal y visual de los capítulos anteriores.
+
+### Rediseño de diálogo cinematográfico
+Candidato local `&dialogos=premium` compartido por los siete capítulos y llegada. Prioridad: capturas reales de narración, diálogos, misión y entrada jugable antes de integración; preservar arte aprobado y textos. 61 pruebas, TypeScript y build correctos; acceso al navegador bloqueado. Después, corregir continuidad de vestuario y descenso del autobús. No publicar aún.
+
+Aclaración vigente: presentar la propuesta PNG de diálogos antes de incorporar; no esperar a disponer de un navegador para mostrar el concepto. Validar ejecución por separado tras la aprobación.
+
+Interfaz cinematográfica retro-premium aprobada e incorporada; `?dialogos=clasico` permite comparar. Próxima prioridad: propuestas de continuidad del traje y descenso del autobús; validar en PC la interfaz sin repetir benchmarks. 

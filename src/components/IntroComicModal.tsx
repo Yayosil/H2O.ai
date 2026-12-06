@@ -1,3 +1,4 @@
+import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { interfacePilot } from '../game/interfacePilot';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -1188,6 +1189,19 @@ export function IntroComicModal({ onComplete }: IntroComicModalProps) {
 
   const showNarration = stageStep >= 1;
   const showSfx = sfxVisible;
+  const premium = cinematicDialoguePilot;
+  const activeBubble = stageStep >= 2 ? panel.bubbles[stageStep - 2] : undefined;
+  if (premium) return (
+    <CinematicFrame chapter={panelIndex+1} title={['El origen','El incidente','El adiós','El juramento','La idea','El traje','Villa Cuenca'][panelIndex]}
+      speaker={activeBubble?.speaker ?? 'NARRADOR'} text={activeBubble?.text ?? (showNarration ? panel.narration : '')}
+      tone={activeBubble?.tone ?? 'narrator'} sound={showSfx ? panel.sfxBadge : undefined}
+      mission={panel.id==='suit_shop'&&showNarration} suitBought={stageStep>=2}
+      onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={()=>onComplete(false)}>
+      <canvas ref={canvasRef} width={W*(cinematicDetail&&new URLSearchParams(window.location.search).get('intro')==='piloto'?CINEMATIC_PIXEL_SCALE:1)}
+        height={H*(cinematicDetail&&new URLSearchParams(window.location.search).get('intro')==='piloto'?CINEMATIC_PIXEL_SCALE:1)}
+        className="pixel-canvas" aria-label={panel.narration}/>
+    </CinematicFrame>
+  );
 
   return (
     <div

@@ -1,3 +1,4 @@
+import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
 import { ConceptArt } from '../game/render/ConceptArt';
 import { useEffect, useRef, useState } from 'react';
@@ -662,6 +663,16 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
   };
 
   const activeLine = ENTRANCE_LINES[lineIdx];
+  if (cinematicDialoguePilot) return (
+    <CinematicFrame chapter={7} title="Villa Cuenca · Llegada" speaker={phase==='walkable'?'CONTROL':'PROTAGONISTA'}
+      tone={phase==='walkable'?'narrator':'villain'}
+      text={phase==='walkable'?'Camina hacia la izquierda por el sendero.':phase==='dialogue'&&activeLine?activeLine.text:''}
+      onNext={phase==='dialogue'&&activeLine?advanceDialogue:undefined} nextLabel="Continuar diálogo" walking={phase==='walkable'}>
+      <canvas ref={canvasRef} width={320*(continued&&cinematicDetail?CINEMATIC_PIXEL_SCALE:1)}
+        height={180*(continued&&cinematicDetail?CINEMATIC_PIXEL_SCALE:1)} onClick={handleCanvasClick}
+        className={phase==='dialogue'||phase==='walkable'?'cursor-pointer':''} style={{imageRendering:'pixelated'}}/>
+    </CinematicFrame>
+  );
 
   return (
     <div
