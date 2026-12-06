@@ -44,16 +44,25 @@ export function childhoodPose(elapsed:number){
     robotX: 188+Math.round(9*Math.sin(elapsed*1.7))};
 }
 const clamp01=(v:number)=>Math.max(0,Math.min(1,v));
+/** Grounded crouch, push-off, extension and landing from the original rabbit atlas. */
+export function rabbitRunPose(elapsed:number,period:number,height:number){
+  const phase=(Math.max(0,elapsed)%period)/period;
+  const frame=phase<.15||phase>=.85?0:phase<.35?1:phase<.65?2:3;
+  const airborne=clamp01((phase-.15)/.70);
+  return {frame,lift:Math.round(height*Math.sin(Math.PI*airborne))};
+}
 /** Positions and sprite state tied to the existing sound cues, not frame rate. */
 export function incidentPose(t:number){
   const leap=clamp01((t-3.55)/.60);
   const flight=clamp01((t-4.15)/1.25);
   const leaving=t>=4.95;
+  const running=t<3.55||leaving;
+  const run=leaving?rabbitRunPose(t-4.95,.24,5):rabbitRunPose(t,3.55/6,3);
   return {
     kid:t<3.55?0:t<4.15?0:t<5.4?1:2,
-    rabbit:t<3.55?0:t<3.85?1:t<4.35?2:3,
+    rabbit:running?run.frame:t<3.85?1:t<4.35?2:3,
     rabbitX:leaving?168-(t-4.95)*43:t<3.55?105+Math.round(42*t/3.55):147+Math.round(21*leap),
-    rabbitY:t<3.55||leaving?154:154-Math.round(24*(t<=4.15?Math.sin(leap*Math.PI/2):1-clamp01((t-4.15)/.8))),
+    rabbitY:running?154-run.lift:154-Math.round(24*(t<=4.15?Math.sin(leap*Math.PI/2):1-clamp01((t-4.15)/.8))),
     rabbitVisible:t<9,
     robotX:188+Math.round(flight*91),
     robotY:154-Math.round(38*Math.sin(flight*Math.PI))-Math.round(32*flight),
@@ -238,7 +247,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       else actor(0,p.kid,62,156);
       if(p.rabbitVisible){
         if(elapsed>=4.95){
-          ctx.save();ctx.translate(Math.round(p.rabbitX),154);ctx.scale(-1,1);
+          ctx.save();ctx.translate(Math.round(p.rabbitX),p.rabbitY);ctx.scale(-1,1);
           actor(1,p.rabbit,0,0);ctx.restore();
         }else actor(1,p.rabbit,p.rabbitX,p.rabbitY);
       }
