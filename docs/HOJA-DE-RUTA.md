@@ -86,3 +86,6 @@ Propuesta aprobada e integrada como piloto canónico: verificar vestuario, desce
 
 ### Ritmo del prólogo
 Escritura progresiva con audio y avance inmediato al finalizar el texto, sin espera fija. Verificar cadencia y volumen en PC; siguiente etapa continúa siendo notificaciones inteligentes.
+
+### Fluidez de los siete capítulos
+Dirección de poses aprobada; producir 8–12 fotogramas distintos por ciclo conservando escenas, ruta del autobús y guion. Carrera del conejo corregida con arte existente y pruebas; pendiente validar en PC y completar los nuevos atlas, incluyendo robot y sastre. No cambiar tiempos de lectura ni convertir el piloto en predeterminado todavía.
