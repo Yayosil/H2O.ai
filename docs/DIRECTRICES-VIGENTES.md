@@ -22,7 +22,7 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 ## Estado y prioridades
 - Elenco, trabajadores, protesta y fauna integrados; validación de ejecución de varias animaciones pendiente. No rehacer sin evidencia.
 - Ribera: A permanece predeterminada en el código, B se puede probar con ?ribera=pulida. Existe preferencia del creador por B; no consta cambio de valor predeterminado en los commits revisados. No alterar terreno en esta auditoría.
-- Prólogo: siete capítulos ampliados, piloto cinematográfico, protagonista canónico y carretera predeterminados; ?intro=clasico para comparación. Revisión audiovisual real en PC: capítulos 1, 3, 5 y 6 aprobados; correcciones de 2, 4 y 7 en curso. No modificar capítulos aprobados.
+- Prólogo: siete capítulos ampliados, piloto cinematográfico, protagonista canónico y carretera predeterminados; ?intro=clasico para comparación. Revisión audiovisual real en PC: capítulos 1, 3, 5 y 6 aprobados; correcciones de 2, 4 y 7 integradas, pendientes de revisión audiovisual final. No modificar capítulos aprobados.
 - Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
 - Pantallas de carga descartadas explícitamente: no crear ni simular espera.
 - HUD, equipamiento, noticiero H2O TV y minimapa evolutivo aprobados en capturas in-game el 5 de diciembre. Arte de paneles de construcción, gestión y comercio aprobado tras capturas reales; siguiente: notificaciones, audio y pulido integral de la cinemática (arte del capítulo 1 aprobado).

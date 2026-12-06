@@ -259,7 +259,7 @@ test('Capítulos finales: atlas adicionales RGBA y poses intercaladas sin cambia
 test('Composición ampliada: las siete escenas renderizan y la llegada conserva ancla y respaldo',async()=>{
   const P=await import('../src/game/comicPilot.ts');
   const img=(w:number,h:number)=>({complete:true,naturalWidth:w,naturalHeight:h} as HTMLImageElement);
-  const assets={background:img(320,180),actors:img(400,200),expandedChildhood:img(800,200),oath:img(320,180),oathBackground:img(320,180),oathActors:img(480,360),expandedOath:img(960,360),incident:img(400,300),expandedIncident:img(800,300),explosion:img(768,432),plan:img(320,180),shop:img(320,180),launch:img(320,180),adult:img(400,300),expandedAdult:img(800,300),bus:img(150,74),arrivalIdle:img(100,100),canonicalHero:img(720,450),roadArrival:img(640,360),transitionActors:img(720,300),expandedTransition:img(1440,300),expandedWalk:img(1440,150)};
+  const assets={background:img(320,180),actors:img(400,200),expandedChildhood:img(800,200),oath:img(320,180),oathBackground:img(320,180),oathActors:img(480,360),expandedOath:img(960,360),incident:img(400,300),expandedIncident:img(800,300),explosion:img(768,432),plan:img(320,180),shop:img(320,180),launch:img(320,180),adult:img(400,300),expandedAdult:img(800,300),bus:img(150,74),arrivalIdle:img(100,100),canonicalHero:img(720,450),roadArrival:img(640,360),transitionActors:img(720,300),expandedTransition:img(1440,300),expandedWalk:img(1440,150),rabbitMotion:img(1000,100),busDescent:img(1440,150)};
   let depth=0;
   const ctx={drawImage(image:HTMLImageElement,...args:number[]){if(args.length===8){const [x,y,w,h]=args;assert.ok(x>=0&&y>=0&&x+w<=image.naturalWidth&&y+h<=image.naturalHeight)}},fillRect(){},save(){depth++},restore(){depth--},translate(){},scale(){},beginPath(){},rect(){},clip(){},moveTo(){},lineTo(){},closePath(){}} as unknown as CanvasRenderingContext2D;
   for(const id of ['childhood','rabbit_attack','robot_death','oath','plan','suit_shop','launch'] as const){
@@ -277,4 +277,29 @@ test('Prólogo predeterminado conserva comparación clásica explícita y opcion
   assert.deepEqual(cinematicOptions('?intro=piloto&protagonista=canon&llegada=carretera'),{pilot:true,canonical:true,road:true});
   assert.deepEqual(cinematicOptions('?intro=clasico'),{pilot:false,canonical:false,road:false});
   assert.deepEqual(cinematicOptions('?protagonista=clasico&llegada=clasica'),{pilot:true,canonical:false,road:false});
+});
+
+test('Rabbit dedicated atlas: gait uses eight natural poses, kick only at impact',async()=>{
+  const {rabbitMotionFrame}=await import('../src/game/comicPilot.ts');
+  for(const [a,b] of [[0,3.55],[4.95,9]]){
+    const frames=Array.from({length:500},(_,i)=>rabbitMotionFrame(a+(b-a)*i/500));
+    assert.deepEqual([...new Set(frames)].sort(),[0,1,2,3,4,5,6,7]);
+  }
+  assert.equal(rabbitMotionFrame(4.15),9);
+  assert.equal(rabbitMotionFrame(4.0),8);
+  assert.equal(rabbitMotionFrame(4.35),3);
+});
+
+test('Bus descent has eight one-shot stages, starts inside and finishes grounded',async()=>{
+  const {busDescentPose,roadArrivalPose,ARRIVAL_FEET}=await import('../src/game/comicPilot.ts');
+  const frames=Array.from({length:950},(_,i)=>busDescentPose(3.2+i/1000));
+  assert.deepEqual([...new Set(frames.map(p=>p.frame))],[0,1,2,3,4,5,6,7]);
+  assert.ok(frames.every((p,i)=>i===0||p.feet>=frames[i-1].feet));
+  assert.equal(frames[0].inside,true);
+  assert.equal(frames.at(-1)?.feet,ARRIVAL_FEET);
+  assert.equal(frames.at(-1)?.x,roadArrivalPose(4.15).heroX);
+  for(const [name,w,h] of [['rabbit-motion',1000,100],['bus-descent',1440,150]] as const){
+    const b=readFileSync('public/art/intro/'+name+'.png');
+    assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);assert.equal(b[25],6);
+  }
 });

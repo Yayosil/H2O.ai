@@ -583,3 +583,7 @@ El creador solicita terminar todos los trabajos restantes tras aprobar la direcc
 
 ## 6 de diciembre · Revisión audiovisual del creador
 Capítulos 1, 3, 5 y 6 aprobados en PC, no modificar. Capítulo 2: se excluyen poses 4 y 5 de patada del ciclo de carrera; impacto original intacto. Capítulo 4: primera pose del niño estable hasta 4,4 s. Capítulo 7: retirada de la cubeta superpuesta y uso provisional del atlas canónico sin cubeta durante el descenso; pendiente animación específica integrada con peldaños y puerta del autobús, previa aprobación PNG. Pendiente también ciclo de carrera natural dedicado. Sin modificaciones de arte protegido, guion, audio o ruta. 73 pruebas, TypeScript y build correctos; revisión visual de correcciones pendiente.
+
+
+## 6 de diciembre · Cierre del movimiento del conejo y descenso del autobús
+El creador aprueba la propuesta de carrera y descenso, pide corregir la deformación del fotograma 5. Atlas nuevos rabbit-motion (1000×100; 8 poses de carrera, anticipación y patada separadas) y bus-descent (1440×150; 8 poses de descenso, sin cubeta ni pasamanos incorporado al sprite). El pasamanos pertenece al autobús; cronología de salida, fondo, guion, assets previos y protagonista canónico intactos. Capítulos 1, 3, 5 y 6 aprobados e intactos; capítulo 4 mantiene la corrección anterior. 75 pruebas, TypeScript y build correctos; composición estática de ocho poses inspeccionada, revisión audiovisual en PC pendiente. Próxima prioridad tras revisar: notificaciones y audio de servidores.

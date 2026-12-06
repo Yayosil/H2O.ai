@@ -10,6 +10,8 @@ export interface ComicPilotAssets {
   expandedOath?: HTMLImageElement;
   incident?: HTMLImageElement;
   expandedIncident?: HTMLImageElement;
+  rabbitMotion?: HTMLImageElement;
+  busDescent?: HTMLImageElement;
   explosion?: HTMLImageElement;
   plan?: HTMLImageElement;
   shop?: HTMLImageElement;
@@ -49,7 +51,7 @@ export function loadComicPilotAssets(): ComicPilotAssets {
   };
   const canonicalHero = cinematicDetail ? new Image() : undefined;
   if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
-  return cachedAssets={canonicalHero,expandedWalk:cinematicDetail?load('hero-walk-expanded'):undefined,expandedTransition:cinematicDetail?load('transition-actors-expanded'):undefined,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),expandedOath:load('oath-actors-expanded'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),expandedAdult:load('adult-actors-expanded'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  return cachedAssets={canonicalHero,expandedWalk:cinematicDetail?load('hero-walk-expanded'):undefined,expandedTransition:cinematicDetail?load('transition-actors-expanded'):undefined,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),expandedOath:load('oath-actors-expanded'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),rabbitMotion:load('rabbit-motion'),busDescent:cinematicDetail?load('bus-descent'):undefined,explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),expandedAdult:load('adult-actors-expanded'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -106,6 +108,13 @@ export function expandedIncidentPose(t:number){
   const rabbit=running?(phase<.15?0:phase<.28?1:phase<.45?2:phase<.65?3:phase<.85?6:7):t<3.7?2:t<3.85?3:t<4.35?4:t<4.65?5:t<4.82?6:7;
   return {...p,rabbit,kid:t<3.55?Math.floor(t*2)%2:t<4.15?1:t<4.45?2:t<5.4?3:t<5.8?4:5,
     robot:t<4.15?(Math.floor(t*3)%2):t<4.45?2:3};
+}
+/** Dedicated locomotion and attack atlas: the kick is never part of a repeating gait. */
+export function rabbitMotionFrame(t:number):number {
+  if(t>=3.55&&t<4.95) return t<3.85?2:t<4.15?8:t<4.35?9:t<4.65?3:5;
+  const leaving=t>=4.95, period=leaving?.24:3.55/6;
+  const phase=(Math.max(0,leaving?t-4.95:t)%period)/period;
+  return Math.min(7,Math.floor(phase*8));
 }
 export function expandedRobotDeathPose(t:number){
   const p=robotDeathPose(t);
@@ -201,6 +210,16 @@ export function roadArrivalPose(t:number){
     heroAnimTime:t<4.15?t-3.2:t-4.15,
     disembark:step, wheelAngle:(busX+b.width)/8};
 }
+/** A single staged descent; coordinates are tied to the stopped bus doorway. */
+export function busDescentPose(t:number) {
+  const starts=[3.2,3.34,3.48,3.62,3.76,3.9,4.04,4.12];
+  const feet=[143,146,150,154,160,166,166,166];
+  const x=[126,126,127,128,129,129,128,126];
+  const scales=[.48,.50,.53,.56,.60,.65,.65,.65];
+  let frame=0;
+  while(frame<7&&t>=starts[frame+1])frame++;
+  return {frame,x:x[frame],feet:feet[frame],scale:scales[frame],inside:frame<2};
+}
 export function hasRoadArrival(assets:ComicPilotAssets):boolean {
   return !!assets.roadArrival&&ready(assets.roadArrival,640,360)&&!!assets.bus&&ready(assets.bus,150,74);
 }
@@ -229,6 +248,11 @@ function drawRoadBus(ctx:CanvasRenderingContext2D,bus:HTMLImageElement,t:number,
     ctx.fillStyle='#624739';
     ctx.fillRect(83+leaf-.7,16,.7,48);
     ctx.fillRect(98-leaf,16,.7,48);
+  }
+  if(p.door>.5){
+    // Fixed handrail belongs to the vehicle, never to the character sprite.
+    ctx.fillStyle='#816c50';ctx.fillRect(82,24,1,39);
+    ctx.fillStyle='#c5b18b';ctx.fillRect(81,24,1,39);
   }
   if(p.moving){
     ctx.fillStyle='#b0a08b';
@@ -338,10 +362,15 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       if(elapsed<3.55&&!useExpanded)ctx.drawImage(assets.actors,0,0,100,100,12,60,100,100);
       else actor(0,p.kid,62,156);
       if(p.rabbitVisible){
+        const motion=assets.rabbitMotion;
+        const drawRabbit=(x:number,y:number)=>{
+          if(motion&&ready(motion,1000,100))ctx.drawImage(motion,rabbitMotionFrame(elapsed)*100,0,100,100,Math.round(x-50),Math.round(y-96),100,100);
+          else actor(1,p.rabbit,x,y);
+        };
         if(elapsed>=4.95){
           ctx.save();ctx.translate(Math.round(p.rabbitX),p.rabbitY);ctx.scale(-1,1);
-          actor(1,p.rabbit,0,0);ctx.restore();
-        }else actor(1,p.rabbit,p.rabbitX,p.rabbitY);
+          drawRabbit(0,0);ctx.restore();
+        }else drawRabbit(p.rabbitX,p.rabbitY);
       }
       if(p.robotVisible)actor(2,p.robot,p.robotX,p.robotY);
       if(elapsed>=4.15&&elapsed<4.38){
@@ -464,16 +493,24 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
         }
         if(r.heroVisible){
           ctx.save();
-          // Inside the bus, only the part of the silhouette crossing the open doorway is visible.
-          if(r.disembark<1){
-            ctx.beginPath();
-            const opening=15+Math.max(0,r.disembark-.25)*36;
-            ctx.rect(126-opening/2,102,opening,54);
-            ctx.rect(0,156,320,24);
-            ctx.clip();
+          const descent=assets.busDescent;
+          if(r.heroFront&&descent&&ready(descent,1440,150)){
+            const d=busDescentPose(elapsed);
+            if(d.inside){
+              ctx.beginPath();ctx.rect(119,101,15,48);ctx.clip();
+            }
+            ctx.drawImage(descent,d.frame*180,0,180,150,d.x-90*d.scale,d.feet-117*d.scale,180*d.scale,150*d.scale);
+          }else{
+            // Preserve the previous renderer as a fallback until the new atlas loads.
+            if(r.disembark<1){
+              ctx.beginPath();
+              const opening=15+Math.max(0,r.disembark-.25)*36;
+              ctx.rect(126-opening/2,102,opening,54);
+              ctx.rect(0,156,320,24);ctx.clip();
+            }
+            if(!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,r.heroFront))
+              drawArrivalHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE);
           }
-          if(!drawCanonicalComicHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE,r.heroFront))
-            drawArrivalHero(ctx,assets,r.heroX,r.heroFeet,r.heroWalking,r.heroAnimTime,'right',ROAD_HERO_SCALE);
           ctx.restore();
         }
       }else{
