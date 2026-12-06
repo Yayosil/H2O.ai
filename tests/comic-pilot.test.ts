@@ -190,3 +190,12 @@ test('Traje y descenso: poses intermedias de producción, cronología y atlas RG
   const b=readFileSync('public/art/intro/transition-actors.png');
   assert.equal(b.readUInt32BE(16),720);assert.equal(b.readUInt32BE(20),300);assert.equal(b[25],6);
 });
+
+test('Infancia ampliada: ocho poses por actor y ancla original',async()=>{
+  const {expandedChildhoodPose}=await import('../src/game/comicPilot.ts');
+  const atlas=readFileSync('public/art/intro/childhood-actors-expanded.png');
+  assert.equal(atlas.readUInt32BE(16),800);assert.equal(atlas.readUInt32BE(20),200);assert.equal(atlas[25],6);
+  const samples=Array.from({length:320},(_,i)=>expandedChildhoodPose(i/100));
+  for(const actor of ['kid','robot'] as const)assert.deepEqual([...new Set(samples.map(p=>p[actor]))].sort(),[0,1,2,3,4,5,6,7]);
+  assert.ok(samples.every((p,i)=>p.robotX===childhoodPose(i/100).robotX));
+});

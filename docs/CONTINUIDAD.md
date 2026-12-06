@@ -564,3 +564,6 @@ A petición del creador: narración y diálogos de los siete capítulos con escr
 
 ## 6 de diciembre · Carrera del conejo y ampliación de animaciones
 El creador rechazó reinterpretar escenas y aprobó la dirección de poses adicionales conservando los atlas originales como referencia. El autobús, carretera, recorrido, escala, guion y coreografía quedan protegidos de esta ampliación. Se corrige primero el deslizamiento del conejo: cuatro poses existentes en ciclos de carrera, salto corto con contacto al suelo, huida reflejada y más rápida; se conservan trayectoria, patada a 4,15 s y tiempos originales. 66 pruebas, TypeScript y build correctos; falta revisión visual en PC. La ampliación de atlas de los siete capítulos a 8–12 poses únicas sigue pendiente de producción y montaje visual.
+
+## 6 de diciembre · Infancia ampliada
+Aprobados los gestos del niño y robot. Atlas adicional 800×200 RGBA: cuatro keyframes originales intactos y cuatro poses nuevas por actor; mismo anclaje, proporciones y fondo. Respaldo original mientras carga. 67 pruebas, TypeScript y build correctos; revisión de movimiento en PC pendiente. El creador solicita explosión extremadamente exagerada en capítulo 3; propuesta de destello, géiser y nube cómica pendiente de aprobación. No modificar recorrido de autobús.

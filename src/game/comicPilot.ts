@@ -3,6 +3,7 @@ import type { ComicPanelId } from './comicAudio';
 export interface ComicPilotAssets {
   background: HTMLImageElement;
   actors: HTMLImageElement;
+  expandedChildhood?: HTMLImageElement;
   oath: HTMLImageElement;
   oathBackground?: HTMLImageElement;
   oathActors?: HTMLImageElement;
@@ -35,13 +36,20 @@ export function loadComicPilotAssets(): ComicPilotAssets {
   };
   const canonicalHero = cinematicDetail ? new Image() : undefined;
   if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
-  return cachedAssets={canonicalHero,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  return cachedAssets={canonicalHero,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
   return {kid:phase<1.2?0:phase<1.7?1:phase<2.3?2:3,
     robot: phase<.6?0:phase<2.6?1+Math.floor(elapsed*6)%2:3,
     robotX: 188+Math.round(9*Math.sin(elapsed*1.7))};
+}
+/** Eight distinct poses, retaining the four approved keyframes and scene timing. */
+export function expandedChildhoodPose(elapsed:number){
+  const phase=elapsed%3.2;
+  const kid=phase<.65?0:phase<1.2?1:phase<1.45?2:phase<1.7?3:phase<2?4:phase<2.3?5:phase<2.75?6:7;
+  const robot=phase<.3?0:phase<.6?1:phase<2.6?2+Math.floor((phase-.6)*12)%4:phase<2.9?6:7;
+  return {kid,robot,robotX:childhoodPose(elapsed).robotX};
 }
 const clamp01=(v:number)=>Math.max(0,Math.min(1,v));
 /** Grounded crouch, push-off, extension and landing from the original rabbit atlas. */
@@ -219,11 +227,14 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       ctx.fillStyle='#d2ffff';ctx.fillRect(x,y,2+i%3,1);
     }
     ctx.globalAlpha=1;
-    const p=childhoodPose(elapsed);
+    const expanded=assets.expandedChildhood;
+    const useExpanded=!!expanded&&ready(expanded,800,200);
+    const atlas=useExpanded?expanded:assets.actors;
+    const p=useExpanded?expandedChildhoodPose(elapsed):childhoodPose(elapsed);
     ctx.fillStyle='rgba(25,35,22,.26)';
     ctx.fillRect(48,155,36,2);ctx.fillRect(p.robotX-12,154,24,2);
-    ctx.drawImage(assets.actors,p.kid*100,0,100,100,12,60,100,100);
-    ctx.drawImage(assets.actors,p.robot*100,100,100,100,p.robotX-50,59,100,100);
+    ctx.drawImage(atlas,p.kid*100,0,100,100,12,60,100,100);
+    ctx.drawImage(atlas,p.robot*100,100,100,100,p.robotX-50,59,100,100);
   }else if(panel==='rabbit_attack'||panel==='robot_death'){
     if(!ready(assets.background,320,180)||!ready(assets.actors,400,200)||!assets.incident||!ready(assets.incident,400,300))return false;
     const atlas=assets.incident;
