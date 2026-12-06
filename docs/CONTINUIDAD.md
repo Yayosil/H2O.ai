@@ -573,3 +573,6 @@ Aprobada la propuesta del creador: doce fotogramas RGBA de VFX aislados (768×43
 
 ## 6 de diciembre · Reflejo de la explosión y autorización de promoción
 El creador solicita reflejo de luz sobre el rostro del niño. Integrado por composición del mismo sprite, luz cálida máxima a 6,55 s y disipación de 1,8 s, sin alterar atlas ni escenario. 69 pruebas, TypeScript y build correctos; revisión visual en PC pendiente. El creador autoriza, al terminar toda la sección cinematográfica, convertir la rama visual-reboot-conceptual en la línea principal main e incorporar el piloto como predeterminado. No anticipar la promoción: completar atlas pendientes, verificar continuidad audiovisual, entrada jugable y guardado, revisar diferencias con main, preservar historial y respaldo; reconciliar directrices al promover.
+
+## 6 de diciembre · Incidente ampliado
+Atlas adicional RGBA 800×300: ocho poses por actor (niño, conejo, robot), originales en columnas pares, variantes en impares según dirección de poses aprobada. Se mantienen posición, salto, huida, golpe a 4,15 s y salpicadura. Megaexplosión, iluminación y audio intactos; respaldo original. 70 pruebas, TypeScript y build correctos; movimiento visual en PC pendiente. Sin promoción todavía.

@@ -8,6 +8,7 @@ export interface ComicPilotAssets {
   oathBackground?: HTMLImageElement;
   oathActors?: HTMLImageElement;
   incident?: HTMLImageElement;
+  expandedIncident?: HTMLImageElement;
   explosion?: HTMLImageElement;
   plan?: HTMLImageElement;
   shop?: HTMLImageElement;
@@ -37,7 +38,7 @@ export function loadComicPilotAssets(): ComicPilotAssets {
   };
   const canonicalHero = cinematicDetail ? new Image() : undefined;
   if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
-  return cachedAssets={canonicalHero,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  return cachedAssets={canonicalHero,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
@@ -83,6 +84,22 @@ export function robotDeathPose(t:number){
   return {robot:t<4.3?0:t<5.7?2:3,kid:t<4.3?1:3,
     splash:t>=4.3&&t<4.9,boom:t>=5.6&&t<6.18,
     smoke:t>=5.6&&t<9.8};
+}
+/** Intermediate poses preserve the original trajectory, impact and water contact. */
+export function expandedIncidentPose(t:number){
+  const p=incidentPose(t);
+  const leaving=t>=4.95;
+  const running=t<3.55||leaving;
+  const period=leaving?.24:3.55/6;
+  const phase=((leaving?t-4.95:t)%period)/period;
+  const rabbit=running?(phase<.10?0:phase<.18?1:phase<.28?2:phase<.38?3:phase<.58?4:phase<.70?5:phase<.85?6:7):t<3.7?2:t<3.85?3:t<4.35?4:t<4.65?5:t<4.82?6:7;
+  return {...p,rabbit,kid:t<3.55?Math.floor(t*2)%2:t<4.15?1:t<4.45?2:t<5.4?3:t<5.8?4:5,
+    robot:t<4.15?(Math.floor(t*3)%2):t<4.45?2:3};
+}
+export function expandedRobotDeathPose(t:number){
+  const p=robotDeathPose(t);
+  return {...p,kid:t<4.3?2+Math.floor(t*3)%2:t<5.2?4:t<5.7?5:6+Math.floor((t-5.7)*3)%2,
+    robot:t<4.3?Math.floor(t*4)%2:t<5.7?4+Math.floor((t-4.3)*6)%2:6+Math.floor((t-5.7)*2)%2};
 }
 /** The existing sound starts with a 0.95-second shutdown chime. */
 export const ROBOT_EXPLOSION_BEAT=6.55;
@@ -271,7 +288,9 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     ctx.drawImage(atlas,p.robot*100,100,100,100,p.robotX-50,59,100,100);
   }else if(panel==='rabbit_attack'||panel==='robot_death'){
     if(!ready(assets.background,320,180)||!ready(assets.actors,400,200)||!assets.incident||!ready(assets.incident,400,300))return false;
-    const atlas=assets.incident;
+    const expanded=assets.expandedIncident;
+    const useExpanded=!!expanded&&ready(expanded,800,300);
+    const atlas=useExpanded?expanded:assets.incident;
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(assets.background,0,0,320,180);
     const actor=(row:number,frame:number,x:number,feet:number)=>{
@@ -287,8 +306,8 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       ctx.fillStyle='#91e8fa';ctx.fillRect(x-Math.round(18*p),y+1,Math.round(36*p),1);
     };
     if(panel==='rabbit_attack'){
-      const p=incidentPose(elapsed);
-      if(elapsed<3.55)ctx.drawImage(assets.actors,0,0,100,100,12,60,100,100);
+      const p=useExpanded?expandedIncidentPose(elapsed):incidentPose(elapsed);
+      if(elapsed<3.55&&!useExpanded)ctx.drawImage(assets.actors,0,0,100,100,12,60,100,100);
       else actor(0,p.kid,62,156);
       if(p.rabbitVisible){
         if(elapsed>=4.95){
@@ -303,7 +322,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       }
       if(elapsed>=5.4&&elapsed<6)splash(279,122,elapsed-5.4);
     }else{
-      const p=robotDeathPose(elapsed);
+      const p=useExpanded?expandedRobotDeathPose(elapsed):robotDeathPose(elapsed);
       const effect=assets.explosion;
       const shaking=!!effect&&ready(effect,768,432)?robotExplosionPose(elapsed)?.shake??0:0;
       if(shaking>0){

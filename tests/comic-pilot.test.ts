@@ -222,3 +222,18 @@ test('La luz de la explosión alcanza su máximo con el estruendo y se desvanece
   assert.ok(robotExplosionLight(7)>robotExplosionLight(7.5));
   assert.equal(robotExplosionLight(8.36),0);
 });
+
+test('Incidente ampliado: ocho poses de carrera sin modificar trayectoria ni golpe',async()=>{
+  const {expandedIncidentPose,expandedRobotDeathPose}=await import('../src/game/comicPilot.ts');
+  const b=readFileSync('public/art/intro/incident-actors-expanded.png');
+  assert.equal(b.readUInt32BE(16),800);assert.equal(b.readUInt32BE(20),300);assert.equal(b[25],6);
+  for(const [start,end] of [[0,3.55],[4.95,9]]){
+    const times=Array.from({length:400},(_,i)=>start+(end-start)*i/400);
+    assert.deepEqual([...new Set(times.map(t=>expandedIncidentPose(t).rabbit))].sort(),[0,1,2,3,4,5,6,7]);
+    for(const t of times){const p=expandedIncidentPose(t),q=incidentPose(t);assert.equal(p.rabbitX,q.rabbitX);assert.equal(p.rabbitY,q.rabbitY);assert.equal(p.robotX,q.robotX);}
+  }
+  assert.equal(expandedIncidentPose(4.15).rabbit,4);
+  assert.equal(expandedIncidentPose(5.4).robotVisible,false);
+  assert.equal(expandedRobotDeathPose(4.3).splash,true);
+  assert.equal(expandedRobotDeathPose(7).smoke,true);
+});

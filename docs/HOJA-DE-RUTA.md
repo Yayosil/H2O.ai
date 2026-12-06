@@ -96,3 +96,5 @@ Megaexplosión aprobada e integrada en capítulo 3, doce estados animados y sinc
 
 ### Cierre de la cinemática y promoción a main (autorizada)
 Reflejo cálido de la explosión integrado. Completar poses del incidente y juramento, idea, traje y llegada; verificar en PC. Al concluir esta sección, integrar piloto cinematográfico por defecto, comparar main con visual-reboot-conceptual, conservar historial y respaldo, promover la rama a main y continuar desde main. La autorización del creador es explícita, condicionada al cierre de esta sección; no promover todavía.
+
+Capítulos 2–3: atlas ampliado integrado con ocho poses por actor. Siguiente: juramento (niño, padre y madre), después idea, traje y llegada; mantener coreografía aprobada y completar revisión antes de main.
