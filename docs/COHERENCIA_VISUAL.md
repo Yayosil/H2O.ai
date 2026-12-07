@@ -1,5 +1,5 @@
 # H2O.AI — Contrato de coherencia visual
-Fecha: 2026-12-05. Rama: visual-reboot-conceptual.
+Contrato iniciado el 2026-12-05. Rama vigente: main. Consultar [TRASPASO-IA.md](TRASPASO-IA.md) para el estado actual; las entradas fechadas siguientes son historial.
 
 ## Fuentes de verdad
 1. Última decisión explícita del creador y este contrato.
@@ -26,7 +26,7 @@ Atlas de acción: hero-tools-{front,side,back}, hero-water-{front,side,back}, he
 4. Mostrar cualquier nuevo diseño o cambio visual (incluido HUD y menú) como propuesta PNG representativa de su apariencia en el juego antes de incorporar; solicitar aprobación explícita. No integrar propuestas rechazadas o no aprobadas; no volver a pedir aprobación de recursos ya aprobados. Separar la propuesta de la comprobación en ejecución, que no es requisito para mostrar el PNG.
 5. Separar arte de propuesta y PNG listo para el motor; recortar transparencia, anclajes, celdas, estados, fallback. Revisar en composición con el juego cuando sea posible.
 6. Añadir pruebas de selección, escala, estados y carga; si un recurso protegido cambia con permiso, actualizar su hash de manera deliberada y registrar motivo y decisión.
-7. Actualizar CONTINUIDAD y HOJA-DE-RUTA. Trabajar solo en rama de desarrollo. No alterar economía, guardados, IDs, Don Paco ni crear instaladores sin petición.
+7. Actualizar CONTINUIDAD y HOJA-DE-RUTA. Trabajar en la línea principal main autorizada, conservando historial y ramas de referencia. No alterar economía, guardados, IDs, Don Paco ni crear instaladores sin petición.
 
 ## Decisiones recientes y puerta de entrada siguiente
 - Manifestantes terminados en 9449a70.
@@ -61,3 +61,7 @@ El creador aprueba la propuesta de familia, niños de la fuente, sombrillas y op
 
 
 - Retratos de diálogo: propuesta de siete NPC aprobada el 6/12/2026; recursos dialogue-*.png de 128×128 protegidos. Mantener identidad y marco existente; Don Paco y protagonista conservan sus retratos canónicos.
+
+
+## Recursos recientes protegidos
+Extracción (manual, atlas de palanca, automática, turbina), once iconos HUD, seis pantallas H2O TV, tres árboles ornamentales y herrería/yunque: producción aprobada e integrada, con huellas y dimensiones incorporadas al catálogo. Mantener anclajes, identidad, selección por estado y fallbacks. No confundir aprobación artística con validación audiovisual en PC.

@@ -1,0 +1,107 @@
+# H2O.AI — Traspaso obligatorio de dirección y desarrollo
+
+**Corte funcional:** commit `b68641816245ab866f208ec69a58916e005ab334` de main. Esta guía no supone una nueva versión del juego. Identifica la situación al cerrar la corrección de conservación del agua, con 103 pruebas del juego y 3 de guardado superadas, TypeScript y build correctos. Confirmar el HEAD y las novedades posteriores antes de actuar.
+
+## 1. Qué leer antes de tocar nada
+
+1. `AGENTS.md`: instrucciones obligatorias para cualquier agente.
+2. Este documento: estado operativo y orden de continuación.
+3. `DIRECTRICES-VIGENTES.md`: restricciones y decisiones actuales; `HOJA-DE-RUTA.md`: prioridades; `CONTINUIDAD.md`: historial y resultados.
+4. Para arte: `COHERENCIA_VISUAL.md`, `H2O_MASTER_VISUAL_BIBLE.md`, `ASSET_BASELINE.json` y PNG reales del repositorio.
+5. Código y pruebas del subsistema afectado antes de afirmar cómo funciona.
+
+Jerarquía: última instrucción explícita del creador > decisiones vigentes del repositorio > implementación y pruebas como evidencia del estado real > notas, propuestas y planes históricos. Una nota antigua no autoriza revertir una decisión posterior. Si código y documentación divergen, registrar la discrepancia y verificar el historial; nunca rellenar huecos inventando aprobaciones. No modificar reglas o arte ajenos al encargo.
+
+## 2. Identidad y límites del proyecto
+
+- Juego incremental satírico en 2D cenital, Villa Cuenca, agua, centros de datos y consecuencias sociales/ambientales. El protagonista quiere eliminar el agua de la existencia por una venganza personal absurda; los vecinos desconocen su plan. La crítica apunta a la hipocresía institucional/corporativa, no al sufrimiento de las víctimas. Humor visual y seco incluso en crisis.
+- Desarrollo PC Windows, teclado y ratón, objetivo 1920 × 1080 y 60 FPS. El creador aceptó 59,75 FPS en un recorrido de 60 s con lluvia. No repetir benchmarks manuales, desarrollar móvil, generar instaladores o crear pantallas de carga ahora.
+- Repositorio GitHub Yayosil/H2O.ai; **main es la línea de trabajo autorizada** desde la promoción cinematográfica del 6 de diciembre. No reescribir historial ni borrar ramas antiguas. Mantener `visual-reboot-conceptual` y `backup/main-pre-cinematica-2026-12-06` como referencias. Verificar HEAD y publicar sin sobrescribir avances concurrentes.
+- No cambiar economía/balance, costes, desbloqueos, IDs, geometría, colisiones, persistencia o narrativa sin un diagnóstico y una autorización para el cambio concreto. Corregir errores dentro del alcance autorizado, sin rehacer áreas que funcionan.
+
+## 3. Contrato visual inviolable
+
+- Retro-premium pixel art: proporciones naturales por identidad, contornos y luz coherentes, pixel art sin desenfoque global, densidad consistente. Entorno verde que se degrada orgánicamente; meta visual no es hacer todo más oscuro.
+- Protagonista canónico: traje azul marino completo, camisa blanca, corbata roja, peinado castaño puntiagudo, gafas azules con borde dorado sobre la cabeza, mochila marrón, zapatos marrones. `hero-motion.png` y atlas de acción son referencia obligatoria. No reemplazar por chaleco o diseño alternativo.
+- Don Paco: sombrero de paja, barba canosa, camisa azul, chaleco oliva; diálogo, paseo, pesca y préstamo del machete al final son protegidos.
+- NPC, trabajadores, manifestantes y fauna: conservar identidad, estatura, anclaje de pies y huella de colisión independientes. Las rocas de manifestantes solo en ataque activo con opinión ≤ −90. Caricia a fauna terrestre tranquila: «Te liberaré de esta pesadilla de agua»; no añadir ventajas económicas ni burlas al sufrimiento animal.
+- Prólogo siete capítulos **cerrado por aprobación del creador**: conservar historia, composición, tiempos, diálogos y personajes; no reabrir porque una nota antigua sugiera rediseño. Mantener salida normal y salto al mismo estado jugable; camino del autobús coherente, sin cubeta flotante.
+- Servidores ocupan visualmente la parcela en todos los niveles. Calor individual por servidor, no global. No dibujar aros de interacción en suelo; proximidad y clic directo permanecen, sombras/etiquetas/aura funcional no son aros de interacción.
+- HUD modular aprobado, pergamino cálido, madera/metal, minimapa cartográfico evolutivo sin puntos de color sustituyendo edificios; paneles de mejoras, construcción y comercio aprobados. H2O TV satírica y avisos discretos.
+- Cualquier diseño nuevo requiere PNG conceptual representativo de cómo se verá en el juego, con referencias del repositorio, a escala real. Mostrarlo, esperar aprobación explícita, integrar solo lo aprobado. No repetir aprobación de arte ya aprobado. PNG conceptual ≠ captura real ≠ validación jugable.
+- `ASSET_BASELINE.json` protege arte aprobado mediante SHA-256 y dimensiones. Nunca cambiar hashes solo para hacer pasar pruebas; registrar autorización real y razón.
+
+## 4. Estado actual por subsistema
+
+| Área | Estado comprobado al corte |
+|---|---|
+| Cinemática | Piloto ampliado predeterminado, siete capítulos, escritura y sonido, botón siguiente tras el texto, conejo y descenso corregidos; creador la da por cerrada para esta fase. |
+| Escenario | Ribera, cascada, terreno, empedrado B por defecto, degradación, árboles ornamentales verde/florido/seco, herrería y yunque integrados. No extender renovación a objetos no identificados. |
+| Personajes | Héroe canónico y acciones, Don Paco, NPC, familia, niños, sombrillas, retratos, trabajadores, protestas y fauna integrados; revisión visual PC de algunos ciclos pendiente. |
+| Raster | Perfil suavizado selectivo aprobado y por defecto, `?visual=nitido` para comparación; preservar modo pixel_crisp. |
+| Industria | Servidores con huella visual completa y estados locales; extracción manual, automática y turbina con piezas animadas. |
+| HUD | 11 iconos RGBA 64×64, seis pantallas TV 96×72 (dos poses por tono), fallback y movimiento reducido. |
+| Agua | Corrección funcional b686418: saldo compartido por paso, extracción limitada, reanudación con lluvia. |
+| QA | 103/103 juego, 3/3 guardado, TypeScript y build correctos al corte. No certifican fluidez de cada animación en máquina física. |
+
+No considerar el menú principal renovado aprobado visualmente: fue publicado como candidato y no debe convertirse en referencia automática. No confundir pendientes de revisión PC con arte rechazado o no integrado.
+
+## 5. Arquitectura y autoridades
+
+| Ruta | Responsabilidad |
+|---|---|
+| `index.html → src/main.tsx → src/App.tsx` | Entrada, React, interacción, bucle de simulación, extracción, clima y persistencia. |
+| `src/game/types.ts` | GameState, reglas/costes, estadísticas derivadas, obstáculos, parcelas, NPC, geometría. |
+| `src/game/riverBudget.ts` | Cantidad disponible, límite por toma, saldo tras recarga. |
+| `src/game/serverOperations.ts` | Operación individual y avisos de servidores. |
+| `src/game/worldCollision.ts` | Colisiones y movimiento; no derivar huellas de imágenes. |
+| `src/game/pixelRenderer.ts`, `render/ConceptArt.ts` | Capas Canvas, cámara, clima, entidades, minimapa, carga PNG y fallbacks; no otorgar agua ni dinero desde el render. |
+| `src/game/render/rasterSampling.ts` | Muestreo selectivo, aislamiento de celdas, ajuste de píxeles. |
+| `src/game/*Visual.ts`, `npcScale.ts`, `hudArt.ts` | Selección de poses, escala y rutas gráficas; mantener estados de simulación separados. |
+| `src/components/IntroComicModal.tsx`, `TownEntranceScene.tsx`, `comic*.ts` | Prólogo, entrada, ritmo y audio. |
+| `UpgradeHubModal.tsx`, `NewsBulletinBar.tsx`, `src/index.css` | Interfaz y noticias; `newsBulletins.ts` contiene titulares. |
+| `public/art/reboot/`, `public/art/intro/` | Arte de producción; originales y fallback no deben eliminarse por comodidad. |
+| `desktop/save.cjs`, `desktop/save.test.cjs` | Validación de guardado de escritorio (no generar distribución ahora). |
+
+Mapa 920×540 unidades internas; no confundir con resolución CSS. Salud río en estado/estadísticas 0..100, en render 0..1. Guardado local `h2o_ai_datacenter_save_v2`. No cambiar IDs de parcelas, estaciones ni WORLD_OBSTACLES; conservar `removedObstacles` y compatibilidad de partidas. S1 gratuita, dos matas, machete mínimo Nv.1 tras paseo; no alterar condiciones.
+
+### Agua y crisis: reglas actuales, no propuestas
+
+- Capacidad 50.000 L (`PRESTIGE_LITERS_GOAL`); clima sol → nubes → lluvia cada 600 s; recarga lluvia 0,38 puntos porcentuales/s.
+- En cada tick se consume un saldo compartido: operador, transportistas, extracción pasiva (en ese orden). No permitir sobreconsumo ni volver a sumar agua ya debitada. El saldo final y la recarga determinan el nuevo porcentaje.
+- Depósitos reciben únicamente flujo pasivo real y entregas efectivamente transportadas, con fórmula de reparto existente. Una carga ya recogida puede entregarse durante sequía.
+- A 0% no hay nueva extracción; el trabajador espera y el operador no reproduce toma/sonido, muestra aviso. La lluvia recupera agua; el siguiente tick permite reanudar. El umbral artístico de cauce seco (2%) no es el límite funcional de extracción.
+- HUD muestra tasa pasiva efectiva; rotor y tubería siguen presión visual. Palanca sincronizada con pulso normal 0,48 s y rápido 0,25 s. No confundir `litersPerSec` derivado con cantidad efectivamente extraída en un tick.
+- La recuperación **hídrica** está probada por simulación unitaria; la solvencia económica de una partida en crisis no está certificada. No introducir rescates automáticos, pozos gratuitos, cambios de precio o nuevos sistemas sin evidencia y decisión.
+
+## 6. Próximo trabajo (no adelantar etapas)
+
+1. Diagnóstico de balance sin cambiar valores: leer funciones y medir en escenarios reproducibles (inicio S1, progreso, industria, sequía y lluvia, opinión negativa). Revisar ingresos/costes, consumo y recarga, refrigeración individual, exposición al calor y ataques, desbloqueos, mejoras redundantes, recuperación con diferentes reservas y niveles.
+2. Distinguir hechos reproducidos, hipótesis y decisiones de diseño; cuantificar el problema, documentar alternativas y efectos/risgos. Proponer solo ajustes justificados y solicitar decisión si modifican economía o mecánicas.
+3. Revisar partida nueva y guardada cuando sea posible; comprobar que S1, marcha de Don Paco y desbloqueos siguen intactos. Validar audiovisual en PC las animaciones pendientes, sin repetir benchmark manual.
+4. Cerrar únicamente defectos observables; inventario de accesorios legacy si aparecen capturas o evidencia. Para nuevo arte, mantener puerta de PNG/aprobación.
+5. Actualizar esta guía, directrices, hoja de ruta y continuidad según los resultados; nunca declarar etapa terminada sin evidencia.
+
+## 7. Rutina de trabajo y verificación
+
+```powershell
+git status
+git switch main
+git pull --ff-only origin main
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abrir la dirección que indique Vite (por defecto http://localhost:3000). Usar npm.cmd en PowerShell; no borrar modificaciones locales ni forzar el pull. Para desarrollo automatizado:
+
+```bash
+npm ci
+npm test
+npm run lint
+npm run build
+node --test desktop/save.test.cjs
+```
+
+Si Chromium no funciona, registrar el bloqueo; no simular una captura real ni afirmar que se ejecutó. El último intento local no pudo iniciar Chromium (binario faltante). Usar pruebas unitarias y de Canvas simulado donde proceda, claramente diferenciadas. DEV en Opciones altera estado real y autoguarda: usar partida de pruebas, no la partida del creador. Verificar saldos, estados ambientales, interacciones, guardado y fallback. No repetir benchmark aceptado ni empaquetar.
+
+Cada entrega debe registrar: commit de origen y destino, archivos afectados, aprobación, cambios y qué se conservó, casos probados, resultados y límites, siguiente paso. Si delegas tareas complejas a Work u otras IA, entregar siempre este documento y referencias exactas, asignar ámbitos no solapados, verificar sus resultados e integrar por una única línea de trabajo. No depender de memoria de conversación ni de recursos fuera del repositorio para conservar el canon.

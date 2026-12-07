@@ -1,6 +1,8 @@
-# H2O.AI — Directrices vigentes (auditoría 2026-12-05)
+# H2O.AI — Directrices vigentes · corte funcional b686418
 
 Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHERENCIA_VISUAL.md, ASSET_BASELINE.json, CONTINUIDAD.md, HOJA-DE-RUTA.md y los cuatro documentos H2O_* de diseño y producción. En caso de conflicto prevalece la última decisión explícita del creador; una propuesta o diagnóstico antiguo no equivale a aprobación.
+
+**Inicio obligatorio:** [TRASPASO-IA.md](TRASPASO-IA.md). Tras cerrar la corrección hídrica, la prioridad es diagnosticar balance, recuperación y refrigeración, sin cambios arbitrarios de valores. Las entradas históricas no revierten decisiones posteriores.
 
 ## Invariantes
 - Rama main como línea principal tras la promoción autorizada del 6 de diciembre; conservar visual-reboot-conceptual y backup/main-pre-cinematica-2026-12-06. Codex/Work o herramientas disponibles pueden desarrollar; el creador usa su PC y navegador.

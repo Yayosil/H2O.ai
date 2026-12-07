@@ -359,6 +359,195 @@
       "width": 128,
       "height": 128,
       "sha256": "5dc41e2cd9efa0c43d871ecfb8bd2e34b67f7319aa498b8e19e7ed2cc8c472da"
+    },
+    {
+      "group": "extraccion",
+      "path": "public/art/reboot/extraction-automatic.png",
+      "width": 151,
+      "height": 144,
+      "sha256": "bd6d7884a002ca2e24452f0fb15fce026346bc12f38325c150bb1b1d6b36a9db"
+    },
+    {
+      "group": "extraccion",
+      "path": "public/art/reboot/extraction-manual-motion.png",
+      "width": 1248,
+      "height": 136,
+      "sha256": "ef9f2db22601dd80c2d464bd29c37dee279b6f8180c45488aabf260f08bb98a4"
+    },
+    {
+      "group": "extraccion",
+      "path": "public/art/reboot/extraction-manual.png",
+      "width": 156,
+      "height": 136,
+      "sha256": "3a50032341211c347ba758fe2742f680ef9989c17db050b8bcbaa2eaa953baa5"
+    },
+    {
+      "group": "extraccion",
+      "path": "public/art/reboot/extraction-turbine.png",
+      "width": 156,
+      "height": 142,
+      "sha256": "0fc5e7e4242a7203f39881bf8edea0aa8ed1756904a45dcbe149ef86f89ea613"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-angry.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "ef21574a9a9343cf3d34ace59398c2c3372e5108704b2518d8c4c8d1ec419d53"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-axe.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "146d61fddb73cdf781b31b30c04248bc14c007a1ff12a4b608bb1fdc64b06b0d"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-bucket.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "b8ffd83867f3a78fa8a9b4edc4107a0e87108bdd77d9ae7bcf67b6a01afe9816"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-cart.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "563d2d850bdc92bc1ff00d1d097068945b1decc5fddb80cb355e9d9fe8bbf46f"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-coin.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a18985a10e3fd07b3e2af3221127735a5bf3f9cf3e4cdd99492391fb1f71a128"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-hands.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "7c29526d37f4464b24dd0e8b8f3c934f8c2c8ec4dae79a37a7392cbb2cc3ff22"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-happy.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "3edc0d443614314fd3aa2a3fd781439870e48725ac328c0e2ad9ff3547bda04c"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-machete.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "7db17932450c99515c6cde656f0e135bb343a1ec34447fd0c6bc9e346bc00590"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-pick.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "73eced825a377b7ba2f1e8a48ae17e7940a16279d9554d3008c8e647276d94fd"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-river.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "f94855320c776714af973a0cd4d4331a5ef1602734fa91f37287426c1d574c1d"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/hud-water.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "b8ffd83867f3a78fa8a9b4edc4107a0e87108bdd77d9ae7bcf67b6a01afe9816"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/tv-alert-alt.png",
+      "width": 96,
+      "height": 72,
+      "sha256": "1012d897f5fd76e640d88b8241f40bd4c4289e198c70c2ba7c2fa415a14639de"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/tv-alert.png",
+      "width": 96,
+      "height": 72,
+      "sha256": "e6f0e334011911d0a059cfea9891013480c7cb55bd3e07fb6aefd7b4cd3bcc38"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/tv-anchor-talk.png",
+      "width": 96,
+      "height": 72,
+      "sha256": "a78c810f0ed6e7790750f07e1bd03081a994cff9bc9105c88b86c80bd68b96ef"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/tv-anchor.png",
+      "width": 96,
+      "height": 72,
+      "sha256": "bdd9c203e2676b16f16400562fd750ec72d28109546547b932cb660d4fdbcb7e"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/tv-celebrity-alt.png",
+      "width": 96,
+      "height": 72,
+      "sha256": "e7233ac02456055ba00034a54ab325f53a04ceaaa919a455e0097b46c255a92a"
+    },
+    {
+      "group": "hud-tv",
+      "path": "public/art/reboot/tv-celebrity.png",
+      "width": 96,
+      "height": 72,
+      "sha256": "363f633b4be468776c832a1f563f1483306daedabddcc08126834fc3aa87a8a4"
+    },
+    {
+      "group": "entorno",
+      "path": "public/art/reboot/tree-renewed-dry.png",
+      "width": 120,
+      "height": 120,
+      "sha256": "e7a8a5ad2eff2f620a7d539ab381587790d7b4422d2d86f40b64a0abed278dcf"
+    },
+    {
+      "group": "entorno",
+      "path": "public/art/reboot/tree-renewed-lush.png",
+      "width": 120,
+      "height": 120,
+      "sha256": "32303cf0de3611ab6a469059af4b21bb01ebf556c813900e0547c61403a61938"
+    },
+    {
+      "group": "entorno",
+      "path": "public/art/reboot/tree-renewed-pink.png",
+      "width": 120,
+      "height": 120,
+      "sha256": "f94a001ffa07800f36de0fccd9c3f4b99938dd5cc713a8179722c543e7b2a00a"
+    },
+    {
+      "group": "entorno",
+      "path": "public/art/reboot/forge-approved-dry.png",
+      "width": 156,
+      "height": 144,
+      "sha256": "2b3003f8cf5b02e7afeb75026d734fe58f3ec8727c065fda377a38d5032079e9"
+    },
+    {
+      "group": "entorno",
+      "path": "public/art/reboot/forge-approved-lush.png",
+      "width": 156,
+      "height": 144,
+      "sha256": "86d0f8a7257ef6ed1514d854496144eb2d13d4329f99fbcabf5afd2856796480"
+    },
+    {
+      "group": "entorno",
+      "path": "public/art/reboot/forge-anvil.png",
+      "width": 42,
+      "height": 29,
+      "sha256": "bd56e992e033cd229a28b607fbe22f9b212a55d2dc14d6a4f23e9bfe068552b5"
     }
   ]
 }

@@ -1,10 +1,16 @@
-# H2O.AI — Hoja de ruta activa · 2026-12-06
+# H2O.AI — Hoja de ruta activa · corte funcional b686418
 
-La fase de producción cinematográfica está cerrada por decisión del creador. La prioridad ahora es la coherencia visual integral del juego en PC, sin reiniciar el diseño aprobado. Esta sección reemplaza las prioridades históricas que siguen abajo. El creador aprobó el suavizado; los nuevos diseños siguen sujetos a aprobación.
+La fase cinematográfica está cerrada por decisión del creador. El pulido visual está integrado en sus bloques principales y la conservación del agua corregida. **Prioridad inmediata: diagnóstico de balance de jugabilidad, refrigeración y recuperación sin modificar valores.** Consultar [TRASPASO-IA.md](TRASPASO-IA.md). La revisión audiovisual en PC y la identificación de detalles legacy restantes continúan como pendientes; no reiniciar el diseño.
+
+## Orden activo de continuación
+1. Analizar economía, progresión, consumo real, refrigeración y recuperación desde S1 hasta industria avanzada; reproducir escenarios y documentar evidencia.
+2. Plantear ajustes únicamente cuando se justifiquen, con efecto y riesgo; confirmar decisiones que cambien mecánicas o balance.
+3. Ejecutar regresiones y revisar partida nueva/guardada; mantener la revisión visual pendiente claramente separada.
+4. Presentar PNG solo de nuevos diseños necesarios detectados; no rehacer arte aprobado. Actualizar documentación y resultados.
 
 
 
-## 6 de diciembre · Incidencias nuevas reportadas por el creador
+## 6 de diciembre · Incidencias históricas reportadas por el creador (salto y aros corregidos; inventario continúa)
 
 ### P0 · Salto de introducción con destino obsoleto
 El botón «Saltar intro» conduce a una viñeta antigua en vez de terminar la introducción actual y entrar al estado jugable correcto. Auditar el flujo completo de omisión y finalización: índice/destino de la última viñeta, callback del botón, limpieza de estado y transición al mapa. Criterio de cierre: completar la cinemática y saltarla llevan al mismo destino jugable; ninguna ruta puede reabrir una viñeta legacy. Conservar guion, escenas, tiempos y arte aprobados.
@@ -15,7 +21,7 @@ El creador solicita retirar todos los círculos/elipses de interacción dibujado
 ### P1 · Inventario de arte legacy del escenario
 Primeras referencias recibidas: ribera con marcador «RÍO · RECOGER» y aro de interacción, tramo de sendero/empedrado con vegetación y árbol ornamental, y etiqueta de parcela S1. Registrar los diseños anticuados que el creador señale en las próximas capturas; no rediseñar ni sustituir estos elementos todavía. Preparar inventario por familia/escena, comparar con el estándar retro-premium aprobado y presentar propuestas PNG representativas a escala real antes de integrar. La etiqueta S1 no se considera obsoleta por sí sola ni debe eliminarse sin indicación expresa.
 
-### Orden de trabajo actualizado
+### Orden de trabajo histórico (ejecutado en sus bloques principales; sustituido por el orden activo anterior)
 1. Corregir y probar el destino de «Saltar intro».
 2. Auditar y retirar exclusivamente los marcadores circulares de interacción en suelo; verificar proximidad y clic en río, servidores y resto de interactuables.
 3. Seguir recibiendo capturas de arte legacy y ampliar el inventario de renovación visual.
@@ -29,10 +35,10 @@ Primeras referencias recibidas: ribera con marcador «RÍO · RECOGER» y aro de
 | 1 · P0 | Pulido raster | Revisar PNG comparativos a tamaño real: pueblo, ribera, industria, sequía, lluvia, fauna, HUD y capítulo 7. Aprobar el perfil antes de integrarlo; conservar opción nítida. | Aprobado e integrado; revisión PC pendiente |
 | 2 · P1 | Personajes legacy | Propuestas PNG para familia de Mateo, niños de la fuente y sombrillas de lluvia; poses y alturas naturales, anclajes y estados coherentes. | Aprobado e integrado; revisión PC pendiente |
 | 3 · P1 | Retrato del operador | Sustituir representación antigua por retrato basado en protagonista canónico (corbata roja, traje azul, goggles y peinado aprobados). | Aprobado e integrado; revisión PC pendiente |
-| 4 · P2 | Retratos y accesorios | Revisar densidad de Lucas, Solís y otros retratos; partículas, herramientas, objetos y primitivas ambientales; herrería por estados sin alterar huellas. | Retratos aprobados e integrados; accesorios y efectos pendientes |
+| 4 · P2 | Retratos y accesorios | Revisar densidad de Lucas, Solís y otros retratos; partículas, herramientas, objetos y primitivas ambientales; herrería por estados sin alterar huellas. | Retratos, herrería, extracción y efectos principales integrados; inventario residual pendiente |
 | 5 · P2 | Acabado UI | Iconos de producción y ventana H2O TV animada; preservar HUD y minimapa. | Aprobado e integrado; revisión PC pendiente |
 | 6 | Cierre visual | Revisión jugable de conjunto, guardados, anclajes, escalas por familia, clima, transiciones y regresiones; pruebas automatizadas. Registrar límites. | Pendiente |
-| 7 | Desarrollo jugable | Retomar progresión, balance, contenido y recorrido del jugador según diagnóstico posterior; no inventar mecánicas ni cambiar economía durante pulido visual. | Tras cierre visual |
+| 7 | Desarrollo jugable | Diagnóstico de progresión, balance, refrigeración y recuperación. No inventar mecánicas ni alterar valores sin evidencia y decisión. | Activo: diagnóstico; conservación del agua integrada |
 
 ## Candidato y método
 

@@ -2,7 +2,7 @@
 
 **Alcance vigente de producción.** PC Windows, teclado y ratón. El objetivo es 60 FPS estables. Las menciones anteriores a emulación y ensayos en teléfonos son parte del historial y quedan fuera de la planificación actual.
 
-Última actualización: 2026-12-04. Rama de trabajo: `visual-reboot-conceptual`.
+**Entrada operativa vigente:** [TRASPASO-IA.md](TRASPASO-IA.md), corte funcional b686418, rama `main` autorizada. Las secciones numeradas siguientes conservan el historial del rediseño; no son instrucciones actuales cuando contradicen decisiones posteriores.
 Esta guía registra decisiones del rediseño; no sustituye la lectura del código ni las pruebas del juego.
 
 ## 1. Visión del creador
@@ -12,21 +12,21 @@ Esta guía registra decisiones del rediseño; no sustituye la lectura del códig
 - La sátira apunta a la hipocresía de la prensa, empresas, gobiernos y discursos ambientales.
 - El mundo comienza vivo y colorido, y se vuelve árido y lúgubre mientras crece la tecnología. Mantener el humor.
 - El creador autoriza cambios amplios de terreno y mecánicas cuando sean necesarios. **Antes de incorporar un cambio visual nuevo, mostrar una propuesta y obtener aprobación.** No confundir una referencia conceptual generada con un asset listo para producción.
-- Trabajar en esta rama; no tocar ni fusionar main sin autorización.
+- Históricamente se trabajaba en visual-reboot-conceptual. El creador autorizó la promoción a main el 6 de diciembre; main es ahora la línea principal.
 
 ## 2. Arranque local (Windows / PowerShell)
 
 En la carpeta local del proyecto:
 ```powershell
 git status
-git switch visual-reboot-conceptual
-git pull origin visual-reboot-conceptual
-npm.cmd install
+git switch main
+git pull --ff-only origin main
+npm.cmd ci
 npm.cmd run dev
 ```
 Abrir http://localhost:3000. Usar npm.cmd si PowerShell bloquea npm.ps1.
 Detener Vite con Ctrl+C. No descartar archivos locales sin consultar.
-El equipo del creador tiene modificaciones locales previas en package.json y assets sin registrar.
+En una revisión anterior había modificaciones locales; comprobar git status actual, no asumir que persisten.
 
 ## 3. Arquitectura y archivos clave
 
@@ -39,7 +39,7 @@ El equipo del creador tiene modificaciones locales previas en package.json y ass
 | src/components/IntroComicModal.tsx | Historia inicial |
 | src/components/TownEntranceScene.tsx | Entrada a Villa Cuenca |
 | src/game/newsBulletins.ts | Sátira de titulares |
-| public/art/reboot/ | PNG de terreno, río, vegetación, personajes y edificios (locales actualmente) |
+| public/art/reboot/ | PNG de producción versionados de terreno, río, vegetación, personajes y edificios |
 
 El mapa mide 920 x 540 unidades internas, no píxeles CSS. No confundir
 `riverWaterPct` / `riverHealthPct` (0..100) con `riverPct` en el render (0..1).
@@ -112,7 +112,7 @@ Commit d846855. En `src/App.tsx`, Opciones → al final del área desplazable �
 - Lotes naturales: cartel rural; lote habilitado/despejado: tierra y estacas; construido: base de grava/piedra. Servidores antiguos conservados provisionalmente. Se usarán nuevos sprites aprobados para su rediseño posterior.
 - Pendiente: comprobar partida nueva desde autobús, paseo, machete, S1 gratuita, S2, paso central y guardado. No se introdujeron nuevos PNG ni se redibujó el fondo general en esta fase.
 
-## 5D. Narrativa integrada y cinemática (en desarrollo)
+## 5D. Narrativa integrada y cinemática (historial; prólogo cerrado posteriormente)
 
 Regla del creador: cada nueva mecánica debe tener una justificación narrativa y diálogos satíricos, no solo instrucciones de interfaz. Conservar la motivación personal absurda del protagonista. Los vecinos no conocen su plan real.
 
@@ -122,7 +122,7 @@ Regla del creador: cada nueva mecánica debe tener una justificación narrativa 
 - `TownEntranceScene.tsx`: el protagonista explica que gastó sus últimos $100 en pasaje/equipaje. No se cambia la economía. La posesión del balde oxidado en el prólogo y la recolección inicial a mano aún merecen revisión durante el reboot de cinemática.
 - `UpgradeHubModal.tsx`: texto de construcción contextual, con requisitos claros y sátira. El desbloqueo es la habilitación provisional; aún no hay trámite separado.
 - Compatibilidad de guardado: otorgar machete mínimo Nv.1 a partidas con visita completa y S1 aún sin construir.
-- La cinemática inicial **requiere rediseño visual completo**: mantener sus siete capítulos (niño y Robo-Amigo 3000 de $19.99; patada del conejo; muerte en el río; juramento; noticia televisiva diez años después; traje de $900; llegada a Villa Cuenca). `IntroComicModal.tsx` contiene guion, temporización y arte Canvas antiguo; `TownEntranceScene.tsx` contiene autobús y llegada. Conservar historia, humor y continuidad de personajes, modernizar sprites, escenarios, composición, animación y efectos. Presentar storyboard y pruebas visuales antes de sustituir arte. No modificar la intro visual sin aprobación.
+- En aquel momento la cinemática inicial requería rediseño visual completo (trabajo cerrado posteriormente): mantener sus siete capítulos (niño y Robo-Amigo 3000 de $19.99; patada del conejo; muerte en el río; juramento; noticia televisiva diez años después; traje de $900; llegada a Villa Cuenca). `IntroComicModal.tsx` contiene guion, temporización y arte Canvas antiguo; `TownEntranceScene.tsx` contiene autobús y llegada. Conservar historia, humor y continuidad de personajes, modernizar sprites, escenarios, composición, animación y efectos. Presentar storyboard y pruebas visuales antes de sustituir arte. No modificar la intro visual sin aprobación.
 - Pendiente: comprobar lectura de globos, trayecto final de Don Paco, disparo de frases y partida nueva en navegador.
 
 ## 6. Protocolo de pruebas
@@ -647,3 +647,9 @@ Revisión de extracción, HUD y H2O TV, junto con pruebas de regresión de prota
 
 ## 7 de diciembre · Conservación del agua y recuperación tras sequía
 El creador autoriza resolver la extracción sin disponibilidad real. Presupuesto común por paso de simulación: operador, transportistas y extracción pasiva, en ese orden; todas las tomas limitadas al saldo. Los depósitos reciben exclusivamente el flujo pasivo efectivo y las entregas previamente recogidas; el HUD muestra el caudal efectivo, se suprimen recogida, sonido y pose de trabajo del operador si no hay agua y los transportistas esperan sin pose de toma. La lluvia conserva su recarga original (0,38 puntos porcentuales/s) y habilita de nuevo la extracción en el siguiente paso. Se mantiene la capacidad de 50.000 L, costes, desbloqueos, guardados, proporciones de distribución y clima. La maquinaria reacciona al agua disponible incluso por debajo de 2%; el umbral artístico de cauce seco y fauna no cambia. 103 pruebas de juego, 3 de guardado, TypeScript y build correctos; cuatro casos nuevos de saldo compartido, sequía, recarga y espera. No se ha verificado una partida en PC, ni se garantiza recuperación económica completa bajo todas las combinaciones de crisis; revisar balance posteriormente. Próximo: diagnosticar balance de producción, refrigeración y recuperación, sin rehacer arte aprobado.
+
+
+## Traspaso de dirección solicitado por el creador
+Se consolida TRASPASO-IA.md como entrada operativa, se reconcilian encabezados y comandos obsoletos, se explicita el orden de diagnóstico y se amplía el inventario protegido con 27 recursos aprobados de extracción, HUD/TV, árboles y herrería. No cambia código, arte, economía ni guardados. Las pruebas del corte funcional siguen siendo 103 + 3; la verificación documental y de huellas se registra separadamente.
+
+Verificación de este traspaso: 103/103 pruebas del juego, incluida la comparación de dimensiones y huellas de los 78 recursos catalogados; 3/3 pruebas de guardado. No se ejecutó una nueva prueba audiovisual física ni se modificó código.
