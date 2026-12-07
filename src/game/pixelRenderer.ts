@@ -2776,7 +2776,7 @@ export class PixelSceneRenderer {
     ctx.fillStyle = '#64748b';
     if (horiz) ctx.fillRect(x, y - halfOut, len, 1);
     else ctx.fillRect(x - halfOut, y, 1, len);
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = '#b08a51';
     for (let d = 6; d + 2 <= len; d += 18) {
       if (horiz) ctx.fillRect(x + d, y - halfOut, 2, outer);
       else ctx.fillRect(x - halfOut, y + d, outer, 2);
@@ -3300,6 +3300,15 @@ export class PixelSceneRenderer {
     if (u.turbine >= 1) {
       const tx = 245;
       const ty = 241;
+      if(this.conceptArt.hydroTurbine(ctx,this.blinkTimer,u.turbine)){
+        // Level markers are kept on the housing, not the ground.
+        const lights = 1 + Math.floor((u.turbine - 1) / 2);
+        for(let i=0;i<lights;i++){
+          ctx.fillStyle = Math.floor(this.blinkTimer*4+i)%3===0 ? '#e4f6d1' : '#278c9b';
+          ctx.fillRect(tx+5+i*3,ty+34,2,1);
+        }
+        if(u.turbine>=7){ctx.fillStyle='#d8b16a';ctx.fillRect(tx+3,ty+32,2,2);ctx.fillRect(tx+41,ty+32,2,2);}
+      }else{
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(tx + 2, ty + 2, 46, 40);
       ctx.fillStyle = u.turbine >= 5 ? '#334155' : '#1e293b';
@@ -3379,6 +3388,7 @@ export class PixelSceneRenderer {
           ctx.fillStyle = '#73eff7';
           ctx.fillRect(tx + 22, ty + 12, 2, 2);
         }
+      }
       }
     }
 
@@ -3622,7 +3632,23 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const hLvl = Math.max(1, u.harvest || 1);
 
-    if (u.pipe === 0) {
+    if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl)) {
+      // Visual feedback only; keep the existing manual collection mechanics.
+      const wet = stats.riverHealthPct > 2;
+      if (wet && (manualPumping || this.pumpFlash > 0)) {
+        const phase = Math.floor(this.blinkTimer * 10) % 3;
+        ctx.fillStyle = '#73eff7';
+        ctx.fillRect(173, 265 + phase, 1, 2);
+        ctx.fillRect(171, 268, 3, 1);
+      }
+      for (let i = 1; i < Math.min(hLvl, 3); i++) {
+        const x = 207 + (i-1)*5;
+        ctx.fillStyle = '#594131';ctx.fillRect(x,263,4,5);
+        ctx.fillStyle = wet ? '#65b7bb' : '#6a5740';ctx.fillRect(x+1,263,2,1);
+      }
+      if(hLvl>=4){ctx.fillStyle='#788b8d';ctx.fillRect(211,253,3,8);}
+      if(hLvl>=5){ctx.fillStyle='#d4ab65';ctx.fillRect(211,253,3,1);}
+    } else if (u.pipe === 0) {
       ctx.fillStyle = '#7a444a';
       ctx.fillRect(162, 256, 16, 12);
       ctx.fillStyle = '#4d2b32';

@@ -187,3 +187,7 @@ El creador autoriza continuar tras ver la propuesta PNG de Villa Cuenca en equil
 
 ## 7 de diciembre · Árboles ornamentales
 El creador solicita continuar la producción de la dirección visual de Villa Cuenca ya mostrada. Tres PNG RGBA de 120×120, verde, floración rosa y sequía, recortados y centrados en la misma base, sin terreno incorporado. Mantener viento, degradación gradual, sombras, posición, huellas y oclusión existentes; sprites originales como respaldo mientras carga la nueva familia. 92 pruebas de juego, TypeScript y build correctos; inspección estática sobre fondo de terreno, no revisión jugable. Siguiente: propuesta visual de extracción y accesorios pendientes; sin cambiar economía ni mecánicas.
+
+
+## 7 de diciembre · Renovación de extracción aprobada
+El creador aprueba la propuesta inicial/automatizada. Tres PNG RGBA de producción: bomba manual, automática y turbina independiente. Se mantienen anclajes (190,269), (204,264) y (268,281), progresión de cosecha, tubería y turbina, acoples metálicos, señales por niveles, rotor animado y respuesta a extracción manual; bomba automática seca original como respaldo y estado de río agotado. No cambian caudal, desbloqueos, geometría, guardados ni economía. 93 pruebas de juego, TypeScript y build correctos; revisión jugable y de animación en PC pendiente. Siguiente: accesorios restantes e iconografía/H2O TV con propuesta PNG.

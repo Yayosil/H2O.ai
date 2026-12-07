@@ -986,7 +986,31 @@ export class ConceptArt {
     return true;
   }
 
+  manualPump(ctx: CanvasRenderingContext2D, health: number, level: number): boolean {
+    const h=level>=4?34:level>=2?32:30;
+    return this.draw(ctx, 'extraction-manual', 190, 269, 54, h);
+  }
+
+  hydroTurbine(ctx: CanvasRenderingContext2D, time=0, level=1): boolean {
+    if(!this.draw(ctx, 'extraction-turbine', 268, 281, 46, 40))return false;
+    const img=this.get('extraction-turbine');
+    if(!img||time===0)return true;
+    const factor=Math.min(46/img.naturalWidth,40/img.naturalHeight);
+    const w=Math.round(img.naturalWidth*factor),h=Math.round(img.naturalHeight*factor);
+    const left=Math.round(268-w/2),top=281-h;
+    // Only the blades rotate, keeping the housing and physical base fixed.
+    const cx=w*.735,cy=h*.425;
+    ctx.save();
+    ctx.translate(left+cx,top+cy);
+    ctx.beginPath();ctx.arc(0,0,w*.16,0,Math.PI*2);ctx.clip();
+    ctx.rotate(time*(3+level*.5));
+    drawRaster(ctx,img,-cx,-cy,w,h);
+    ctx.restore();
+    return true;
+  }
+
   pumpStation(ctx: CanvasRenderingContext2D, health: number): boolean {
+    if(health>=.02 && this.draw(ctx, 'extraction-automatic', 204, 264, 36, 32))return true;
     return this.draw(ctx, health < .02 ? 'villa-pump-dry' : 'villa-pump-lush', 204, 264, 36, 32);
   }
 
