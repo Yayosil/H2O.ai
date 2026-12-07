@@ -1147,7 +1147,12 @@ export class ConceptArt {
   // El umbral de pérdida de hojas varía con una semilla estable, no por frame.
   tree(ctx: CanvasRenderingContext2D, x: number, baseY: number, width: number,
     riverPct: number, pink=false, time=0, wind=1): boolean {
-    const green=this.get(pink?'tree-pink':'tree-lush'), dry=this.get('tree-dry');
+    // Load the complete family together to avoid changing one environmental state
+    // before its companion is available. Preserve original sprites as fallback.
+    const renewedGreen=this.get(pink?'tree-renewed-pink':'tree-renewed-lush');
+    const renewedDry=this.get('tree-renewed-dry');
+    const green=renewedGreen&&renewedDry?renewedGreen:this.get(pink?'tree-pink':'tree-lush');
+    const dry=renewedGreen&&renewedDry?renewedDry:this.get('tree-dry');
     if(!green||!dry)return false;
     const seed=terrainSeed(x,baseY,4), health=clamp01(riverPct);
     const threshold=.28+(seed%23)/100;

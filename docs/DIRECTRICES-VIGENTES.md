@@ -45,3 +45,7 @@ El creador aprueba el último suavizado. Se integra el candidato raster en main 
 
 ## 7 de diciembre · Terreno y vegetación, primera integración
 El creador autoriza continuar tras ver la propuesta PNG de Villa Cuenca en equilibrio y sequía y solicita verificar documentación en Git. Se activa el empedrado B (piedra menor) por defecto; `?ribera=clasica` recupera A. Se suaviza contraste de bordes, aumenta variedad determinista de escala y flores/arbustos, reduce repetición de grupos y redondea sombras de árboles, sin mover anclajes o alterar colisiones. Se reutilizan PNG de producción; nuevos atlas de árboles ornamentales y vegetación quedan pendientes de producción, no se declaran integrados. 91 pruebas, TypeScript y build correctos, revisión visual en PC pendiente. Prioridad siguiente: atlas ornamentales, accesorios restantes y extracción; preservar geometría y progresión.
+
+
+## 7 de diciembre · Árboles ornamentales
+El creador solicita continuar la producción de la dirección visual de Villa Cuenca ya mostrada. Tres PNG RGBA de 120×120, verde, floración rosa y sequía, recortados y centrados en la misma base, sin terreno incorporado. Mantener viento, degradación gradual, sombras, posición, huellas y oclusión existentes; sprites originales como respaldo mientras carga la nueva familia. 92 pruebas de juego, TypeScript y build correctos; inspección estática sobre fondo de terreno, no revisión jugable. Siguiente: propuesta visual de extracción y accesorios pendientes; sin cambiar economía ni mecánicas.
