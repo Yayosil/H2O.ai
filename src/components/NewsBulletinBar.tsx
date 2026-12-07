@@ -1,3 +1,4 @@
+import { broadcastFrame } from '../game/hudArt';
 import { useEffect, useRef } from 'react';
 import { BulletinItem } from '../game/newsBulletins';
 
@@ -44,6 +45,13 @@ export function NewsBulletinBar({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const useArt = canvas.closest('[data-h2o-hud="reboot"]') !== null;
+    const frames = new Map<string,HTMLImageElement>();
+    if(useArt) for(const name of ['tv-anchor','tv-anchor-talk','tv-celebrity','tv-celebrity-alt','tv-alert','tv-alert-alt']){
+      const img=new Image();img.src=import.meta.env.BASE_URL+'art/reboot/'+name+'.png';frames.set(name,img);
+    }
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let previousArtKey='';
     let rafId = 0;
     let tick = 0;
     let last = performance.now();
@@ -56,6 +64,26 @@ export function NewsBulletinBar({
         glitchTimerRef.current = Math.max(0, glitchTimerRef.current - dt);
       }
 
+      const motion = !reducedMotion.matches;
+      const art=frames.get(broadcastFrame(bulletin.tone,motion?tick:0));
+      if(art?.complete && art.naturalWidth){
+        const artKey=art.src+':'+Math.floor((motion?tick:0)*18);
+        if(artKey===previousArtKey){rafId=window.requestAnimationFrame(drawIcon);return;}
+        previousArtKey=artKey;
+        if(canvas.width!==96){canvas.width=96;canvas.height=72;}
+        ctx.imageSmoothingEnabled=false;
+        ctx.clearRect(0,0,96,72);
+        ctx.drawImage(art,0,0,96,72);
+        // A quiet moving scanline/LED instead of an aggressive full-screen flash.
+        ctx.fillStyle=bulletin.tone==='alerta'?'#e3a34d':'#8cd6d4';
+        ctx.globalAlpha=.12;
+        ctx.fillRect(0,Math.floor((motion?tick:0)*18)%72,96,1);
+        ctx.globalAlpha=1;
+        rafId=window.requestAnimationFrame(drawIcon);
+        return;
+      }
+      previousArtKey='';
+      if(canvas.width!==18){canvas.width=18;canvas.height=14;}
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 18, 14);
 

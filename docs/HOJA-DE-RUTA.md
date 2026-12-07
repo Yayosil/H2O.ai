@@ -30,7 +30,7 @@ Primeras referencias recibidas: ribera con marcador «RÍO · RECOGER» y aro de
 | 2 · P1 | Personajes legacy | Propuestas PNG para familia de Mateo, niños de la fuente y sombrillas de lluvia; poses y alturas naturales, anclajes y estados coherentes. | Aprobado e integrado; revisión PC pendiente |
 | 3 · P1 | Retrato del operador | Sustituir representación antigua por retrato basado en protagonista canónico (corbata roja, traje azul, goggles y peinado aprobados). | Aprobado e integrado; revisión PC pendiente |
 | 4 · P2 | Retratos y accesorios | Revisar densidad de Lucas, Solís y otros retratos; partículas, herramientas, objetos y primitivas ambientales; herrería por estados sin alterar huellas. | Retratos aprobados e integrados; accesorios y efectos pendientes |
-| 5 · P2 | Acabado UI | Revisar iconos 12×12 y ventana H2O TV, legibilidad y escalado; preservar HUD y minimapa evolutivo aprobados. | Pendiente |
+| 5 · P2 | Acabado UI | Iconos de producción y ventana H2O TV animada; preservar HUD y minimapa. | Aprobado e integrado; revisión PC pendiente |
 | 6 | Cierre visual | Revisión jugable de conjunto, guardados, anclajes, escalas por familia, clima, transiciones y regresiones; pruebas automatizadas. Registrar límites. | Pendiente |
 | 7 | Desarrollo jugable | Retomar progresión, balance, contenido y recorrido del jugador según diagnóstico posterior; no inventar mecánicas ni cambiar economía durante pulido visual. | Tras cierre visual |
 
@@ -195,3 +195,7 @@ El creador aprueba la propuesta inicial/automatizada. Tres PNG RGBA de producci�
 
 ## 7 de diciembre · Animación de extracción
 Autorizada la incorporación de movimiento sobre los sprites aprobados. Atlas de ocho poses de palanca (1248×136 RGBA), rotor de bomba y turbina con fase acumulada y velocidad dependiente del nivel y presión visual, desaceleración al perder caudal, tubería sincronizada y golpe mecánico por recogida real. Se conservan anclajes, geometría, economía, guardados y arte base, con respaldo seco anterior. Indicadores procedurales antiguos reservados al fallback. 95 pruebas de juego, 3 de guardado, TypeScript y build correctos; revisión audiovisual en PC pendiente. Próximo: propuestas PNG de accesorios e iconografía/H2O TV.
+
+
+## 7 de diciembre · Iconografía y H2O TV
+El creador aprueba la propuesta PNG de iconografía y televisor retro-premium. Se incorporan once PNG RGBA de 64×64 (reserva, capital, río, opinión positiva/negativa, manos, cubeta, carro y tres herramientas) y seis pantallas de 96×72, dos poses por tono de noticia: presentador corporativo, farándula y crisis. Se preservan los espacios, etiquetas, valores, control de cambio de boletín, temporizador, noticias, minimapa, estados de equipo no adquirido y edición clásica; iconos originales como respaldo de carga fallida. La animación respeta movimiento reducido en las pantallas nuevas y limita redibujos. 97 pruebas de juego, 3 de guardado, TypeScript y build correctos; revisión jugable en PC pendiente. Siguiente: cierre visual de conjunto, inventario de detalles legacy restantes y propuestas de accesorios únicamente donde se detecten carencias; no cambiar progresión sin diagnóstico.

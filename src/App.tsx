@@ -1,3 +1,4 @@
+import { hudIconPath } from './game/hudArt';
 import { resolveRasterViewport, visualPolish } from './game/render/rasterSampling';
 import { interfacePilot } from './game/interfacePilot';
 import { directionFromDelta } from './game/heroVisual';
@@ -611,6 +612,9 @@ const instrumentPixels: Record<string,string[]> = {
  angry:['...bbbbbb...','..brrrrrrb..','.brrrrrrrrb.','.bbrgrgbrb..','.brbrrbrrrb.','.brrrrrrrrb.','.brrbbbrrrb.','.brbrrrbrrb.','..brrrrrrb..','...bbbbbb...','............','............'],
 };
 function PixelInstrument({kind}:{kind:string}) {
+ const path=hudIconPath(kind);
+ const [failed,setFailed]=useState<string|undefined>();
+ if(path && failed!==path)return <img className="reboot-pixel-icon reboot-art-icon" src={import.meta.env.BASE_URL+path} alt="" aria-hidden="true" onError={()=>setFailed(path)}/>;
  const palette:Record<string,string>={b:'#42352a',w:'#fff0b7',c:'#60b9ba',a:'#27778b',g:'#e5b953',r:'#d96b49'};
  return <svg className="reboot-pixel-icon" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">{instrumentPixels[kind].flatMap((row,y)=>[...row].map((c,x)=>c==='.'?null:<rect key={y*12+x} x={x} y={y} width="1" height="1" fill={palette[c]}/>))}</svg>;
 }
