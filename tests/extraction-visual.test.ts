@@ -24,7 +24,8 @@ test('La carrera usa las ocho poses y vuelve al reposo',()=>{
  assert.equal(png.readUInt32BE(16),1248);assert.equal(png.readUInt32BE(20),136);
 });
 test('La presión visual cae sin saltos y se detiene en sequía',()=>{
- assert.equal(extractionPressure(.02,100),0);
+ assert.equal(extractionPressure(0,100),0);
+ assert.ok(extractionPressure(.02,100)>0);
  assert.equal(extractionPressure(1,0),0);
  assert.equal(extractionPressure(1,100),1);
  assert.ok(extractionPressure(.1,100)<1);

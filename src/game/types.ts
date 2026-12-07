@@ -1152,7 +1152,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
 
   // Lv 1-5 extraction is 100% manual: 0 passive water until `pipe >= 1` is purchased
   const basePassiveLiters = u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0;
-  const litersPerSec = basePassiveLiters * aquiferMult * prestigeMultiplier;
+  const nominalLitersPerSec = basePassiveLiters * aquiferMult * prestigeMultiplier;
 
   const fallbackRiverPct = Math.max(
     0,
@@ -1162,6 +1162,8 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     0,
     Math.min(100, typeof state.riverWaterPct === 'number' ? state.riverWaterPct : fallbackRiverPct)
   );
+
+  const litersPerSec = riverHealthPct > 0 ? nominalLitersPerSec : 0;
 
   let rawEnvPenalty = 0;
   if (riverHealthPct < 60) {

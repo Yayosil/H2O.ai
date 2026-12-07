@@ -1,3 +1,4 @@
+import { availableRiverWater, takeRiverWater, riverAfterStep } from './game/riverBudget';
 import { hudIconPath } from './game/hudArt';
 import { resolveRasterViewport, visualPolish } from './game/render/rasterSampling';
 import { interfacePilot } from './game/interfacePilot';
@@ -757,6 +758,7 @@ export default function App() {
   });
 
   const pumpPulseAccumRef = useRef(0);
+  const actualPassiveRateRef = useRef<number | null>(null);
   const deliverPulseAccumRef = useRef(0);
   const serverFxAccumRef = useRef(0);
   const fullNoticeAccumRef = useRef(0);
@@ -1847,6 +1849,7 @@ export default function App() {
       // 3. Physical River-to-Server Water Hauling Loop
       let manualPumping = false;
       let extraLiters = 0;
+      let remainingRiverLiters = availableRiverWater(stats.riverHealthPct, PRESTIGE_LITERS_GOAL);
       let nextCarried = Math.min(stats.carryCapacity, cur.carriedWater);
       let deliveryMoneyBonus = 0;
       let manualOpinionDelta = 0;
@@ -1857,7 +1860,14 @@ export default function App() {
 
       // 3A. At River: scoop into carriedWater
       if (zone === 'pump') {
-        if (nextCarried < stats.carryCapacity) {
+        if (remainingRiverLiters <= 0 && nextCarried < stats.carryCapacity) {
+          pumpPulseAccumRef.current = 0;
+          fullNoticeAccumRef.current += dt;
+          if (fullNoticeAccumRef.current >= 1.25) {
+            fullNoticeAccumRef.current=0;
+            spawnPopup(av.x-22,av.y-18,'RÍO SECO · ESPERA LA LLUVIA','#d6ad72');
+          }
+        } else if (nextCarried < stats.carryCapacity) {
           manualPumping = true;
           av.working = true;
           const interval = k.space ? 0.25 : 0.48;
@@ -1865,8 +1875,9 @@ export default function App() {
           if (pumpPulseAccumRef.current >= interval) {
             pumpPulseAccumRef.current = 0;
             const spaceLeft = stats.carryCapacity - nextCarried;
-            const scooped = Math.min(spaceLeft, stats.pumpPerClick);
+            const scooped = takeRiverWater(remainingRiverLiters,Math.min(spaceLeft, stats.pumpPerClick));
             if (scooped > 0) {
+              remainingRiverLiters -= scooped;
               nextCarried += scooped;
               extraLiters += scooped;
               retroAudio.playWaterBubble();
@@ -1875,7 +1886,7 @@ export default function App() {
               spawnPopup(
                 av.x - 14,
                 av.y - 18,
-                `+${Math.round(scooped)}L (${Math.round(nextCarried)}/${stats.carryCapacity})`,
+                `+${(scooped<1?Number(scooped.toFixed(2)):Math.round(scooped))}L (${Math.round(nextCarried)}/${stats.carryCapacity})`,
                 '#73eff7'
               );
             }
@@ -1988,8 +1999,6 @@ export default function App() {
         }
       }
 
-      const availableRiverLiters =
-        ((cur.riverWaterPct ?? stats.riverHealthPct) / 100) * PRESTIGE_LITERS_GOAL;
 
       const stepHaulerToward = (
         h: HaulerEntity,
@@ -2038,9 +2047,9 @@ export default function App() {
           h.facing = 'left';
           h.scoopTimer -= dt;
           if (h.scoopTimer <= 0) {
-            const avail = Math.max(0, availableRiverLiters - extraLiters);
-            const scooped = Math.min(specs.carryLiters, avail);
-            if (scooped > 0.1) {
+            const scooped = takeRiverWater(remainingRiverLiters,specs.carryLiters);
+            if (scooped > 0) {
+              remainingRiverLiters -= scooped;
               h.carriedLiters = scooped;
               extraLiters += scooped;
               h.phase = 'to_plot';
@@ -2174,7 +2183,9 @@ export default function App() {
       }
 
       // 5. Update all 10 Plots independently (with slow early heating & per-plot upgrades)
-      const passiveLiters = stats.litersPerSec * dt;
+      const passiveLiters = takeRiverWater(remainingRiverLiters,stats.litersPerSec * dt);
+      remainingRiverLiters -= passiveLiters;
+      actualPassiveRateRef.current = dt>0 ? passiveLiters/dt : 0;
       const totalLitersGained = passiveLiters + extraLiters;
       const attackPenaltyMult = Math.max(0.35, 1 - attackingNow * 0.14);
       const moneyGained =
@@ -2210,13 +2221,12 @@ export default function App() {
         }
       }
 
-      const riverUsedPct = (totalLitersGained / PRESTIGE_LITERS_GOAL) * 100;
       const riverRainGainPct =
         nextWeather.kind === 'rain' ? RAIN_RECHARGE_PCT_PER_SEC * dt : 0;
       // Congelar solo el caudal, no la producción, ni el clima ni el reloj.
       const nextRiverPct = import.meta.env.DEV&&devRef.current.freezeRiver
         ? (cur.riverWaterPct ?? stats.riverHealthPct)
-        : Math.max(0,Math.min(100,(cur.riverWaterPct ?? stats.riverHealthPct)-riverUsedPct+riverRainGainPct));
+        : riverAfterStep(remainingRiverLiters,riverRainGainPct,PRESTIGE_LITERS_GOAL);
 
       if (nextWeather.kind === 'rain' && nextRiverPct < 99.8 && !(import.meta.env.DEV&&devRef.current.freezeRiver)) {
         rainPopupAccumRef.current += dt;
@@ -2242,7 +2252,7 @@ export default function App() {
         const ps = stats.plotStats[cfg.id];
         const passivePerPlotPct =
           cur.upgrades.pipe > 0
-            ? ((stats.litersPerSec / builtCount) / ps.tankCapacityLiters) * 35 * dt
+            ? ((passiveLiters / builtCount) / ps.tankCapacityLiters) * 35
             : 0;
         const wGain = passivePerPlotPct + (plotWaterDeliveries[cfg.id] ?? 0);
         const hCool = plotHeatCoolings[cfg.id] ?? 0;
@@ -2417,10 +2427,11 @@ export default function App() {
       const selectedPlotId =
         hubContextRef.current?.mode === 'plot' ? hubContextRef.current.plotId : null;
       const lockPacoIdle = !nextState.mission?.step3PacoTour;
+      const renderStats = {...stats, riverHealthPct: nextRiverPct, litersPerSec: dt>0 ? passiveLiters/dt : 0};
       renderer.update(
         dt,
         nextState,
-        stats,
+        renderStats,
         av,
         manualPumping,
         insets,
@@ -2446,7 +2457,7 @@ export default function App() {
           renderer.render(
             ctx,
             nextState,
-            stats,
+            renderStats,
             popupsRef.current,
             upgradeEffectsRef.current,
             av,
@@ -2485,6 +2496,7 @@ export default function App() {
   }, [screen, spawnPopup, performClearObstacle]);
 
   const stats = useMemo(() => computeDerivedStats(gameState), [gameState]);
+  const displayedPassiveRate = Math.min(stats.litersPerSec, actualPassiveRateRef.current ?? stats.litersPerSec);
   useEffect(()=>{
     const playing=screen==='PLAYING'&&!showOptionsModal&&!showResetModal&&!tourActive&&!pilotArrival;
     retroAudio.setAmbientProfile(playing?ambientProfile(activeZone,gameState.weather?.kind==='rain',stats.riverHealthPct,activePlotId?gameState.plots[activePlotId]:undefined):{kind:'quiet',frequency:130,volume:0});
@@ -3254,7 +3266,7 @@ export default function App() {
             {/* Isolated conceptual HUD candidate: real values, no changes to game rules. */}
             <div className="reboot-instruments">
               <section className="reboot-resources" aria-label="Recursos">
-                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>RESERVA DE AGUA</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>+{formatNum(stats.litersPerSec)} L/s</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>RESERVA DE AGUA</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>+{formatNum(displayedPassiveRate)} L/s</span></div></div>
                 <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>CAPITAL</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
               </section>
               <section className="reboot-field" aria-label="Estado del entorno">
@@ -3273,7 +3285,7 @@ export default function App() {
                   {formatNum(gameState.liters)} L
                 </div>
                 <div className="text-xs text-[#7b8fa8] tabular-nums leading-none mt-0.5 truncate">
-                  +{formatNum(stats.litersPerSec)} L/s
+                  +{formatNum(displayedPassiveRate)} L/s
                 </div>
               </div>
 

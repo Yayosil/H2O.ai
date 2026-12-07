@@ -2817,7 +2817,7 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const flowShift = Math.floor(this.pipeOffset);
     const dashCol = this.pumpFlash > 0 ? '#ffffff' : '#73eff7';
-    const waterFlow = this.extractionPressure > .01 && riverPct > .02;
+    const waterFlow = this.extractionPressure > .01 && riverPct > 0;
 
     if (u.pipe > 0) {
       // Main distribution spine from River -> North Row (y=142) & South Row (y=322)
@@ -3641,7 +3641,7 @@ export class PixelSceneRenderer {
     if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl, this.pumpFlash, this.pumpStrokeDuration)) {
       // Visual feedback only; keep the existing manual collection mechanics.
       const wet = stats.riverHealthPct > 2;
-      if (wet && this.pumpFlash > 0) {
+      if (this.pumpFlash > 0) {
         const phase = Math.min(2, Math.floor((1-this.pumpFlash/this.pumpStrokeDuration)*3));
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(173, 265 + phase, 1, 2);
@@ -4913,7 +4913,7 @@ export class PixelSceneRenderer {
     for (const h of haulers) {
       const tank = state.plots[h.plotId]?.tankLevel ?? 0;
       if (tank <= 0) continue;
-      if (this.conceptArt.hauler(ctx, h, tank, riverPct > .02)) continue;
+      if (this.conceptArt.hauler(ctx, h, tank, riverPct > 0)) continue;
       const hx = Math.round(h.x);
       const hy = Math.round(h.y);
       const dir = h.facing === 'right' ? 1 : -1;
@@ -4982,7 +4982,7 @@ export class PixelSceneRenderer {
         }
       }
 
-      if (h.phase === 'scooping' && riverPct > .02 && Math.floor(this.blinkTimer * 10) % 2 === 0) {
+      if (h.phase === 'scooping' && riverPct > 0 && Math.floor(this.blinkTimer * 10) % 2 === 0) {
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(hx - 1, hy - 14, 2, 2);
       }

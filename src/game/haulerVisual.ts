@@ -54,7 +54,7 @@ export function getHaulerVisual(h: HaulerEntity, level = 1, riverWet = true) {
     ? WALK_CYCLE[Math.floor(h.animTime * (level === 3 ? 13 : 10)) % 4]
     : Math.floor(h.animTime * (level === 4 ? 12 : level === 5 ? 15 : 6)) % 2;
   // The wet intake art has a baked splash; use the dry crouch when the river is visually dry.
-  const frame = h.phase === 'scooping' ? (jumping && !riverWet ? 0 : columns - 1)
+  const frame = h.phase === 'scooping' ? (!riverWet ? 0 : columns - 1)
     : (h.carriedLiters > 0.1 ? columns : 0) + stride;
   const blend = marker ? 1 - Math.max(0, marker.remaining) / returnBlend : 1;
   return {

@@ -1020,7 +1020,7 @@ export class ConceptArt {
   }
 
   pumpStation(ctx: CanvasRenderingContext2D, health: number, angle=0, pressure=1): boolean {
-    if(health>.02 && this.draw(ctx,'extraction-automatic',204,264,36,32)){
+    if(health>0 && this.draw(ctx,'extraction-automatic',204,264,36,32)){
       this.rotor(ctx,'extraction-automatic',204,264,36,32,.713,.49,.115,angle);
       if(angle && pressure>0){
         this.rotor(ctx,'extraction-automatic',204,264,36,32,.244,.133,.052,Math.sin(angle)*.12);
@@ -1029,7 +1029,7 @@ export class ConceptArt {
       }
       return true;
     }
-    return this.draw(ctx,health<=.02?'villa-pump-dry':'villa-pump-lush',204,264,36,32);
+    return this.draw(ctx,health<=0?'villa-pump-dry':'villa-pump-lush',204,264,36,32);
   }
 
   hauler(ctx: CanvasRenderingContext2D, h: HaulerEntity, level: number, riverWet = true): boolean {
