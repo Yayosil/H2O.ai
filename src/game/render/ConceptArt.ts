@@ -1,3 +1,4 @@
+import { manualStrokeFrame } from '../extractionVisual';
 import { drawRaster, drawIsolatedRaster, snapArtCoordinate } from './rasterSampling';
 import { npcRect, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
 import { getHeroPose, type HeroPose } from '../heroVisual';
@@ -986,32 +987,49 @@ export class ConceptArt {
     return true;
   }
 
-  manualPump(ctx: CanvasRenderingContext2D, health: number, level: number): boolean {
+  manualPump(ctx: CanvasRenderingContext2D, health: number, level: number, stroke=0): boolean {
     const h=level>=4?34:level>=2?32:30;
+    const frame=manualStrokeFrame(stroke);
+    const sheet=frame ? this.get('extraction-manual-motion') : undefined;
+    if(sheet?.naturalWidth===1248 && sheet.naturalHeight===136){
+      const w=Math.round(156*h/136);
+      drawIsolatedRaster(ctx,sheet,frame*156,0,156,136,Math.round(190-w/2),269-h,w,h);
+      return true;
+    }
     return this.draw(ctx, 'extraction-manual', 190, 269, 54, h);
   }
 
-  hydroTurbine(ctx: CanvasRenderingContext2D, time=0, level=1): boolean {
-    if(!this.draw(ctx, 'extraction-turbine', 268, 281, 46, 40))return false;
-    const img=this.get('extraction-turbine');
-    if(!img||time===0)return true;
-    const factor=Math.min(46/img.naturalWidth,40/img.naturalHeight);
+  private rotor(ctx: CanvasRenderingContext2D, name: string, x: number, y: number,
+    width: number, height: number, cxRatio: number, cyRatio: number, radiusRatio: number, angle: number): void {
+    const img=this.get(name);
+    if(!img||!angle)return;
+    const factor=Math.min(width/img.naturalWidth,height/img.naturalHeight);
     const w=Math.round(img.naturalWidth*factor),h=Math.round(img.naturalHeight*factor);
-    const left=Math.round(268-w/2),top=281-h;
-    // Only the blades rotate, keeping the housing and physical base fixed.
-    const cx=w*.735,cy=h*.425;
-    ctx.save();
-    ctx.translate(left+cx,top+cy);
-    ctx.beginPath();ctx.arc(0,0,w*.16,0,Math.PI*2);ctx.clip();
-    ctx.rotate(time*(3+level*.5));
-    drawRaster(ctx,img,-cx,-cy,w,h);
+    const left=Math.round(x-w/2),top=y-h;
+    const cx=w*cxRatio,cy=h*cyRatio;
+    ctx.save();ctx.translate(left+cx,top+cy);
+    ctx.beginPath();ctx.arc(0,0,w*radiusRatio,0,Math.PI*2);ctx.clip();
+    ctx.rotate(angle);drawRaster(ctx,img,-cx,-cy,w,h);
     ctx.restore();
+  }
+
+  hydroTurbine(ctx: CanvasRenderingContext2D, angle=0, _level=1): boolean {
+    if(!this.draw(ctx,'extraction-turbine',268,281,46,40))return false;
+    this.rotor(ctx,'extraction-turbine',268,281,46,40,.744,.426,.19,angle);
     return true;
   }
 
-  pumpStation(ctx: CanvasRenderingContext2D, health: number): boolean {
-    if(health>=.02 && this.draw(ctx, 'extraction-automatic', 204, 264, 36, 32))return true;
-    return this.draw(ctx, health < .02 ? 'villa-pump-dry' : 'villa-pump-lush', 204, 264, 36, 32);
+  pumpStation(ctx: CanvasRenderingContext2D, health: number, angle=0, pressure=1): boolean {
+    if(health>=.02 && this.draw(ctx,'extraction-automatic',204,264,36,32)){
+      this.rotor(ctx,'extraction-automatic',204,264,36,32,.713,.49,.115,angle);
+      if(angle && pressure>0){
+        this.rotor(ctx,'extraction-automatic',204,264,36,32,.244,.133,.052,Math.sin(angle)*.12);
+        ctx.fillStyle='rgba(143,235,255,0.7)';
+        ctx.fillRect(189,245+Math.floor((angle*2)%4),1,1);
+      }
+      return true;
+    }
+    return this.draw(ctx,health<.02?'villa-pump-dry':'villa-pump-lush',204,264,36,32);
   }
 
   hauler(ctx: CanvasRenderingContext2D, h: HaulerEntity, level: number, riverWet = true): boolean {

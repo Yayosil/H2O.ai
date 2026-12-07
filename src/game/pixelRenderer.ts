@@ -1,3 +1,4 @@
+import { extractionPressure, easeExtraction } from './extractionVisual';
 import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
 import { serverFootprint, serverSignal } from './serverOperations';
 import { interfacePilot } from './interfacePilot';
@@ -835,6 +836,9 @@ export class PixelSceneRenderer {
     },
   ];
   private pipeOffset = 0;
+  private extractionPressure = 0;
+  private pumpAngle = 0;
+  private turbineAngle = 0;
   private blinkTimer = 0;
   private pumpFlash = 0;
   private shakeTimer = 0;
@@ -945,11 +949,11 @@ export class PixelSceneRenderer {
     const riverPct = stats.riverHealthPct / 100;
     this.updateGroundContact(dt,state,avatar,riverPct,weather);
 
-    if (isActivelyPumping) {
-      const pumpSpeed =
-        (this.pumpFlash > 0 || manualPumping ? 52 : 20) + Math.min(48, stats.litersPerSec / 6);
-      this.pipeOffset = (this.pipeOffset + dt * pumpSpeed) % 1000;
-    }
+    const pressureTarget = extractionPressure(riverPct, stats.litersPerSec);
+    this.extractionPressure = easeExtraction(this.extractionPressure, pressureTarget, dt);
+    this.pumpAngle = (this.pumpAngle + dt * (2 + state.upgrades.pipe * .25) * this.extractionPressure) % (Math.PI*2);
+    this.turbineAngle = (this.turbineAngle + dt * (3 + state.upgrades.turbine * .5) * this.extractionPressure) % (Math.PI*2);
+    this.pipeOffset = (this.pipeOffset + dt * (20 + Math.min(48, stats.litersPerSec / 6)) * this.extractionPressure) % 1000;
 
     // Boots speed trail & Gloves hydraulic work sparks
     const bootsLvl = state.upgrades.boots;
@@ -2811,7 +2815,7 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const flowShift = Math.floor(this.pipeOffset);
     const dashCol = this.pumpFlash > 0 ? '#ffffff' : '#73eff7';
-    const waterFlow = isActivelyPumping && riverPct > 0.02;
+    const waterFlow = this.extractionPressure > .01 && riverPct > .02;
 
     if (u.pipe > 0) {
       // Main distribution spine from River -> North Row (y=142) & South Row (y=322)
@@ -2857,7 +2861,7 @@ export class PixelSceneRenderer {
 
     // Turbine return manifold
     if (u.turbine >= 1) {
-      this.drawPipeSegment(ctx, 268, 260, 298, 260, true, '#73eff7', '#ffffff', flowShift);
+      this.drawPipeSegment(ctx, 268, 260, 298, 260, waterFlow, '#73eff7', '#ffffff', flowShift);
     }
 
     // Tears cryo line feeding Plot #1 (and Plot #6 at Lv 6+)
@@ -3300,7 +3304,7 @@ export class PixelSceneRenderer {
     if (u.turbine >= 1) {
       const tx = 245;
       const ty = 241;
-      if(this.conceptArt.hydroTurbine(ctx,this.blinkTimer,u.turbine)){
+      if(this.conceptArt.hydroTurbine(ctx,this.turbineAngle,u.turbine)){
         // Level markers are kept on the housing, not the ground.
         const lights = 1 + Math.floor((u.turbine - 1) / 2);
         for(let i=0;i<lights;i++){
@@ -3632,7 +3636,7 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const hLvl = Math.max(1, u.harvest || 1);
 
-    if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl)) {
+    if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl, this.pumpFlash)) {
       // Visual feedback only; keep the existing manual collection mechanics.
       const wet = stats.riverHealthPct > 2;
       if (wet && (manualPumping || this.pumpFlash > 0)) {
@@ -3721,7 +3725,7 @@ export class PixelSceneRenderer {
     } else {
       // Automated Pipe Station — scales visually across pipe Lv.1..15
       const pLvl = u.pipe;
-      if (!this.conceptArt.pumpStation(ctx, stats.riverHealthPct / 100)) {
+      if (!this.conceptArt.pumpStation(ctx, stats.riverHealthPct / 100, this.pumpAngle, this.extractionPressure)) {
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(193, 243, pLvl >= 7 ? 30 : 26, pLvl >= 10 ? 22 : 20);
         ctx.fillStyle = pLvl >= 10 ? '#334155' : '#1e293b';
@@ -3729,7 +3733,6 @@ export class PixelSceneRenderer {
         ctx.fillStyle = pLvl >= 13 ? '#73eff7' : '#22d3ee';
         ctx.fillRect(195, 245, 18, 6);
 
-      }
       if (pLvl >= 2) {
         // Copper intake collar & pressure gauge
         ctx.fillStyle = '#d97706';
@@ -3775,6 +3778,7 @@ export class PixelSceneRenderer {
       ctx.fillRect(pLvl >= 7 ? 223 : 219, lvY, 3, 12);
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(pLvl >= 7 ? 222 : 218, lvY, 5, 3);
+      }
     }
 
     if (state.upgrades.greenwash >= 3) {

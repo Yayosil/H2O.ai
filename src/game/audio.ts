@@ -157,6 +157,19 @@ class RetroAudioEngine {
     if (!ctx || !this.sfxGain) return;
 
     const now = ctx.currentTime;
+    // Short mechanical stroke, one per successful collection; no idle loop.
+    const stroke = ctx.createOscillator();
+    const strokeGain = ctx.createGain();
+    stroke.type = 'triangle';
+    stroke.frequency.setValueAtTime(145, now);
+    stroke.frequency.exponentialRampToValueAtTime(65, now + .08);
+    strokeGain.gain.setValueAtTime(.045, now);
+    strokeGain.gain.exponentialRampToValueAtTime(.001, now + .09);
+    stroke.connect(strokeGain);
+    strokeGain.connect(this.sfxGain);
+    stroke.start(now);
+    stroke.stop(now + .1);
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const baseFreq = 260 + Math.random() * 90;

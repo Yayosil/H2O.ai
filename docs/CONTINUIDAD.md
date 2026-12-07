@@ -631,3 +631,7 @@ El creador solicita continuar la producción de la dirección visual de Villa Cu
 
 ## 7 de diciembre · Renovación de extracción aprobada
 El creador aprueba la propuesta inicial/automatizada. Tres PNG RGBA de producción: bomba manual, automática y turbina independiente. Se mantienen anclajes (190,269), (204,264) y (268,281), progresión de cosecha, tubería y turbina, acoples metálicos, señales por niveles, rotor animado y respuesta a extracción manual; bomba automática seca original como respaldo y estado de río agotado. No cambian caudal, desbloqueos, geometría, guardados ni economía. 93 pruebas de juego, TypeScript y build correctos; revisión jugable y de animación en PC pendiente. Siguiente: accesorios restantes e iconografía/H2O TV con propuesta PNG.
+
+
+## 7 de diciembre · Animación de extracción
+Autorizada la incorporación de movimiento sobre los sprites aprobados. Atlas de ocho poses de palanca (1248×136 RGBA), rotor de bomba y turbina con fase acumulada y velocidad dependiente del nivel y presión visual, desaceleración al perder caudal, tubería sincronizada y golpe mecánico por recogida real. Se conservan anclajes, geometría, economía, guardados y arte base, con respaldo seco anterior. Indicadores procedurales antiguos reservados al fallback. 95 pruebas de juego, 3 de guardado, TypeScript y build correctos; revisión audiovisual en PC pendiente. Próximo: propuestas PNG de accesorios e iconografía/H2O TV.

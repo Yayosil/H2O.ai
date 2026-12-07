@@ -15,3 +15,19 @@ test('Extracción mantiene destinos, anclajes y estado seco, sin alterar geometr
  assert.deepEqual(calls.map(c=>Number(c[2])+Number(c[4])),[269,269,264,264,281]);
  for(const name of ['manual','automatic','turbine'])assert.equal(readFileSync(new URL('../public/art/reboot/extraction-'+name+'.png',import.meta.url))[25],6);
 });
+
+import { manualStrokeFrame, extractionPressure, easeExtraction } from '../src/game/extractionVisual';
+test('La carrera usa las ocho poses y vuelve al reposo',()=>{
+ assert.deepEqual(Array.from({length:8},(_,i)=>manualStrokeFrame(.45*(1-(i+.1)/8))),[0,1,2,3,4,5,6,7]);
+ assert.equal(manualStrokeFrame(0),0);
+ const png=readFileSync(new URL('../public/art/reboot/extraction-manual-motion.png',import.meta.url));
+ assert.equal(png.readUInt32BE(16),1248);assert.equal(png.readUInt32BE(20),136);
+});
+test('La presión visual cae sin saltos y se detiene en sequía',()=>{
+ assert.equal(extractionPressure(.02,100),0);
+ assert.equal(extractionPressure(1,0),0);
+ assert.equal(extractionPressure(1,100),1);
+ assert.ok(extractionPressure(.1,100)<1);
+ const p=easeExtraction(1,0,.1);assert.ok(p>0&&p<1);
+ assert.equal(easeExtraction(p,0,5),0);
+});
