@@ -20,3 +20,10 @@ test('H2O TV: cada tono tiene dos poses válidas y una inicial estable',()=>{
   }
  }
 });
+import {broadcastCandidates} from '../src/game/hudArt';
+test('Si una pose no carga, se conserva otra del mismo canal antes del fallback antiguo',()=>{
+ for(const tone of ['satira','farandula','alerta'] as const){
+  assert.deepEqual(broadcastCandidates(tone,0),[broadcastFrame(tone,0),broadcastFrame(tone,.55)]);
+  assert.deepEqual(broadcastCandidates(tone,.55),[broadcastFrame(tone,.55),broadcastFrame(tone,0)]);
+ }
+});

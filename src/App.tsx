@@ -1870,7 +1870,7 @@ export default function App() {
               nextCarried += scooped;
               extraLiters += scooped;
               retroAudio.playWaterBubble();
-              renderer.triggerPumpEffect();
+              renderer.triggerPumpEffect(interval);
               renderer.triggerHeroWaterAction('scoop',av.x,av.y,206,264);
               spawnPopup(
                 av.x - 14,

@@ -8,3 +8,10 @@ export function broadcastFrame(tone: BulletinTone, tick: number): string {
   if(tone==='alerta') return Math.floor(Math.max(0,tick)*2)%2===0?'tv-alert':'tv-alert-alt';
   return Math.floor(Math.max(0,tick)*2.5)%2===0?'tv-anchor':'tv-anchor-talk';
 }
+
+export function broadcastCandidates(tone: BulletinTone,tick: number): string[] {
+  const preferred=broadcastFrame(tone,tick);
+  const first=broadcastFrame(tone,0);
+  const second=broadcastFrame(tone,.55);
+  return [preferred,preferred===first?second:first];
+}

@@ -1,4 +1,4 @@
-import { broadcastFrame } from '../game/hudArt';
+import { broadcastCandidates } from '../game/hudArt';
 import { useEffect, useRef } from 'react';
 import { BulletinItem } from '../game/newsBulletins';
 
@@ -65,7 +65,7 @@ export function NewsBulletinBar({
       }
 
       const motion = !reducedMotion.matches;
-      const art=frames.get(broadcastFrame(bulletin.tone,motion?tick:0));
+      const art=broadcastCandidates(bulletin.tone,motion?tick:0).map(name=>frames.get(name)).find(img=>img?.complete && img.naturalWidth>0);
       if(art?.complete && art.naturalWidth){
         const artKey=art.src+':'+Math.floor((motion?tick:0)*18);
         if(artKey===previousArtKey){rafId=window.requestAnimationFrame(drawIcon);return;}
@@ -87,8 +87,8 @@ export function NewsBulletinBar({
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 18, 14);
 
-      const blink = Math.floor(tick * 5) % 2 === 0;
-      const fastBlink = Math.floor(tick * 10) % 2 === 0;
+      const blink = motion && Math.floor(tick * 5) % 2 === 0;
+      const fastBlink = motion && Math.floor(tick * 10) % 2 === 0;
 
       // Retro TV / Studio Monitor frame (18x14)
       ctx.fillStyle = '#0f172a';
@@ -179,7 +179,7 @@ export function NewsBulletinBar({
       }
 
       // Brief TV static / digital glitch interference when message switches
-      if (glitchTimerRef.current > 0) {
+      if (motion && glitchTimerRef.current > 0) {
         const gt = Math.floor(tick * 45);
         ctx.fillStyle = gt % 2 === 0 ? 'rgba(115, 239, 247, 0.72)' : 'rgba(244, 114, 182, 0.72)';
         ctx.fillRect(1, 4 + (gt % 7), 16, 1);

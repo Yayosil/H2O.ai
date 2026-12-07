@@ -31,3 +31,11 @@ test('La presión visual cae sin saltos y se detiene en sequía',()=>{
  const p=easeExtraction(1,0,.1);assert.ok(p>0&&p<1);
  assert.equal(easeExtraction(p,0,5),0);
 });
+import {pumpStrokeDuration} from '../src/game/extractionVisual';
+test('Cada ritmo de recogida permite completar la palanca antes de otra pulsación',()=>{
+ for(const interval of [.25,.48]){
+  const duration=pumpStrokeDuration(interval);
+  assert.ok(duration<=interval);
+  assert.deepEqual(Array.from({length:8},(_,i)=>manualStrokeFrame(duration*(1-(i+.1)/8),duration)),[0,1,2,3,4,5,6,7]);
+ }
+});

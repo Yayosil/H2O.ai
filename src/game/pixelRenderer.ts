@@ -1,4 +1,4 @@
-import { extractionPressure, easeExtraction } from './extractionVisual';
+import { extractionPressure, easeExtraction, pumpStrokeDuration, PUMP_STROKE_SECONDS } from './extractionVisual';
 import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
 import { serverFootprint, serverSignal } from './serverOperations';
 import { interfacePilot } from './interfacePilot';
@@ -841,6 +841,7 @@ export class PixelSceneRenderer {
   private turbineAngle = 0;
   private blinkTimer = 0;
   private pumpFlash = 0;
+  private pumpStrokeDuration = PUMP_STROKE_SECONDS;
   private shakeTimer = 0;
   private waterfallSignTimer = 0;
   private readonly waterfallSignDuration = 8.5;
@@ -878,8 +879,9 @@ export class PixelSceneRenderer {
     this.snapCameraFocus(avatar.x, avatar.y, insets);
   }
 
-  public triggerPumpEffect(): void {
-    this.pumpFlash = 0.45;
+  public triggerPumpEffect(interval=PUMP_STROKE_SECONDS): void {
+    this.pumpStrokeDuration = pumpStrokeDuration(interval);
+    this.pumpFlash = this.pumpStrokeDuration;
   }
 
   public triggerShake(): void {
@@ -3636,11 +3638,11 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const hLvl = Math.max(1, u.harvest || 1);
 
-    if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl, this.pumpFlash)) {
+    if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl, this.pumpFlash, this.pumpStrokeDuration)) {
       // Visual feedback only; keep the existing manual collection mechanics.
       const wet = stats.riverHealthPct > 2;
-      if (wet && (manualPumping || this.pumpFlash > 0)) {
-        const phase = Math.floor(this.blinkTimer * 10) % 3;
+      if (wet && this.pumpFlash > 0) {
+        const phase = Math.min(2, Math.floor((1-this.pumpFlash/this.pumpStrokeDuration)*3));
         ctx.fillStyle = '#73eff7';
         ctx.fillRect(173, 265 + phase, 1, 2);
         ctx.fillRect(171, 268, 3, 1);
