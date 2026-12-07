@@ -786,18 +786,18 @@ export class ConceptArt {
     }
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const v=terrainSeed(x+i*19,y+j*17,1);
-      if(i+j>0&&(v%100)/100>.34+cluster*.48)continue;
+      if(i+j>0&&(v%100)/100>.22+cluster*.48)continue;
       const gx=x+(i+.27+(v%43)/100)*cw;
       const gy=y+(j+.62+((v>>>8)%27)/100)*ch;
       const threshold=.25+((v>>>14)%34)/100;
       const foliage=smoothstep(threshold-.14,threshold+.14,health);
-      const size=Math.max(4,Math.min(cw,7+(v%7)+cluster*3));
-      const isBush = v % 5 === 0 && !!bush && !!bushDry && cw >= 10 && ch >= 10;
-      const isFlower=!isBush&&v%9===0&&!!flower;
+      const size=Math.max(4,Math.min(cw,5+(v%9)+cluster*3));
+      const isBush = v % 4 === 0 && !!bush && !!bushDry && cw >= 10 && ch >= 10;
+      const isFlower=!isBush&&v%7===0&&!!flower;
       const wetSprite=isBush?bush!:isFlower?(v%2===0&&flowerRed?flowerRed:flower!):lush;
       const drySprite=isBush?bushDry!:dry;
-      const dh=Math.max(3,Math.min(ch-1,Math.round(size*.8)));
-      const dw=Math.max(3,Math.round(size));
+      const dh=Math.max(3,Math.min(ch-1,Math.round(size*(.65+((v>>>11)%25)/100))));
+      const dw=Math.max(3,Math.round(size*(.85+((v>>>19)%25)/100)));
       const windWave=Math.sin(time*(1.5+wind*.7)+gx*.08+gy*.04);
       const local=Math.sin(time*3.1+v%31)*.33;
       // La presión del paso se conserva brevemente y luego vuelve a cero.
@@ -1156,8 +1156,7 @@ export class ConceptArt {
     const maxH=Math.round(width*1.25);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.fillStyle='rgba(18,30,23,.22)';
-    ctx.fillRect(Math.round(x-width*.32),Math.round(baseY-2),Math.round(width*.64),4);
-    ctx.fillRect(Math.round(x-width*.20),Math.round(baseY+2),Math.round(width*.40),1);
+    ctx.beginPath();ctx.ellipse(x,baseY-1,width*.34,Math.max(2,width*.11),0,0,Math.PI*2);ctx.fill();
     const wave=Math.sin(time*(1.25+.4*wind)+x*.09+baseY*.05);
     const bend=(wave+.22*Math.sin(time*3.4+x*.17))*wind*(.3+foliage*1.35);
     const paint=(img:HTMLImageElement,alpha:number,sway:number)=>{

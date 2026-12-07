@@ -74,9 +74,14 @@ function roughPath(rects:readonly Rect[],margin=0):Path2D {
   return path;
 }
 
+/** Approved smaller cobblestones; retain an explicit comparison option. */
+export function resolvePolishedBank(search:string):boolean {
+  return new URLSearchParams(search).get('ribera') !== 'clasica';
+}
+
 export class TerrainArt {
-  readonly polishedBank = typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('ribera') === 'pulida';
+  readonly polishedBank = typeof window === 'undefined' ||
+    resolvePolishedBank(window.location.search);
 
   private atlas?:HTMLImageElement;
   private tiles?:HTMLCanvasElement[];
@@ -132,7 +137,7 @@ export class TerrainArt {
       for (const [mask, edge, material] of [
         [roads.dirt, roads.dirtEdge, dirt], [roads.stone, roads.stoneEdge, stone]
       ] as const) {
-        c.fillStyle = 'rgba(64,49,28,.39)';
+        c.fillStyle = 'rgba(83,64,39,.27)';
         c.fill(edge);
         c.save(); c.clip(mask); stamp(material);
         if (meadow === dry) {

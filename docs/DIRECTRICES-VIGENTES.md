@@ -21,7 +21,7 @@ Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHE
 
 ## Estado y prioridades
 - Elenco, trabajadores, protesta y fauna integrados; validación de ejecución de varias animaciones pendiente. No rehacer sin evidencia.
-- Ribera: A permanece predeterminada en el código, B se puede probar con ?ribera=pulida. Existe preferencia del creador por B; no consta cambio de valor predeterminado en los commits revisados. No alterar terreno en esta auditoría.
+- Ribera: B es predeterminada desde el 7 de diciembre; ?ribera=clasica permite comparar A. Geometría intacta.
 - Prólogo: siete capítulos ampliados, piloto cinematográfico, protagonista canónico y carretera predeterminados; ?intro=clasico para comparación. Revisión audiovisual real en PC completada; cinematográfica aceptada para esta fase. No modificar capítulos aprobados.
 - Menú corporativo: publicado en 186d26a sin vista in-game previa. Candidato pendiente de aprobación, no precedente para el HUD.
 - Pantallas de carga descartadas explícitamente: no crear ni simular espera.
@@ -41,3 +41,7 @@ La hoja de ruta activa de HOJA-DE-RUTA.md prevalece sobre prioridades histórica
 
 ## 6 de diciembre · Aprobación del suavizado
 El creador aprueba el último suavizado. Se integra el candidato raster en main y se activa por defecto; `?visual=nitido` restaura el perfil anterior, y el modo pixel_crisp mantiene su tratamiento estricto del mundo. No se modifican PNG ni jugabilidad. 87 pruebas de juego, TypeScript y build correctos; revisión en PC pendiente, sin repetir benchmark. Siguiente: propuestas PNG de familia de Mateo, niños de la fuente, sombrillas y retrato canónico del operador; no incorporar arte sin aprobación.
+
+
+## 7 de diciembre · Terreno y vegetación, primera integración
+El creador autoriza continuar tras ver la propuesta PNG de Villa Cuenca en equilibrio y sequía y solicita verificar documentación en Git. Se activa el empedrado B (piedra menor) por defecto; `?ribera=clasica` recupera A. Se suaviza contraste de bordes, aumenta variedad determinista de escala y flores/arbustos, reduce repetición de grupos y redondea sombras de árboles, sin mover anclajes o alterar colisiones. Se reutilizan PNG de producción; nuevos atlas de árboles ornamentales y vegetación quedan pendientes de producción, no se declaran integrados. 91 pruebas, TypeScript y build correctos, revisión visual en PC pendiente. Prioridad siguiente: atlas ornamentales, accesorios restantes y extracción; preservar geometría y progresión.
