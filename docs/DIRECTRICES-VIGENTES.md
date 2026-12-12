@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes · corte funcional b686418
 
+**Nivel 1 · Villa Cuenca.** Todo el escenario, habitantes, río y diez parcelas forman un único nivel de PC. Objetivo de al menos 120 minutos activos desde la llegada sin capital, sin contar prólogo, pausas ni ausencia. Extracción manual, industria, trabajadores, automatización, refrigeración, crisis ambiental y social, aproximadamente 75 % de mejoras por utilidad, agotamiento real y helicóptero como última compra y salida. Sin nivel 2. [Auditoría y propuesta](balance/README.md) sobre main 5b114d2. La nueva definición de alcance está vigente. Los números y el desenlace propuestos esperan aprobación.
+
 Este índice consolida, sin sustituir los registros históricos, AGENTS.md, COHERENCIA_VISUAL.md, ASSET_BASELINE.json, CONTINUIDAD.md, HOJA-DE-RUTA.md y los cuatro documentos H2O_* de diseño y producción. En caso de conflicto prevalece la última decisión explícita del creador; una propuesta o diagnóstico antiguo no equivale a aprobación.
 
 **Inicio obligatorio:** [TRASPASO-IA.md](TRASPASO-IA.md). Tras cerrar la corrección hídrica, la prioridad es diagnosticar balance, recuperación y refrigeración, sin cambios arbitrarios de valores. Las entradas históricas no revierten decisiones posteriores.

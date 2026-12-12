@@ -1,5 +1,7 @@
 # H2O.AI — Traspaso obligatorio de dirección y desarrollo
 
+**Nivel 1 · Villa Cuenca.** Todo el escenario, habitantes, río y diez parcelas forman un único nivel de PC. Objetivo de al menos 120 minutos activos desde la llegada sin capital, sin contar prólogo, pausas ni ausencia. Extracción manual, industria, trabajadores, automatización, refrigeración, crisis ambiental y social, aproximadamente 75 % de mejoras por utilidad, agotamiento real y helicóptero como última compra y salida. Sin nivel 2. [Auditoría y propuesta](balance/README.md) sobre main 5b114d2. La nueva definición de alcance está vigente. Los números y el desenlace propuestos esperan aprobación. Prioridad actual sobre las entradas anteriores: revisar la propuesta y, tras aprobación, contrastar tiempo activo, estrategias con menos compras y recuperación en piloto aislado. Ningún cambio económico autorizado todavía.
+
 **Corte funcional:** commit `b68641816245ab866f208ec69a58916e005ab334` de main. Esta guía no supone una nueva versión del juego. Identifica la situación al cerrar la corrección de conservación del agua, con 103 pruebas del juego y 3 de guardado superadas, TypeScript y build correctos. Confirmar el HEAD y las novedades posteriores antes de actuar.
 
 ## 1. Qué leer antes de tocar nada

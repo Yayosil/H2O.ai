@@ -1,5 +1,7 @@
 # H2O.AI — Guía de continuidad para desarrolladores e IA
 
+**Nivel 1 · Villa Cuenca.** Todo el escenario, habitantes, río y diez parcelas forman un único nivel de PC. Objetivo de al menos 120 minutos activos desde la llegada sin capital, sin contar prólogo, pausas ni ausencia. Extracción manual, industria, trabajadores, automatización, refrigeración, crisis ambiental y social, aproximadamente 75 % de mejoras por utilidad, agotamiento real y helicóptero como última compra y salida. Sin nivel 2. [Auditoría y propuesta](balance/README.md) sobre main 5b114d2. La nueva definición de alcance está vigente. Los números y el desenlace propuestos esperan aprobación. Se ejecutaron 273 escenarios dos veces con JSON idéntico. Siguen abiertos el tiempo activo humano, la necesidad de compras, la recuperación en sequía y la batería completa de aplicación. Sin cambios de juego ni guardados.
+
 **Alcance vigente de producción.** PC Windows, teclado y ratón. El objetivo es 60 FPS estables. Las menciones anteriores a emulación y ensayos en teléfonos son parte del historial y quedan fuera de la planificación actual.
 
 **Entrada operativa vigente:** [TRASPASO-IA.md](TRASPASO-IA.md), corte funcional b686418, rama `main` autorizada. Las secciones numeradas siguientes conservan el historial del rediseño; no son instrucciones actuales cuando contradicen decisiones posteriores.

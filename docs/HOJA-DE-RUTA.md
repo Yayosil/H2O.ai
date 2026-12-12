@@ -1,5 +1,7 @@
 # H2O.AI — Hoja de ruta activa · corte funcional b686418
 
+**Nivel 1 · Villa Cuenca.** Todo el escenario, habitantes, río y diez parcelas forman un único nivel de PC. Objetivo de al menos 120 minutos activos desde la llegada sin capital, sin contar prólogo, pausas ni ausencia. Extracción manual, industria, trabajadores, automatización, refrigeración, crisis ambiental y social, aproximadamente 75 % de mejoras por utilidad, agotamiento real y helicóptero como última compra y salida. Sin nivel 2. [Auditoría y propuesta](balance/README.md) sobre main 5b114d2. La nueva definición de alcance está vigente. Los números y el desenlace propuestos esperan aprobación. Prioridad actual sobre las entradas anteriores: revisar la propuesta y, tras aprobación, contrastar tiempo activo, estrategias con menos compras y recuperación en piloto aislado. Ningún cambio económico autorizado todavía.
+
 La fase cinematográfica está cerrada por decisión del creador. El pulido visual está integrado en sus bloques principales y la conservación del agua corregida. **Prioridad inmediata: diagnóstico de balance de jugabilidad, refrigeración y recuperación sin modificar valores.** Consultar [TRASPASO-IA.md](TRASPASO-IA.md). La revisión audiovisual en PC y la identificación de detalles legacy restantes continúan como pendientes; no reiniciar el diseño.
 
 ## Orden activo de continuación
