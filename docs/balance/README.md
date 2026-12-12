@@ -1,5 +1,7 @@
 # Villa Cuenca · Auditoría y propuesta del nivel 1
 
+**Revisión del acarreo.** [Propuesta C](protagonista.md) para priorizar al protagonista, revelar mejoras por nivel y ralentizar la automatización inicial. Banco de 20 casos estacionarios sobre 3365037. Se evalúa retirar la toma directa de la red. Sin eliminaciones ni cambios jugables autorizados. Validar reparto y duración antes de aplicar B o C.
+
 **Decisión pendiente de aprobación.** Base de main `5b114d21a3a6b79366e46a4755c1505fda7f8203`. El escenario completo, pueblo, habitantes, río y diez parcelas forman el primer nivel para PC Windows. El objetivo son al menos 120 minutos **activos**, excluyendo prólogo, pausas y ausencia. Se conserva el canon de Don Paco, el machete prestado, las dos matas y S1 gratuita. Ningún parámetro experimental está conectado a la aplicación.
 
 La llegada sin capital conduce al acarreo manual, infraestructura, contratación, refrigeración y automatización. El negocio debe financiar su expansión mientras crecen las protestas y desaparece el río. El objetivo es que distintas estrategias necesiten alrededor de tres cuartas partes de las mejoras para agotar el cauce y dispongan de capital para una última compra, un helicóptero. El nivel concluye al escapar. No se desarrolla la continuación.
