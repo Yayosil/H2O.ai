@@ -1150,10 +1150,10 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const scoopTable = [3, 3, 5, 8, 14, 20];
   const hLvl = Math.max(1, Math.min(5, u.harvest || 1));
   const rank = state.course?.level ?? 0;
-  const carryCapacity = Math.round(100 * Math.round((carryTable[hLvl] ?? 60) * (1 + 0.1 * u.gloves)) * (rank>=9?2.8:rank>=6?2:rank>=4?1.35:1)) / 100;
+  const carryCapacity = Math.round(100 * (rank ? (carryTable[hLvl] ?? 60) * (1 + .1*u.gloves) : Math.round((carryTable[hLvl] ?? 60) * (1 + .1*u.gloves))) * (rank>=9?2.8:rank>=6?2:rank>=4?1.35:1)) / 100;
   const baseScoop = scoopTable[hLvl] ?? 20;
 
-  const pumpPerClick = Math.round(baseScoop * manualPowerMult);
+  const pumpPerClick = rank ? baseScoop*(1+.1*u.gloves) : Math.round(baseScoop * manualPowerMult);
 
   // Lv 1-5 extraction is 100% manual: 0 passive water until `pipe >= 1` is purchased
   const basePassiveLiters = !rank && u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0;
@@ -1212,12 +1212,14 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     const coolingMitigation = Math.pow(0.84, cool);
     const activeFanCool = cool * 0.045 + (plot.water > 10 ? 0.03 : 0) + globalHeatAssist;
     const dryHeatBoost = plot.water <= 0.5 ? 0.55 + (hw - 1) * 0.08 : 0;
-    const plotNetHeatPerSec = grossHeatRate * coolingMitigation + dryHeatBoost - activeFanCool;
+    // The bucket can cover two sites. Add load until the larger industrial tiers.
+    const load = rank===2 ? .45 : rank===3 ? 1 : rank===4 ? .9 : rank===5 ? .55 : rank===6 ? .25 : 0;
+    const plotNetHeatPerSec = (grossHeatRate + load * (.93 + .12*(earlyHw-1))) * coolingMitigation + dryHeatBoost - activeFanCool;
 
     // Higher water consumption requiring manual hauling or salaried hauler NPCs
     const plotTierWaterFactor = 1 + (cfg.index - 1) * 0.08;
     const duty=rank ? .65+.35*Math.min(1,(cool+tank)/hw) : 1;
-    const baseDrainL = duty *
+    const baseDrainL = duty * (1 + load * 1.9) *
       (0.28 + (hw - 1) * 0.135 + (plot.heat / 100) * 0.19) * plotTierWaterFactor;
     const drainPctPerSec = (baseDrainL / tankCapacityLiters) * 100;
 

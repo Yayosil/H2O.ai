@@ -1134,7 +1134,7 @@ export class ConceptArt {
     ctx.fill();
     if (!pose.facingRight) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
-    drawRaster(ctx, sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, residentScale(useDrought)));
+    drawRaster(ctx, sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, residentScale(useDrought) * (id==='lucas'||id==='inspectora'?29/27:1)));
     ctx.restore();
     return true;
   }

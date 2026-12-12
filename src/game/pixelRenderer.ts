@@ -261,38 +261,6 @@ function drawMatrix(
   }
 }
 
-function drawPixelEllipseRing(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  fill: string,
-  stroke: string
-): void {
-  if (isRasterSampling(ctx) && rx > 0 && ry > 0) {
-    // Same center, radii and 0.72 squared-radius transition, without the one-world-unit staircase.
-    const inner = Math.sqrt(.72);
-    ctx.beginPath();
-    ctx.ellipse(cx,cy,rx*inner,ry*inner,0,0,Math.PI*2);
-    ctx.fillStyle=fill;ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
-    ctx.ellipse(cx,cy,rx*inner,ry*inner,0,0,Math.PI*2);
-    ctx.fillStyle=stroke;ctx.fill('evenodd');
-    return;
-  }
-  for (let dy = -ry; dy <= ry; dy++) {
-    for (let dx = -rx; dx <= rx; dx++) {
-      const dist = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
-      if (dist <= 1) {
-        ctx.fillStyle = dist > 0.72 ? stroke : fill;
-        ctx.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
-      }
-    }
-  }
-}
-
 interface SteamParticle {
   x: number;
   y: number;
@@ -3619,23 +3587,6 @@ export class PixelSceneRenderer {
     hoverTarget: WorldHoverTarget | null
   ): void {
     // Station proximity is handled by gameplay, without ground interaction markers.
-    // Operador Aura Ring beneath player's feet
-    const auraLvl = state.upgrades.aura;
-    if (auraLvl > 0) {
-      const pulse = Math.round(Math.sin(this.blinkTimer * 5) * 1.5);
-      const arx = Math.min(26, 8 + auraLvl * 3 + pulse);
-      const ary = Math.max(4, Math.round(arx * 0.45));
-      drawPixelEllipseRing(
-        ctx,
-        avatar.x,
-        avatar.y + 1,
-        arx,
-        ary,
-        'rgba(115, 239, 247, 0.12)',
-        auraLvl >= 4 ? '#ffcd75' : '#73eff7'
-      );
-    }
-
     // 2. Riverbank Extraction Area (centered around pump station x: 206, y: 274)
     const u = state.upgrades;
     const hLvl = Math.max(1, u.harvest || 1);
@@ -5082,7 +5033,7 @@ export class PixelSceneRenderer {
     const hLvl = Math.max(1, u.harvest || 1);
     const carryFrac = stats.carryCapacity > 0 ? Math.min(1, state.carriedWater / stats.carryCapacity) : 0;
     const hasWater = state.carriedWater > 0.05;
-    const isAtPump = Math.hypot(avatar.x - 206, (avatar.y - 274) * 1.25) <= 32 * stats.zoneRadiusMult;
+    const isAtPump = Math.hypot(avatar.x - 206, (avatar.y - 274) * 1.25) <= 28 * stats.zoneRadiusMult;
     const showTool = hasWater || isAtPump || u.pipe === 0;
     const tool=this.toolFX;
     const water=this.waterFX&&Math.hypot(avatar.x-this.waterFX.x,avatar.y-this.waterFX.y)<6?this.waterFX:null;
@@ -5101,14 +5052,14 @@ export class PixelSceneRenderer {
     );
     if (!illustratedHero) drawMatrix(ctx, sprite, drawAx, drawAy);
 
-    if (u.boots > 0) {
+    if (!illustratedHero && u.boots > 0) {
       ctx.fillStyle =
         u.boots >= 5 ? '#ffcd75' : u.boots >= 4 ? '#a7f070' : u.boots >= 3 ? '#73eff7' : u.boots >= 2 ? '#22d3ee' : '#38bdf8';
       ctx.fillRect(drawAx + 2, drawAy + 11, 2, 1);
       ctx.fillRect(drawAx + (illustratedHero ? 11 : 6), drawAy + 11, 2, 1);
     }
 
-    if (u.gloves > 0) {
+    if (!illustratedHero && u.gloves > 0) {
       const gloveCol =
         u.gloves >= 5 ? '#ffcd75' : u.gloves >= 4 ? '#a7f070' : u.gloves >= 3 ? '#73eff7' : u.gloves >= 2 ? '#22d3ee' : '#38bdf8';
       ctx.fillStyle = gloveCol;

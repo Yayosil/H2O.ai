@@ -1,5 +1,13 @@
 # Villa Cuenca · Nivel de entrada, piloto D
 
+**12 de diciembre · Primera prueba de Villa Cuenca en PC.** El creador detectó saturación al llegar, solapamientos en el paseo y poca actividad con la cubeta. El curso abre solo con la libreta. Esc conserva el acceso a opciones. Tras el paseo aparece el machete, al construir S1 la carga y el aviso local, al alcanzar el nivel 2 los recursos y el minimapa, y desde el 3 las noticias. Cada lote despejado se encarga a Lucas desde la tarea, el personaje o el terreno. S1 sigue gratis. Desde S2 se confirma y cobra el importe de la parcela una sola vez. Las partidas clásicas sin curso mantienen el montaje directo.
+
+**Balance en prueba.** Primera contratación en nivel 5. Ayuda máxima por parcela de niveles 1 a 10 en porcentaje — 0, 0, 0, 0, 10, 18, 24, 30, 35, 40. Se respeta el personal comprado antes del cambio. Mayor demanda y calor en niveles 2–6, con máximo relativo en el 3. Ventilar sin carga recupera importancia. Probar ritmo entre las entregas, tiempo disponible para explorar y duración total antes de seguir ajustando. La simulación histórica de 75,65 minutos es anterior a estos cambios.
+
+## Archivo del piloto previo a la primera prueba
+
+Los tiempos, porcentajes y scripts siguientes corresponden al experimento anterior. Las reglas vigentes están en src/game/entry.ts, src/game/types.ts y src/App.tsx.
+
 **Alcance vigente desde b8c3288 y la nueva decisión del creador.** Villa Cuenca entera dura idealmente 60–90 minutos activos. Abarca el aprendizaje de las mecánicas básicas y diez niveles del personaje. Sustituye la meta previa de dos horas. La cinemática inicial, las pausas, las celebraciones bloqueantes y la ausencia no se computan. El escenario sigue siendo exclusivo para PC. Se presenta un candidato aislado, pendiente de aprobación visual y validación de juego.
 
 [Resultados](resultados.md) · [Simulador](nivel.mjs) · [Controlador del tutorial](tutorial.cjs) · [Pruebas](probar.cjs)

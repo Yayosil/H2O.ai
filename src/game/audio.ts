@@ -133,6 +133,23 @@ class RetroAudioEngine {
     }
   }
 
+  private leftStep = false;
+  public footstep(grass:boolean) {
+    const ctx=this.ctx;
+    if(this.muted||!ctx||ctx.state!=='running'||!this.sfxGain)return;
+    this.leftStep=!this.leftStep;
+    const duration=grass?.088:.064;
+    const samples=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);
+    const data=samples.getChannelData(0);
+    for(let i=0;i<data.length;i++){
+      const t=i/ctx.sampleRate;
+      data[i]=(Math.random()-.5 + .32*Math.sin(2*Math.PI*(this.leftStep?132:115)*t))*Math.min(1,t*500)*Math.exp(-44*t);
+    }
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    src.buffer=samples;filter.frequency.value=grass?2300:950;gain.gain.value=grass?.082:.115;
+    src.connect(filter).connect(gain).connect(this.sfxGain);src.start();
+  }
+
   public playTestBeep(): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;

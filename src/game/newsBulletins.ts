@@ -1549,7 +1549,8 @@ export function getActiveBulletinPool(ctx: BulletinContext): BulletinItem[] {
     if(!level)return true;
     const title=item.tag+' '+item.text;
     if(item.section==='late_prestige'||/glaciar|tubería|acuífero|prestigio/i.test(title))return false;
-    if(level<3&&['haulers_water','blowers_heat'].includes(item.section))return false;
+    if(level<5&&(item.section==='haulers_water'||/asalariado|acarreador|trabajador/i.test(title)))return false;
+    if(level<3&&item.section==='blowers_heat')return false;
     if(level<2&&/cubeta|botas/i.test(title))return false;
     if(level<3&&/guantes|asalariado|soplador/i.test(title))return false;
     if(level<4&&/pico/i.test(title)||level<5&&/hacha|greenwashing/i.test(title))return false;

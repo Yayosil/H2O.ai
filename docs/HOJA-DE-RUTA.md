@@ -1,5 +1,9 @@
 # H2O.AI — Hoja de ruta activa
 
+**12 de diciembre · Primera prueba de Villa Cuenca en PC.** El creador detectó saturación al llegar, solapamientos en el paseo y poca actividad con la cubeta. El curso abre solo con la libreta. Esc conserva el acceso a opciones. Tras el paseo aparece el machete, al construir S1 la carga y el aviso local, al alcanzar el nivel 2 los recursos y el minimapa, y desde el 3 las noticias. Cada lote despejado se encarga a Lucas desde la tarea, el personaje o el terreno. S1 sigue gratis. Desde S2 se confirma y cobra el importe de la parcela una sola vez. Las partidas clásicas sin curso mantienen el montaje directo.
+
+**Balance en prueba.** Primera contratación en nivel 5. Ayuda máxima por parcela de niveles 1 a 10 en porcentaje — 0, 0, 0, 0, 10, 18, 24, 30, 35, 40. Se respeta el personal comprado antes del cambio. Mayor demanda y calor en niveles 2–6, con máximo relativo en el 3. Ventilar sin carga recupera importancia. Probar ritmo entre las entregas, tiempo disponible para explorar y duración total antes de seguir ajustando. La simulación histórica de 75,65 minutos es anterior a estos cambios.
+
 **12 de diciembre · Rendimiento y localización.** Opciones → Pantalla y Resize permite elegir 30 o 60 FPS (60 por defecto), y español o inglés preliminar. Guardar ambos ajustes fuera de la partida, con migración de preferencias antiguas. El render del Canvas está limitado en menú, mapa, cinemática, llegada, retratos, H2O TV y celebraciones. La actualización del juego mantiene su cadencia de hasta 60 Hz y dt en segundos, independiente de la opción gráfica; las animaciones CSS dependen del navegador. No hay cambios de economía, arte, diálogos protegidos ni progresión. La GPU de Windows sigue pendiente de comprobación junto con el piloto. [Guía de localización ES/EN](LOCALIZACION.md). El inglés todavía es parcial. Todo texto nuevo debe usar claves estables y traducción con respaldo español.
 
 **Villa Cuenca · integración para prueba de PC en 1b71536.** Las partidas nuevas usan el [piloto D](balance/entrada/README.md) con libreta contextual, diez niveles del protagonista y ascenso inicial al entregar 6 L. La ayuda de trabajadores escala del 0 al 40 %. Los canales y la extracción del acuífero quedan fuera de esta prueba. Las partidas sin `course` mantienen las reglas anteriores. Se conserva el prólogo. El cierre tras agotar el río y pagar $210.000 muestra una confirmación y pantalla final. Falta la secuencia de vuelo.
@@ -13,7 +17,7 @@
 La fase cinematográfica está cerrada por decisión del creador. El pulido visual está integrado en sus bloques principales y la conservación del agua corregida. **Prioridad inmediata: validar Villa Cuenca en PC cuando el creador pueda probarla.** Consultar [TRASPASO-IA.md](TRASPASO-IA.md). La revisión audiovisual en PC y la identificación de detalles legacy restantes continúan como pendientes; no reiniciar el diseño.
 
 ## Orden activo de continuación
-1. Preparar la prueba PC y conservar los perfiles 30/60 FPS (integrado).
+1. Revisar la segunda prueba de entrada en PC, incluida la ruta a Lucas y el tiempo libre durante los niveles 3 y 4.
 2. Probar el tutorial, la progresión y el final de Villa Cuenca cuando el creador pueda jugar. Validar la duración, participación manual y compras.
 3. Migrar todos los textos al catálogo por bloques según LOCALIZACION.md; revisar SATIRA y legibilidad de ambos idiomas.
 4. Preparar nuevos diseños únicamente cuando exista una necesidad validada y mantener la secuencia de vuelo como pendiente.

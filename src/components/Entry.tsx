@@ -1,6 +1,7 @@
 import { startFrameLoop } from '../game/frameClock';
 import {useEffect,useRef,useState} from 'react';
-import {goals,objectives,stages} from '../game/entry';
+import {translator} from '../game/i18n';
+import {goals,objectives,stages,readyForLucas} from '../game/entry';
 import {getPlotNatureRemaining,type GameSettings,type GameState} from '../game/types';
 import './entry.css';
 
@@ -73,8 +74,8 @@ export function RewardView({gift,scene,x,y,close,settings}:{gift:Reward;scene:HT
   </div><button onClick={()=>setLeaving(true)}>ESPACIO · Continuar</button>
  </div>
 }
-export function Journal({state,settings}:{state:GameState;settings:GameSettings}){
- const c=state.course!,n=c.level,rows=objectives(state,getPlotNatureRemaining('plot_1',state).length);
+export function Journal({state,settings,onLucas}:{state:GameState;settings:GameSettings;onLucas:()=>void}){
+ const c=state.course!,n=c.level,rows=objectives(state,getPlotNatureRemaining('plot_1',state).length,settings.language);
  const [hint,setHint]=useState(0);
  const key=n+':'+rows[0]?.replace(/\d+ L más/,'L más');
  const last=useRef({key,row:rows[0]});
@@ -87,11 +88,12 @@ export function Journal({state,settings}:{state:GameState;settings:GameSettings}
   const a=setTimeout(()=>{setHint(1);cue('guia',settings)},20000),b=setTimeout(()=>setHint(2),45000);
   return()=>{clearTimeout(finish);clearTimeout(a);clearTimeout(b)}
  },[key]);
- const advice=!state.mission.step2River?'Ve al extremo oeste, junto al agua.':!state.mission.step3PacoTour?'Busca a Don Paco cerca del muelle.':!state.plots.plot_1.built?'Pulsa las matas y después el solar de S1.':state.carriedWater>0?'Acércate a la base de un servidor con espacio. Reparte el sobrante.':'Ve a la bomba del río. Mantén Espacio para cargar más rápido.';
+ const advice=!state.mission.step2River?'Ve al extremo oeste, junto al agua.':!state.mission.step3PacoTour?'Busca a Don Paco cerca del muelle.':readyForLucas(state)?translator(settings.language)('arrival.find'):!state.plots.plot_1.built?'Pulsa cada mata de S1 para cortarla.':state.carriedWater>0?'Acércate a la base de un servidor con espacio. Reparte el sobrante.':'Ve a la bomba del río. Mantén Espacio para cargar más rápido.';
  return <section className="vc-paper"><strong>Por hacer · Nv. {n}</strong>
  {cross&&<div className="vc-cross">{cross}</div>}
- {rows.slice(0,cross?2:3).map(r=><div key={r}>{r}</div>)}
- {n<10&&<small>Entregas · {Math.floor(c.delivered)} / {goals[n-1]} L</small>}
+ {rows.slice(0,cross?2:3).map((r,i)=><div key={r}>{!i&&!c.dry&&readyForLucas(state)
+   ?<button className="pointer-events-auto text-left underline cursor-pointer" onClick={onLucas}>{r}</button>:r}</div>)}
+ {n<10&&state.plots.plot_1.built&&<small>Entregas · {Math.floor(c.delivered)} / {goals[n-1]} L</small>}
  {hint>0&&!c.dry&&<small>{hint===1?(state.carriedWater?'Busca un depósito con espacio.':'Revisa tu siguiente destino.'):advice}</small>}
  </section>
 }

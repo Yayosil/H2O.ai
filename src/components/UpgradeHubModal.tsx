@@ -1,3 +1,4 @@
+import { translator, type Language } from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
 import {FARE,limits} from '../game/entry';
 import { visualPolish } from '../game/render/rasterSampling';
@@ -52,6 +53,7 @@ interface UpgradeHubModalProps {
   onChangeContext: (next: UpgradeHubContext) => void;
   onClose: () => void;
   onBuyUpgrade: (id: UpgradeId) => void;
+  language?: Language;
   onBuildPlot: (plotId: PlotId) => void;
   onUpgradePlot: (plotId: PlotId, kind: PlotUpgradeKind) => void;
   onPrCampaign: () => void;
@@ -176,6 +178,7 @@ export function UpgradeHubModal({
   onChangeContext,
   onClose,
   onBuyUpgrade,
+  language='es',
   onBuildPlot,
   onUpgradePlot,
   onPrCampaign,
@@ -212,6 +215,7 @@ export function UpgradeHubModal({
     return startFrameLoop(draw);
   }, [context.mode]);
 
+  const t=translator(language);
   const course=gameState.course;
   const cap=course?limits(course.level):null;
   const maxHardware=cap?.hardware??MAX_PLOT_HARDWARE;
@@ -551,7 +555,7 @@ export function UpgradeHubModal({
                       {stats.zoneRadiusMult.toFixed(2)}
                     </div>
                     <div className="text-sm text-[#73eff7]">
-                      Capacidad: {stats.carryCapacity} L · Herramienta: {stats.extractionStageName}
+                      Capacidad: {stats.carryCapacity} L · ×{stats.manualPowerMult.toFixed(2)} · Herramienta: {stats.extractionStageName}
                     </div>
                   </div>
                 )}
@@ -769,7 +773,7 @@ export function UpgradeHubModal({
                               ? 'Termina el paseo con Don Paco para recibir el machete inicial.'
                               : remainingNature.length > 0
                                 ? clearingTasks.join('  /  ')
-                                : activePlotCfg.index===1
+                                : course ? t('arrival.quote') : activePlotCfg.index===1
                                   ? 'Concesión municipal gratuita: terreno limpio y caseta de segunda mano. La inspectora agradece su confianza en el progreso.'
                                   : 'Terreno despejado. Abona la habilitación y el montaje. La inspección ambiental está convenientemente incluida.'
                             : `El municipio exige que S${activePlotCfg.index - 1} funcione antes de habilitar este lote. Hay que demostrar crecimiento, no necesariamente sensatez.`}
@@ -779,7 +783,7 @@ export function UpgradeHubModal({
                           disabled={
                             !isPlotBuyUnlocked(activePlotCfg.id, gameState.plots) ||
                             !gameState.mission?.step3PacoTour || remainingNature.length > 0 ||
-                            gameState.money < activePlotCfg.buildCost
+                            (!course && gameState.money < activePlotCfg.buildCost)
                           }
                           onClick={() => onBuildPlot(activePlotCfg.id)}
                           className="pixel-btn w-full bg-[#b45309] hover:bg-[#d97706] text-white px-3 py-2 text-base tabular-nums flex items-center justify-center gap-1.5 cursor-pointer"
@@ -792,7 +796,7 @@ export function UpgradeHubModal({
                               ? 'Bloqueado'
                               : !gameState.mission?.step3PacoTour ? 'Completar el paseo'
                               : remainingNature.length > 0 ? 'Limpiar terreno primero'
-                              : gameState.money < activePlotCfg.buildCost ? `Faltan $${fmt(Math.ceil(activePlotCfg.buildCost - gameState.money))}`
+                              : course ? t('arrival.visit') : gameState.money < activePlotCfg.buildCost ? `Faltan $${fmt(Math.ceil(activePlotCfg.buildCost - gameState.money))}`
                               : activePlotCfg.buildCost === 0 ? 'Construir gratis' : `Construir · $${fmt(activePlotCfg.buildCost)}`}
                           </span>
                         </button>
