@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('node:assert/strict')
+const data=JSON.parse(fs.readFileSync(0,'utf8'))
+assert.equal(data.length,112)
+const central=data.filter((_,i)=>i%16===0),mix=data.filter((_,i)=>i%16<9)
+assert(mix.every(x=>x.L===10&&x.share>50&&x.min>=60&&x.min<=90))
+console.log('# Resultados D · simulación de entrada\n\nCaso central por perfil. La caja se mide antes de comprar. Porcentaje manual sobre litros retirados.\n\n|Perfil|min|Caja $|Niveles|%|Viajes|% manual|Opinión|Pico de calor|Campañas $|Última inversión min|\n|---|---|---|---|---|---|---|---|---|---|---|')
+for(const x of central)console.log('|'+[x.name,x.min,x.caja,x.k,x.pct,x.trip,x.share,x.op,x.peak,x.ads,x.last].join('|')+'|')
+console.log('\n## Sensibilidad y omisiones\n\nDuración hasta saldo cero o corte a 150 min. Cada fila agrupa siete estrategias. El límite restringe al comprador de prueba, no al jugador.\n\n|Modo|Cadencia ×|Lluvia ×|Tope|Rango min|Secan|Pagan|\n|---|---|---|---|---|---|---|')
+for(let i=0;i<16;i++){const r=data.filter((_,j)=>j%16===i),x=r[0],t=r.map(x=>x.min);console.log('|'+[x.mode,x.pace,x.rain,x.limit,Math.min(...t)+'–'+Math.max(...t),r.filter(x=>x.river===0).length,r.filter(x=>x.win).length].join('|')+'|')}
+console.log('\n## Cronología de referencia\n\nMinutos de acceso a cada nivel de personaje y cada parcela, de izquierda a derecha.')
+for(let x of central)console.log('\n- '+x.name+' · niveles '+x.milestones.join(' / ')+' · parcelas '+x.built.join(' / '))
