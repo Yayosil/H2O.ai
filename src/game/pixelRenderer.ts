@@ -1,3 +1,4 @@
+import { limits } from './entry';
 import { extractionPressure, easeExtraction, pumpStrokeDuration, PUMP_STROKE_SECONDS } from './extractionVisual';
 import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
 import { serverFootprint, serverSignal } from './serverOperations';
@@ -466,6 +467,7 @@ const GULL_PERCHES: [number, number][] = [
 export class PixelSceneRenderer {
   private readonly conceptArt = new ConceptArt();
   private readonly terrainArt = new TerrainArt();
+  public hideCelebratingHero = false;
   public camera: CameraState = { x: 60, y: 60 };
   public viewW = CANVAS_W;
   public viewH = CANVAS_H;
@@ -2885,7 +2887,7 @@ export class PixelSceneRenderer {
   ): void {
     const u = state.upgrades;
     const plot = state.plots[cfg.id];
-    const isNextToBuild = !plot.built && isPlotBuyUnlocked(cfg.id, state.plots);
+    const isNextToBuild = !plot.built && (!state.course || cfg.index <= limits(state.course.level).lots) && isPlotBuyUnlocked(cfg.id, state.plots);
     const isMostUrgent = plot.built && stats.mostUrgentPlotId === cfg.id;
 
     // REDISEÑO: sin rectángulos negros. Lote natural hasta que se habilita
@@ -3802,7 +3804,7 @@ export class PixelSceneRenderer {
         const plot = state.plots[cfg.id];
         const tag = plot.built
           ? `MEJORAR ${cfg.shortLabel}`
-          : isPlotBuyUnlocked(cfg.id, state.plots)
+          : (!state.course || cfg.index <= limits(state.course.level).lots) && isPlotBuyUnlocked(cfg.id, state.plots)
           ? (getPlotNatureRemaining(cfg.id,state).length ? `LIMPIAR ${cfg.shortLabel}` : `CONSTRUIR ${cfg.shortLabel}`)
           : `${cfg.shortLabel} BLOQ.`;
         this.drawCornerBrackets(
@@ -5060,6 +5062,7 @@ export class PixelSceneRenderer {
     }
 
     // Playable Avatar
+    if(this.hideCelebratingHero){ctx.save();ctx.globalAlpha=0}
     const walkFrame = avatar.walking ? Math.floor(avatar.walkTime * 10) % 2 : -1;
     let sprite: string[];
     if (avatar.working && Math.floor(this.blinkTimer * 8) % 2 === 0) {
@@ -5204,6 +5207,7 @@ export class PixelSceneRenderer {
       }
     }
 
+    if(this.hideCelebratingHero)ctx.restore();
     if (hoverTarget?.kind === 'operator') {
       this.drawCornerBrackets(ctx, drawAx - 3, drawAy - (illustratedHero ? 19 : 2), illustratedHero ? 23 : 16, illustratedHero ? 33 : 16, '#73eff7', 'OPERADOR');
     }

@@ -1,0 +1,19 @@
+H2O.AI | Villa Cuenca | Prueba de desarrollo para Windows
+
+1. Usa el mismo Node.js que utilizas para abrir el proyecto. Puedes comprobarlo
+   con node --version en una terminal. No necesitas npm ni descargar dependencias.
+2. Extrae todo el ZIP. Entra en Windows y abre JUGAR.cmd con doble clic.
+3. Deja la consola abierta. Si el navegador no se abre, entra en
+   http://127.0.0.1:43176/ con Chrome o Edge. F11 activa la pantalla completa.
+4. Elige Nueva partida para probar el tutorial. Si ya tienes una prueba en
+   esta dirección, Continuar operación conserva tu avance. Una nueva partida
+   reemplaza la anterior. Usa siempre el mismo navegador y perfil sin incógnito.
+5. Sigue la libreta hasta el río y Don Paco. Despeja las dos matas, construye
+   S1 gratis y entrega 6 litros. Observa el baile y pulsa Espacio para seguir.
+   Abre el panel del protagonista para comprar la cubeta. Comprueba al volver
+   que conservas tu nivel y la compra.
+6. Para salir, cierra la pestaña y pulsa Ctrl+C en la consola. Si aparece
+   "Puerto ocupado", cierra la consola de la prueba anterior antes de repetir.
+
+Esta versión guarda en el navegador de esta dirección. Las partidas de otro
+puerto o de la aplicación de escritorio se mantienen separadas.

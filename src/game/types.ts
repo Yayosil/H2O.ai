@@ -112,6 +112,7 @@ export interface PacoTourGuideState {
 }
 
 export interface GameState {
+  course?: import('./entry').Course;
   liters: number;
   totalLitersAllTime: number;
   money: number;
@@ -146,6 +147,7 @@ export interface ProtesterEntity {
 }
 
 export interface HaulerEntity {
+  credit?: number;
   plotId: PlotId;
   x: number;
   y: number;
@@ -1145,13 +1147,14 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const carryTable = [6, 6, 14, 24, 40, 60];
   const scoopTable = [3, 3, 5, 8, 14, 20];
   const hLvl = Math.max(1, Math.min(5, u.harvest || 1));
-  const carryCapacity = Math.round((carryTable[hLvl] ?? 60) * (1 + 0.1 * u.gloves));
+  const rank = state.course?.level ?? 0;
+  const carryCapacity = Math.round(100 * Math.round((carryTable[hLvl] ?? 60) * (1 + 0.1 * u.gloves)) * (rank>=9?2.8:rank>=6?2:rank>=4?1.35:1)) / 100;
   const baseScoop = scoopTable[hLvl] ?? 20;
 
   const pumpPerClick = Math.round(baseScoop * manualPowerMult);
 
   // Lv 1-5 extraction is 100% manual: 0 passive water until `pipe >= 1` is purchased
-  const basePassiveLiters = u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0;
+  const basePassiveLiters = !rank && u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0;
   const nominalLitersPerSec = basePassiveLiters * aquiferMult * prestigeMultiplier;
 
   const fallbackRiverPct = Math.max(
@@ -1169,11 +1172,11 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   if (riverHealthPct < 60) {
     rawEnvPenalty = ((60 - riverHealthPct) / 60) * 35;
   }
-  const greenwashMitigationPct = Math.min(95, u.greenwash * 18);
+  const greenwashMitigationPct = rank ? u.greenwash*10 : Math.min(95, u.greenwash * 18);
   const envPenaltyPct = rawEnvPenalty * (1 - greenwashMitigationPct / 100);
 
-  const subsidyMult = Math.pow(1.32, u.subsidy);
-  const globalHeatAssist =
+  const subsidyMult = Math.pow(rank?1.09:1.32, u.subsidy);
+  const globalHeatAssist = rank ? u.tears*.01+u.turbine*.015 :
     Math.min(5, u.tears) * 0.035 + Math.max(0, u.tears - 5) * 0.14 + u.turbine * 0.22;
 
   const plotStats = {} as Record<PlotId, PlotComputedStats>;
@@ -1211,14 +1214,15 @@ export function computeDerivedStats(state: GameState): DerivedStats {
 
     // Higher water consumption requiring manual hauling or salaried hauler NPCs
     const plotTierWaterFactor = 1 + (cfg.index - 1) * 0.08;
-    const baseDrainL =
+    const duty=rank ? .65+.35*Math.min(1,(cool+tank)/hw) : 1;
+    const baseDrainL = duty *
       (0.28 + (hw - 1) * 0.135 + (plot.heat / 100) * 0.19) * plotTierWaterFactor;
     const drainPctPerSec = (baseDrainL / tankCapacityLiters) * 100;
 
     const need = computePlotNeed(plot);
     const runningMult =
       !plot.built || plot.water <= 0.5 ? 0 : plot.heat >= 99.5 ? 0.5 : 1;
-    const activeMps = plotRawMps * runningMult * (1 - envPenaltyPct / 100);
+    const activeMps = duty * plotRawMps * runningMult * (1 - envPenaltyPct / 100);
 
     plotStats[cfg.id] = {
       needScore: need.score,
@@ -1244,7 +1248,16 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     }
   }
 
-  const greenwashPassive = u.greenwash * 0.5 * subsidyMult * prestigeMultiplier;
+  if(rank){
+    let demand=0, staff=0;
+    for(const id of PLOT_IDS)if(state.plots[id].built){
+      const z=plotStats[id]; demand+=z.drainPerSec*z.tankCapacityLiters/100;staff+=state.plots[id].tankLevel;
+    }
+    const ratio=Math.min(1,Math.min(9.2,5+.18*staff)/Math.max(.001,demand));
+    for(const id of PLOT_IDS){plotStats[id].drainPerSec*=ratio;plotStats[id].moneyPerSec*=ratio}
+    totalActivePlotMoney*=ratio;
+  }
+  const greenwashPassive = rank ? 0 : u.greenwash * 0.5 * subsidyMult * prestigeMultiplier;
   const rawMoneyPerSec = totalRawPlotMoney + greenwashPassive;
   // The affected plot already carries its own production penalty. Do not penalize healthy plots again.
   const effectiveMoneyPerSec =
@@ -1265,9 +1278,10 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     u.pipe * 0.1 +
     u.aquifer * 0.22;
   const prRecovery = 0.04 + u.greenwash * 0.42 + u.subsidy * 0.52;
-  const netOpinionPerSec = prRecovery - (droughtDrain + heatDrain + industrialDrain);
+  const drought=Math.max(0,1-riverHealthPct/75);
+  const netOpinionPerSec = rank ? .04+(.04*u.greenwash+.02*u.subsidy)*(1-drought)-.08*industrialDrain-.25*heatDrain-.85*drought*drought*(1-.05*u.greenwash) : prRecovery - (droughtDrain + heatDrain + industrialDrain);
 
-  const prCampaignCost = Math.max(12, Math.round(rawMoneyPerSec * 4.5));
+  const prCampaignCost = Math.max(12, Math.round(rawMoneyPerSec * (rank ? 4.5+8*drought*drought : 4.5)));
   const prCampaignBoost = Math.round(18 + u.greenwash * 4);
 
   return {

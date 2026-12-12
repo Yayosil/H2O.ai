@@ -1,3 +1,4 @@
+import {FARE,limits} from '../game/entry';
 import { visualPolish } from '../game/render/rasterSampling';
 import { approvedPanelArt } from '../game/interfacePilot';
 import { serverSpriteName } from '../game/render/ConceptArt';
@@ -212,12 +213,23 @@ export function UpgradeHubModal({
     return () => window.cancelAnimationFrame(raf);
   }, [context.mode]);
 
+  const course=gameState.course;
+  const cap=course?limits(course.level):null;
+  const maxHardware=cap?.hardware??MAX_PLOT_HARDWARE;
+  const maxTank=cap?.tank??MAX_PLOT_TANK;
+  const maxCooling=cap?.cooling??MAX_PLOT_COOLING;
+  const effects:Partial<Record<UpgradeId,string>>={
+    tears:'−0,01 calor/s por nivel',greenwash:'Reduce la multa y ayuda a la reputación',subsidy:'×1,09 ingresos por nivel',
+    turbine:'−0,015 calor/s por nivel, sin extraer agua', harvest:'Amplía la capacidad de reparto'
+  };
   const renderGlobalNode = (id: UpgradeId, accent: string, hotkey?: string) => {
     const def = UPGRADES.find((u) => u.id === id);
     if (!def) return null;
     const level = gameState.upgrades[id];
-    const maxed = level >= def.maxLevel;
-    const unlocked = isUpgradeUnlocked(def, gameState.upgrades);
+    const ceiling=Math.min(def.maxLevel,cap?.global[id]??def.maxLevel);
+    if(!ceiling||course&&((id==='harvest'&&course.level===1)||(id==='scythe'&&!gameState.mission.step3PacoTour)))return null;
+    const maxed = level >= ceiling;
+    const unlocked = !!course&&id==='turbine'||isUpgradeUnlocked(def, gameState.upgrades);
     const cost = getUpgradeCost(def, level);
     const affordable = unlocked && !maxed && gameState.money >= cost;
     const parent = def.requires ? UPGRADES.find((u) => u.id === def.requires?.id) : undefined;
@@ -226,12 +238,12 @@ export function UpgradeHubModal({
       <OrbitalNodeCard
         key={id}
         title={def.name}
-        levelLabel={`Nv.${level}/${def.maxLevel}`}
+        levelLabel={`Nv.${level}/${ceiling}`}
         badgeText={getUpgradeStageBadge(id, level)}
-        effectText={def.exactEffect}
+        effectText={course&&effects[id]||def.exactEffect}
         descText={
           unlocked
-            ? def.description
+            ? course&&effects[id] ? (id==='harvest'?'Reparte el sobrante entre varios servidores.':'Mejora de la operación en Villa Cuenca.') : def.description
             : `Requiere: ${parent?.name ?? 'Anterior'} Nv.${def.requires?.level ?? 1}`
         }
         costLabel={maxed ? 'MÁX' : !unlocked ? 'BLOQ' : `$${fmt(cost)}`}
@@ -261,9 +273,14 @@ export function UpgradeHubModal({
   const activePlotStats = context.mode === 'plot' ? stats.plotStats[context.plotId] : null;
   const activeHaulerSpecs = activePlot ? getHaulerSpecs(activePlot.tankLevel) : null;
 
-  const prestigePct = Math.min(100, (gameState.liters / PRESTIGE_LITERS_GOAL) * 100);
-  const canPrestige = gameState.liters >= PRESTIGE_LITERS_GOAL;
+  const prestigePct = course?100-gameState.riverWaterPct:Math.min(100, (gameState.liters / PRESTIGE_LITERS_GOAL) * 100);
+  const canPrestige = course?course.dry&&gameState.money>=FARE&&!course.finished:gameState.liters >= PRESTIGE_LITERS_GOAL;
 
+  if(cap&&activePlotCfg&&activePlotCfg.index>cap.lots)return (
+    <div className="fixed inset-0 z-50 bg-black/70 grid place-items-center" onClick={onClose}>
+      <button className="pixel-btn p-4 text-white bg-slate-900">Terreno reservado · Sigue las tareas del cuaderno · Cerrar</button>
+    </div>
+  );
   const headerTitle =
     context.mode === 'operator'
       ? 'Operador · Equipamiento Personal'
@@ -428,28 +445,28 @@ export function UpgradeHubModal({
                 {context.mode === 'plot' && activePlot && activePlotCfg && (
                   <>
                     {activePlot.built ? (
-                      <OrbitalNodeCard
-                        art={serverSpriteName(Math.min(MAX_PLOT_HARDWARE, activePlot.hardwareLevel + 1))}
+                      (maxHardware>1 ? <OrbitalNodeCard
+                        art={serverSpriteName(Math.min(maxHardware, activePlot.hardwareLevel + 1))}
                         title='Agrega más "if" al código'
-                        levelLabel={`Nv.${activePlot.hardwareLevel}/${MAX_PLOT_HARDWARE}`}
+                        levelLabel={`Nv.${activePlot.hardwareLevel}/${maxHardware}`}
                         badgeText={getPlotStageLabel(activePlot)}
                         effectText="Aumenta $/s y añade más racks"
                         descText='Metes otros 500 bloques if/else para fingir "IA avanzada" y cobrar más tokens.'
                         costLabel={
-                          activePlot.hardwareLevel >= MAX_PLOT_HARDWARE
+                          activePlot.hardwareLevel >= maxHardware
                             ? 'MÁX'
                             : `$${fmt(getPlotHardwareCost(activePlot))}`
                         }
                         accentColor="#f59e0b"
                         unlocked={true}
-                        maxed={activePlot.hardwareLevel >= MAX_PLOT_HARDWARE}
+                        maxed={activePlot.hardwareLevel >= maxHardware}
                         affordable={
-                          activePlot.hardwareLevel < MAX_PLOT_HARDWARE &&
+                          activePlot.hardwareLevel < maxHardware &&
                           gameState.money >= getPlotHardwareCost(activePlot)
                         }
                         onAction={() => onUpgradePlot(activePlotCfg.id, 'hardware')}
                         hotkey="1"
-                      />
+                      /> : null)
                     ) : (
                       <div className="border border-[#243346] bg-[#0b131e]/90 p-3 flex flex-col gap-2">
                         <div className="font-pixel-title text-[10px] text-[#fcd34d]">
@@ -461,12 +478,12 @@ export function UpgradeHubModal({
                       </div>
                     )}
 
-                    {activePlot.built && activeHaulerSpecs && (
+                    {activePlot.built && maxTank>0 && activeHaulerSpecs && (
                       <OrbitalNodeCard
                         art={`hauler-lv${Math.min(6, activePlot.tankLevel + 1)}`}
                         artGrid={[[2,3,6].includes(Math.min(6, activePlot.tankLevel + 1)) ? 4 : 3, 2, 0, 1]}
                         title="Asalariado Acarreador"
-                        levelLabel={`Nv.${activePlot.tankLevel}/${MAX_PLOT_TANK}`}
+                        levelLabel={`Nv.${activePlot.tankLevel}/${maxTank}`}
                         badgeText={activeHaulerSpecs.modeLabel}
                         effectText="Trae agua del río automáticamente"
                         descText={
@@ -476,20 +493,20 @@ export function UpgradeHubModal({
                             ? 'Siguiente: aprende a caminar erguido cargando cubetas de agua.'
                             : activePlot.tankLevel <= 3
                             ? 'Siguiente: corre por el campus trayendo agua mucho más rápido.'
-                            : activePlot.tankLevel < MAX_PLOT_TANK
+                            : activePlot.tankLevel < maxTank
                             ? 'Siguiente: salta acrobáticamente con un bidón gigante.'
                             : '¡Acróbata hídrico al máximo nivel saltando sin parar!'
                         }
                         costLabel={
-                          activePlot.tankLevel >= MAX_PLOT_TANK
+                          activePlot.tankLevel >= maxTank
                             ? 'MÁX'
                             : `$${fmt(getPlotTankCost(activePlot))}`
                         }
                         accentColor="#22d3ee"
                         unlocked={true}
-                        maxed={activePlot.tankLevel >= MAX_PLOT_TANK}
+                        maxed={activePlot.tankLevel >= maxTank}
                         affordable={
-                          activePlot.tankLevel < MAX_PLOT_TANK &&
+                          activePlot.tankLevel < maxTank &&
                           gameState.money >= getPlotTankCost(activePlot)
                         }
                         onAction={() => onUpgradePlot(activePlotCfg.id, 'tank')}
@@ -594,7 +611,7 @@ export function UpgradeHubModal({
                 {context.mode === 'extraction' && (
                   <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
                     <div className="text-sm text-[#73eff7]">
-                      Recogida: +{stats.pumpPerClick} L/ciclo · Pasivo: +{fmt(stats.litersPerSec)} L/s
+                      Recogida: +{stats.pumpPerClick} L/ciclo · {course?'Carga: '+stats.carryCapacity+' L':'Pasivo: +'+fmt(stats.litersPerSec)+' L/s'}
                     </div>
                     <div className="text-sm text-[#9fb0c7]">
                       Salud del Río: {Math.round(stats.riverHealthPct)}%
@@ -694,11 +711,11 @@ export function UpgradeHubModal({
                   <>
                     {activePlot.built ? (
                       <>
-                        <OrbitalNodeCard
+                        {maxCooling>0 && <OrbitalNodeCard
                           art={activePlot.coolingLevel < 2 ? "cooling-lv1-2" : activePlot.coolingLevel < 4 ? "cooling-lv3-4" : "cooling-lv5-6"}
                           artGrid={[4, 2, 2, (Math.min(6, activePlot.coolingLevel + 1) - 1) % 2]}
                           title="Sopladores de Aire"
-                          levelLabel={`Nv.${activePlot.coolingLevel}/${MAX_PLOT_COOLING}`}
+                          levelLabel={`Nv.${activePlot.coolingLevel}/${maxCooling}`}
                           badgeText={getPlotBlowerStageLabel(activePlot.coolingLevel)}
                           effectText="-16% calor + aire soplado / nv"
                           descText={
@@ -711,20 +728,20 @@ export function UpgradeHubModal({
                               : 'Ventilador recargable portátil enfriando a máxima potencia.'
                           }
                           costLabel={
-                            activePlot.coolingLevel >= MAX_PLOT_COOLING
+                            activePlot.coolingLevel >= maxCooling
                               ? 'MÁX'
                               : `$${fmt(getPlotCoolingCost(activePlot))}`
                           }
                           accentColor="#73eff7"
                           unlocked={true}
-                          maxed={activePlot.coolingLevel >= MAX_PLOT_COOLING}
+                          maxed={activePlot.coolingLevel >= maxCooling}
                           affordable={
-                            activePlot.coolingLevel < MAX_PLOT_COOLING &&
+                            activePlot.coolingLevel < maxCooling &&
                             gameState.money >= getPlotCoolingCost(activePlot)
                           }
                           onAction={() => onUpgradePlot(activePlotCfg.id, 'cooling')}
                           hotkey="2"
-                        />
+                        />}
 
                         <button
                           type="button"
@@ -811,15 +828,15 @@ export function UpgradeHubModal({
                 </div>
               )}
 
-              {context.mode === 'corporate' && (
+              {context.mode === 'corporate' && (!course||course.level>=9||course.dry) && (
                 <div className="md:col-span-3 order-4 border border-[#257179]/65 bg-[#0c1a28]/90 p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="flex-1 min-w-0 w-full">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-pixel-title text-[10px] text-[#73eff7]">
-                        Prestigio Corporativo · Colonizar Glaciar
+                        {course?'Helicóptero · $210.000':'Prestigio Corporativo · Colonizar Glaciar'}
                       </span>
                       <span className="text-sm text-[#9fb0c7] tabular-nums">
-                        {fmt(gameState.liters)} / {fmt(PRESTIGE_LITERS_GOAL)} L
+                        {course?(course.dry?'Río agotado':'Agota el río para salir'):fmt(gameState.liters)+' / '+fmt(PRESTIGE_LITERS_GOAL)+' L'}
                       </span>
                     </div>
                     <div className="w-full h-2.5 bg-[#070b11] border border-[#2d3a4b] mt-1.5 overflow-hidden">
@@ -850,7 +867,7 @@ export function UpgradeHubModal({
                       }`}
                     >
                       <Rocket className="w-4 h-4 shrink-0" />
-                      <span>Lanzar IA v{gameState.prestigeCount + 2}.0</span>
+                      <span>{course?'Comprar helicóptero':'Lanzar IA v'+(gameState.prestigeCount+2)+'.0'}</span>
                     </button>
                   </div>
                 </div>

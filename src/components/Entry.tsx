@@ -1,0 +1,97 @@
+import {useEffect,useRef,useState} from 'react';
+import {goals,objectives,stages} from '../game/entry';
+import {getPlotNatureRemaining,type GameSettings,type GameState} from '../game/types';
+import './entry.css';
+
+const url=import.meta.env.BASE_URL+'entrada/';
+const atlases=new Map<string,HTMLImageElement>();
+function atlas(name:string){
+ let a=atlases.get(name);
+ if(!a){a=new Image();a.src=url+'sprites/'+name+'.png';atlases.set(name,a)}
+ return a;
+}
+const sounds=new Map<string,HTMLAudioElement>();
+export function cue(key:string,settings:GameSettings){
+ if(settings.muted)return;
+ let audio=sounds.get(key);
+ if(!audio){audio=new Audio(url+'audio/'+key+'.wav');sounds.set(key,audio)}
+ audio.volume=settings.masterVolume*settings.sfxVolume/10000;
+ audio.currentTime=0;void audio.play().catch(()=>{});
+}
+export function warmEntry(){
+ for(const id of ['baile','destellos','hallazgo','saludo','machete','pico','hacha','cubeta','carretilla','guia','tachado','obra','mejora'])atlas(id);
+}
+export type Reward={sprite:string;title:string;level?:number};
+export function effect(ctx:CanvasRenderingContext2D,id:string,i:number,x:number,y:number,scale:number){
+ const a=atlas(id);if(!a.naturalWidth)return;
+ const w=a.naturalWidth/6,h=id==='mejora'?64:id==='guia'?32:150;
+ ctx.drawImage(a,(i%6)*w,Math.floor(i/6)*h,w,h,Math.round(x-w*scale/2),Math.round(y-(w===180?117:h/2)*scale),Math.round(w*scale),Math.round(h*scale));
+}
+export function RewardView({gift,scene,x,y,close,settings}:{gift:Reward;scene:HTMLCanvasElement;x:number;y:number;close:()=>void;settings:GameSettings}){
+ const ref=useRef<HTMLCanvasElement>(null);
+ const [leaving,setLeaving]=useState(false);
+ const done=useRef(close);done.current=close;
+ useEffect(()=>{
+  const canvas=ref.current!,ctx=canvas.getContext('2d')!;
+  let raf=0,start=0,elapsed=0;
+  const image=atlas(gift.sprite);
+  function paint(now:number){
+   if(!start){start=now;cue(gift.level?'nivel':'hallazgo',settings)}
+   if(!document.hidden)elapsed+=Math.min(65,now-start);
+   start=now;
+   const t=elapsed,w=canvas.width,h=canvas.height;
+   const v=Math.min(1,t/440),f=v*v*(3-2*v);
+   const z=1+1.4*f;
+   const cx=w*(x+(0.5-x)*f),cy=h*(y+(.555-y)*f)
+   ctx.imageSmoothingEnabled=false;
+   ctx.fillStyle='#09162d';ctx.fillRect(0,0,w,h);
+   ctx.drawImage(scene,cx-x*w*z,cy-y*h*z,w*z,h*z);
+   ctx.fillStyle='rgba(9,22,45,'+(.72*f)+')';ctx.fillRect(0,0,w,h);
+   const size=h/720;
+   effect(ctx,'destellos',Math.floor(t/65)%18,cx,cy-100*size,2.1*f*size);
+   const i=gift.level?Math.min(23,Math.floor(t/85)):Math.min(7,Math.floor(t/100));
+   effect(ctx,gift.sprite,i,cx,cy,(.75+1.65*f)*size);
+   raf=requestAnimationFrame(paint)
+  }
+  function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+  let alive=true;image.decode().catch(()=>{}).then(()=>{if(alive)raf=requestAnimationFrame(paint)});
+  return ()=>{alive=false;cancelAnimationFrame(raf);window.removeEventListener('resize',resize);sounds.get(gift.level?'nivel':'hallazgo')?.pause()}
+ },[gift,scene]);
+ useEffect(()=>{
+  if(leaving){const id=setTimeout(()=>done.current(),175);return()=>clearTimeout(id)}
+  function key(e:KeyboardEvent){if(['Space','Enter','Escape'].includes(e.code)){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)setLeaving(true)}}
+  window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true)
+ },[leaving])
+ return <div className={'vc-reward'+(leaving?' vc-out':'')} role="dialog" aria-modal="true" aria-label={gift.title}>
+  <canvas ref={ref}/>
+  <div className="vc-top"><b>VILLA CUENCA {gift.level?' · NIVEL '+gift.level:''}</b><h1>{gift.level?'¡NUEVO NIVEL!':'¡NUEVO HALLAZGO!'}</h1></div>
+  <div className="vc-info"><strong>{gift.title}</strong>
+  {gift.level&&<><b>HAS DESBLOQUEADO</b><div>{stages[gift.level-1].slice(1).map((s,i)=>{
+   const icon=/Pico/.test(s)?'pick':/Hacha/.test(s)?'axe':/Cubeta/.test(s)?'bucket':/Carretilla/.test(s)?'cart':/Guantes/.test(s)?'hands':/Subsidio/.test(s)?'coin':null;
+   return <span key={s} style={{animationDelay:(.25+i*.13)+'s'}}>{icon?<img alt="" src={import.meta.env.BASE_URL+'art/reboot/hud-'+icon+'.png'}/>:<i>✦</i>}{s}</span>})}</div></>}
+  </div><button onClick={()=>setLeaving(true)}>ESPACIO · Continuar</button>
+ </div>
+}
+export function Journal({state,settings}:{state:GameState;settings:GameSettings}){
+ const c=state.course!,n=c.level,rows=objectives(state,getPlotNatureRemaining('plot_1',state).length);
+ const [hint,setHint]=useState(0);
+ const key=n+':'+rows[0]?.replace(/\d+ L más/,'L más');
+ const last=useRef({key,row:rows[0]});
+ const [cross,setCross]=useState('');
+ useEffect(()=>{
+  setHint(0);
+  if(last.current.key!==key&&last.current.row){setCross(last.current.row);cue('tarea',settings)}
+  last.current={key,row:rows[0]};
+  const finish=setTimeout(()=>setCross(''),850);
+  const a=setTimeout(()=>{setHint(1);cue('guia',settings)},20000),b=setTimeout(()=>setHint(2),45000);
+  return()=>{clearTimeout(finish);clearTimeout(a);clearTimeout(b)}
+ },[key]);
+ const advice=!state.mission.step2River?'Ve al extremo oeste, junto al agua.':!state.mission.step3PacoTour?'Busca a Don Paco cerca del muelle.':!state.plots.plot_1.built?'Pulsa las matas y después el solar de S1.':state.carriedWater>0?'Acércate a la base de un servidor con espacio. Reparte el sobrante.':'Ve a la bomba del río. Mantén Espacio para cargar más rápido.';
+ return <section className="vc-paper"><strong>Por hacer · Nv. {n}</strong>
+ {cross&&<div className="vc-cross">{cross}</div>}
+ {rows.slice(0,cross?2:3).map(r=><div key={r}>{r}</div>)}
+ {n<10&&<small>Entregas · {Math.floor(c.delivered)} / {goals[n-1]} L</small>}
+ {hint>0&&!c.dry&&<small>{hint===1?(state.carriedWater?'Busca un depósito con espacio.':'Revisa tu siguiente destino.'):advice}</small>}
+ </section>
+}

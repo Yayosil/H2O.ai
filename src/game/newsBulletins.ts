@@ -1543,7 +1543,19 @@ export function getActiveBulletinPool(ctx: BulletinContext): BulletinItem[] {
     activeSections.add('early_manual');
   }
 
-  const matched = NEWS_BULLETINS.filter((item) => activeSections.has(item.section));
+  const matched = NEWS_BULLETINS.filter(item=>{
+    if(!activeSections.has(item.section))return false;
+    const level=state.course?.level;
+    if(!level)return true;
+    const title=item.tag+' '+item.text;
+    if(item.section==='late_prestige'||/glaciar|tubería|acuífero|prestigio/i.test(title))return false;
+    if(level<3&&['haulers_water','blowers_heat'].includes(item.section))return false;
+    if(level<2&&/cubeta|botas/i.test(title))return false;
+    if(level<3&&/guantes|asalariado|soplador/i.test(title))return false;
+    if(level<4&&/pico/i.test(title)||level<5&&/hacha|greenwashing/i.test(title))return false;
+    if(level<6&&/carretilla/i.test(title)||level<8&&/turbina/i.test(title))return false;
+    return true;
+  });
 
   // Prioritize items whose specific mechanic/need condition is currently true!
   const boosted = matched.filter((item) => item.boostIf && item.boostIf(ctx));
