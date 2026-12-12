@@ -1,3 +1,4 @@
+import { startFrameLoop } from '../game/frameClock';
 import { broadcastCandidates } from '../game/hudArt';
 import { useEffect, useRef } from 'react';
 import { BulletinItem } from '../game/newsBulletins';
@@ -52,7 +53,6 @@ export function NewsBulletinBar({
     }
     const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
     let previousArtKey='';
-    let rafId = 0;
     let tick = 0;
     let last = performance.now();
 
@@ -68,7 +68,7 @@ export function NewsBulletinBar({
       const art=broadcastCandidates(bulletin.tone,motion?tick:0).map(name=>frames.get(name)).find(img=>img?.complete && img.naturalWidth>0);
       if(art?.complete && art.naturalWidth){
         const artKey=art.src+':'+Math.floor((motion?tick:0)*18);
-        if(artKey===previousArtKey){rafId=window.requestAnimationFrame(drawIcon);return;}
+        if(artKey===previousArtKey){return;}
         previousArtKey=artKey;
         if(canvas.width!==96){canvas.width=96;canvas.height=72;}
         ctx.imageSmoothingEnabled=false;
@@ -79,7 +79,6 @@ export function NewsBulletinBar({
         ctx.globalAlpha=.12;
         ctx.fillRect(0,Math.floor((motion?tick:0)*18)%72,96,1);
         ctx.globalAlpha=1;
-        rafId=window.requestAnimationFrame(drawIcon);
         return;
       }
       previousArtKey='';
@@ -187,11 +186,9 @@ export function NewsBulletinBar({
         ctx.fillRect(2 + ((gt * 3) % 8), 3 + ((gt * 5) % 9), 5, 1);
       }
 
-      rafId = window.requestAnimationFrame(drawIcon);
     };
 
-    rafId = window.requestAnimationFrame(drawIcon);
-    return () => window.cancelAnimationFrame(rafId);
+    return startFrameLoop(drawIcon);
   }, [bulletin.tone]);
 
   const badgeColors =

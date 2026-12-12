@@ -1,3 +1,4 @@
+import { startFrameLoop } from '../game/frameClock';
 import {useEffect,useRef,useState} from 'react';
 import {goals,objectives,stages} from '../game/entry';
 import {getPlotNatureRemaining,type GameSettings,type GameState} from '../game/types';
@@ -33,7 +34,7 @@ export function RewardView({gift,scene,x,y,close,settings}:{gift:Reward;scene:HT
  const done=useRef(close);done.current=close;
  useEffect(()=>{
   const canvas=ref.current!,ctx=canvas.getContext('2d')!;
-  let raf=0,start=0,elapsed=0;
+  let stop=()=>{},start=0,elapsed=0;
   const image=atlas(gift.sprite);
   function paint(now:number){
    if(!start){start=now;cue(gift.level?'nivel':'hallazgo',settings)}
@@ -51,12 +52,11 @@ export function RewardView({gift,scene,x,y,close,settings}:{gift:Reward;scene:HT
    effect(ctx,'destellos',Math.floor(t/65)%18,cx,cy-100*size,2.1*f*size);
    const i=gift.level?Math.min(23,Math.floor(t/85)):Math.min(7,Math.floor(t/100));
    effect(ctx,gift.sprite,i,cx,cy,(.75+1.65*f)*size);
-   raf=requestAnimationFrame(paint)
   }
   function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
   resize();window.addEventListener('resize',resize);
-  let alive=true;image.decode().catch(()=>{}).then(()=>{if(alive)raf=requestAnimationFrame(paint)});
-  return ()=>{alive=false;cancelAnimationFrame(raf);window.removeEventListener('resize',resize);sounds.get(gift.level?'nivel':'hallazgo')?.pause()}
+  let alive=true;image.decode().catch(()=>{}).then(()=>{if(alive)stop=startFrameLoop(paint)});
+  return ()=>{alive=false;stop();window.removeEventListener('resize',resize);sounds.get(gift.level?'nivel':'hallazgo')?.pause()}
  },[gift,scene]);
  useEffect(()=>{
   if(leaving){const id=setTimeout(()=>done.current(),175);return()=>clearTimeout(id)}

@@ -1,3 +1,4 @@
+import { startFrameLoop } from '../game/frameClock';
 import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicPilot, cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
@@ -1102,7 +1103,6 @@ export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
     setTypedCount(0);
     setSfxVisible(false);
     setCanAdvance(false);
-    let rafId = 0;
     let lastNow = performance.now();
     let elapsed = 0;
     const pilot = cinematicPilot
@@ -1159,11 +1159,10 @@ export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
       previousTyping=typing;
       setCanAdvance(prev=>prev===typing.done?prev:typing.done);
 
-      rafId = requestAnimationFrame(frame);
     };
 
-    rafId = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(rafId); retroAudio.stopArrivalMotor(); };
+    const stop = startFrameLoop(frame);
+    return () => { stop(); retroAudio.stopArrivalMotor(); };
   }, [panel, panelIndex]);
 
   useEffect(() => {

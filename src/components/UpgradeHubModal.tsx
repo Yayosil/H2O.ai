@@ -1,3 +1,4 @@
+import { startFrameLoop } from '../game/frameClock';
 import {FARE,limits} from '../game/entry';
 import { visualPolish } from '../game/render/rasterSampling';
 import { approvedPanelArt } from '../game/interfacePilot';
@@ -188,7 +189,6 @@ export function UpgradeHubModal({
 
   useEffect(() => {
     if (context.mode === 'plot') return;
-    let raf = 0;
     const start = performance.now();
 
     const draw = (now: number) => {
@@ -206,11 +206,10 @@ export function UpgradeHubModal({
           );
         }
       }
-      raf = window.requestAnimationFrame(draw);
+
     };
 
-    raf = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(raf);
+    return startFrameLoop(draw);
   }, [context.mode]);
 
   const course=gameState.course;

@@ -1,3 +1,5 @@
+import { normalizeFrameLimit, type FrameLimit } from './frameClock';
+import { normalizeLanguage, type Language } from './i18n';
 export type UpgradeTab = 'operator' | 'extraction' | 'greenwashing' | 'utilities';
 
 export type UpgradeId =
@@ -1354,6 +1356,8 @@ export interface ResolutionPreset {
 }
 
 export interface GameSettings {
+  frameLimit: FrameLimit;
+  language: Language;
   muted: boolean;
   masterVolume: number;
   sfxVolume: number;
@@ -1380,6 +1384,8 @@ export const RESOLUTION_PRESETS: ResolutionPreset[] = [
 ];
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  frameLimit: 60,
+  language: 'es',
   muted: false,
   masterVolume: 85,
   sfxVolume: 90,
@@ -1505,6 +1511,8 @@ export function loadGameSettings(): GameSettings {
     ];
 
     return {
+      frameLimit: normalizeFrameLimit(parsed.frameLimit),
+      language: normalizeLanguage(parsed.language),
       muted:
         typeof parsed.muted === 'boolean'
           ? parsed.muted

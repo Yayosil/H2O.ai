@@ -1,3 +1,5 @@
+import { translator } from './game/i18n';
+import { FrameGate, setFrameLimit, startFrameLoop } from './game/frameClock';
 import {course,limits,allowed,advance,workerShare,stages,flight,RIVER} from './game/entry';
 import {Journal,RewardView,cue,effect,warmEntry,type Reward} from './components/Entry';
 import { availableRiverWater, takeRiverWater, riverAfterStep } from './game/riverBudget';
@@ -7,7 +9,7 @@ import { interfacePilot } from './game/interfacePilot';
 import { directionFromDelta } from './game/heroVisual';
 import { advanceHaulerDeliveryVisual, hasHaulerArt, markHaulerDelivery } from './game/haulerVisual';
 import { detectTallGrassOverlap, moveWithSlide } from './game/worldCollision';
-import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -777,6 +779,8 @@ export default function App() {
   screenRef.current = screen;
   // Simulation owns the live state between UI snapshots. Do not roll it back on an unrelated render.
   settingsRef.current = settings;
+  useLayoutEffect(() => setFrameLimit(settings.frameLimit), [settings.frameLimit]);
+  const t = translator(settings.language);
   hubContextRef.current = hubContext;
 
   const updateSettings = useCallback((patch: Partial<GameSettings>) => {
@@ -1399,7 +1403,8 @@ export default function App() {
       return;
     }
 
-    let rafId = 0;
+    const renderGate = new FrameGate();
+    let lastDraw = 0;
     let lastTime = performance.now();
     let uiSyncAccum = 0;
     let devFrameMs = 1000/60;
@@ -1559,24 +1564,25 @@ export default function App() {
             );
           }
         }
-        rafId = window.requestAnimationFrame(tickMenu);
       };
 
-      rafId = window.requestAnimationFrame(tickMenu);
-      return () => window.cancelAnimationFrame(rafId);
+      return startFrameLoop(tickMenu);
     }
 
     const tick = (now: number) => {
       if (simulationPaused.current || activeGift.current || document.hidden) {
         lastTime = now;
-        rafId = window.requestAnimationFrame(tick);
         return;
       }
       const rawMs=now-lastTime;
       const dt = Math.min(0.1, rawMs / 1000);
       lastTime = now;
-      // FPS aproximados del bucle real, no de dt limitado ni del video.
-      if(import.meta.env.DEV&&rawMs>0&&rawMs<1000)devFrameMs+=.12*(rawMs-devFrameMs);
+      // Simulation stays at up to 60 Hz independently of the graphics setting.
+      const drawFrame = renderGate.ready(now, settingsRef.current.frameLimit);
+      if (drawFrame) {
+        if (lastDraw && now-lastDraw<1000) devFrameMs+=.12*(now-lastDraw-devFrameMs);
+        lastDraw=now;
+      }
 
       const cur = stateRef.current;
       const stats = computeDerivedStats(cur);
@@ -1737,7 +1743,7 @@ export default function App() {
         };
         renderer.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, undefined, true);
         const canvas = canvasRef.current;
-        if (canvas) {
+        if (canvas && drawFrame) {
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.imageSmoothingEnabled = false;
@@ -1762,7 +1768,6 @@ export default function App() {
             );
           }
         }
-        rafId = window.requestAnimationFrame(tick);
         return;
       }
 
@@ -2493,7 +2498,7 @@ export default function App() {
       }
 
       const canvas = canvasRef.current;
-      if (canvas) {
+      if (canvas && drawFrame) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.imageSmoothingEnabled = false;
@@ -2552,11 +2557,9 @@ export default function App() {
         attackedPlotsRef.current=new Set((Object.keys(plotAttackers) as PlotId[]).filter(id=>(plotAttackers[id]??0)>0));
       }
 
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return startFrameLoop(tick, () => 60);
   }, [screen, spawnPopup, performClearObstacle]);
 
   const stats = useMemo(() => computeDerivedStats(gameState), [gameState]);
@@ -3774,6 +3777,7 @@ export default function App() {
       {/* Satirical Main Menu Screen */}
       {screen === 'MAIN_MENU' && (
         <MainMenuOverlay
+          language={settings.language}
           savedSummary={savedSummary}
           muted={settings.muted}
           onContinue={handleContinueGame}
@@ -3826,14 +3830,14 @@ export default function App() {
                   id="options-dialog-title"
                   className="font-pixel-title text-xs sm:text-sm text-[#73eff7] truncate"
                 >
-                  {screen === 'PLAYING' ? 'Partida en pausa' : 'Opciones del sistema'}
+                  {t(screen === 'PLAYING' ? 'options.paused' : 'options.title')}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowOptionsModal(false)}
                 title="Cerrar (Esc)"
-                aria-label="Cerrar opciones"
+                aria-label={t('options.close')}
                 className="pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-base flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -3853,7 +3857,7 @@ export default function App() {
                 }`}
               >
                 <Volume2 className="w-4 h-4 shrink-0" />
-                <span>Audio</span>
+                <span>{t('options.audio')}</span>
               </button>
               <button
                 type="button"
@@ -3865,7 +3869,7 @@ export default function App() {
                 }`}
               >
                 <Monitor className="w-4 h-4 shrink-0" />
-                <span>Pantalla y Resize</span>
+                <span>{t('options.display')}</span>
               </button>
               <button
                 type="button"
@@ -3877,7 +3881,7 @@ export default function App() {
                 }`}
               >
                 <Sliders className="w-4 h-4 shrink-0" />
-                <span>HUD y Mapa</span>
+                <span>{t('options.hud')}</span>
               </button>
             </div>
 
@@ -3993,6 +3997,22 @@ export default function App() {
 
               {optionsTab === 'display' && (
                 <>
+                  <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-2">
+                    <label htmlFor="opt-fps" className="font-pixel-title text-[10px] text-[#f4f4f4]">{t('options.fps')}</label>
+                    <select id="opt-fps" value={settings.frameLimit} onChange={e=>updateSettings({frameLimit:e.target.value==='30'?30:60})}
+                      className="border border-[#253244] bg-[#090f17] text-[#e6edf3] px-3 py-2">
+                      <option value={30}>{t('options.fps.value',{fps:30})}</option>
+                      <option value={60}>{t('options.fps.value',{fps:60})}</option>
+                    </select>
+                    <p className="text-sm text-[#9fb0c7]">{t('options.fps.description')}</p>
+                    <label htmlFor="opt-language" className="font-pixel-title text-[10px] text-[#f4f4f4]">{t('options.language')}</label>
+                    <select id="opt-language" value={settings.language} onChange={e=>updateSettings({language:e.target.value==='en'?'en':'es'})}
+                      className="border border-[#253244] bg-[#090f17] text-[#e6edf3] px-3 py-2">
+                      <option value="es">{t('options.language.es')}</option>
+                      <option value="en">{t('options.language.en')}</option>
+                    </select>
+                    <p className="text-sm text-[#9fb0c7]">{t('options.language.note')}</p>
+                  </div>
                   {/* Auto-Detected Device Recommendation */}
                   <div className="border border-[#22d3ee]/55 bg-[#0d1f2d]/85 p-3 flex flex-col gap-2">
                     <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -4359,7 +4379,7 @@ export default function App() {
                 className="pixel-btn bg-[#273244] text-[#fcd34d] px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
-                <span>Restaurar valores por defecto</span>
+                <span>{t('options.defaults')}</span>
               </button>
               <div className="flex items-center gap-2">
                 {screen === 'PLAYING' && (
@@ -4426,6 +4446,7 @@ export default function App() {
       {/* New Game Overwrite Confirmation Modal */}
       {showNewGameConfirm && savedSummary && (
         <NewGameConfirmModal
+          language={settings.language}
           savedSummary={savedSummary}
           onCancel={() => setShowNewGameConfirm(false)}
           onConfirm={startNewGameImmediate}

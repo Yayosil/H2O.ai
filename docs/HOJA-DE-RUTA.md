@@ -1,22 +1,22 @@
-# H2O.AI — Hoja de ruta activa · corte funcional b686418
+# H2O.AI — Hoja de ruta activa
 
-**Villa Cuenca · integración para prueba de PC sobre 9d29f7d.** Las partidas nuevas usan el [piloto D](balance/entrada/README.md) con libreta contextual, diez niveles del protagonista y ascenso inicial al entregar 6 L. La ayuda de trabajadores escala del 0 al 40 %. Los canales y la extracción del acuífero quedan fuera de esta prueba. Las partidas sin `course` mantienen las reglas anteriores. Se conserva el prólogo. El cierre tras agotar el río y pagar $210.000 muestra una confirmación y pantalla final. Falta la secuencia de vuelo.
+**12 de diciembre · Rendimiento y localización.** Opciones → Pantalla y Resize permite elegir 30 o 60 FPS (60 por defecto), y español o inglés preliminar. Guardar ambos ajustes fuera de la partida, con migración de preferencias antiguas. El render del Canvas está limitado en menú, mapa, cinemática, llegada, retratos, H2O TV y celebraciones. La actualización del juego mantiene su cadencia de hasta 60 Hz y dt en segundos, independiente de la opción gráfica; las animaciones CSS dependen del navegador. No hay cambios de economía, arte, diálogos protegidos ni progresión. La GPU de Windows sigue pendiente de comprobación junto con el piloto. [Guía de localización ES/EN](LOCALIZACION.md). El inglés todavía es parcial. Todo texto nuevo debe usar claves estables y traducción con respaldo español.
+
+**Villa Cuenca · integración para prueba de PC en 1b71536.** Las partidas nuevas usan el [piloto D](balance/entrada/README.md) con libreta contextual, diez niveles del protagonista y ascenso inicial al entregar 6 L. La ayuda de trabajadores escala del 0 al 40 %. Los canales y la extracción del acuífero quedan fuera de esta prueba. Las partidas sin `course` mantienen las reglas anteriores. Se conserva el prólogo. El cierre tras agotar el río y pagar $210.000 muestra una confirmación y pantalla final. Falta la secuencia de vuelo.
 
 **Siguiente prueba.** Medir en Windows a 1080p el tiempo activo del escenario completo, las pausas durante premios, la utilidad de las mejoras y el reparto del agua. Objetivo de 60–90 minutos sin prólogo ni pausas. Los 75,65 min de la simulación histórica y el objetivo de utilidad del 75 % siguen pendientes de validación humana. Los diagnósticos anteriores se conservan como antecedentes.
 
-**Revisión del acarreo.** [Propuesta C](balance/protagonista.md) para priorizar al protagonista, revelar mejoras por nivel y ralentizar la automatización inicial. Banco de 20 casos estacionarios sobre 3365037. Se evalúa retirar la toma directa de la red. Sin eliminaciones ni cambios jugables autorizados. Validar reparto y duración antes de aplicar B o C.
+**Revisión del acarreo.** [Propuesta C](balance/protagonista.md) para priorizar al protagonista, revelar mejoras por nivel y ralentizar la automatización inicial. Banco de 20 casos estacionarios sobre 3365037. Se evalúa retirar la toma directa de la red. Estudio histórico previo al piloto D integrado; mantenerlo como referencia.
 
-**Nivel 1 · Villa Cuenca.** Todo el escenario, habitantes, río y diez parcelas forman un único nivel de PC. Objetivo de 60–90 minutos activos desde la llegada sin capital, sin contar prólogo, pausas ni ausencia. Extracción manual, industria, trabajadores, automatización, refrigeración, crisis ambiental y social, aproximadamente 75 % de mejoras por utilidad, agotamiento real y helicóptero como última compra y salida. Sin nivel 2. [Auditoría y propuesta](balance/README.md) sobre main 5b114d2. La nueva definición de alcance está vigente. Los números y el desenlace propuestos esperan aprobación. Prioridad actual sobre las entradas anteriores: revisar la propuesta y, tras aprobación, contrastar tiempo activo, estrategias con menos compras y recuperación en piloto aislado. Ningún cambio económico autorizado todavía.
+**Nivel 1 · Villa Cuenca.** Todo el escenario, habitantes, río y diez parcelas forman un único nivel de PC. Objetivo de 60–90 minutos activos desde la llegada sin capital, sin contar prólogo, pausas ni ausencia. Extracción manual, industria, trabajadores, automatización, refrigeración, crisis ambiental y social, aproximadamente 75 % de mejoras por utilidad, agotamiento real y helicóptero como última compra y salida. Sin nivel 2. [Auditoría y propuesta](balance/README.md) sobre main 5b114d2. La nueva definición de alcance está vigente. El piloto D ya se integra para prueba; falta validar la duración y utilidad de las compras. Las propuestas anteriores quedan como antecedentes. Se debe probar la integración aprobada en una partida real antes de reajustar valores.
 
-La fase cinematográfica está cerrada por decisión del creador. El pulido visual está integrado en sus bloques principales y la conservación del agua corregida. **Prioridad inmediata: diagnóstico de balance de jugabilidad, refrigeración y recuperación sin modificar valores.** Consultar [TRASPASO-IA.md](TRASPASO-IA.md). La revisión audiovisual en PC y la identificación de detalles legacy restantes continúan como pendientes; no reiniciar el diseño.
+La fase cinematográfica está cerrada por decisión del creador. El pulido visual está integrado en sus bloques principales y la conservación del agua corregida. **Prioridad inmediata: validar Villa Cuenca en PC cuando el creador pueda probarla.** Consultar [TRASPASO-IA.md](TRASPASO-IA.md). La revisión audiovisual en PC y la identificación de detalles legacy restantes continúan como pendientes; no reiniciar el diseño.
 
 ## Orden activo de continuación
-1. Analizar economía, progresión, consumo real, refrigeración y recuperación desde S1 hasta industria avanzada; reproducir escenarios y documentar evidencia.
-2. Plantear ajustes únicamente cuando se justifiquen, con efecto y riesgo; confirmar decisiones que cambien mecánicas o balance.
-3. Ejecutar regresiones y revisar partida nueva/guardada; mantener la revisión visual pendiente claramente separada.
-4. Presentar PNG solo de nuevos diseños necesarios detectados; no rehacer arte aprobado. Actualizar documentación y resultados.
-
-
+1. Preparar la prueba PC y conservar los perfiles 30/60 FPS (integrado).
+2. Probar el tutorial, la progresión y el final de Villa Cuenca cuando el creador pueda jugar. Validar la duración, participación manual y compras.
+3. Migrar todos los textos al catálogo por bloques según LOCALIZACION.md; revisar SATIRA y legibilidad de ambos idiomas.
+4. Preparar nuevos diseños únicamente cuando exista una necesidad validada y mantener la secuencia de vuelo como pendiente.
 
 ## 6 de diciembre · Incidencias históricas reportadas por el creador (salto y aros corregidos; inventario continúa)
 

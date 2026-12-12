@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "i18n:inventory": "node scripts/translation-inventory.cjs"
   },
   "dependencies": {
     "@fontsource/chakra-petch": "^5.3.0",

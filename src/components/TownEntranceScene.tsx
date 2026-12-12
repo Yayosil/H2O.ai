@@ -1,3 +1,4 @@
+import { startFrameLoop } from '../game/frameClock';
 import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
@@ -284,7 +285,6 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
   }, []);
 
   useEffect(() => {
-    let rafId = 0;
     let lastT = performance.now();
     let elapsed = continued?DISEMBARK_END_SEC:0;
     let scrollX = 0;
@@ -640,11 +640,9 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
         }
       }
 
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return startFrameLoop(tick);
   }, []);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {

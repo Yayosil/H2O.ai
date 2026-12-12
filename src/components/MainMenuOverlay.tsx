@@ -1,3 +1,4 @@
+import { translator, formatLocalizedNumber, type Language } from '../game/i18n';
 import { Play, Power, RotateCcw, Settings, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { retroAudio } from '../game/audio';
 
@@ -10,12 +11,13 @@ export interface SavedGameSummary {
   lastSavedAt: number;
 }
 
-function formatCompact(value: number): string {
+function formatCompact(value: number, language: Language): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  return Math.floor(value).toLocaleString('es-ES');
+  return formatLocalizedNumber(language, Math.floor(value));
 }
 
 interface MainMenuOverlayProps {
+  language: Language;
   savedSummary: SavedGameSummary | null;
   muted: boolean;
   onContinue: () => void;
@@ -26,6 +28,7 @@ interface MainMenuOverlayProps {
 }
 
 export function MainMenuOverlay({
+  language,
   savedSummary,
   muted,
   onContinue,
@@ -34,65 +37,69 @@ export function MainMenuOverlay({
   onExitGame,
   onToggleMute,
 }: MainMenuOverlayProps) {
+  const t=translator(language);
   const action=(fn:()=>void)=>{retroAudio.playUiClick();fn();};
   return (
-    <div className="h2o-menu fixed inset-0 z-30 overflow-auto select-none">
+    <div lang={language} className="h2o-menu fixed inset-0 z-30 overflow-auto select-none">
       <div aria-hidden="true" className="h2o-menu-shade pointer-events-none absolute inset-0" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#04070c] menu-cinema-curtain" />
       <header className="h2o-menu-header relative flex items-center justify-between gap-4">
-        <span className="h2o-menu-kicker"><span className="h2o-menu-light" /> H2O INDUSTRIES / SISTEMA EN LÍNEA</span>
-        <button type="button" onClick={()=>action(onToggleMute)} className="h2o-menu-audio" aria-label={muted?'Activar audio 8-bit':'Silenciar audio 8-bit'}>
+        <span className="h2o-menu-kicker"><span className="h2o-menu-light" /> {t('menu.online')}</span>
+        <button type="button" onClick={()=>action(onToggleMute)} className="h2o-menu-audio" aria-label={muted?t('menu.audio.on'):t('menu.audio.off')}>
           {muted?<VolumeX size={18}/>:<Volume2 size={18}/>} {muted?'Audio OFF':'Audio ON'}
         </button>
       </header>
       <main className="h2o-menu-content relative">
-        <section className="h2o-menu-panel menu-actions-enter" aria-label="Inicio">
-          <div className="h2o-menu-kicker text-[#a7f070]">SIMULADOR CORPORATIVO · VILLA CUENCA</div>
+        <section className="h2o-menu-panel menu-actions-enter" aria-label={t('menu.aria.start')}>
+          <div className="h2o-menu-kicker text-[#a7f070]">{t('menu.simulator')}</div>
           <h1 className="h2o-menu-logo font-pixel-title">H2O<span>.AI</span></h1>
-          <p className="h2o-menu-tagline">Salvando el planeta,<br/><span>un río a la vez.</span></p>
-          <p className="h2o-menu-copy">La innovación no tiene límites.<br/>El agua, lamentablemente, sí.</p>
-          <nav aria-label="Menú principal" className="h2o-menu-actions">
+          <p className="h2o-menu-tagline">{t('menu.tagline.1')}<br/><span>{t('menu.tagline.2')}</span></p>
+          <p className="h2o-menu-copy">{t('menu.copy.1')}<br/>{t('menu.copy.2')}</p>
+          <nav aria-label={t('menu.aria.nav')} className="h2o-menu-actions">
             {savedSummary && <button type="button" className="h2o-menu-action h2o-menu-primary" onClick={()=>action(onContinue)}>
-              <Play size={21}/><span>Continuar operación<small>Retomar partida guardada</small></span><span aria-hidden="true">›</span>
+              <Play size={21}/><span>{t('menu.continue')}<small>{t('menu.continue.desc')}</small></span><span aria-hidden="true">›</span>
             </button>}
             <button type="button" className={'h2o-menu-action '+(!savedSummary?'h2o-menu-primary':'')} onClick={()=>action(onRequestNewGame)}>
-              <Sparkles size={21}/><span>Nueva partida<small>Iniciar una brillante idea</small></span><span aria-hidden="true">›</span>
+              <Sparkles size={21}/><span>{t('menu.new')}<small>{t('menu.new.desc')}</small></span><span aria-hidden="true">›</span>
             </button>
-            <button type="button" className="h2o-menu-action" onClick={()=>action(onOpenOptions)}><Settings size={21}/><span>Opciones<small>Configuración del sistema</small></span><span aria-hidden="true">›</span></button>
-            <button type="button" className="h2o-menu-action h2o-menu-exit" onClick={()=>{retroAudio.playShutdown();onExitGame();}}><Power size={21}/><span>Salir del juego</span><span aria-hidden="true">›</span></button>
+            <button type="button" className="h2o-menu-action" onClick={()=>action(onOpenOptions)}><Settings size={21}/><span>{t('menu.options')}<small>{t('menu.options.desc')}</small></span><span aria-hidden="true">›</span></button>
+            <button type="button" className="h2o-menu-action h2o-menu-exit" onClick={()=>{retroAudio.playShutdown();onExitGame();}}><Power size={21}/><span>{t('menu.exit')}</span><span aria-hidden="true">›</span></button>
           </nav>
         </section>
-        <aside className="h2o-menu-side menu-actions-enter" aria-label="Estado de operación">
-          <div className="h2o-menu-kicker"><span className="h2o-menu-light"/> VILLA CUENCA · VISTA EN DIRECTO</div>
+        <aside className="h2o-menu-side menu-actions-enter" aria-label={t('menu.aria.status')}>
+          <div className="h2o-menu-kicker"><span className="h2o-menu-light"/> {t('menu.live')}</div>
           {savedSummary ? <section className="h2o-menu-save">
-            <h2>Operación guardada</h2>
+            <h2>{t('menu.saved')}</h2>
             <div className="h2o-menu-stats">
-              <div><small>SISTEMA</small><strong>IA v{savedSummary.iaVersion}.0</strong></div>
-              <div><small>CAPITAL</small><strong>${formatCompact(savedSummary.money)}</strong></div>
-              <div><small>AGUA</small><strong>{formatCompact(savedSummary.liters)} L</strong></div>
-              <div><small>PARCELAS</small><strong>{savedSummary.builtPlots}/10</strong></div>
+              <div><small>{t('menu.system')}</small><strong>IA v{savedSummary.iaVersion}.0</strong></div>
+              <div><small>{t('menu.capital')}</small><strong>${formatCompact(savedSummary.money,language)}</strong></div>
+              <div><small>{t('menu.water')}</small><strong>{formatCompact(savedSummary.liters,language)} L</strong></div>
+              <div><small>{t('menu.plots')}</small><strong>{savedSummary.builtPlots}/10</strong></div>
             </div>
-            <div className="h2o-menu-river"><span>Salud del río</span><strong>{Math.round(savedSummary.riverHealthPct)}%</strong></div>
-            <div role="meter" aria-label="Salud del río" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,savedSummary.riverHealthPct))} className="h2o-menu-river-track"><div style={{width:Math.max(0,Math.min(100,savedSummary.riverHealthPct))+'%',background:savedSummary.riverHealthPct<30?'#ed766b':savedSummary.riverHealthPct<60?'#e5b854':'#a7f070'}}/></div>
-          </section>:<section className="h2o-menu-save"><h2>Sin operaciones guardadas</h2><p>Una cuenca virgen. Una idea cuestionable. Un traje de $900.</p></section>}
+            <div className="h2o-menu-river"><span>{t('menu.river')}</span><strong>{Math.round(savedSummary.riverHealthPct)}%</strong></div>
+            <div role="meter" aria-label={t('menu.river')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,savedSummary.riverHealthPct))} className="h2o-menu-river-track"><div style={{width:Math.max(0,Math.min(100,savedSummary.riverHealthPct))+'%',background:savedSummary.riverHealthPct<30?'#ed766b':savedSummary.riverHealthPct<60?'#e5b854':'#a7f070'}}/></div>
+          </section>:<section className="h2o-menu-save"><h2>{t('menu.noSave')}</h2><p>{t('menu.noSave.desc')}</p></section>}
         </aside>
       </main>
-      <footer className="h2o-menu-footer relative"><span>ACCESO CORPORATIVO · DESARROLLO</span><span>El futuro fluye. Por ahora.</span></footer>
+      <footer className="h2o-menu-footer relative"><span>{t('menu.footer')}</span><span>{t('menu.future')}</span></footer>
     </div>
   );
 }
 
 interface NewGameConfirmModalProps {
+  language: Language;
   savedSummary: SavedGameSummary;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 export function NewGameConfirmModal({
+  language,
   savedSummary,
   onCancel,
   onConfirm,
 }: NewGameConfirmModalProps) {
+  const t=translator(language);
   return (
     <div
       className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-hidden"
@@ -105,15 +112,13 @@ export function NewGameConfirmModal({
     >
       <div className="modal-glass max-w-md w-full p-5">
         <h3 id="newgame-confirm-title" className="font-pixel-title text-xs sm:text-sm text-[#fcd34d]">
-          ¿Triturar progreso anterior?
+          {t('menu.confirm.title')}
         </h3>
         <p className="text-lg sm:text-xl text-[#cbd5e1] mt-3 leading-snug">
-          Ya existe una operación guardada (IA v{savedSummary.iaVersion}.0 ·{' '}
-          {formatCompact(savedSummary.liters)} L · ${formatCompact(savedSummary.money)} ·{' '}
-          {savedSummary.builtPlots}/10 parcelas).
+          {t('menu.confirm.summary',{version:savedSummary.iaVersion,liters:formatCompact(savedSummary.liters,language),money:formatCompact(savedSummary.money,language),plots:savedSummary.builtPlots})}
         </p>
         <p className="text-base text-[#9fb0c7] mt-2 leading-snug">
-          Al iniciar una Nueva Partida, se sobrescribirá de inmediato ese archivo en este navegador.
+          {t('menu.confirm.warning')}
         </p>
         <div className="mt-5 flex items-center justify-end gap-3">
           <button
@@ -124,7 +129,7 @@ export function NewGameConfirmModal({
             }}
             className="pixel-btn bg-[#26303d] text-[#e6edf3] px-4 py-2 text-base sm:text-lg cursor-pointer"
           >
-            Cancelar
+            {t('menu.confirm.cancel')}
           </button>
           <button
             type="button"
@@ -134,7 +139,7 @@ export function NewGameConfirmModal({
             }}
             className="pixel-btn bg-[#b91c1c] text-white px-4 py-2 text-base sm:text-lg cursor-pointer"
           >
-            Sobrescribir e iniciar
+            {t('menu.confirm.start')}
           </button>
         </div>
       </div>
