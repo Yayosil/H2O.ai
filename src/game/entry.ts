@@ -6,7 +6,7 @@ export const RIVER=24000, FARE=210000;
 export const goals=[6,100,300,700,1650,3400,5800,9000,12000];
 export const sites=[1,2,2,3,4,5,6,7,8];
 const support=[0,0,0,0,.20,.42,.55,.65,.75,.80];
-export type Course={rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
+export type Course={phone?:import('./phone').Topic[];rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
 export function course():Course{return {level:1,delivered:0,served:[],dry:false,finished:false,cooled:false,campaign:false,assigned:{}}}
 export function advance(old:Course,id:PlotId,litres:number,worker=false):Course {
  if(!Number.isFinite(litres)||litres<=0)return old;

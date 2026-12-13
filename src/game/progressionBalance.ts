@@ -12,7 +12,7 @@ export function corporateRemaining(s:GameState,id:CorporateAction) {
 export function corporateTick(s:GameState,dt:number) {
   const next:NonNullable<GameState['corporateCooldowns']>={};
   for(const id of ['tears','greenwash','subsidy','campaign'] as const){
-    const left=corporateRemaining(s,id)-dt;
+    const left=corporateRemaining(s,id)-Math.max(0,dt);
     if(left>0)next[id]=left;
   }
   return next;

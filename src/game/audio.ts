@@ -345,6 +345,23 @@ class RetroAudioEngine {
     });
   }
 
+  public phoneSound(kind:'ring'|'lucas'|'solis'|'hero'):void {
+    const ctx=this.ensureContext(true);
+    if(!ctx||!this.sfxGain)return;
+    const ring=kind==='ring';
+    const tones=ring?[660,880,660,880]:[kind==='solis'?520:kind==='lucas'?390:320];
+    tones.forEach((freq,i)=>{
+      const t=ctx.currentTime+i*.105,osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type=ring?'sine':'triangle';
+      osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*(ring?1.04:.72),t+.035);
+      gain.gain.setValueAtTime(.001,t);
+      gain.gain.linearRampToValueAtTime(ring?.105:.045,t+.004);
+      gain.gain.exponentialRampToValueAtTime(.001,t+(ring?.1:.036));
+      osc.connect(gain);gain.connect(this.sfxGain!);osc.start(t);osc.stop(t+(ring?.11:.04));
+    });
+  }
+
   public playPrChime(): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;
