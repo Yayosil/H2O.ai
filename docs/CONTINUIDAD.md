@@ -2,7 +2,7 @@
 
 **13 de diciembre · Onda 99.** El creador aprobó la muestra PNG y la publicación de las siete canciones. Oferta permanente de $1.999 en Utilidades. El jugador lo activa o desactiva en Operador. Solo al equiparlo aparecen los audífonos RGB, el dispositivo y los controles debajo del equipo.
 
-La partida guarda la compra, la pista, la pausa y la activación en `onda`. Las partidas antiguas comienzan sin el equipo. El audio sigue el volumen general y el de ambiente. Al volver se inicia la pista seleccionada desde el principio. Los archivos originales están en `public/music`, la lista en `src/game/onda.ts` y las posiciones por fotograma en `src/game/ondaArt.ts`. Se conservan los atlas originales.
+La partida guarda la compra, la pista, la pausa y la activación en `onda`. Las partidas antiguas comienzan sin el equipo. La barra de Onda 99 ajusta solo la música de 0 a 100 % y guarda la preferencia en `musicVolume`. Al actualizar, toma como valor inicial el volumen de ambiente anterior. Se respetan el volumen general y el silencio global. Al volver se inicia la pista seleccionada desde el principio. Los archivos originales están en `public/music`, la lista en `src/game/onda.ts` y las posiciones por fotograma en `src/game/ondaArt.ts`. Se conservan los atlas originales.
 
 Validación en Chromium con el servidor de escritorio y reproducción de las siete pistas. Se verificaron compra, activación, pausa, avance automático, vuelta al inicio, guardado y retirada. Panel revisado a 1280×720, 1600×900 y 1920×1080. Queda la prueba del creador en Windows.
 

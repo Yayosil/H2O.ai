@@ -82,5 +82,6 @@ export const en = {
   "onda.next": "Next",
   "onda.play": "Play",
   "onda.pause": "Pause",
-  "onda.volume": "Ambience and music"
+  "options.ambient": "Ambience",
+  "onda.volume": "Volume"
 } satisfies Partial<Record<keyof typeof es, string>>;

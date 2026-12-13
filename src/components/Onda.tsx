@@ -24,7 +24,7 @@ export function Offer({state,operator,language,act}:{state:GameState;operator:bo
   </div>;
 }
 
-export function Deck({player,settings,act}:{player:Onda;settings:GameSettings;act:(a:Action)=>void}){
+export function Deck({player,settings,act,onVolume}:{onVolume:(volume:number)=>void;player:Onda;settings:GameSettings;act:(a:Action)=>void}){
   const {index,paused}=player;
   const t=translator(settings.language);
   const ref=useRef<HTMLAudioElement>(null);
@@ -33,8 +33,8 @@ export function Deck({player,settings,act}:{player:Onda;settings:GameSettings;ac
   useEffect(()=>{
     const audio=ref.current!;
     audio.muted=settings.muted;
-    audio.volume=settings.masterVolume*settings.ambientVolume/10000;
-  },[settings.muted,settings.masterVolume,settings.ambientVolume]);
+    audio.volume=settings.masterVolume*settings.musicVolume/10000;
+  },[settings.muted,settings.masterVolume,settings.musicVolume]);
   useEffect(()=>{
     const audio=ref.current!;
     let active=true;
@@ -52,8 +52,17 @@ export function Deck({player,settings,act}:{player:Onda;settings:GameSettings;ac
     onKeyDown={e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()}}>
     <audio ref={ref} src={import.meta.env.BASE_URL+'music/'+tracks[index]+'.mp3'}
       onEnded={()=>act('next')} onError={()=>setFailed(true)} />
-    <div aria-live="polite"><strong>ONDA 99 · 0{index+1} / 0{tracks.length}</strong>
-      <div>{tracks[index].replaceAll('_',' ')}</div></div>
+    <div><strong>ONDA 99 · 0{index+1} / 0{tracks.length}</strong>
+      <div aria-live="polite">{tracks[index].replaceAll('_',' ')}</div>
+      <label className="flex items-center gap-2 mt-1 text-xs text-[#70f5df]">
+        {t('onda.volume')}
+        <input type="range" className="pixel-range flex-1 min-w-0" min={0} max={100}
+          value={settings.musicVolume} aria-label={t('onda.volume')} aria-valuetext={settings.musicVolume+'%'}
+          onChange={e=>onVolume(e.currentTarget.valueAsNumber)}
+          onKeyDown={e=>{if(e.key.startsWith('Arrow'))e.stopPropagation()}}/>
+        <span className="tabular-nums text-right w-9">{settings.musicVolume}%</span>
+      </label>
+    </div>
     <button aria-label={t('onda.prev')} onClick={()=>act('prev')}><SkipBack/></button>
     <button aria-label={t(play?'onda.play':'onda.pause')} onClick={()=>{
       if(failed){ref.current!.load();setRetry(r=>r+1)}

@@ -10,7 +10,7 @@
 .onda-offer button:disabled {opacity:.65;cursor:default}
 .onda-offer button:enabled:hover,.onda-deck button:hover {background:#6455a8}
 .onda-deck {width:334px;max-width:100%;gap:4px;padding:7px 9px;min-height:60px}
-.onda-deck>div {flex:1}
+.onda-deck>div {flex:1;min-width:0}
 .onda-deck strong {font-size:9px}
 .onda-deck button {padding:6px}
 .onda-deck button:nth-of-type(2){color:#09142e;background:#71efd2}

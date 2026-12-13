@@ -80,5 +80,6 @@ export const es = {
   "onda.next": "Siguiente",
   "onda.play": "Reproducir",
   "onda.pause": "Pausa",
-  "onda.volume": "Ambiente y música"
+  "options.ambient": "Ambiente",
+  "onda.volume": "Volumen"
 } as const;

@@ -1365,6 +1365,7 @@ export interface GameSettings {
   masterVolume: number;
   sfxVolume: number;
   ambientVolume: number;
+  musicVolume: number;
   resolutionPreset: ResolutionPresetId;
   scaleMode: ScaleMode;
   hudOpacity: number;
@@ -1393,6 +1394,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   masterVolume: 85,
   sfxVolume: 90,
   ambientVolume: 35,
+  musicVolume: 35,
   resolutionPreset: 'recommended',
   scaleMode: 'auto',
   hudOpacity: 82,
@@ -1494,6 +1496,8 @@ export function loadGameSettings(): GameSettings {
     }
 
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
+    // Preserve the previous listening level on first launch after the split.
+    const musicVolume=parsed.musicVolume ?? parsed.ambientVolume;
     const validResIds: ResolutionPresetId[] = [
       'recommended',
       '960x540',
@@ -1528,6 +1532,9 @@ export function loadGameSettings(): GameSettings {
         typeof parsed.sfxVolume === 'number'
           ? Math.max(0, Math.min(100, Math.round(parsed.sfxVolume)))
           : DEFAULT_GAME_SETTINGS.sfxVolume,
+      musicVolume: typeof musicVolume === 'number' && Number.isFinite(musicVolume)
+        ? Math.max(0, Math.min(100, Math.round(musicVolume)))
+        : DEFAULT_GAME_SETTINGS.musicVolume,
       ambientVolume:
         typeof parsed.ambientVolume === 'number'
           ? Math.max(0, Math.min(100, Math.round(parsed.ambientVolume)))

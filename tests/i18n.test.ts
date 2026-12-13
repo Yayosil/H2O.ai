@@ -20,11 +20,14 @@ test('old and invalid settings migrate, new preferences persist independently of
  const values=new Map<string,string>();const old=globalThis.localStorage;
  Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:(k:string)=>values.get(k)??null,setItem:(k:string,v:string)=>values.set(k,v)}});
  try{
-  values.set(SETTINGS_STORAGE_KEY,JSON.stringify({masterVolume:17,frameLimit:144,language:'fr'}));
+  values.set(SETTINGS_STORAGE_KEY,JSON.stringify({masterVolume:17,ambientVolume:47,frameLimit:144,language:'fr'}));
   assert.equal(loadGameSettings().frameLimit,60);
   assert.equal(loadGameSettings().language,'es');
   assert.equal(loadGameSettings().masterVolume,17);
-  saveGameSettings({...DEFAULT_GAME_SETTINGS,frameLimit:30,language:'en'});
+  assert.equal(loadGameSettings().musicVolume,47);
+  saveGameSettings({...DEFAULT_GAME_SETTINGS,frameLimit:30,language:'en',musicVolume:0,ambientVolume:47});
+  assert.equal(loadGameSettings().musicVolume,0);
+  assert.equal(loadGameSettings().ambientVolume,47);
   assert.equal(loadGameSettings().frameLimit,30);
   assert.equal(loadGameSettings().language,'en');
  }finally{if(old===undefined)delete (globalThis as any).localStorage;else globalThis.localStorage=old}

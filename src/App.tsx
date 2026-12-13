@@ -3819,7 +3819,7 @@ export default function App() {
             </div>
           )}
           </>}
-          {gameState.onda?.equipped&&<Deck player={gameState.onda} settings={settings} act={handleOnda}/>}
+          {gameState.onda?.equipped&&<Deck player={gameState.onda} settings={settings} act={handleOnda} onVolume={musicVolume=>updateSettings({musicVolume})}/>}
         </div>
 
         {/* 3. BOTTOM-RIGHT ANIMATED SATIRICAL & FARÁNDULA NEWS BULLETIN (Wide viewports) */}
@@ -4079,7 +4079,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center justify-between text-base mb-1">
                         <label htmlFor="opt-amb-vol" className="text-[#e6edf3]">
-                          {translator(settings.language)('onda.volume')}
+                          {translator(settings.language)('options.ambient')}
                         </label>
                         <span className="font-pixel-title text-[10px] text-[#fcd34d] tabular-nums">
                           {settings.ambientVolume}%
