@@ -1,3 +1,4 @@
+import { corporateAction, corporateRemaining, cooldownLabel } from '../game/progressionBalance';
 import { Offer } from './Onda';
 import { translator, type Language } from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
@@ -225,7 +226,7 @@ export function UpgradeHubModal({
   const maxCooling=cap?.cooling??MAX_PLOT_COOLING;
   const effects:Partial<Record<UpgradeId,string>>={
     tears:'−0,01 calor/s por nivel',greenwash:'Reduce la multa y ayuda a la reputación',subsidy:'×1,09 ingresos por nivel',
-    turbine:'−0,015 calor/s por nivel, sin extraer agua', harvest:'Amplía la capacidad de reparto'
+    harvest:'Amplía la capacidad de reparto'
   };
   const renderGlobalNode = (id: UpgradeId, accent: string, hotkey?: string) => {
     const def = UPGRADES.find((u) => u.id === id);
@@ -234,9 +235,10 @@ export function UpgradeHubModal({
     const ceiling=Math.min(def.maxLevel,cap?.global[id]??def.maxLevel);
     if(!ceiling||course&&((id==='harvest'&&course.level===1)||(id==='scythe'&&!gameState.mission.step3PacoTour)))return null;
     const maxed = level >= ceiling;
-    const unlocked = !!course&&id==='turbine'||isUpgradeUnlocked(def, gameState.upgrades);
+    const unlocked = isUpgradeUnlocked(def, gameState.upgrades);
     const cost = getUpgradeCost(def, level);
-    const affordable = unlocked && !maxed && gameState.money >= cost;
+    const waiting=corporateAction(id)?corporateRemaining(gameState,id):0;
+    const affordable = unlocked && !maxed && !waiting && gameState.money >= cost;
     const parent = def.requires ? UPGRADES.find((u) => u.id === def.requires?.id) : undefined;
 
     return (
@@ -247,11 +249,11 @@ export function UpgradeHubModal({
         badgeText={getUpgradeStageBadge(id, level)}
         effectText={course&&effects[id]||def.exactEffect}
         descText={
-          unlocked
+          waiting ? t('arrival.cooldown',{time:cooldownLabel(waiting)}) : unlocked
             ? course&&effects[id] ? (id==='harvest'?'Reparte el sobrante entre varios servidores.':'Mejora de la operación en Villa Cuenca.') : def.description
             : `Requiere: ${parent?.name ?? 'Anterior'} Nv.${def.requires?.level ?? 1}`
         }
-        costLabel={maxed ? 'MÁX' : !unlocked ? 'BLOQ' : `$${fmt(cost)}`}
+        costLabel={maxed ? 'MÁX' : !unlocked ? 'BLOQ' : waiting?cooldownLabel(waiting): `$${fmt(cost)}`}
         accentColor={accent}
         unlocked={unlocked}
         maxed={maxed}
@@ -276,7 +278,7 @@ export function UpgradeHubModal({
     return count ? [`${label} ×${count} · ${tool}`] : [];
   });
   const activePlotStats = context.mode === 'plot' ? stats.plotStats[context.plotId] : null;
-  const activeHaulerSpecs = activePlot ? getHaulerSpecs(activePlot.tankLevel) : null;
+  const activeHaulerSpecs = activePlot ? getHaulerSpecs(activePlot.tankLevel,!!course) : null;
 
   const prestigePct = course?100-gameState.riverWaterPct:Math.min(100, (gameState.liters / PRESTIGE_LITERS_GOAL) * 100);
   const canPrestige = course?course.dry&&gameState.money>=FARE&&!course.finished:gameState.liters >= PRESTIGE_LITERS_GOAL;
@@ -537,7 +539,13 @@ export function UpgradeHubModal({
                         alt={activePlot.built ? 'Instalación actual' : 'Caseta prevista tras la construcción'} />
                       <figcaption>{activePlot.built ? 'Instalación en servicio' : 'Proyecto de obra'}</figcaption>
                     </figure>
-                  ) : approvedPanelArt && context.mode === 'utilities' ? <figure className="plot-plate">
+                  ) : context.mode === 'extraction' ? <figure className="plot-plate">
+                    <img src={import.meta.env.BASE_URL+'art/reboot/'+(gameState.upgrades.pipe?'extraction-automatic':'extraction-manual')+'.png'} alt={t('arrival.extractionArt')} />
+                    <figcaption>{t('arrival.extractionArt')}</figcaption>
+                  </figure> : context.mode === 'corporate' ? <figure className="plot-plate">
+                    <img src={import.meta.env.BASE_URL+'art/reboot/corporate-vault.png'} alt={t('arrival.corporateArt')} />
+                    <figcaption>{t('arrival.corporateArt')}</figcaption>
+                  </figure> : approvedPanelArt && context.mode === 'utilities' ? <figure className="plot-plate">
                     <img src={import.meta.env.BASE_URL + 'art/reboot/tools-kiosk.png'} alt="Kiosco de herramientas de Villa Cuenca" />
                     <figcaption>Comercio local · herramientas de campo</figcaption>
                   </figure> : <canvas
@@ -661,7 +669,6 @@ export function UpgradeHubModal({
                 {context.mode === 'extraction' && (
                   <>
                     {renderGlobalNode('aquifer', '#22d3ee', '3')}
-                    {renderGlobalNode('turbine', '#22d3ee', '4')}
                   </>
                 )}
 
@@ -691,7 +698,7 @@ export function UpgradeHubModal({
                         <Megaphone className="w-4 h-4 shrink-0" />
                         <span>
                           {prCooldown > 0
-                            ? `Enfriamiento ${prCooldown.toFixed(1)}s`
+                            ? t('arrival.cooldown',{time:cooldownLabel(prCooldown)})
                             : `Lanzar PR ($${fmt(stats.prCampaignCost)})`}
                         </span>
                       </button>

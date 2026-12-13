@@ -81,5 +81,11 @@ export const es = {
   "onda.play": "Reproducir",
   "onda.pause": "Pausa",
   "options.ambient": "Ambiente",
-  "onda.volume": "Volumen"
+  "onda.volume": "Volumen",
+  "arrival.condensation": "📞 Lucas: Jefe, cuanto más procesamos, más vapor condensa en las nubes. ¡Fabricamos nuestra propia lluvia!",
+  "arrival.extractionArt": "Equipamiento de ribera",
+  "arrival.corporateArt": "Oficina de Villa Cuenca",
+  "arrival.cooldown": "Disponible en {time}",
+  "arrival.hauler4": "Mejora los acarreadores al nivel 4",
+  "arrival.workers": "Acarreadores"
 } as const;

@@ -83,5 +83,11 @@ export const en = {
   "onda.play": "Play",
   "onda.pause": "Pause",
   "options.ambient": "Ambience",
-  "onda.volume": "Volume"
+  "onda.volume": "Volume",
+  "arrival.condensation": "📞 Lucas: Boss, more processing means more vapour condenses in the clouds. We’re making our own rain!",
+  "arrival.extractionArt": "Riverside equipment",
+  "arrival.corporateArt": "Villa Cuenca office",
+  "arrival.cooldown": "Available in {time}",
+  "arrival.hauler4": "Upgrade haulers to level 4",
+  "arrival.workers": "Haulers"
 } satisfies Partial<Record<keyof typeof es, string>>;

@@ -1,6 +1,6 @@
 import type { ObstacleKind } from './types';
 export type HeroDirection = 'front' | 'back' | 'left' | 'right';
-export type HeroPose = { atlas: string; row: number; col: number; mirror: boolean; kind: 'motion' | 'tool' | 'water' };
+export type HeroPose = { atlas: string; row: number; col: number; mirror: boolean; kind: 'motion' | 'tool' | 'water'; empty?:boolean; equipment?:number; fill?:number };
 export function directionFromDelta(dx:number,dy:number,fallback:HeroDirection):HeroDirection {
   if(Math.hypot(dx,dy)<.001)return fallback;
   return Math.abs(dy)>Math.abs(dx)*1.05 ? dy>0?'front':'back' : dx<0?'left':'right';
@@ -15,10 +15,14 @@ export function getHeroPose(direction:HeroDirection,walking:boolean,time:number,
     if(side&&tool.level>=2&&col===2)return {atlas:'hero-advanced',row:0,col:row===2?(tool.level>=3?2:3):row,mirror,kind:'tool'};
     return {atlas:'hero-tools-'+suffix,row,col,mirror,kind:'tool'};
   }
-  if((harvest===3||harvest>=5)&&side&&showTool&&(fill===0||fill>=.75))
-    return {atlas:'hero-advanced',row:1,col:(harvest>=5?2:0)+(fill>=.75?1:0),mirror,kind:'water'};
-  if((harvest===1||harvest===2||harvest===4)&&(water||fill>=.75)){
-    return {atlas:'hero-water-'+suffix,row:harvest===1?0:harvest===2?1:2,col:water==='scoop'?0:water==='pour'?3:walking?1+Math.floor(time*8)%2:1,mirror,kind:'water'};
+  if(water||(harvest===1&&fill>0)){
+    return {atlas:'hero-water-'+suffix,row:harvest===1?0:harvest<=3?1:2,
+      col:water==='scoop'?0:water==='pour'?3:walking?1+Math.floor(time*7)%2:1,
+      mirror,kind:'water',empty:false,equipment:harvest};
+  }
+  if(fill>0||(harvest>=2&&showTool)){
+    return {atlas:'hero-carry-'+(harvest<=2?'bucket':harvest===3?'double':'cart'),row:side?1:direction==='front'?0:2,
+      col:walking?1+Math.floor(time*7)%3:0,mirror,kind:'water',empty:fill<=.001,equipment:harvest,fill};
   }
   return {atlas:'hero-motion',row:side?1:direction==='front'?0:2,col:walking?1+Math.floor(time*8)%3:0,mirror,kind:'motion'};
 }

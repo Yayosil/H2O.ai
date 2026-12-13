@@ -55,6 +55,7 @@ import {
   BULLETIN_VISIBLE_MS,
   NewsBulletinBar,
 } from './components/NewsBulletinBar';
+import { corporateAction, corporateRemaining, corporateTick, CORPORATE_COOLDOWN, cooldownLabel, retiredTurbineRefund, courseWeatherDuration, courseRainLitres, riverDepleted } from './game/progressionBalance';
 import { Deck } from './components/Onda';
 import { changeOnda,restoreOnda,type Action as OndaAction } from './game/onda';
 import { UpgradeHubModal } from './components/UpgradeHubModal';
@@ -350,7 +351,7 @@ function createMenuPreviewState(): GameState {
       ...base.upgrades,
       harvest: 4,
       pipe: 1,
-      turbine: 3,
+      turbine: 0,
       greenwash: 3,
     },
   };
@@ -420,6 +421,7 @@ function loadSavedState(): GameState {
       plots[pid] = {
         id: pid,
         built: Boolean(sp?.built ?? def.built),
+        earned: typeof sp?.earned==='number'&&Number.isFinite(sp.earned)?Math.max(0,sp.earned):0,
         water: typeof sp?.water === 'number' ? Math.max(0, Math.min(100, sp.water)) : def.water,
         heat: typeof sp?.heat === 'number' ? Math.max(0, Math.min(100, sp.heat)) : def.heat,
         hardwareLevel:
@@ -449,7 +451,7 @@ function loadSavedState(): GameState {
       rawW?.kind === 'clear' || rawW?.kind === 'cloudy' || rawW?.kind === 'rain'
         ? rawW.kind
         : fallback.weather.kind;
-    const weatherDuration = WEATHER_PHASE_DURATION_SEC;
+    const weatherDuration = parsed.course?courseWeatherDuration(parsed.course.level,validWeatherKind):WEATHER_PHASE_DURATION_SEC;
     const rawWTimer =
       typeof rawW?.timer === 'number' && rawW.timer > 0 ? rawW.timer : weatherDuration;
     const weatherTimer =
@@ -493,6 +495,7 @@ function loadSavedState(): GameState {
       ...fallback,
       ...parsed,
       onda:restoreOnda(parsed.onda),
+      money:(typeof parsed.money==='number'?parsed.money:fallback.money)+retiredTurbineRefund(savedUpgrades.turbine),
       carriedWater: typeof parsed.carriedWater === 'number' ? Math.max(0, parsed.carriedWater) : 0,
       riverWaterPct,
       weather: {
@@ -509,6 +512,7 @@ function loadSavedState(): GameState {
       upgrades: {
         ...fallback.upgrades,
         ...savedUpgrades,
+        turbine:0,
         harvest: migratedHarvest,
         // El préstamo pertenece al paseo y sigue disponible en las parcelas posteriores.
         scythe: restoreMacheteLevel(savedUpgrades.scythe, mission.step3PacoTour),
@@ -1149,7 +1153,7 @@ export default function App() {
       const cur = stateRef.current;
       const level = cur.upgrades[id];
       if (level >= def.maxLevel || !allowed(cur,id)) return;
-      if (!(cur.course&&id==='turbine')&&!isUpgradeUnlocked(def, cur.upgrades)) return;
+      if (!isUpgradeUnlocked(def, cur.upgrades)||corporateAction(id)&&corporateRemaining(cur,id)>0) return;
 
       const cost = getUpgradeCost(def, level);
       if (cur.money < cost) return;
@@ -1158,6 +1162,7 @@ export default function App() {
       const updated: GameState = {
         ...cur,
         money: cur.money - cost,
+        corporateCooldowns: corporateAction(id)?{...cur.corporateCooldowns,[id]:CORPORATE_COOLDOWN}:cur.corporateCooldowns,
         upgrades: {
           ...cur.upgrades,
           [id]: newLevel,
@@ -1381,7 +1386,7 @@ export default function App() {
           const id = map[Number(key) - 1];
           if (id) handleBuyUpgrade(id);
         } else if (activeHub.mode === 'extraction') {
-          const map: UpgradeId[] = ['harvest', 'pipe', 'aquifer', 'turbine'];
+          const map: UpgradeId[] = ['harvest', 'pipe', 'aquifer'];
           const id = map[Number(key) - 1];
           if (id) handleBuyUpgrade(id);
         } else if (activeHub.mode === 'corporate') {
@@ -2121,7 +2126,7 @@ export default function App() {
         const cfg = PLOT_CONFIG_MAP[h.plotId];
         const p = cur.plots[h.plotId];
         if (!cfg || !p) continue;
-        const specs = getHaulerSpecs(p.tankLevel);
+        const specs = getHaulerSpecs(p.tankLevel,!!progress);
         advanceHaulerDeliveryVisual(h, dt);
         const psLocal=stats.plotStats[cfg.id];
         if(progress)h.credit=Math.min(specs.carryLiters,(h.credit??0)+dt*psLocal.drainPerSec*psLocal.tankCapacityLiters/100*workerShare(Math.max(5,progress.level),p.tankLevel));
@@ -2146,12 +2151,12 @@ export default function App() {
           h.scoopTimer -= dt;
           if (h.scoopTimer <= 0) {
             const request=progress?Math.min(h.credit??0,(100-p.water)*psLocal.tankCapacityLiters/100):specs.carryLiters;
-            const scooped = takeRiverWater(remainingRiverLiters,request);
+            const scooped = request>=Math.min(3,remainingRiverLiters)?takeRiverWater(remainingRiverLiters,request):0;
             if (scooped > 0) {
               remainingRiverLiters -= scooped;
               if(progress){
                 h.credit=Math.max(0,(h.credit??0)-scooped);
-                progress={...progress,assigned:{...progress.assigned,[cfg.id]:scooped}};
+                progress={...progress,workerExtracted:(progress.workerExtracted??0)+scooped,assigned:{...progress.assigned,[cfg.id]:scooped}};
               }
               h.carriedLiters = scooped;
               extraLiters += scooped;
@@ -2182,7 +2187,7 @@ export default function App() {
             );
             if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h, p.tankLevel);
             h.carriedLiters = Math.max(0,h.carriedLiters-delivered);
-            if(progress)progress={...progress,assigned:{...progress.assigned,[cfg.id]:h.carriedLiters}};
+            if(progress)progress={...advance(progress,cfg.id,delivered,true),assigned:{...progress.assigned,[cfg.id]:h.carriedLiters}};
             if(!h.carriedLiters)h.phase = 'to_river';
           }
         }
@@ -2304,31 +2309,32 @@ export default function App() {
         timer: (cur.weather?.timer ?? WEATHER_PHASE_DURATION_SEC) - dt,
         duration: cur.weather?.duration ?? WEATHER_PHASE_DURATION_SEC,
       };
+      if(progress&&progress.level>=6){const duration=courseWeatherDuration(progress.level,nextWeather.kind);nextWeather={...nextWeather,duration,timer:Math.min(nextWeather.timer,duration)};}
       if (nextWeather.timer <= 0) {
         if (nextWeather.kind === 'clear') {
           nextWeather = {
             kind: 'cloudy',
-            timer: WEATHER_PHASE_DURATION_SEC,
-            duration: WEATHER_PHASE_DURATION_SEC,
+            timer: progress?courseWeatherDuration(progress.level,'cloudy'):WEATHER_PHASE_DURATION_SEC,
+            duration: progress?courseWeatherDuration(progress.level,'cloudy'):WEATHER_PHASE_DURATION_SEC,
           };
         } else if (nextWeather.kind === 'cloudy') {
           nextWeather = {
             kind: 'rain',
-            timer: WEATHER_PHASE_DURATION_SEC,
-            duration: WEATHER_PHASE_DURATION_SEC,
+            timer: progress?courseWeatherDuration(progress.level,'rain'):WEATHER_PHASE_DURATION_SEC,
+            duration: progress?courseWeatherDuration(progress.level,'rain'):WEATHER_PHASE_DURATION_SEC,
           };
           rainPopupAccumRef.current = 2.6;
         } else {
           nextWeather = {
             kind: 'clear',
-            timer: WEATHER_PHASE_DURATION_SEC,
-            duration: WEATHER_PHASE_DURATION_SEC,
+            timer: progress?courseWeatherDuration(progress.level,'clear'):WEATHER_PHASE_DURATION_SEC,
+            duration: progress?courseWeatherDuration(progress.level,'clear'):WEATHER_PHASE_DURATION_SEC,
           };
         }
       }
 
       const riverRainGainPct =
-        nextWeather.kind === 'rain' ? (progress&&!progress.dry?100*.6/RIVER:RAIN_RECHARGE_PCT_PER_SEC) * dt : 0;
+        nextWeather.kind === 'rain' ? (progress?100*courseRainLitres(progress.level)/RIVER:RAIN_RECHARGE_PCT_PER_SEC) * dt : 0;
       // Congelar solo el caudal, no la producción, ni el clima ni el reloj.
       const nextRiverPct = import.meta.env.DEV&&devRef.current.freezeRiver
         ? (cur.riverWaterPct ?? stats.riverHealthPct)
@@ -2375,6 +2381,7 @@ export default function App() {
 
         nextPlots[cfg.id] = {
           ...oldPlot,
+          earned:(oldPlot.earned??0)+ps.moneyPerSec*(cfg.id===plotAtFeet?serverTokenMult:1)*attackPenaltyMult*dt,
           water: nextWater,
           heat: nextHeatVal,
         };
@@ -2433,9 +2440,15 @@ export default function App() {
         progress={...progress,rainSeen:true};missionChanged=true;
         playerSpeechRef.current={text:story('arrival.rain'),timer:6};
       }
+      if(progress&&progress.level>=6&&!progress.condensationSeen&&!playerSpeechRef.current&&!hubContextRef.current){
+        progress={...progress,condensationSeen:true};missionChanged=true;
+        try{retroAudio.playPrChime()}catch{/* audio optional */}
+        playerSpeechRef.current={text:story('arrival.condensation'),timer:13};
+      }
       const nextState: GameState = {
         ...curAfterObstacle,
-        course: progress&&!progress.dry&&nextRiverPct===0?{...progress,dry:true}:progress,
+        corporateCooldowns:corporateTick(curAfterObstacle,dt),
+        course: progress&&!progress.dry&&riverDepleted(remainingRiverLiters,stats.riverHealthPct,import.meta.env.DEV&&devRef.current.freezeRiver)?{...progress,dry:true}:progress,
         liters: curAfterObstacle.liters + totalLitersGained,
         totalLitersAllTime: curAfterObstacle.totalLitersAllTime + totalLitersGained,
         money: curAfterObstacle.money + moneyGained,
@@ -2500,9 +2513,7 @@ export default function App() {
         setTourActive(true);
       }
 
-      if (prCooldownRef.current > 0) {
-        prCooldownRef.current = Math.max(0, prCooldownRef.current - dt);
-      }
+      prCooldownRef.current = corporateRemaining(nextState,'campaign');
 
       for (let i = popupsRef.current.length - 1; i >= 0; i--) {
         const p = popupsRef.current[i];
@@ -2685,7 +2696,6 @@ export default function App() {
     // 4. Riverbank Extraction pier/gear, Turbine pad, or Aquifer rig -> Extraction hub
     if (
       (worldX >= 184 && worldX <= 224 && worldY >= 236 && worldY <= 264) ||
-      (worldX >= 242 && worldX <= 294 && worldY >= 238 && worldY <= 284) ||
       (u.aquifer >= 1 && worldX >= 164 && worldX <= 190 && worldY >= 344 && worldY <= 390)
     ) {
       return { kind: 'extraction' };
@@ -2863,8 +2873,8 @@ export default function App() {
   };
 
   const handlePrCampaign = () => {
-    if (prCooldownRef.current > 0) return;
     const cur = stateRef.current;
+    if(corporateRemaining(cur,'campaign')>0)return;
     const derived = computeDerivedStats(cur);
     if (cur.money < derived.prCampaignCost) return;
 
@@ -2874,11 +2884,13 @@ export default function App() {
       ...cur,
       money: cur.money - derived.prCampaignCost,
       publicOpinion: nextOp,
+      corporateCooldowns:{...cur.corporateCooldowns,campaign:CORPORATE_COOLDOWN},
     };
     stateRef.current = updated;
     setGameState(updated);
 
-    prCooldownRef.current = cur.course?30:2.5;
+    localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated));
+    prCooldownRef.current = CORPORATE_COOLDOWN;
     setPrCooldown(prCooldownRef.current);
     retroAudio.playPrChime();
     spawnPopup(avatarRef.current.x - 16, avatarRef.current.y - 20, `+${derived.prCampaignBoost} OPINIÓN`, '#34d399');
@@ -3440,7 +3452,7 @@ export default function App() {
             {/* Isolated conceptual HUD candidate: real values, no changes to game rules. */}
             <div className="reboot-instruments">
               <section className="reboot-resources" aria-label="Recursos">
-                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?'EXTRACCIÓN TOTAL':'RESERVA DE AGUA'}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?'Manual '+formatNum(gameState.course.delivered)+' L':'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?'EXTRACCIÓN TOTAL':'RESERVA DE AGUA'}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?translator(settings.language)('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
                 <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>CAPITAL</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
               </section>
               {rank>=2&&<section className="reboot-field" aria-label="Estado del entorno">
@@ -3707,7 +3719,7 @@ export default function App() {
                       className="pixel-btn bg-[#7c2d12] hover:bg-[#9a3412] text-[#fde68a] px-2 py-0.5 text-sm whitespace-nowrap cursor-pointer"
                     >
                       {prCooldown > 0
-                        ? `PR ${prCooldown.toFixed(1)}s`
+                        ? `PR ${cooldownLabel(prCooldown)}`
                         : `PR +${stats.prCampaignBoost} ($${formatNum(stats.prCampaignCost)})`}
                     </button>
                   )}
@@ -3866,7 +3878,7 @@ export default function App() {
           context={hubContext}
           gameState={gameState}
           stats={stats}
-          prCooldown={prCooldown}
+          prCooldown={corporateRemaining(gameState,'campaign')}
           onChangeContext={setHubContext}
           onClose={() => setHubContext(null)}
           onOnda={handleOnda}

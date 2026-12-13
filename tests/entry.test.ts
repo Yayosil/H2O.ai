@@ -34,9 +34,9 @@ test('Red retirada y capacidad de apoyo acotada sin afectar las partidas anterio
    s.course.level=i;
    assert(!allowed(s,'pipe')&&!allowed(s,'aquifer'));
    assert.equal(computeDerivedStats(s).litersPerSec,0);
-   assert(workerShare(i,6)<=.40);
+   assert(workerShare(i,6)<=.80);
  }
- assert.equal(workerShare(1,1),0);assert.equal(workerShare(3,1),0);assert.equal(workerShare(4,1),0);assert.equal(workerShare(5,1),.1);
+ assert.equal(workerShare(1,1),0);assert.equal(workerShare(3,1),0);assert.equal(workerShare(4,1),0);assert.equal(workerShare(5,1),.20);
  s.upgrades.gloves=5;s.upgrades.harvest=5;
  assert.equal(Math.round(computeDerivedStats(s).carryCapacity),252);
 });

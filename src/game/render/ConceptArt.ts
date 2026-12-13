@@ -1,3 +1,4 @@
+import { heroCell, drawCarriedWater } from './heroCell';
 import { drawOnda } from '../ondaArt';
 import { manualStrokeFrame } from '../extractionVisual';
 import { drawRaster, drawIsolatedRaster, snapArtCoordinate } from './rasterSampling';
@@ -841,7 +842,10 @@ export class ConceptArt {
     if(!image||image.naturalWidth!==720||image.naturalHeight<(pose.row+1)*150)return false;
     ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
     if(pose.mirror)ctx.scale(-1,1);
-    drawRaster(ctx, image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
+    const cell=heroCell(image,pose);
+    if(cell)drawRaster(ctx,cell,-30,-39,60,50);
+    else drawRaster(ctx, image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
+    drawCarriedWater(ctx,pose);
     if(ondaTime!==undefined){ctx.translate(-30,-39);ctx.scale(1/3,1/3);drawOnda(ctx,pose.atlas,pose.row*4+pose.col,pose.mirror,ondaTime)}
     ctx.restore();return true;
   }
@@ -1015,10 +1019,8 @@ export class ConceptArt {
     ctx.restore();
   }
 
-  hydroTurbine(ctx: CanvasRenderingContext2D, angle=0, _level=1): boolean {
-    if(!this.draw(ctx,'extraction-turbine',268,281,46,40))return false;
-    this.rotor(ctx,'extraction-turbine',268,281,46,40,.744,.426,.19,angle);
-    return true;
+  corporateProp(ctx:CanvasRenderingContext2D, kind:'pot'|'tears-small'|'tears-large'|'vault'|'helipad'|'helicopter',x:number,y:number,width:number,height:number):boolean {
+    return this.draw(ctx,'corporate-'+kind,x,y,width,height);
   }
 
   pumpStation(ctx: CanvasRenderingContext2D, health: number, angle=0, pressure=1): boolean {

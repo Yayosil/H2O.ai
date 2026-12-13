@@ -117,15 +117,6 @@ const SPRITE_TREE_TOP_DRY = [
   '...TTK....',
 ];
 
-const SPRITE_FAKE_TREE = [
-  '..LLLLLL..',
-  '.LGGGGGG..',
-  'LGGLLLLGGL',
-  '.GGGGGGGG.',
-  '..GGDDGG..',
-  '....TT....',
-  '...OOOO...',
-];
 
 const SPRITE_FISH_R = ['..FF..', 'FFYYF.', 'FFFFFW', 'FFYYF.', '..FF..'];
 const SPRITE_FISH_L = ['..FF..', '.FYYFF', 'WFFFFF', '.FYYFF', '..FF..'];
@@ -808,7 +799,6 @@ export class PixelSceneRenderer {
   private pipeOffset = 0;
   private extractionPressure = 0;
   private pumpAngle = 0;
-  private turbineAngle = 0;
   private blinkTimer = 0;
   private pumpFlash = 0;
   private pumpStrokeDuration = PUMP_STROKE_SECONDS;
@@ -924,7 +914,6 @@ export class PixelSceneRenderer {
     const pressureTarget = extractionPressure(riverPct, stats.litersPerSec);
     this.extractionPressure = easeExtraction(this.extractionPressure, pressureTarget, dt);
     this.pumpAngle = (this.pumpAngle + dt * (2 + state.upgrades.pipe * .25) * this.extractionPressure) % (Math.PI*2);
-    this.turbineAngle = (this.turbineAngle + dt * (3 + state.upgrades.turbine * .5) * this.extractionPressure) % (Math.PI*2);
     this.pipeOffset = (this.pipeOffset + dt * (20 + Math.min(48, stats.litersPerSec / 6)) * this.extractionPressure) % 1000;
 
     // Boots speed trail & Gloves hydraulic work sparks
@@ -1066,9 +1055,7 @@ export class PixelSceneRenderer {
         }
       }
     }
-    if (state.upgrades.turbine >= 3) {
-      ventPositions.push({ x: 268, y: 244, heat: 35, tint: '#73eff7' });
-    }
+
     // Subtle forge & bakery chimney smoke in Villa Cuenca (fades if river collapses)
     if (riverPct >= 0.25) {
       ventPositions.push({ x: 467, y: 419, heat: 26, tint: '#d8c0a6', subtle: true });
@@ -1680,7 +1667,7 @@ export class PixelSceneRenderer {
     // Layer 2: River basin, shoreline wildlife, aquifer drill
     this.renderWaterLayer(ctx, state, riverPct);
 
-    // Layer 3: Ground pipes (only after pipe >= 1) and cryo/turbine manifolds
+    // Layer 3: Ground pipes (only after pipe >= 1) and cryo manifolds
     this.renderConnectionsLayer(ctx, state, riverPct, isActivelyPumping);
 
     // Layer 4: Action zones, River bank station, 10 Server Plots, Upgrade props, Office, Village
@@ -1756,7 +1743,7 @@ export class PixelSceneRenderer {
     else if(!pacoTour?.active&&this.pet&&this.pet.elapsed>=.65)
       this.drawDialoguePanel(ctx,'hero','Protagonista',PET_SPEECH,riverPct,insets);
     else if(!pacoTour?.active&&playerSpeech)
-      this.drawDialoguePanel(ctx,'hero','Protagonista',playerSpeech,riverPct,insets);
+      this.drawDialoguePanel(ctx,playerSpeech.startsWith('📞 Lucas:')?'lucas':'hero',playerSpeech.startsWith('📞 Lucas:')?'📞 Lucas':'Protagonista',playerSpeech.replace(/^📞 Lucas: /,''),riverPct,insets);
     else if(!pacoTour?.active&&nearbyNpc)
       this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets,state.publicOpinion < -10 || riverPct < .55 ? 2 : riverPct < .75 ? 3 : 1);
     else this.dialogueKey='';
@@ -2180,37 +2167,9 @@ export class PixelSceneRenderer {
       ctx.fillRect(812, 125, 24, 1);
     }
 
-    // Subsidy Lv 4+: Sovereign Golden Helipad at (826, 184)
-    if (u.subsidy >= 4) {
-      const hx = 826;
-      const hy = 184;
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(hx, hy, 48, 42);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(hx + 2, hy + 2, 44, 38);
-      ctx.fillStyle = '#ffcd75';
-      ctx.fillRect(hx + 14, hy + 10, 4, 22);
-      ctx.fillRect(hx + 30, hy + 10, 4, 22);
-      ctx.fillRect(hx + 14, hy + 19, 20, 4);
-      const beaconOn = Math.floor(this.blinkTimer * (u.subsidy >= 6 ? 8 : 4)) % 2 === 0;
-      ctx.fillStyle = beaconOn ? '#fef08a' : '#b45309';
-      ctx.fillRect(hx + 2, hy + 2, 3, 3);
-      ctx.fillRect(hx + 43, hy + 2, 3, 3);
-      ctx.fillRect(hx + 2, hy + 37, 3, 3);
-      ctx.fillRect(hx + 43, hy + 37, 3, 3);
-    }
-
-    // La turbina aún no existe al inicio: no mostrar una plataforma negra.
-    // Mantener las coordenadas de la mejora y su lógica de construcción.
-    if(u.turbine>=1){
-      ctx.save();ctx.beginPath();
-      ctx.moveTo(244,238);ctx.lineTo(291,238);ctx.lineTo(294,241);
-      ctx.lineTo(294,281);ctx.lineTo(291,284);ctx.lineTo(245,284);
-      ctx.lineTo(242,281);ctx.lineTo(242,241);ctx.closePath();ctx.clip();
-      if(!this.terrainArt.plot(ctx,242,238,52,46,true,riverPct)){
-        ctx.fillStyle='#8c8070';ctx.fillRect(242,238,52,46);
-      }
-      ctx.restore();
+    // Keep the approved helipad in its original footprint.
+    if (u.subsidy >= 4 || (state.course?.level ?? 0) >= 9) {
+      this.conceptArt.corporateProp(ctx,'helipad',850,226,48,42);
     }
 
     // Prestige glaciers flanking the waterfall gorge in NW sector
@@ -2832,9 +2791,7 @@ export class PixelSceneRenderer {
     }
 
     // Turbine return manifold
-    if (u.turbine >= 1) {
-      this.drawPipeSegment(ctx, 268, 260, 298, 260, waterFlow, '#73eff7', '#ffffff', flowShift);
-    }
+
 
     // Tears cryo line feeding Plot #1 (and Plot #6 at Lv 6+)
     if (u.tears >= 1) {
@@ -3204,6 +3161,17 @@ export class PixelSceneRenderer {
       ctx.restore();
     }
 
+    // Running total earned by this server, above the roof, independently saved.
+    if(displayOpts.showMapLabels){
+      const total=Math.floor(plot.earned??0);
+      const tag='$'+(total>=100000?(total/1000).toFixed(1)+'k':String(total));
+      const cx=Math.round(bx+bw/2), y=by-17;
+      ctx.save();ctx.font='bold 7px "IBM Plex Mono", monospace';ctx.textAlign='center';
+      const width=Math.ceil(ctx.measureText(tag).width)+8;
+      ctx.fillStyle='#13272a';ctx.fillRect(cx-width/2,y-7,width,9);
+      ctx.fillStyle=stats.plotStats[cfg.id].moneyPerSec>0?'#a7f070':'#bfae95';
+      ctx.fillText(tag,cx,y);ctx.restore();
+    }
     // Per-plot compact Water & Heat gauges + urgent beacon
     this.drawServerBarsAndUrgency(
       ctx,
@@ -3272,195 +3240,19 @@ export class PixelSceneRenderer {
   private renderUpgradeStructures(ctx: CanvasRenderingContext2D, state: GameState): void {
     const u = state.upgrades;
 
-    // 1. Reverse Hydro-Turbine on Pad (242, 238, 52, 46) — scales visually Lv.1..10
-    if (u.turbine >= 1) {
-      const tx = 245;
-      const ty = 241;
-      if(this.conceptArt.hydroTurbine(ctx,this.turbineAngle,u.turbine)){
-        // Level markers are kept on the housing, not the ground.
-        const lights = 1 + Math.floor((u.turbine - 1) / 2);
-        for(let i=0;i<lights;i++){
-          ctx.fillStyle = Math.floor(this.blinkTimer*4+i)%3===0 ? '#e4f6d1' : '#278c9b';
-          ctx.fillRect(tx+5+i*3,ty+34,2,1);
-        }
-        if(u.turbine>=7){ctx.fillStyle='#d8b16a';ctx.fillRect(tx+3,ty+32,2,2);ctx.fillRect(tx+41,ty+32,2,2);}
-      }else{
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(tx + 2, ty + 2, 46, 40);
-      ctx.fillStyle = u.turbine >= 5 ? '#334155' : '#1e293b';
-      ctx.fillRect(tx, ty, 46, 40);
-      ctx.fillStyle = u.turbine >= 7 ? '#0e7490' : '#257179';
-      ctx.fillRect(tx + 3, ty + 3, 40, 34);
-
-      if (u.turbine >= 2) {
-        // Copper stator busbar & output meter LEDs
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(tx + 4, ty + 33, 38, 2);
-        const mLit = Math.floor(this.blinkTimer * 6) % 3;
-        ctx.fillStyle = mLit === 0 ? '#a7f070' : '#22d3ee';
-        ctx.fillRect(tx + 6, ty + 4, 4, 2);
-        ctx.fillRect(tx + 12, ty + 4, 4, 2);
-      }
-      if (u.turbine >= 5) {
-        // Twin side cyan capacitor banks
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(tx + 1, ty + 10, 3, 18);
-        ctx.fillRect(tx + 42, ty + 10, 3, 18);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(tx + 2, ty + 12, 1, 14);
-        ctx.fillRect(tx + 43, ty + 12, 1, 14);
-      }
-
-      const rot = Math.floor(this.blinkTimer * (6 + u.turbine * 2)) % 2;
-      const r1x = u.turbine >= 3 ? tx + 13 : tx + 23;
-      const r1y = ty + 20;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(r1x - 8, r1y - 8, 16, 16);
-      ctx.fillStyle = u.turbine >= 9 ? '#ffffff' : '#73eff7';
-      if (rot === 0) {
-        ctx.fillRect(r1x - 6, r1y - 1, 12, 2);
-        ctx.fillRect(r1x - 1, r1y - 6, 2, 12);
-      } else {
-        ctx.fillRect(r1x - 5, r1y - 5, 3, 3);
-        ctx.fillRect(r1x + 2, r1y - 5, 3, 3);
-        ctx.fillRect(r1x - 5, r1y + 2, 3, 3);
-        ctx.fillRect(r1x + 2, r1y + 2, 3, 3);
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(r1x - 1, r1y - 1, 2, 2);
-
-      if (u.turbine >= 3) {
-        const r2x = tx + 33;
-        const r2y = ty + 20;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(r2x - 8, r2y - 8, 16, 16);
-        ctx.fillStyle = '#22d3ee';
-        if (rot === 1) {
-          ctx.fillRect(r2x - 6, r2y - 1, 12, 2);
-          ctx.fillRect(r2x - 1, r2y - 6, 2, 12);
-        } else {
-          ctx.fillRect(r2x - 5, r2y - 5, 3, 3);
-          ctx.fillRect(r2x + 2, r2y - 5, 3, 3);
-          ctx.fillRect(r2x - 5, r2y + 2, 3, 3);
-          ctx.fillRect(r2x + 2, r2y + 2, 3, 3);
-        }
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(r2x - 1, r2y - 1, 2, 2);
-      }
-      if (u.turbine >= 7) {
-        // Glowing plasma-coolant bridge + gold rotor bolts
-        ctx.fillStyle = Math.floor(this.blinkTimer * 10) % 2 === 0 ? '#73eff7' : '#22d3ee';
-        ctx.fillRect(tx + 18, ty + 19, 10, 2);
-        ctx.fillStyle = '#ffcd75';
-        ctx.fillRect(tx + 4, ty + 2, 2, 2);
-        ctx.fillRect(tx + 40, ty + 2, 2, 2);
-      }
-      if (u.turbine >= 9) {
-        // Hyper-turbine top coolant vents & arc sparks
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(tx + 10, ty + 1, 8, 2);
-        ctx.fillRect(tx + 28, ty + 1, 8, 2);
-        if (Math.floor(this.blinkTimer * 14) % 2 === 0) {
-          ctx.fillStyle = '#73eff7';
-          ctx.fillRect(tx + 22, ty + 12, 2, 2);
-        }
-      }
-      }
+    if (u.tears >= 1) {
+      const size=u.tears===1?12:u.tears<=3?18:24;
+      this.conceptArt.corporateProp(ctx,u.tears<=3?'tears-small':'tears-large',296,120,size,size*1.42);
     }
+    if (u.tears >= 6) this.conceptArt.corporateProp(ctx,'tears-large',293,304,22,28);
 
-    // 2. Dev Tears Collector beside Plot #1 (288, 96) & Plot #6 (288, 276) — scales Lv.1..10
-    if (u.tears === 1) {
-      const tx = 290;
-      const ty = 104;
-      ctx.fillStyle = '#7a444a';
-      ctx.fillRect(tx, ty + 6, 12, 8);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(tx + 3, ty, 6, 7);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(tx + 4, ty + 3, 4, 3);
-    } else if (u.tears >= 2 && u.tears <= 3) {
-      const tx = 286;
-      const ty = 96;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(tx, ty, 18, 22);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(tx + 1, ty + 1, 16, 20);
-      ctx.fillStyle = '#1f6fb2';
-      ctx.fillRect(tx + 4, ty + 8, 10, 10);
-      ctx.fillStyle = '#73eff7';
-      ctx.fillRect(tx + 6, ty + 3, 6, 3);
-      if (u.tears >= 3) {
-        // Dual glass distillery tubes & LED
-        ctx.fillStyle = '#bae6fd';
-        ctx.fillRect(tx + 3, ty + 4, 2, 12);
-        ctx.fillRect(tx + 13, ty + 4, 2, 12);
-        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#73eff7' : '#0ea5e9';
-        ctx.fillRect(tx + 8, ty + 1, 2, 2);
-      }
-    } else if (u.tears >= 4) {
-      const tx = 282;
-      const ty = 86;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(tx, ty, 24, 34);
-      ctx.fillStyle = u.tears >= 7 ? '#26384d' : '#1e293b';
-      ctx.fillRect(tx + 1, ty + 1, 22, 32);
-      ctx.fillStyle = '#1f6fb2';
-      ctx.fillRect(tx + 4, ty + 13, 16, 17);
-      ctx.fillStyle = '#73eff7';
-      const dropY = ty + 8 + (Math.floor(this.blinkTimer * 6) % 5);
-      ctx.fillRect(tx + 11, dropY, 2, 2);
-      if (u.tears >= 5) {
-        // Frosted copper cooling jacket & pressure dial
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(tx + 2, ty + 10, 20, 2);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(tx + 5, ty + 4, 5, 4);
-      }
-      if (u.tears >= 7) {
-        // External frost fins & digital strip
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(tx - 1, ty + 14, 2, 12);
-        ctx.fillRect(tx + 23, ty + 14, 2, 12);
-        ctx.fillStyle = '#a5f3fc';
-        ctx.fillRect(tx + 6, ty + 20, 12, 2);
-      }
-      if (u.tears >= 9) {
-        // Golden corporate crown & glowing cryo cap
-        ctx.fillStyle = '#ffcd75';
-        ctx.fillRect(tx + 2, ty + 1, 20, 2);
-        ctx.fillStyle = Math.floor(this.blinkTimer * 7) % 2 === 0 ? '#e0f2fe' : '#73eff7';
-        ctx.fillRect(tx + 7, ty - 2, 10, 3);
-      }
-    }
-    if (u.tears >= 6) {
-      const bx = 282;
-      const by = 276;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bx, by, 22, 28);
-      ctx.fillStyle = u.tears >= 8 ? '#1e3a5f' : '#1e293b';
-      ctx.fillRect(bx + 1, by + 1, 20, 26);
-      ctx.fillStyle = '#1f6fb2';
-      ctx.fillRect(bx + 3, by + 4, 16, 20);
-      ctx.fillStyle = '#a5f3fc';
-      const shimmer = Math.floor(this.blinkTimer * 5) % 4;
-      ctx.fillRect(bx + 5 + shimmer, by + 10, 6, 2);
-      if (u.tears >= 9) {
-        ctx.fillStyle = '#ffcd75';
-        ctx.fillRect(bx + 2, by + 1, 18, 2);
-      }
-    }
-
-    // 3. Greenwashing Props: Fake Potted Trees, Billboard & Eco Marquee (Lv.1..6)
     if (u.greenwash >= 1) {
-      drawMatrix(ctx, SPRITE_FAKE_TREE, 736, 92);
-      if (u.greenwash >= 3) {
-        drawMatrix(ctx, SPRITE_FAKE_TREE, 736, 114);
-      }
+      this.conceptArt.corporateProp(ctx,'pot',742,106,14,19);
+      if (u.greenwash >= 3) this.conceptArt.corporateProp(ctx,'pot',742,128,14,19);
       if (u.greenwash >= 6) {
-        // Extra symmetrical plastic palm + Tienda roof illuminated eco marquee
-        drawMatrix(ctx, SPRITE_FAKE_TREE, 746, 102);
+        this.conceptArt.corporateProp(ctx,'pot',752,116,14,19);
         ctx.fillStyle = Math.floor(this.blinkTimer * 4) % 2 === 0 ? '#a7f070' : '#34d399';
-        ctx.fillRect(764, 83, 42, 3);
+        ctx.fillRect(764,83,42,3);
       }
     }
     if (u.greenwash >= 2) {
@@ -3487,92 +3279,9 @@ export class PixelSceneRenderer {
       }
     }
 
-    // 4. Subsidy Sovereign Vault & Helipad East of Tienda (Lv.1..6)
-    if (u.subsidy >= 1) {
-      const vx = 834;
-      const vy = 86;
-      ctx.fillStyle = '#0f141c';
-      ctx.fillRect(vx + 2, vy + 2, 36, 36);
-      ctx.fillStyle = u.subsidy >= 6 ? '#475569' : '#334155';
-      ctx.fillRect(vx, vy, 36, 36);
-      ctx.fillStyle = '#ffcd75';
-      ctx.fillRect(vx, vy, 36, u.subsidy >= 3 ? 5 : 4);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(vx + 4, vy + 8, 14, 16);
-      ctx.fillStyle = '#feae34';
-      ctx.fillRect(vx + 8, vy + 12, 6, 8);
-
-      if (u.subsidy >= 2) {
-        // Vault steel door bolts & security roof beacon
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(vx + 5, vy + 10, 2, 2);
-        ctx.fillRect(vx + 5, vy + 20, 2, 2);
-        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#34d399' : '#065f46';
-        ctx.fillRect(vx + 16, vy + 2, 3, 2);
-      }
-      if (u.subsidy >= 3) {
-        // Twin bullion/solar roof cells
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(vx + 5, vy + 27, 10, 5);
-        ctx.fillRect(vx + 20, vy + 27, 10, 5);
-      }
-
-      const dx = vx + 26;
-      const dy = vy + 18;
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(dx - 5, dy - 5, 10, 10);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(dx - 3, dy - 3, 6, 6);
-      const sweep = Math.floor(this.blinkTimer * 4) % 4;
-      const tipX = sweep === 0 ? 3 : sweep === 1 ? 0 : sweep === 2 ? -3 : 0;
-      const tipY = sweep === 1 ? 3 : sweep === 3 ? -3 : 0;
-      ctx.fillStyle = '#ffcd75';
-      ctx.fillRect(dx + tipX - 1, dy + tipY - 1, 3, 3);
-
-      if (u.subsidy >= 6) {
-        // Secondary sovereign dish & gilded roof crest
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(vx + 16, vy - 5, 6, 5);
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(vx + 18, vy - 7, 2, 3);
-      }
-
-      if (u.subsidy >= 5) {
-        // Parked corporate mini-helicopter on helipad (826, 184)
-        const hx = 836;
-        const hy = 196;
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(hx + 2, hy + 11, 24, 6);
-        // Landing skids
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(hx + 4, hy + 12, 18, 1);
-        ctx.fillRect(hx + 7, hy + 10, 1, 2);
-        ctx.fillRect(hx + 17, hy + 10, 1, 2);
-        // Tail boom & rear stabilizer
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(hx + 18, hy + 5, 11, 3);
-        ctx.fillStyle = '#ffcd75';
-        ctx.fillRect(hx + 27, hy + 2, 2, 6);
-        // Executive green/gold fuselage & cockpit glass
-        ctx.fillStyle = '#065f46';
-        ctx.fillRect(hx + 4, hy + 3, 16, 8);
-        ctx.fillStyle = '#ffcd75';
-        ctx.fillRect(hx + 5, hy + 8, 14, 2);
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(hx + 5, hy + 4, 6, 4);
-        // Main rotor mast & slow idle blade sweep
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(hx + 11, hy + 1, 2, 2);
-        const rPhase = Math.floor(this.blinkTimer * (u.subsidy >= 6 ? 10 : 3)) % 2;
-        ctx.fillStyle = u.subsidy >= 6 ? 'rgba(255,205,117,0.85)' : '#e2e8f0';
-        if (rPhase === 0) {
-          ctx.fillRect(hx - 1, hy + 1, 26, 1);
-        } else {
-          ctx.fillRect(hx + 4, hy, 16, 1);
-          ctx.fillRect(hx + 11, hy - 2, 2, 5);
-        }
-      }
-    }
+    if (u.subsidy >= 1) this.conceptArt.corporateProp(ctx,'vault',852,122,36,36);
+    if (u.subsidy >= 5 || (state.course?.level ?? 0) >= 9)
+      this.conceptArt.corporateProp(ctx,'helicopter',850,216,45,30);
   }
 
   private renderStructuresLayer(
@@ -3591,6 +3300,10 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const hLvl = Math.max(1, u.harvest || 1);
 
+    const intake=riverBounds(260,stats.riverHealthPct/100);
+    const intakeX=Math.floor((intake.left+intake.right)/2);
+    this.drawPipeSegment(ctx,intakeX,260,u.pipe?204:190,260,
+      stats.riverHealthPct>2&&(manualPumping||this.pumpFlash>0||u.pipe>0), '#22d3ee','#73eff7',Math.floor(this.blinkTimer*12));
     if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl, this.pumpFlash, this.pumpStrokeDuration)) {
       // Visual feedback only; keep the existing manual collection mechanics.
       const wet = stats.riverHealthPct > 2;
@@ -5706,12 +5419,8 @@ export class PixelSceneRenderer {
       miniHouse(454,430,'#65676a');miniHouse(512,432,'#a66542');miniHouse(582,472,'#a34f40');
       miniHouse(696,430,'#65574b');miniHouse(752,432,'#81924d');miniHouse(804,424,'#8d4f39');
       miniHouse(206,274,'#537f87');miniHouse(785,164,'#98633d');
-      if(state.upgrades.turbine>0)miniHouse(268,260,'#617a85',.8);
     }else{
-    if (state.upgrades.turbine > 0) {
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(mmX + Math.round(268 * sx) - 1, mmY + Math.round(260 * sy) - 1, 2, 2);
-    }
+
 
     // Poblado buildings on minimap (Herreria, Panaderia, Carmen, Bar, Fruteria, Granja de Mateo)
     ctx.fillStyle = '#64748b';

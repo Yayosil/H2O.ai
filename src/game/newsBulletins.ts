@@ -967,9 +967,9 @@ export const NEWS_BULLETINS: BulletinItem[] = [
     id: 'in_05',
     section: 'industrial_extraction',
     tone: 'satira',
-    tag: 'TURBINA',
-    text: 'Turbina inversa usa la agonía del río para refrigerar 10 parcelas a todo gas.',
-    boostIf: (c) => c.state.upgrades.turbine >= 1,
+    tag: 'ACARREO',
+    text: 'La empresa celebra cada cubeta transportada como un nuevo récord de productividad.',
+    boostIf: (c) => (c.state.course?.workerDelivered??0)>0,
   },
   {
     id: 'in_06',
@@ -1515,7 +1515,6 @@ export function getActiveBulletinPool(ctx: BulletinContext): BulletinItem[] {
   if (
     u.pipe >= 1 ||
     u.aquifer >= 1 ||
-    u.turbine >= 1 ||
     u.tears >= 1 ||
     u.greenwash >= 1 ||
     u.subsidy >= 1 ||

@@ -584,20 +584,7 @@ function drawExtractionPortrait(
     rect(ctx, 38, 56, 4, 3, pulse ? '#22d3ee' : '#0e7490');
   }
 
-  // Hydro Turbine (`u.turbine >= 1`)
-  if (u.turbine >= 1) {
-    rect(ctx, 50, 45, 16, 16, '#1e293b');
-    rect(ctx, 52, 47, 12, 12, '#257179');
-    if (pulse) {
-      rect(ctx, 53, 52, 10, 2, '#73eff7');
-      rect(ctx, 57, 48, 2, 10, '#73eff7');
-    } else {
-      rect(ctx, 54, 49, 3, 3, '#22d3ee');
-      rect(ctx, 59, 49, 3, 3, '#22d3ee');
-      rect(ctx, 54, 54, 3, 3, '#22d3ee');
-      rect(ctx, 59, 54, 3, 3, '#22d3ee');
-    }
-  }
+
 }
 
 function drawCorporatePortrait(

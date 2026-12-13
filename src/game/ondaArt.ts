@@ -14,7 +14,7 @@ const crowns:Record<string,number[][]>={
 const ink='#101028',shell='#454577';
 export function drawOnda(ctx:CanvasRenderingContext2D,id:string,i:number,mirror:boolean,time:number){
  const [x,y]=crowns[id]?.[i]??[90,32];
- const side=id.endsWith('side')||id==='hero-advanced'||(id==='hero-motion'&&i>=4&&i<8)||
+ const side=id.endsWith('side')||id==='hero-advanced'||((id==='hero-motion'||id.startsWith('hero-carry-'))&&i>=4&&i<8)||
    (id==='hero-pet'&&i%8<4)||(id==='baile'&&[8,9,13,14].includes(i));
  const hue=Math.floor(time*65)%360;
  const led='hsl('+hue+' 100% 69%)',rim='hsl('+(hue+95)+' 100% 68%)';

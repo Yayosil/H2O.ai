@@ -47,6 +47,7 @@ export interface PlotConfig {
 }
 
 export interface PlotState {
+  earned?: number;
   id: PlotId;
   built: boolean;
   water: number; // 0..100 (%)
@@ -114,6 +115,7 @@ export interface PacoTourGuideState {
 }
 
 export interface GameState {
+  corporateCooldowns?: Partial<Record<import('./progressionBalance').CorporateAction,number>>;
   onda?: import('./onda').Onda;
   course?: import('./entry').Course;
   liters: number;
@@ -385,26 +387,13 @@ export interface HaulerSpecs {
   gait: 'none' | 'crawl' | 'walk' | 'run' | 'jump';
 }
 
-export function getHaulerSpecs(tankLevel: number): HaulerSpecs {
-  if (tankLevel <= 0) {
-    return { speed: 0, carryLiters: 0, modeLabel: 'Sin asalariado', gait: 'none' };
-  }
-  if (tankLevel === 1) {
-    return { speed: 32, carryLiters: 7, modeLabel: 'Gateando (7L)', gait: 'crawl' };
-  }
-  if (tankLevel === 2) {
-    return { speed: 52, carryLiters: 10, modeLabel: 'Caminando (10L)', gait: 'walk' };
-  }
-  if (tankLevel === 3) {
-    return { speed: 66, carryLiters: 13, modeLabel: 'Paso rápido (13L)', gait: 'walk' };
-  }
-  if (tankLevel === 4) {
-    return { speed: 92, carryLiters: 17, modeLabel: 'Corriendo (17L)', gait: 'run' };
-  }
-  if (tankLevel === 5) {
-    return { speed: 114, carryLiters: 22, modeLabel: 'Sprint hídrico (22L)', gait: 'run' };
-  }
-  return { speed: 142, carryLiters: 30, modeLabel: 'Saltando (30L)', gait: 'jump' };
+export function getHaulerSpecs(tankLevel: number, courseMode=false): HaulerSpecs {
+  const i=Math.min(6,Math.max(0,Math.floor(tankLevel)));
+  const speed=(courseMode?[0,44,66,84,108,128,152]:[0,32,52,66,92,114,142])[i];
+  const carryLiters=(courseMode?[0,14,24,36,54,80,110]:[0,7,10,13,17,22,30])[i];
+  const gait=(['none','crawl','walk','walk','run','run','jump'] as const)[i];
+  const label=['Sin asalariado','Gateando','Caminando','Paso rápido','Corriendo','Sprint hídrico','Saltando'][i];
+  return {speed,carryLiters,gait,modeLabel:i?label+' ('+carryLiters+'L)':label};
 }
 
 export function getExtractionStageLabel(level: number): string {
@@ -491,8 +480,8 @@ export function getUpgradeVisualAnchor(
       return { x: 220, y: 164, color: '#22d3ee', shortTag: 'TUBO' };
     case 'aquifer':
       return { x: 176, y: 374, color: '#22d3ee', shortTag: 'ACUÍFERO' };
-    case 'turbine':
-      return { x: 266, y: 260, color: '#22d3ee', shortTag: 'TURBINA' };
+    case 'turbine': // Legacy save ID only; purchases are disabled.
+      return { x: avatar.x, y: avatar.y, color: '#94a3b8', shortTag: '', followAvatar: true };
     case 'tears':
       if (newLevel >= 6) return { x: 292, y: 292, color: '#34d399', shortTag: 'CRIO-DEV' };
       return { x: 292, y: 112, color: '#34d399', shortTag: 'LÁGRIMAS' };
@@ -952,17 +941,7 @@ export const UPGRADES: UpgradeDef[] = [
     maxLevel: 8,
     requires: { id: 'pipe', level: 1 },
   },
-  {
-    id: 'turbine',
-    tab: 'extraction',
-    name: 'Turbina Hidroeléctrica Inversa',
-    exactEffect: '+85 L/s y -0.25% calor/s global',
-    description: 'Usa la presión del propio río agonizante para refrigerar toda la red.',
-    baseCost: 1100,
-    costGrowth: 1.65,
-    maxLevel: 10,
-    requires: { id: 'aquifer', level: 1 },
-  },
+
 
   // 3. Greenwashing (Sátira / Mitigación global)
   {
@@ -971,7 +950,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Colector de Lágrimas de Devs',
     exactEffect: '-0.04% calor/s global / nv (crio-tanque)',
     description: 'De un frasco en la mesa a un depósito criogénico que asiste al campus.',
-    baseCost: 22,
+    baseCost: 220,
     costGrowth: 1.56,
     maxLevel: 10,
   },
@@ -981,7 +960,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Stickers y Macetas Verdes',
     exactEffect: '-18% multa, +$0.5/s y +0.42 opinión/s / nv',
     description: 'Brote plástico, valla "100% ECO*" y césped sintético para calmar al pueblo.',
-    baseCost: 34,
+    baseCost: 340,
     costGrowth: 1.65,
     maxLevel: 6,
     requires: { id: 'tears', level: 1 },
@@ -992,7 +971,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Micro-Beca → Nube Soberana',
     exactEffect: 'x1.32 ganancias ($/s) y +0.52 opinión/s',
     description: 'De exención municipal modesta a helipuerto y respaldo estatal.',
-    baseCost: 180,
+    baseCost: 1800,
     costGrowth: 1.82,
     maxLevel: 6,
     requires: { id: 'greenwash', level: 1 },
@@ -1157,7 +1136,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const pumpPerClick = rank ? baseScoop*(1+.1*u.gloves) : Math.round(baseScoop * manualPowerMult);
 
   // Lv 1-5 extraction is 100% manual: 0 passive water until `pipe >= 1` is purchased
-  const basePassiveLiters = !rank && u.pipe > 0 ? u.pipe * 10 + u.turbine * 85 : 0;
+  const basePassiveLiters = !rank && u.pipe > 0 ? u.pipe * 10 : 0;
   const nominalLitersPerSec = basePassiveLiters * aquiferMult * prestigeMultiplier;
 
   const fallbackRiverPct = Math.max(
@@ -1179,8 +1158,8 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const envPenaltyPct = rawEnvPenalty * (1 - greenwashMitigationPct / 100);
 
   const subsidyMult = Math.pow(rank?1.09:1.32, u.subsidy);
-  const globalHeatAssist = rank ? u.tears*.01+u.turbine*.015 :
-    Math.min(5, u.tears) * 0.035 + Math.max(0, u.tears - 5) * 0.14 + u.turbine * 0.22;
+  const globalHeatAssist = rank ? u.tears*.01 :
+    Math.min(5, u.tears) * 0.035 + Math.max(0, u.tears - 5) * 0.14;
 
   const plotStats = {} as Record<PlotId, PlotComputedStats>;
   let mostUrgentPlotId: PlotId = 'plot_1';
@@ -1214,7 +1193,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     const activeFanCool = cool * 0.045 + (plot.water > 10 ? 0.03 : 0) + globalHeatAssist;
     const dryHeatBoost = plot.water <= 0.5 ? 0.55 + (hw - 1) * 0.08 : 0;
     // The bucket can cover two sites. Add load until the larger industrial tiers.
-    const load = rank===2 ? .45 : rank===3 ? 1 : rank===4 ? .9 : rank===5 ? .55 : rank===6 ? .25 : 0;
+    const load = rank===2 ? .45 : rank===3 ? 1 : rank===4 ? .9 : rank===5 ? .55 : rank===6 ? .65 : rank===7 ? .55 : 0;
     const plotNetHeatPerSec = (grossHeatRate + load * (.93 + .12*(earlyHw-1))) * coolingMitigation + dryHeatBoost - activeFanCool;
 
     // Higher water consumption requiring manual hauling or salaried hauler NPCs
@@ -1258,7 +1237,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     for(const id of PLOT_IDS)if(state.plots[id].built){
       const z=plotStats[id]; demand+=z.drainPerSec*z.tankCapacityLiters/100;staff+=state.plots[id].tankLevel;
     }
-    const ratio=Math.min(1,Math.min(9.2,5+.18*staff)/Math.max(.001,demand));
+    const ratio=Math.min(1,Math.min(rank>=6?15:9.2,(rank>=7?10:rank===6?8:5)+.25*staff)/Math.max(.001,demand));
     for(const id of PLOT_IDS){plotStats[id].drainPerSec*=ratio;plotStats[id].moneyPerSec*=ratio}
     totalActivePlotMoney*=ratio;
   }
@@ -1286,7 +1265,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const drought=Math.max(0,1-riverHealthPct/75);
   const netOpinionPerSec = rank ? .04+(.04*u.greenwash+.02*u.subsidy)*(1-drought)-.08*industrialDrain-.25*heatDrain-.85*drought*drought*(1-.05*u.greenwash) : prRecovery - (droughtDrain + heatDrain + industrialDrain);
 
-  const prCampaignCost = Math.max(12, Math.round(rawMoneyPerSec * (rank ? 4.5+8*drought*drought : 4.5)));
+  const prCampaignCost = Math.max(150, Math.round(rawMoneyPerSec * (25+20*drought*drought)));
   const prCampaignBoost = Math.round(18 + u.greenwash * 4);
 
   return {

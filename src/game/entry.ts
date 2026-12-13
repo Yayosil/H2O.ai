@@ -3,25 +3,25 @@ import {SERVER_PLOTS,getPlotNatureRemaining,isPlotBuyUnlocked} from './types';
 import type {GameState, PlotId,UpgradeId} from './types';
 
 export const RIVER=24000, FARE=210000;
-export const goals=[6,100,300,700,1450,2800,4700,8100,11800];
+export const goals=[6,100,300,700,1650,3400,5800,9000,12000];
 export const sites=[1,2,2,3,4,5,6,7,8];
-const support=[0,0,0,0,.10,.18,.24,.30,.35,.40];
-export type Course={rainSeen?:boolean; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
+const support=[0,0,0,0,.20,.42,.55,.65,.75,.80];
+export type Course={rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
 export function course():Course{return {level:1,delivered:0,served:[],dry:false,finished:false,cooled:false,campaign:false,assigned:{}}}
-export function advance(old:Course,id:PlotId,litres:number):Course {
+export function advance(old:Course,id:PlotId,litres:number,worker=false):Course {
  if(!Number.isFinite(litres)||litres<=0)return old;
  const served=old.served.includes(id)?old.served:[...old.served,id];
  const delivered=old.delivered+litres;
  let level=old.level;
  while(level<10&&served.length>=sites[level-1]&&delivered+1e-7>=goals[level-1])level++;
- return {...old,served,delivered,level};
+ return {...old,served,delivered,level,workerDelivered:(old.workerDelivered??0)+(worker?litres:0)};
 }
 export function limits(n:number) {
  const i=n-1, op=[0,1,1,2,2,3,3,4,5,5][i], tool=n>=8?3:n>=6?2:1;
  const global:Record<UpgradeId,number>={
   boots:op,aura:n>=3?op:0,gloves:n>=3?op:0,fastnav:Number(n>=9),
   harvest:[1,2,2,3,3,4,4,4,5,5][i],pipe:0,aquifer:0,
-  turbine:Math.max(0,4*(n-7)),tears:Math.max(0,2*(n-4)),greenwash:Math.max(0,2*(n-4)),subsidy:Math.max(0,2*(n-6)),
+  turbine:0,tears:Math.max(0,2*(n-4)),greenwash:Math.max(0,2*(n-4)),subsidy:Math.max(0,2*(n-6)),
   scythe:tool,pickaxe:n>=4?tool:0,axe:n>=5?tool:0
  };
  return {global,lots:[1,2,2,3,4,5,6,7,9,10][i],hardware:[1,2,2,3,3,4,4,5,7,8][i],
@@ -32,7 +32,7 @@ export function workerShare(n:number,grade:number){
  return cap?support[n-1]*Math.min(1,grade/cap):0;
 }
 export function allowed(s:GameState,id:UpgradeId) {
- return !s.course||s.upgrades[id]<limits(s.course.level).global[id];
+ return id!=='turbine'&&(!s.course||s.upgrades[id]<limits(s.course.level).global[id]);
 }
 export function flight(s:GameState):GameState {
  if(!s.course?.dry||s.course.finished||s.money<FARE)return s;
@@ -46,7 +46,7 @@ export const stages=[
  ['Jefe de explotación','Hacha','Imagen pública','Trabajador','S4'],
  ['Director de operaciones','Carretilla','Transporte III','S5'],
  ['Inversionista irresponsable','Subsidios','Refrigeración','S6'],
- ['Magnate de la sequía','Turbina térmica','Hardware V','S7'],
+ ['Magnate de la sequía','Transporte IV','Hardware V','S7'],
  ['Enemigo del ecosistema','Navegación','Carretilla XL','S8 y S9'],
  ['Visionario corporativo','S10','Hardware VIII','Transporte VI']
 ];
@@ -74,7 +74,7 @@ export function objectives(s:GameState,grass:number,language:Language='es'){
  if(n===5)add(!!u.axe,'Consigue el hacha en la tienda');
  if(n===6)add(u.harvest>=4,'Estrena la carretilla');
  if(n===7)add(!!u.subsidy,'Prueba un subsidio');
- if(n===8)add(!!u.turbine,'Prueba la turbina térmica');
+ if(n===8)add(p.some(x=>x.tankLevel>=4),t('arrival.hauler4'));
  if(n===9)add(u.harvest>=5,'Mejora la carretilla');
  if(n===10){add(s.money>=FARE,'Reserva $210.000');add(c.dry,'Agota el río');return tasks}
  const missing=p.slice(0,limits(n).lots).find(x=>!c.served.includes(x.id));
