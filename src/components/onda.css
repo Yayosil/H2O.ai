@@ -1,0 +1,19 @@
+.onda-offer,.onda-deck {
+ display:flex; align-items:center; gap:8px; padding:9px;
+ background:linear-gradient(110deg,#112b40,#19182e); color:#f1f5ff;
+ border:2px solid #56739c; box-shadow:inset 0 0 0 2px #081122,0 3px #07101c;
+ font:600 14px/1.22 'Chakra Petch',sans-serif;
+}
+.onda-offer strong,.onda-deck strong {color:#70f5df; font:10px/1.6 'Press Start 2P',monospace}
+.onda-offer b {display:inline-block; background:#ffce68; color:#452418;padding:1px 5px;font-size:12px;transform:rotate(-4deg)}
+.onda-offer button,.onda-deck button {cursor:pointer;background:#37406b;border:1px solid #9187c4;padding:5px;color:white}
+.onda-offer button:disabled {opacity:.65;cursor:default}
+.onda-offer button:enabled:hover,.onda-deck button:hover {background:#6455a8}
+.onda-deck {width:334px;max-width:100%;gap:4px;padding:7px 9px;min-height:60px}
+.onda-deck>div {flex:1}
+.onda-deck strong {font-size:9px}
+.onda-deck button {padding:6px}
+.onda-deck button:nth-of-type(2){color:#09142e;background:#71efd2}
+.onda-deck svg {width:17px;height:17px;fill:currentColor}
+.panel-pilot .hub-right .onda-offer strong {color:#14554f}
+[data-h2o-hud="reboot"] .ground-status-hud>div.onda-deck {color:white!important}

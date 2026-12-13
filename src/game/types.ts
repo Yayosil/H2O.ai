@@ -114,6 +114,7 @@ export interface PacoTourGuideState {
 }
 
 export interface GameState {
+  onda?: import('./onda').Onda;
   course?: import('./entry').Course;
   liters: number;
   totalLitersAllTime: number;

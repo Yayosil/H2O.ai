@@ -1,5 +1,7 @@
 # H2O.AI — Hoja de ruta activa
 
+**13 de diciembre · Onda 99.** El creador aprobó la muestra PNG y la publicación de las siete canciones. Oferta permanente de $1.999 en Utilidades. El jugador lo activa o desactiva en Operador. Solo al equiparlo aparecen los audífonos RGB, el dispositivo y los controles debajo del equipo.
+
 **12 de diciembre · Primera prueba de Villa Cuenca en PC.** El creador detectó saturación al llegar, solapamientos en el paseo y poca actividad con la cubeta. El curso abre solo con la libreta. Esc conserva el acceso a opciones. Tras el paseo aparece el machete, al construir S1 la carga y el aviso local, al alcanzar el nivel 2 los recursos y el minimapa, y desde el 3 las noticias. Cada lote despejado se encarga a Lucas desde la tarea, el personaje o el terreno. S1 sigue gratis. Desde S2 se confirma y cobra el importe de la parcela una sola vez. Las partidas clásicas sin curso mantienen el montaje directo.
 
 **Balance en prueba.** Primera contratación en nivel 5. Ayuda máxima por parcela de niveles 1 a 10 en porcentaje — 0, 0, 0, 0, 10, 18, 24, 30, 35, 40. Se respeta el personal comprado antes del cambio. Mayor demanda y calor en niveles 2–6, con máximo relativo en el 3. Ventilar sin carga recupera importancia. Probar ritmo entre las entregas, tiempo disponible para explorar y duración total antes de seguir ajustando. La simulación histórica de 75,65 minutos es anterior a estos cambios.

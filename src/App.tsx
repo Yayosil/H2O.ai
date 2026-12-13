@@ -55,6 +55,8 @@ import {
   BULLETIN_VISIBLE_MS,
   NewsBulletinBar,
 } from './components/NewsBulletinBar';
+import { Deck } from './components/Onda';
+import { changeOnda,restoreOnda,type Action as OndaAction } from './game/onda';
 import { UpgradeHubModal } from './components/UpgradeHubModal';
 import { retroAudio } from './game/audio';
 import { ambientProfile, localProductionBoost, newServerMonitor, updateServerMonitor, SEVERITY, serverNoticeLabel, type ServerNotice } from './game/serverOperations';
@@ -490,6 +492,7 @@ function loadSavedState(): GameState {
     return {
       ...fallback,
       ...parsed,
+      onda:restoreOnda(parsed.onda),
       carriedWater: typeof parsed.carriedWater === 'number' ? Math.max(0, parsed.carriedWater) : 0,
       riverWaterPct,
       weather: {
@@ -700,6 +703,15 @@ export default function App() {
   const menuPreviewHaulersRef = useRef<HaulerEntity[]>([]);
   const menuPreviewClockRef = useRef<number>(0);
   const stateRef = useRef<GameState>(gameState);
+  const handleOnda=(action:OndaAction)=>{
+    const next=changeOnda(stateRef.current,action);
+    if(next===stateRef.current)return;
+    const updated={...next,lastSavedAt:Date.now()};
+    stateRef.current=updated;
+    setGameState(updated);
+    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated))}catch{/* normal autosave retries */}
+    if(action==='equip')setHubContext(null);
+  };
   const devRef = useRef<DevControls>({...DEFAULT_DEV_CONTROLS});
   const [devControls,setDevControls] = useState<DevControls>({...DEFAULT_DEV_CONTROLS});
   const changeDev = (key:keyof DevControls) => {
@@ -2796,7 +2808,7 @@ export default function App() {
         }
         return;
       }
-      if(stateRef.current.course&&!stateRef.current.plots.plot_1.built){
+      if(stateRef.current.course&&!stateRef.current.plots.plot_1.built&&target.kind!=='operator'&&target.kind!=='corporate'){
         if(target.kind==='plot'&&readyForLucas(stateRef.current)?.id===target.plotId){walkToLucas();return}
         avatarRef.current.targetX=target.kind==='extraction'?206:worldX;
         avatarRef.current.targetY=target.kind==='extraction'?274:worldY;
@@ -2887,6 +2899,7 @@ export default function App() {
     const resetBase = createInitialState();
     const updated: GameState = {
       ...resetBase,
+      onda:cur.onda,
       prestigeCount: nextPrestige,
       totalLitersAllTime: cur.totalLitersAllTime,
       muted: cur.muted,
@@ -3325,7 +3338,8 @@ export default function App() {
       : minimapSizePx.topOffsetPx;
   const alertsLeftPx = mmPos === 'top_left' && !isNarrowScreen ? minimapSizePx.w + 24 : 12;
   const alertsRightPx = mmPos === 'top_right' && !isNarrowScreen ? minimapSizePx.w + 24 : 12;
-  const bottomDockBottomPx = mmPos === 'bottom_left' ? minimapSizePx.h + 22 : 12;
+  const besideMap = gameState.onda?.equipped && mmPos === 'bottom_left' && canvasDiag.cssW >= 1200;
+  const bottomDockBottomPx = mmPos === 'bottom_left' && !besideMap ? minimapSizePx.h + 22 : 12;
   const bottomDockMaxW = isWideBulletin
     ? 360
     : mmPos === 'bottom_right'
@@ -3356,7 +3370,7 @@ export default function App() {
         }`}
       />
 
-      {reward&&canvasRef.current&&<RewardView gift={reward} scene={canvasRef.current} settings={settings}
+      {reward&&canvasRef.current&&<RewardView onda={gameState.onda?.equipped} gift={reward} scene={canvasRef.current} settings={settings}
         x={(avatarRef.current.x-renderer.camera.x)*renderer.renderScale/canvasRef.current.width}
         y={(avatarRef.current.y-renderer.camera.y)*renderer.renderScale/canvasRef.current.height}
         close={()=>{activeGift.current=false;setReward(null)}}/>}
@@ -3710,13 +3724,14 @@ export default function App() {
         <div
           ref={bottomDockRef}
           style={{
-            display:early&&!gameState.mission.step3PacoTour?'none':undefined,
+            display:early&&!gameState.mission.step3PacoTour&&!gameState.onda?.equipped?'none':undefined,
             bottom: `${bottomDockBottomPx}px`,
-            left: '12px',
+            left: besideMap ? minimapSizePx.w+24 : 12,
             maxWidth: `${bottomDockMaxW}px`,
           }}
           className="pointer-events-none fixed z-20 flex flex-col items-start gap-1 ground-status-hud"
         >
+          {(!early||gameState.mission.step3PacoTour)&&<>
           {hasFastNav && !tourActive && (
             <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap mb-1">
               <button
@@ -3803,6 +3818,8 @@ export default function App() {
               />
             </div>
           )}
+          </>}
+          {gameState.onda?.equipped&&<Deck player={gameState.onda} settings={settings} act={handleOnda}/>}
         </div>
 
         {/* 3. BOTTOM-RIGHT ANIMATED SATIRICAL & FARÁNDULA NEWS BULLETIN (Wide viewports) */}
@@ -3852,6 +3869,7 @@ export default function App() {
           prCooldown={prCooldown}
           onChangeContext={setHubContext}
           onClose={() => setHubContext(null)}
+          onOnda={handleOnda}
           onBuyUpgrade={handleBuyUpgrade}
           language={settings.language}
           onBuildPlot={handleBuildPlot}
@@ -4061,7 +4079,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center justify-between text-base mb-1">
                         <label htmlFor="opt-amb-vol" className="text-[#e6edf3]">
-                          Ambiente / Música Sintetizada
+                          {translator(settings.language)('onda.volume')}
                         </label>
                         <span className="font-pixel-title text-[10px] text-[#fcd34d] tabular-nums">
                           {settings.ambientVolume}%

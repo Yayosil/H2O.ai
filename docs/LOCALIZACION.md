@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**Onda 99.** Las claves `onda.*` cubren la oferta, el volumen, la activación y las etiquetas accesibles de los controles. Conservar el nombre de las canciones en ambos idiomas.
+
 El juego tendrá dos idiomas en una única compilación. Español canónico y predeterminado; inglés preliminar. La elección se conserva junto con las opciones locales y no altera las partidas. El menú principal, confirmación de nueva partida y los nuevos controles de idioma/FPS ya utilizan el catálogo. El resto sigue en español hasta que se migre. No anunciar una edición inglesa completa todavía.
 
 ## Flujo de traducción

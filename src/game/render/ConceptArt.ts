@@ -1,3 +1,4 @@
+import { drawOnda } from '../ondaArt';
 import { manualStrokeFrame } from '../extractionVisual';
 import { drawRaster, drawIsolatedRaster, snapArtCoordinate } from './rasterSampling';
 import { npcRect, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
@@ -835,12 +836,13 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 
-  heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose):boolean {
+  heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose,ondaTime?:number):boolean {
     const image=this.get(pose.atlas);
     if(!image||image.naturalWidth!==720||image.naturalHeight<(pose.row+1)*150)return false;
     ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
     if(pose.mirror)ctx.scale(-1,1);
     drawRaster(ctx, image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
+    if(ondaTime!==undefined){ctx.translate(-30,-39);ctx.scale(1/3,1/3);drawOnda(ctx,pose.atlas,pose.row*4+pose.col,pose.mirror,ondaTime)}
     ctx.restore();return true;
   }
 

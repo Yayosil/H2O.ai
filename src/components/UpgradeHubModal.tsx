@@ -1,3 +1,4 @@
+import { Offer } from './Onda';
 import { translator, type Language } from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
 import {FARE,limits} from '../game/entry';
@@ -52,6 +53,7 @@ interface UpgradeHubModalProps {
   prCooldown: number;
   onChangeContext: (next: UpgradeHubContext) => void;
   onClose: () => void;
+  onOnda: (action:import('../game/onda').Action)=>void;
   onBuyUpgrade: (id: UpgradeId) => void;
   language?: Language;
   onBuildPlot: (plotId: PlotId) => void;
@@ -177,7 +179,7 @@ export function UpgradeHubModal({
   prCooldown,
   onChangeContext,
   onClose,
-  onBuyUpgrade,
+  onOnda, onBuyUpgrade,
   language='es',
   onBuildPlot,
   onUpgradePlot,
@@ -650,6 +652,7 @@ export function UpgradeHubModal({
               <div className="hub-right flex flex-col gap-3 order-3">
                 {context.mode === 'operator' && (
                   <>
+                    <Offer state={gameState} operator language={language} act={onOnda}/>
                     {renderGlobalNode('gloves', '#73eff7', '3')}
                     {renderGlobalNode('fastnav', '#73eff7', '4')}
                   </>
@@ -698,6 +701,7 @@ export function UpgradeHubModal({
 
                 {context.mode === 'utilities' && (
                   <>
+                    <Offer state={gameState} operator={false} language={language} act={onOnda}/>
                     {renderGlobalNode('axe', '#fbbf24', '3')}
                     <div className="border border-[#a3e635]/35 bg-[#121a0f]/92 p-3 flex flex-col gap-1.5">
                       <div className="font-pixel-title text-[10px] text-[#bef264]">

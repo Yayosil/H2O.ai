@@ -1,3 +1,4 @@
+import { drawOnda } from '../game/ondaArt';
 import { startFrameLoop } from '../game/frameClock';
 import {useEffect,useRef,useState} from 'react';
 import {translator} from '../game/i18n';
@@ -29,7 +30,7 @@ export function effect(ctx:CanvasRenderingContext2D,id:string,i:number,x:number,
  const w=a.naturalWidth/6,h=id==='mejora'?64:id==='guia'?32:150;
  ctx.drawImage(a,(i%6)*w,Math.floor(i/6)*h,w,h,Math.round(x-w*scale/2),Math.round(y-(w===180?117:h/2)*scale),Math.round(w*scale),Math.round(h*scale));
 }
-export function RewardView({gift,scene,x,y,close,settings}:{gift:Reward;scene:HTMLCanvasElement;x:number;y:number;close:()=>void;settings:GameSettings}){
+export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;gift:Reward;scene:HTMLCanvasElement;x:number;y:number;close:()=>void;settings:GameSettings}){
  const ref=useRef<HTMLCanvasElement>(null);
  const [leaving,setLeaving]=useState(false);
  const done=useRef(close);done.current=close;
@@ -53,6 +54,11 @@ export function RewardView({gift,scene,x,y,close,settings}:{gift:Reward;scene:HT
    effect(ctx,'destellos',Math.floor(t/65)%18,cx,cy-100*size,2.1*f*size);
    const i=gift.level?Math.min(23,Math.floor(t/85)):Math.min(7,Math.floor(t/100));
    effect(ctx,gift.sprite,i,cx,cy,(.75+1.65*f)*size);
+   if(onda){
+     const scale=(.75+1.65*f)*size;
+     ctx.save();ctx.translate(Math.round(cx-90*scale),Math.round(cy-117*scale));ctx.scale(scale,scale);
+     drawOnda(ctx,gift.sprite,i,false,now/1000);ctx.restore();
+   }
   }
   function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
   resize();window.addEventListener('resize',resize);

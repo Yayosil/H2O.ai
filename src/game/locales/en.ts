@@ -71,5 +71,16 @@ export const en = {
   "arrival.lucas": "Lucas the intern",
   "arrival.spill": "You dropped the water to cut the grass",
   "arrival.boots": "Buy boots to unlock reach",
-  "arrival.aura": "Upgrade reach before buying gloves"
+  "arrival.aura": "Upgrade reach before buying gloves",
+  "onda.sale": "SALE",
+  "onda.hint": "Click your character to turn it on.",
+  "onda.desc": "7 tracks · RGB headphones",
+  "onda.buy": "Buy",
+  "onda.on": "Turn on",
+  "onda.off": "Turn off",
+  "onda.prev": "Previous",
+  "onda.next": "Next",
+  "onda.play": "Play",
+  "onda.pause": "Pause",
+  "onda.volume": "Ambience and music"
 } satisfies Partial<Record<keyof typeof es, string>>;

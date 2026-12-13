@@ -5042,7 +5042,7 @@ export class PixelSceneRenderer {
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
     const pet=this.pet;
     const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
-    const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose);
+    const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined);
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
     const bakedWater=drawnPose&&pose.kind==='water';
     const bakedTool=drawnPose&&pose.kind==='tool';

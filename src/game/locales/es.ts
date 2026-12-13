@@ -69,5 +69,16 @@ export const es = {
   "arrival.lucas": "Becario Lucas",
   "arrival.spill": "Soltaste el agua para cortar",
   "arrival.boots": "Compra botas para ampliar tu alcance",
-  "arrival.aura": "Mejora tu alcance antes de los guantes"
+  "arrival.aura": "Mejora tu alcance antes de los guantes",
+  "onda.sale": "OFERTA",
+  "onda.hint": "Haz clic en tu personaje para activarlo.",
+  "onda.desc": "7 canciones · Audífonos RGB",
+  "onda.buy": "Comprar",
+  "onda.on": "Activar",
+  "onda.off": "Desactivar",
+  "onda.prev": "Anterior",
+  "onda.next": "Siguiente",
+  "onda.play": "Reproducir",
+  "onda.pause": "Pausa",
+  "onda.volume": "Ambiente y música"
 } as const;
