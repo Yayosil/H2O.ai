@@ -2,7 +2,7 @@
 
 **Onda 99.** Las claves `onda.*` cubren la oferta, el volumen, la activación y las etiquetas accesibles de los controles. Conservar el nombre de las canciones en ambos idiomas.
 
-El juego tendrá dos idiomas en una única compilación. Español canónico y predeterminado; inglés preliminar. La elección se conserva junto con las opciones locales y no altera las partidas. El menú principal, confirmación de nueva partida y los nuevos controles de idioma/FPS ya utilizan el catálogo. El resto sigue en español hasta que se migre. No anunciar una edición inglesa completa todavía.
+El juego tendrá dos idiomas en una única compilación. Español canónico y predeterminado; inglés preliminar. La elección se conserva junto con las opciones locales y no altera las partidas. La ruta de Villa Cuenca incluye prólogo, llegada, paseo, llamadas, aldeanos, objetivos y celebraciones, equipo, tiendas, servidores, HUD, avisos, opciones y final. Los 180 titulares ingleses se adaptan por ID en src/game/locales/news.en.ts, sin cambiar su selección. Inglés sigue en revisión; la demo Windows anterior no se modifica.
 
 ## Flujo de traducción
 
@@ -15,16 +15,8 @@ El juego tendrá dos idiomas en una única compilación. Español canónico y pr
 - En React, llamar al traductor con settings.language y actualizar mediante props. En Canvas, extender las opciones de render con language y resolver el texto antes de medirlo y dibujarlo; ajustar espacio y salto de líneas sin cambiar la huella física.
 - En cinemática, traducir el guion aprobado por ID y recalcular la duración de escritura a partir de cada texto; mantener escenas, interpretación, anclajes y cues. Comprobar letras acentuadas, parámetros, diálogos largos, salto y botón Siguiente.
 
-## Migración pendiente por bloque
+## Verificación y límites · 14 de diciembre
 
-| Bloque | Ubicación |
-|---|---|
-| Opciones restantes, HUD, avisos, diálogos, equipo y menús de pausa | App.tsx y components/UpgradeHubModal.tsx |
-| Tutorial, niveles, descubrimientos y tareas | game/entry.ts, components/Entry.tsx y CrayonTodoList.tsx |
-| NPC, comercio, descripciones de mejoras y zonas | game/types.ts, demás fuentes de datos y App.tsx |
-| Carteles, bocadillos, popups, minimapa | game/pixelRenderer.ts y módulos de render |
-| Noticias y sátira | game/newsBulletins.ts y components/NewsBulletinBar.tsx |
-| Cinemática y llegada | components/IntroComicModal.tsx, TownEntranceScene.tsx, CinematicFrame.tsx |
-| Textos dentro de imágenes, etiquetas de accesibilidad y HTML independiente clásico | public, componentes, index.html y edición clásica |
+Los catálogos tienen paridad de claves y parámetros. Las claves numeradas son identificadores estables por ámbito, no posiciones en una lista. No renumerarlas. El prólogo resuelve el idioma antes de medir el tiempo de escritura. El renderer recibe el idioma antes de partir líneas y medir texto. Los titulares ingleses conservan el tema y la sátira, no son traducciones literales. Los nombres de canciones no cambian.
 
-Cierre futuro: catálogo completo, cero textos pendientes en la ruta nueva y las partidas clásicas, revisión lingüística en contexto, formatos correctos, ausencia de desbordamientos y pruebas de juego y guardado para ambos idiomas.
+Comprobaciones en Chromium: revisión de la caja de diálogo del prólogo y del teléfono con cadenas ES/EN, recorrido de los 180 titulares EN en la caja de noticias y comprobación de botones de compra. Falta revisión lingüística integral en PC y de todas las combinaciones de resolución, escalado y densidad. No cubre rotulación incrustada en imágenes, diagnóstico interno, HTML independiente ni una pasada exhaustiva de partidas clásicas.

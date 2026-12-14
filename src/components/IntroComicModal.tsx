@@ -1,3 +1,4 @@
+import {translator as localize, type Language as Locale} from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
 import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
@@ -12,6 +13,7 @@ import { comicCuesCrossed } from '../game/comicAudio';
 import { CrayonTodoList } from './CrayonTodoList';
 
 interface IntroComicModalProps {
+  language?:Locale;
   onComplete: (arrived: boolean) => void;
   onSkip: () => void;
 }
@@ -44,18 +46,18 @@ interface ComicPanelDef {
   bubbles: ComicBubble[];
 }
 
-const COMIC_PANELS: readonly ComicPanelDef[] = [
+const makeComicPanels=(tr:ReturnType<typeof localize>): readonly ComicPanelDef[] => [
   {
     id: 'childhood',
     narrationAtSec: 0.35,
     narration:
-      'Años atrás, junto al pacífico Río Churupitono, el futuro fundador de H2O.AI disfrutaba de su robot a control remoto de $19.99.',
-    sfxBadge: '*BIP-BOP*',
+      tr('comic.0'),
+    sfxBadge: tr('comic.1'),
     sfxAtSec: 4.5,
     bubbles: [
       {
-        speaker: 'NIÑO',
-        text: '¡Corre, Robo-Amigo 3000! ¡Somos invencibles!',
+        speaker: tr('comic.2'),
+        text: tr('comic.3'),
         tone: 'hero',
         voice: 'kid',
         appearAtSec: 4.5,
@@ -64,8 +66,8 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
         tailAlign: 'center',
       },
       {
-        speaker: 'ROBO-AMIGO',
-        text: 'BIP. AMO VIVIR Y NO MOJARME JAMÁS.',
+        speaker: tr('comic.4'),
+        text: tr('comic.5'),
         tone: 'robot',
         voice: 'robot',
         appearAtSec: 9.2,
@@ -79,13 +81,13 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     id: 'rabbit_attack',
     narrationAtSec: 0.35,
     narration:
-      'Sin previo aviso, un conejo salvaje salió de los arbustos y aplicó una patada voladora digna de película de acción.',
-    sfxBadge: '¡ZAS! ¡BOING!',
+      tr('comic.6'),
+    sfxBadge: tr('comic.7'),
     sfxAtSec: 4.4,
     bubbles: [
       {
-        speaker: 'CONEJO',
-        text: '*SNIFF* Nada personal contra la robótica, chaval.',
+        speaker: tr('comic.8'),
+        text: tr('comic.9'),
         tone: 'rabbit',
         voice: 'rabbit',
         appearAtSec: 4.4,
@@ -94,8 +96,8 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
         tailAlign: 'center',
       },
       {
-        speaker: 'NIÑO',
-        text: '¡NOOO! ¡ESE CONEJO NI SIQUIERA PAGA IMPUESTOS!',
+        speaker: tr('comic.10'),
+        text: tr('comic.11'),
         tone: 'hero',
         voice: 'kid',
         appearAtSec: 9.0,
@@ -109,13 +111,13 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     id: 'robot_death',
     narrationAtSec: 0.35,
     narration:
-      'Una sola gota tocó sus circuitos chinos sin IP67. Bastaba meterlo en arroz... pero explotó como Windows 98 apagándose en un reactor.',
-    sfxBadge: '¡SPLASH!',
+      tr('comic.12'),
+    sfxBadge: tr('comic.13'),
     sfxAtSec: 4.3,
     bubbles: [
       {
-        speaker: 'ROBO-AMIGO (Q.E.P.D.)',
-        text: 'Dile... a mi pila AA... que la amé... *APAGANDO SISTEMA*',
+        speaker: tr('comic.14'),
+        text: tr('comic.15'),
         tone: 'robot',
         voice: 'robot',
         appearAtSec: 6.4,
@@ -124,8 +126,8 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
         tailAlign: 'center',
       },
       {
-        speaker: 'NIÑO',
-        text: '¿POR QUÉ EXPLOTÓ COMO UN REACTOR?! ¡COSTÓ $19.99!',
+        speaker: tr('comic.16'),
+        text: tr('comic.17'),
         tone: 'hero',
         voice: 'kid',
         appearAtSec: 12.6,
@@ -139,13 +141,13 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     id: 'oath',
     narrationAtSec: 0.35,
     narration:
-      'Ignorando al conejo y a la lógica básica, el niño juró venganza eterna contra el agua ante la profunda decepción de sus padres.',
-    sfxBadge: '*TRUENO DRAMÁTICO*',
+      tr('comic.18'),
+    sfxBadge: tr('comic.19'),
     sfxAtSec: 5.0,
     bubbles: [
       {
-        speaker: 'NIÑO',
-        text: '¡JURO SECAR TODA EL AGUA DE LA EXISTENCIA!',
+        speaker: tr('comic.20'),
+        text: tr('comic.21'),
         tone: 'villain',
         voice: 'kid',
         appearAtSec: 5.0,
@@ -154,8 +156,8 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
         tailAlign: 'left',
       },
       {
-        speaker: 'PADRES',
-        text: 'Hijo, eres 70% agua... mejor te compramos otro robot.',
+        speaker: tr('comic.22'),
+        text: tr('comic.23'),
         tone: 'parents',
         voice: 'parents',
         appearAtSec: 10.6,
@@ -169,13 +171,13 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     id: 'plan',
     narrationAtSec: 0.35,
     narration:
-      'Diez años después, ya adulto en su casa y con $1,000 ahorrados, vio una noticia reveladora en televisión mientras armaba su plan.',
-    sfxBadge: '*EN VIVO: PROTESTA*',
+      tr('comic.24'),
+    sfxBadge: tr('comic.25'),
     sfxAtSec: 5.2,
     bubbles: [
       {
-        speaker: 'PROTAGONISTA',
-        text: '¿Qué son estas máquinas mágicas para desaparecer agua?',
+        speaker: tr('comic.26'),
+        text: tr('comic.27'),
         tone: 'villain',
         voice: 'villain',
         appearAtSec: 5.2,
@@ -189,13 +191,13 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     id: 'suit_shop',
     narrationAtSec: 0.35,
     narration:
-      'Con $900 de sus $1,000 compró su primer objetivo de la lista: un traje ejecutivo carísimo.',
-    sfxBadge: '¡-$900! *TACHADO*',
+      tr('comic.28'),
+    sfxBadge: tr('comic.29'),
     sfxAtSec: 5.0,
     bubbles: [
       {
-        speaker: 'SASTRE',
-        text: '¿$900 por un traje para "secar nubes"? ¡Le regalo la corbata verde eco!',
+        speaker: tr('comic.30'),
+        text: tr('comic.31'),
         tone: 'tailor',
         voice: 'tailor',
         appearAtSec: 5.0,
@@ -204,8 +206,8 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
         tailAlign: 'center',
       },
       {
-        speaker: 'CEO ADULTO',
-        text: '¡Paso 1 tachado! Ahora toca buscar un sitio con demasiada agua...',
+        speaker: tr('comic.32'),
+        text: tr('comic.33'),
         tone: 'villain',
         voice: 'villain',
         appearAtSec: 11.2,
@@ -219,13 +221,13 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     id: 'launch',
     narrationAtSec: 0.35,
     narration:
-      'Con el traje puesto, $100 de cambio, un balde oxidado y cero ética ambiental, llega a Villa Cuenca para iniciar su plan.',
-    sfxBadge: '¡PLAN EN MARCHA!',
+      tr('comic.34'),
+    sfxBadge: tr('comic.35'),
     sfxAtSec: 5.2,
     bubbles: [
       {
-        speaker: 'CEO ADULTO',
-        text: '¡Primero encontrar el río y luego preguntar en el pueblo por terrenos libres!',
+        speaker: tr('comic.36'),
+        text: tr('comic.37'),
         tone: 'villain',
         voice: 'villain',
         appearAtSec: 5.2,
@@ -236,6 +238,8 @@ const COMIC_PANELS: readonly ComicPanelDef[] = [
     ],
   },
 ];
+const scripts={es:makeComicPanels(localize('es')),en:makeComicPanels(localize('en'))};
+
 
 const W = 320;
 const H = 180;
@@ -1071,7 +1075,9 @@ function renderPanelCanvas(
   }
 }
 
-export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
+export function IntroComicModal({ language='es', onComplete, onSkip }: IntroComicModalProps) {
+  const tr=localize(language);
+  const COMIC_PANELS=scripts[language];
   const [panelIndex, setPanelIndex] = useState(0);
   const [stageStep, setStageStep] = useState(0); // 0=none, 1=narration, 2=bubble1, 3=bubble2
   const [sfxVisible, setSfxVisible] = useState(false);
@@ -1183,11 +1189,11 @@ export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
   const typed = (text:string) => Array.from(text).slice(0,typedCount).join('');
   const activeBubble = stageStep >= 2 ? panel.bubbles[stageStep - 2] : undefined;
   if (premium) return (
-    <CinematicFrame chapter={panelIndex+1} title={['El origen','El incidente','El adiós','El juramento','La idea','El traje','Villa Cuenca'][panelIndex]}
-      speaker={activeBubble?.speaker ?? 'NARRADOR'} text={typed(activeBubble?.text ?? (showNarration ? panel.narration : ''))}
+    <CinematicFrame language={language} chapter={panelIndex+1} title={[tr('comic.42'),tr('comic.43'),tr('comic.44'),tr('comic.45'),tr('comic.46'),tr('comic.47'),tr('comic.48')][panelIndex]}
+      speaker={activeBubble?.speaker ?? tr('comic.49')} text={typed(activeBubble?.text ?? (showNarration ? panel.narration : ''))}
       tone={activeBubble?.tone ?? 'narrator'} sound={showSfx ? panel.sfxBadge : undefined}
       mission={panel.id==='suit_shop'&&showNarration} suitBought={stageStep>=2}
-      onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?'Comenzar juego':'Siguiente viñeta'} onSkip={onSkip}>
+      onNext={canAdvance?handleNextPanel:undefined} nextLabel={isLastPanel?tr('comic.50'):tr('comic.51')} onSkip={onSkip}>
       <canvas ref={canvasRef} width={W*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
         height={H*(cinematicDetail&&cinematicPilot?CINEMATIC_PIXEL_SCALE:1)}
         data-raster-sampling={visualPolish&&cinematicDetail&&cinematicPilot?"smooth":undefined} className="pixel-canvas" aria-label={panel.narration}/>
@@ -1199,7 +1205,7 @@ export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
       className="fixed inset-0 z-50 w-screen h-screen bg-[#05080f] flex items-center justify-center overflow-hidden select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Cinemática de historia H2O.AI"
+      aria-label={tr('comic.52')}
     >
       {/* Fullscreen 16:9 Comic Stage — exact alignment between characters and floating speech bubbles */}
       <div
@@ -1230,7 +1236,7 @@ export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
         {/* Crayon & Random-Sticker To-Do List inside the $900 Suit panel */}
         {panel.id === 'suit_shop' && showNarration && (
           <div className="comic-checklist pointer-events-none absolute left-3 sm:left-6 bottom-5 sm:bottom-8 z-10 animate-[bulletinSlideIn_280ms_ease-out]">
-            <CrayonTodoList
+            <CrayonTodoList language={language}
               variant="comic"
               progress={{
                 step1Suit: stageStep >= 2,
@@ -1320,23 +1326,22 @@ export function IntroComicModal({ onComplete, onSkip }: IntroComicModalProps) {
           );
         })}
 
-        {interfacePilot && <div className="comic-chapter-tag">CAPÍTULO {String(panelIndex+1).padStart(2,'0')} / 07 <span>{['El origen','El incidente','El adiós','El juramento','La idea','El traje','Villa Cuenca'][panelIndex]}</span></div>}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-[#090c10]/80 px-2 py-1" aria-label={`Viñeta ${panelIndex + 1} de ${COMIC_PANELS.length}`}>
+        {interfacePilot && <div className="comic-chapter-tag">{tr('comic.57')} {String(panelIndex+1).padStart(2,'0')} / 07 <span>{[tr('comic.58'),tr('comic.59'),tr('comic.60'),tr('comic.61'),tr('comic.62'),tr('comic.63'),tr('comic.64')][panelIndex]}</span></div>}
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-[#090c10]/80 px-2 py-1" aria-label={tr('comic.65', {v0:panelIndex + 1,v1:COMIC_PANELS.length})}>
           {COMIC_PANELS.map((p, i) => (
             <span key={p.id} className={`h-1.5 w-3 ${i === panelIndex ? 'bg-[#fef08a]' : i < panelIndex ? 'bg-[#73eff7]' : 'bg-[#475569]'}`} />
           ))}
         </div>
         <button type="button" onClick={onSkip} className="absolute bottom-2 left-2 z-30 border border-[#64748b] bg-[#090c10]/90 px-2 py-1 text-xs text-white hover:bg-[#334155]">
-          Saltar intro
-        </button>
+          {tr('comic.66')} </button>
 
         {/* Next-Panel Arrow Button (appears once all dialogues of the current panel have finished) */}
         {canAdvance && (
           <button
             type="button"
             onClick={handleNextPanel}
-            aria-label={isLastPanel ? 'Comenzar juego' : 'Siguiente viñeta'}
-            title={isLastPanel ? 'Comenzar juego' : 'Siguiente viñeta'}
+            aria-label={isLastPanel ? tr('comic.67') : tr('comic.68')}
+            title={isLastPanel ? tr('comic.69') : tr('comic.70')}
             className={`pointer-events-auto absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 border-[3px] border-[#090c10] shadow-[4px_4px_0_#090c10] cursor-pointer transition-transform hover:scale-105 active:translate-y-0.5 animate-[bulletinSlideIn_240ms_ease-out] ${
               isLastPanel
                 ? 'bg-[#a7f070] hover:bg-[#bef264] text-[#090c10]'

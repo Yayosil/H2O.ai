@@ -1,3 +1,6 @@
+import {translator as localize, type Language as Locale} from './i18n';
+import {rechargeAura} from './render/rechargeAura';
+import {flightReady} from './entry';
 import {visitors} from './visits';
 import { limits } from './entry';
 import { extractionPressure, easeExtraction, pumpStrokeDuration, PUMP_STROKE_SECONDS } from './extractionVisual';
@@ -5,7 +8,7 @@ import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
 import { serverFootprint, serverSignal } from './serverOperations';
 import { interfacePilot } from './interfacePilot';
 import {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge,type MortalitySpecies} from './wildlifeVisual';
-import { landAlive,isShy,petEligible,petPose,landFrame,PET_DURATION,PET_SPEECH,type LandSpecies } from './wildlifeVisual';
+import { landAlive,isShy,petEligible,petPose,landFrame,PET_DURATION,type LandSpecies } from './wildlifeVisual';
 import { getRockEffect } from './protesterVisual';
 import { directionFromDelta, getHeroPose, updateDestination, type Destination } from './heroVisual';
 import { ConceptArt, riverBounds } from './render/ConceptArt';
@@ -58,6 +61,7 @@ export interface HudInsets {
 }
 
 export interface RenderDisplayOptions {
+  language?: Locale;
   showMapLabels: boolean;
   showMapHints: boolean;
   minimapPosition: MinimapPosition;
@@ -425,6 +429,8 @@ const GULL_PERCHES: [number, number][] = [
 ];
 
 export class PixelSceneRenderer {
+  private readonly translations={es:localize('es'),en:localize('en')};
+  private tr=this.translations.es;
   private readonly conceptArt = new ConceptArt();
   private readonly terrainArt = new TerrainArt();
   public hideCelebratingHero = false;
@@ -1638,6 +1644,7 @@ export class PixelSceneRenderer {
     pacoTour: PacoTourGuideState | null = null,
     playerSpeech: string | null = null
   ): void {
+    this.tr=this.translations[displayOpts.language??'es'];
     setRasterSampling(ctx, this.smoothRaster);
     // Snap only to physical backing pixels, not coarse world pixels.
     const camX = Math.round(this.camera.x * this.renderScale) / this.renderScale;
@@ -1696,7 +1703,7 @@ export class PixelSceneRenderer {
       protesters,
       haulers,
       hoverTarget,
-      pacoTour
+      pacoTour,manualPumping
     );
 
     ctx.restore();
@@ -1742,9 +1749,9 @@ export class PixelSceneRenderer {
     if(pacoTour?.active&&pacoTour.speechText)
       this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets,0);
     else if(!pacoTour?.active&&this.pet&&this.pet.elapsed>=.65)
-      this.drawDialoguePanel(ctx,'hero','Protagonista',PET_SPEECH,riverPct,insets);
+      this.drawDialoguePanel(ctx,'hero',this.tr('world.875'),this.tr('pet.971'),riverPct,insets);
     else if(!pacoTour?.active&&playerSpeech)
-      this.drawDialoguePanel(ctx,playerSpeech.startsWith('📞 Lucas:')?'lucas':'hero',playerSpeech.startsWith('📞 Lucas:')?'📞 Lucas':'Protagonista',playerSpeech.replace(/^📞 Lucas: /,''),riverPct,insets);
+      this.drawDialoguePanel(ctx,playerSpeech.startsWith('📞 Lucas:')?'lucas':'hero',playerSpeech.startsWith('📞 Lucas:')?'📞 Lucas':this.tr('world.879'),playerSpeech.replace(/^📞 Lucas: /,''),riverPct,insets);
     else if(!pacoTour?.active&&nearbyNpc)
       this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets,state.publicOpinion < -10 || riverPct < .55 ? 2 : riverPct < .75 ? 3 : 1);
     else this.dialogueKey='';
@@ -2159,7 +2166,7 @@ export class PixelSceneRenderer {
     }
 
     // Keep the approved helipad in its original footprint.
-    if (u.subsidy >= 4 || (state.course?.level ?? 0) >= 9) {
+    if (flightReady(state)) {
       this.conceptArt.corporateProp(ctx,'helipad',850,226,48,42);
     }
 
@@ -2298,15 +2305,15 @@ export class PixelSceneRenderer {
         const hasTool = (state.upgrades[toolId] || 0) >= 1;
         const tag = hasTool
           ? obs.kind === 'tall_grass'
-            ? 'PODAR GRAMA'
+            ? this.tr('world.883')
             : obs.kind === 'rock'
-            ? 'PICAR PIEDRA'
-            : 'TALAR ÁRBOL'
+            ? this.tr('world.884')
+            : this.tr('world.885')
           : obs.kind === 'tall_grass'
-          ? 'REQ. MACHETE'
+          ? this.tr('world.886')
           : obs.kind === 'rock'
-          ? 'REQ. PICO'
-          : 'REQ. HACHA';
+          ? this.tr('world.887')
+          : this.tr('world.888');
         const color = hasTool ? '#a3e635' : '#fcd34d';
         this.drawCornerBrackets(ctx, obs.x - 2, obs.y - 2, obs.w + 4, obs.h + 4, color, tag);
       }
@@ -3211,7 +3218,7 @@ export class PixelSceneRenderer {
       const bob = Math.round(Math.sin(this.blinkTimer * 7) * 1.5);
       const pulse = Math.floor(this.blinkTimer * 8) % 2 === 0;
       const tag =
-        water <= 0.5 ? `${shortLabel} SIN AGUA` : carrying ? `ENTREGAR ${shortLabel}` : heat >= 55 ? `${shortLabel} CALOR` : `${shortLabel} AGUA BAJA`;
+        water <= 0.5 ? this.tr('world.889', {v0:shortLabel}) : carrying ? this.tr('world.890', {v0:shortLabel}) : heat >= 55 ? this.tr('world.891', {v0:shortLabel}) : this.tr('world.892', {v0:shortLabel});
       const tw = tag.length * 5 + 4;
       const tx = cx - Math.floor(tw / 2);
       const ty = barY - 11 + bob;
@@ -3271,7 +3278,7 @@ export class PixelSceneRenderer {
     }
 
     if (u.subsidy >= 1) this.conceptArt.corporateProp(ctx,'vault',852,122,36,36);
-    if (u.subsidy >= 5 || (state.course?.level ?? 0) >= 9)
+    if (flightReady(state))
       this.conceptArt.corporateProp(ctx,'helicopter',850,216,45,30);
   }
 
@@ -3456,10 +3463,10 @@ export class PixelSceneRenderer {
       if (hoveredPlot) {
         const plot = state.plots[cfg.id];
         const tag = plot.built
-          ? `MEJORAR ${cfg.shortLabel}`
+          ? this.tr('world.893', {v0:cfg.shortLabel})
           : (!state.course || cfg.index <= limits(state.course.level).lots) && isPlotBuyUnlocked(cfg.id, state.plots)
-          ? (getPlotNatureRemaining(cfg.id,state).length ? `LIMPIAR ${cfg.shortLabel}` : `CONSTRUIR ${cfg.shortLabel}`)
-          : `${cfg.shortLabel} BLOQ.`;
+          ? (getPlotNatureRemaining(cfg.id,state).length ? this.tr('world.894', {v0:cfg.shortLabel}) : this.tr('world.895', {v0:cfg.shortLabel}))
+          : this.tr('world.896', {v0:cfg.shortLabel});
         this.drawCornerBrackets(
           ctx,
           cfg.x - 2,
@@ -3526,11 +3533,11 @@ export class PixelSceneRenderer {
     ctx.fillRect(171, 44, 2, 1);
 
     if (hoverTarget?.kind === 'waterfall_sign') {
-      this.drawCornerBrackets(ctx, 164, 39, 14, 15, '#73eff7', 'LETRERO');
+      this.drawCornerBrackets(ctx, 164, 39, 14, 15, '#73eff7', this.tr('world.897'));
     } else if (hoverTarget?.kind === 'extraction') {
-      this.drawCornerBrackets(ctx, 186, 238, 36, 28, '#73eff7', 'EXTRACCIÓN');
+      this.drawCornerBrackets(ctx, 186, 238, 36, 28, '#73eff7', this.tr('world.898'));
     } else if (hoverTarget?.kind === 'corporate') {
-      this.drawCornerBrackets(ctx, 755, 83, 60, 56, '#34d399', 'TIENDA / PR');
+      this.drawCornerBrackets(ctx, 755, 83, 60, 56, '#34d399', this.tr('world.899'));
     }
 
     // 6. Fisherman Shack (NW) & Poblado "Villa Cuenca" (SE)
@@ -3558,7 +3565,7 @@ export class PixelSceneRenderer {
         const bob = Math.round(Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5);
         const labelY = st.y - (st.id==='pump'?46:32) + bob;
         const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
-        const text = urgent ? `${st.shortLabel} !` : st.label;
+        const text = st.id==='pump'?this.tr('map.pump'):st.id==='office'?this.tr('map.shop'):urgent ? `${st.shortLabel} !` : st.label;
         const textW = text.length * 5 + 6;
         const boxX = Math.round(st.x - textW / 2);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
@@ -4130,7 +4137,7 @@ export class PixelSceneRenderer {
           else drawMatrix(ctx,mirror?SPRITE_DEER_L:SPRITE_DEER_R,a.x,a.y);
         }
         if(this.petHover===a&&!this.pet&&!a.fleeing){
-          ctx.save();ctx.font='bold 7px monospace';ctx.textAlign='center';ctx.fillStyle='#10222a';ctx.fillRect(a.x-22,a.y-(species==='deer'?32:20),44,10);ctx.fillStyle='#f1e5c7';ctx.fillText('Acariciar',a.x,a.y-(species==='deer'?24:12));ctx.restore();
+          ctx.save();ctx.font='bold 7px monospace';ctx.textAlign='center';ctx.fillStyle='#10222a';ctx.fillRect(a.x-22,a.y-(species==='deer'?32:20),44,10);ctx.fillStyle='#f1e5c7';ctx.fillText(this.tr('world.902'),a.x,a.y-(species==='deer'?24:12));ctx.restore();
         }
       }else this.drawDroughtCorpse(ctx,species,index,riverPct,a.x,a.y,species==='rabbit'?.13:.24);
     }
@@ -4245,7 +4252,8 @@ export class PixelSceneRenderer {
     protesters: ProtesterEntity[],
     haulers: HaulerEntity[],
     hoverTarget: WorldHoverTarget | null,
-    pacoTour: PacoTourGuideState | null = null
+    pacoTour: PacoTourGuideState | null = null,
+    manualPumping=false
   ): void {
     const u = state.upgrades;
     const riverPct = stats.riverHealthPct / 100;
@@ -4757,6 +4765,7 @@ export class PixelSceneRenderer {
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
     const pet=this.pet;
     const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
+    if(manualPumping&&u.aura&&!pet&&!tool)rechargeAura(ctx,avatar.x,avatar.y,this.blinkTimer,u.aura);
     const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined,u);
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
     const bakedWater=drawnPose&&pose.kind==='water';
@@ -4862,20 +4871,10 @@ export class PixelSceneRenderer {
       ctx.fillRect(gx + 1, gy + 1, gw, 2);
     }
 
-    if (u.aura >= 3) {
-      const count = u.aura >= 5 ? 3 : 2;
-      for (let i = 0; i < count; i++) {
-        const ang = this.blinkTimer * 3.2 + (i * Math.PI * 2) / count;
-        const ox = Math.round(avatar.x + Math.cos(ang) * (10 + u.aura * 1.5));
-        const oy = Math.round(avatar.y - 4 + Math.sin(ang) * 4);
-        ctx.fillStyle = u.aura >= 5 ? '#ffcd75' : '#73eff7';
-        ctx.fillRect(ox, oy, 2, 2);
-      }
-    }
 
     if(this.hideCelebratingHero)ctx.restore();
     if (hoverTarget?.kind === 'operator') {
-      this.drawCornerBrackets(ctx, drawAx - 3, drawAy - (illustratedHero ? 19 : 2), illustratedHero ? 23 : 16, illustratedHero ? 33 : 16, '#73eff7', 'OPERADOR');
+      this.drawCornerBrackets(ctx, drawAx - 3, drawAy - (illustratedHero ? 19 : 2), illustratedHero ? 23 : 16, illustratedHero ? 33 : 16, '#73eff7', this.tr('world.904'));
     }
 
     this.renderSeagulls(ctx,riverPct);
@@ -5308,12 +5307,13 @@ export class PixelSceneRenderer {
           : st.color;
 
       const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
+      const short=st.id==='pump'?this.tr('map.river'):st.id==='office'?this.tr('map.shop'):st.shortLabel;
       const labelText = direction + ' ' + (
         st.zone === 'server' && anyAttacking && Math.floor(this.blinkTimer * 4) % 2 === 0
-          ? 'ATAQUE'
+          ? this.tr('world.905')
           : isUrgentSrv
-          ? `${st.shortLabel}!`
-          : st.shortLabel);
+          ? `${short}!`
+          : short);
       const labelW = labelText.length * 5 + 6;
       const rawBx = Math.max(leftBound, Math.min(rightBound - labelW, ix - Math.floor(labelW / 2)));
       const rawBy = Math.max(topBound + 8, Math.min(bottomBound - 2, iy));
@@ -5545,9 +5545,9 @@ export class PixelSceneRenderer {
     const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
     if (alpha <= 0.01) return;
 
-    const title = 'RÍO CHURUPITONO';
-    const line1 = '¡De los ríos más grandes del país!';
-    const line2 = '(50.000 L cúbicos de agua)';
+    const title = this.tr('world.907');
+    const line1 = this.tr('world.908');
+    const line2 = this.tr('world.909');
 
     const totalChars = title.length + line1.length + line2.length;
     const revealed = Math.min(totalChars, Math.floor(elapsed * 42));

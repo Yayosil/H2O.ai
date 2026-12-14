@@ -1,3 +1,4 @@
+import {translator as localize, type Language as Locale} from './i18n';
 import { SERVER_PLOTS, type PlotConfig, type PlotId, type PlotState } from './types';
 
 export function serverFootprint(cfg: Pick<PlotConfig,'x'|'y'|'w'|'h'>) {
@@ -46,8 +47,9 @@ export function ambientProfile(zone:'none'|'pump'|'server'|'office',rain:boolean
   if(zone==='pump')return {kind:'river' as const,frequency:130+Math.max(0,Math.min(100,river))*2,volume:.015+Math.max(0,Math.min(100,river))*.00035};
   return {kind:'quiet' as const,frequency:130,volume:.018};
 }
-export function serverNoticeLabel(condition:ServerCondition) {
-  return {stable:'Operativo de nuevo', 'low-water':'Reserva baja', hot:'Refrigeración insuficiente', dry:'Sin agua · producción detenida', critical:'Temperatura crítica', attack:'Bajo protesta activa'}[condition];
+export function serverNoticeLabel(condition:ServerCondition,language:Locale='es') {
+  const tr=localize(language);
+  return {stable:tr('status.965'), 'low-water':tr('status.966'), hot:tr('status.967'), dry:tr('status.968'), critical:tr('status.969'), attack:tr('status.970')}[condition];
 }
 
 /** Manual work boosts only the server being operated, not the entire company. */

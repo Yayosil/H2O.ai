@@ -1,3 +1,5 @@
+import {translator as localize, type Language as Locale} from '../game/i18n';
+import {headlines} from '../game/locales/news.en';
 import { startFrameLoop } from '../game/frameClock';
 import { broadcastCandidates } from '../game/hudArt';
 import { useEffect, useRef } from 'react';
@@ -8,6 +10,7 @@ export const BULLETIN_COOLDOWN_MS = 5 * 60 * 1000;
 export const BULLETIN_FADE_MS = 4000;
 
 interface NewsBulletinBarProps {
+  language?:Locale;
   bulletin: BulletinItem;
   cycleKey: number;
   remainingMs: number;
@@ -24,7 +27,7 @@ function formatCountdown(ms: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-export function NewsBulletinBar({
+export function NewsBulletinBar({ language='es',
   bulletin,
   cycleKey,
   remainingMs,
@@ -33,6 +36,7 @@ export function NewsBulletinBar({
   compact = false,
   onNext,
 }: NewsBulletinBarProps) {
+  const tr=localize(language);
   const iconCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const glitchTimerRef = useRef(0.38);
 
@@ -228,7 +232,7 @@ export function NewsBulletinBar({
     <button
       type="button"
       onClick={onNext}
-      title={`Boletín informativo · Desaparece en ${countdownLabel} · Clic para ver otro`}
+      title={tr('tv.911', {v0:countdownLabel})}
       style={{
         opacity: fadeOpacity,
         transform:
@@ -278,14 +282,14 @@ export function NewsBulletinBar({
                   : 'bg-[#73eff7]'
               }`}
             />
-            {bulletin.tag}
+            {language==='es'?bulletin.tag:bulletin.tone==='alerta'?'ALERT':bulletin.tone==='farandula'?'BUZZ':'NEWS'}
           </span>
           <span className="text-xs text-[#9fb0c7] truncate">
             {bulletin.tone === 'farandula'
-              ? 'Distracción Mediática H2O'
+              ? tr('tv.920')
               : bulletin.tone === 'alerta'
-              ? 'Boletín de Crisis'
-              : 'Noticiero Corporativo'}
+              ? tr('tv.921')
+              : tr('tv.922')}
           </span>
         </div>
 
@@ -294,14 +298,14 @@ export function NewsBulletinBar({
             compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-sm'
           }`}
         >
-          {bulletin.text}
+          {language==='en'?headlines[bulletin.id]??bulletin.text:bulletin.text}
         </p>
       </div>
 
       {/* Circular Countdown Timer Ring */}
       <div
         className="shrink-0 flex flex-col items-center justify-center gap-0.5 pl-1"
-        aria-label={`Desaparece en ${countdownLabel}`}
+        aria-label={tr('tv.923', {v0:countdownLabel})}
       >
         <svg
           width={compact ? 20 : 22}

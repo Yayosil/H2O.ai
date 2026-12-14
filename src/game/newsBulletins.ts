@@ -1015,8 +1015,8 @@ export const NEWS_BULLETINS: BulletinItem[] = [
     id: 'in_11',
     section: 'industrial_extraction',
     tone: 'satira',
-    tag: 'HELIPUERTO',
-    text: 'Subsidio Nv.4 inaugura helipuerto dorado mientras los vecinos cargan garrafas.',
+    tag: 'SUBSIDIO',
+    text: 'Subsidio Nv.4 financia una placa de oro mientras los vecinos cargan garrafas.',
     boostIf: (c) => c.state.upgrades.subsidy >= 4,
   },
   {
@@ -1086,7 +1086,7 @@ export const NEWS_BULLETINS: BulletinItem[] = [
     section: 'industrial_extraction',
     tone: 'farandula',
     tag: 'FARÁNDULA',
-    text: 'Influencer sortea viaje en helicóptero corporativo si ignoras el nivel del río.',
+    text: 'Influencer sortea un viaje de lujo si ignoras el nivel del río.',
     boostIf: (c) => c.state.upgrades.subsidy >= 4,
   },
   {
@@ -1271,7 +1271,7 @@ export const NEWS_BULLETINS: BulletinItem[] = [
   },
 
   // =========================================================================
-  // 8. LATE GAME, NAVEGACIÓN RÁPIDA Y PRESTIGIO GLACIAR (22 anuncios)
+  // 8. LATE GAME Y PRESTIGIO GLACIAR (22 anuncios)
   // =========================================================================
   {
     id: 'lg_01',
@@ -1297,14 +1297,7 @@ export const NEWS_BULLETINS: BulletinItem[] = [
     text: '¡BODA ÁRTICA! Magnate celebra fiesta privada sobre el último glaciar del campus.',
     boostIf: (c) => c.state.prestigeCount >= 1,
   },
-  {
-    id: 'lg_04',
-    section: 'late_prestige',
-    tone: 'satira',
-    tag: 'GPS PRO',
-    text: 'GPS Corporativo activo: teletransporta tu atención entre crisis en un solo clic.',
-    boostIf: (c) => (c.state.upgrades.fastnav || 0) >= 1,
-  },
+
   {
     id: 'lg_05',
     section: 'late_prestige',
@@ -1532,8 +1525,7 @@ export function getActiveBulletinPool(ctx: BulletinContext): BulletinItem[] {
   if (
     state.prestigeCount >= 1 ||
     state.liters >= 20000 ||
-    stats.builtPlotCount >= 7 ||
-    (u.fastnav ?? 0) >= 1
+    stats.builtPlotCount >= 7
   ) {
     activeSections.add('late_prestige');
   }

@@ -188,8 +188,8 @@ function drawOperatorPortrait(
   } else {
     rect(ctx, ox + 7, oy + 7, 2, 2, '#181e28');
     rect(ctx, ox + 12, oy + 7, 2, 2, '#181e28');
-    // Sleek cyber-visor reflection when fastnav or aura >= 2
-    if (u.fastnav >= 1 || u.aura >= 2) {
+    // Sleek cyber-visor reflection when aura >= 2
+    if (u.aura >= 2) {
       rect(ctx, ox + 6, oy + 7, 9, 2, 'rgba(34, 211, 238, 0.45)');
       rect(ctx, ox + 7, oy + 7, 2, 1, '#ffffff');
     }
@@ -211,15 +211,6 @@ function drawOperatorPortrait(
     }
   }
 
-  // GPS Corporativo Wrist/Shoulder Beacon (when fastnav unlocked)
-  if (u.fastnav >= 1) {
-    rect(ctx, ox + 17, oy + 11, 2, 5, '#0f172a');
-    rect(ctx, ox + 17, oy + 9, 2, 2, pulse ? '#73eff7' : '#34d399');
-    if (pulse) {
-      rect(ctx, ox + 15, oy + 6, 5, 1, '#34d399');
-      rect(ctx, ox + 16, oy + 4, 3, 1, '#73eff7');
-    }
-  }
 
   // Carrying Gear Preview on the Right (`u.harvest` 1..5 + live carriedWater)
   const gx = 52;

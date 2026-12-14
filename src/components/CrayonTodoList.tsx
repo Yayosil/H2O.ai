@@ -1,40 +1,43 @@
+import {translator as localize, type Language as Locale} from '../game/i18n';
 import { MissionProgress } from '../game/types';
 
 interface CrayonTodoListProps {
+  language?:Locale;
   progress: MissionProgress;
   firstPlotHint?: string;
   variant?: 'comic' | 'hud';
 }
 
-export function CrayonTodoList({ progress, firstPlotHint, variant = 'hud' }: CrayonTodoListProps) {
+export function CrayonTodoList({ language='es', progress, firstPlotHint, variant = 'hud' }: CrayonTodoListProps) {
+  const tr=localize(language);
   const isComic = variant === 'comic';
 
   const steps: Array<{ key: string; label: string; done: boolean; crayonColor: string }> = [
     {
       key: 'step1',
-      label: 'Paso 1: Necesito un traje ($900)',
+      label: tr('tasks.925'),
       done: progress.step1Suit,
       crayonColor: '#dc2626',
     },
     {
       key: 'step2',
-      label: 'Paso 2: Buscar un sitio con agua',
+      label: tr('tasks.926'),
       done: progress.step2River,
       crayonColor: '#0284c7',
     },
     {
       key: 'step3',
-      label: 'Paso 3: Preguntar a alguien del pueblo sobre terrenos libres para trabajar',
+      label: tr('tasks.927'),
       done: progress.step3PacoTour,
       crayonColor: '#16a34a',
     },
   ];
 
   const nextHint = progress.step3PacoTour
-    ? firstPlotHint ?? 'El primer lote espera junto al camino.'
+    ? firstPlotHint ?? tr('tasks.928')
     : progress.step2River
-    ? 'Pista: Habla con Don Paco en el muelle norte del río.'
-    : 'Pista: Ve al oeste (izquierda) para encontrar el Río Churupitono.';
+    ? tr('tasks.929')
+    : tr('tasks.930');
 
   return (
     <div
@@ -133,15 +136,13 @@ export function CrayonTodoList({ progress, firstPlotHint, variant = 'hud' }: Cra
             transform: 'rotate(-1.2deg)',
           }}
         >
-          MISIÓN: NO MÁS AGUA
-        </span>
+          {tr('tasks.934')} </span>
         <span
           className={`font-bold bg-[#fde047] border border-[#090c10] rotate-[3deg] shrink-0 ${
             isComic ? 'text-[11px] px-1.5 py-0.5' : 'text-[9px] px-1 py-0'
           }`}
         >
-          LISTA VIP
-        </span>
+          {tr('tasks.935')} </span>
       </div>
 
       {/* Hand-drawn Crayon Checklist Items */}

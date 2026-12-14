@@ -1,16 +1,34 @@
 // Render equipment states from approved sprite cells, without altering source PNGs.
 // The cached canvas isolates frame edges (the old art has stray neighbouring pixels).
 import type {HeroPose} from '../heroVisual';
+const sideLift=(pose:HeroPose)=>pose.col%2?2:0;
 const cache=new WeakMap<HTMLImageElement,Map<string,HTMLCanvasElement>>();
-export function heroCell(image:HTMLImageElement,pose:HeroPose,u?:import("../types").GameState["upgrades"]):HTMLCanvasElement|undefined {
+export function heroCell(image:HTMLImageElement,pose:HeroPose,u?:import("../types").GameState["upgrades"],legs?:HTMLImageElement|null):HTMLCanvasElement|undefined {
   if(typeof document==='undefined')return;
   let cells=cache.get(image);
   if(!cells){cells=new Map();cache.set(image,cells)}
-  const key=[pose.row,pose.col,u?.boots,u?.aura,u?.gloves,u?.fastnav,u?.harvest].join(':');
+  const key=[!!legs,pose.row,pose.col,u?.boots,u?.aura,u?.gloves,u?.harvest].join(':');
   const found=cells.get(key);if(found)return found;
   const c=document.createElement('canvas');c.width=180;c.height=150;
   const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)return;
   ctx.drawImage(image,pose.col*180,pose.row*150,180,150,0,0,180,150);
+  // Side strides in this sheet alternate between one and two hands on the
+  // handle. Keep the two-handed grip and its pail intact, moving as one unit.
+  if(pose.atlas==='hero-carry-bucket'&&pose.row===1){
+    const lift=sideLift(pose);
+    if(legs){
+      // The bucket sheet repeats its stride and occludes the forward shoe.
+      // Use the complete four-step leg cycle behind the grip, never a second arm.
+      ctx.clearRect(0,0,180,150);
+      ctx.drawImage(legs,pose.col*180+60,245,60,26,60,95-lift,60,26+lift);
+      ctx.drawImage(legs,3*180+81,239,17,6,81,89-lift,16,6);
+    }else{
+      ctx.clearRect(0,0,180,90);
+      ctx.clearRect(94,90,86,21);
+    }
+    ctx.drawImage(image,180,150,180,90,0,-lift,180,90);
+    ctx.drawImage(image,274,240,25,21,94,90-lift,25,21);
+  }
   const frame=ctx.getImageData(0,0,180,150),p=frame.data;
   // Remove disjoint slivers touching the edge of a cell. The hero and cart
   // remain anchored at the centre; never erase an attached tool or water stream.
@@ -53,7 +71,6 @@ export function heroCell(image:HTMLImageElement,pose:HeroPose,u?:import("../type
       ctx.fillStyle=['','#7ae8cc','#3edfff','#7b9aff','#d293fc','#ffce58'][u.aura];ctx.fillRect(96,75,6,6);
       ctx.fillStyle='white';ctx.fillRect(98,77,2,2);
     }
-    if(u.fastnav&&front){ctx.fillStyle='#f9b954';ctx.fillRect(80,73,7,7);ctx.fillStyle='#982a35';ctx.fillRect(83,74,2,5)}
     if(u.harvest===5&&pose.atlas==='hero-carry-cart'&&pose.row===0){ctx.fillStyle='#e2bc65';ctx.fillRect(80,100,20,2)}
   }cells.set(key,c);return c;
 }
@@ -66,7 +83,7 @@ export function drawCarriedWater(ctx:CanvasRenderingContext2D,pose:HeroPose){
   const stride=pose.col%2===1,side=pose.row===1,back=pose.row===2;
   let rims:number[][]=[];
   if(pose.atlas.endsWith('bucket')){
-    rims=side?[[102,96,5,1.6]]:back?[[109,95,5,1.5]]:[[stride?74:72,95,5,1.5]];
+    rims=side?[[102,96-sideLift(pose),5,1.6]]:back?[[109,95,5,1.5]]:[[stride?74:72,95,5,1.5]];
   }else if(pose.atlas.endsWith('double')){
     rims=side?(stride?[[79,96,5,1.5],[104,94,4,1.3]]:[[88,97,5,1.5],[103,94,4,1.3]]):
       [[stride?74:70,95,5,1.6],[stride?108:110,95,5,1.6]];

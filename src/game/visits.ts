@@ -37,7 +37,6 @@ const remarks:Record<string,[string,string]>={
  boots:['¡Más rápido! Qué suerte que el río no lleva zapatos.','Faster! Lucky the river has no shoes.'],
  gloves:['Guantes nuevos. Mis manos quedan limpias. Técnicamente.','New gloves. My hands are clean. Technically.'],
  aura:['Mi influencia crece. Ahora hasta el agua viene a mí.','My influence grows. Even water comes to me now.'],
- fastnav:['Un GPS. Por fin sabré exactamente dónde me equivoqué.','GPS. Now I’ll know exactly where I went wrong.'],
  harvest2:['Un balde. Acabo de reinventar el transporte marítimo.','A bucket. I just reinvented shipping.'],
  harvest3:['Dos baldes. Ya soy una multinacional.','Two buckets. I’m a multinational now.'],
  harvest4:['Una rueda y dos brazos. Automatización casi total.','One wheel, two arms. Almost fully automated.'],

@@ -2,9 +2,10 @@ import {Finale} from './components/Finale';
 import {exchange,remark,visitors,visitProgress} from './game/visits';
 import {Phone} from './components/Phone';
 import {queueCalls,isSolis,type Topic} from './game/phone';
-import { translator } from './game/i18n';
+import { translator,type Language } from './game/i18n';
 import { FrameGate, setFrameLimit, startFrameLoop } from './game/frameClock';
-import {readyForLucas,course,limits,allowed,advance,workerShare,stages,flight,RIVER} from './game/entry';
+import {village,resizeTanks} from './game/types';
+import {FARE,flightReady,readyForLucas,course,limits,allowed,advance,workerShare,stageList,flight,RIVER} from './game/entry';
 import {Journal,RewardView,cue,effect,warmEntry,type Reward} from './components/Entry';
 import { availableRiverWater, takeRiverWater, riverAfterStep } from './game/riverBudget';
 import { hudIconPath } from './game/hudArt';
@@ -154,11 +155,11 @@ type PacoTourStep =
       pacoOnly?: boolean;
     };
 
-const PACO_TOUR_STEPS: PacoTourStep[] = [
+const makePacoTour=(tr:ReturnType<typeof translator>): PacoTourStep[] => [
   {
     kind: 'say',
     durationSec: 4.4,
-    text: '¿Buscas terrenos libres, muchacho? Ven, te muestro el valle; aquí vive poca gente y sobra campo.',
+    text: tr('paco.172'),
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
@@ -174,7 +175,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 4.6,
-    text: 'Este es el Río Churupitono, de aguas frescas. ¡Qué alivio vivir lejos del ruido y de drones repartiendo cafés caros!',
+    text: tr('paco.173'),
     pacoFacing: 'left',
     avatarFacing: 'left',
   },
@@ -189,7 +190,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.4,
-    text: 'Aquí hay terrenos comunales sin usar. El ayuntamiento los ofrece a emprendedores. Con que prometan empleo, ya les hacen una foto.',
+    text: tr('paco.174'),
     pacoFacing: 'right',
     avatarFacing: 'right',
   },
@@ -201,7 +202,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.2,
-    text: 'En el quiosco venden machetes, picos y hachas. Aquí las herramientas son de verdad; la nube todavía solo sirve para anunciar lluvia.',
+    text: tr('paco.175'),
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
@@ -217,7 +218,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.4,
-    text: 'Las demás parcelas se habilitan por orden. El municipio quiere ver un negocio funcionando antes de ceder el siguiente terreno.',
+    text: tr('paco.176'),
     pacoFacing: 'left',
     avatarFacing: 'left',
   },
@@ -233,7 +234,7 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 5.0,
-    text: 'Y este es Villa Cuenca: la fuente, la herrería de Bruno y la panadería. ¡Qué dicha vivir sin wifi ni pantallas!',
+    text: tr('paco.177'),
     pacoFacing: 'left',
     avatarFacing: 'right',
   },
@@ -251,14 +252,14 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
   {
     kind: 'say',
     durationSec: 6.5,
-    text: 'Este es el primer lote, S1. El municipio lo cede gratis para un taller pequeño. Hasta te dan una caseta de segunda mano.',
+    text: tr('paco.178'),
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
   {
     kind: 'say',
     durationSec: 6.5,
-    text: 'Te presto mi machete. Quita la hierba de S1 y pulsa el terreno limpio para montar el taller. No me lo conviertas en un desierto, ¿eh?',
+    text: tr('paco.179'),
     pacoFacing: 'right',
     avatarFacing: 'left',
   },
@@ -273,10 +274,12 @@ const PACO_TOUR_STEPS: PacoTourStep[] = [
     pacoOnly: true,
   },
 ];
+const tours={es:makePacoTour(translator('es')),en:makePacoTour(translator('en'))};
 
-function formatNum(value: number): string {
+
+function formatAmount(value:number,language:Language):string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  return Math.floor(value).toLocaleString('es-ES');
+  return Math.floor(value).toLocaleString(language==='en'?'en-US':'es-ES');
 }
 
 function getPlotShortName(id: PlotId): string {
@@ -408,7 +411,7 @@ function loadSavedState(): GameState {
     const raw = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<GameState>;
-    const savedUpgrades = (parsed.upgrades ?? {}) as Partial<Record<UpgradeId, number>>;
+    const {fastnav:retiredGps,...savedUpgrades}=parsed.upgrades as (Partial<Record<UpgradeId,number>>&{fastnav?:number})??{};
     const migratedHarvest =
       typeof savedUpgrades.harvest === 'number'
         ? Math.max(1, savedUpgrades.harvest)
@@ -495,11 +498,11 @@ function loadSavedState(): GameState {
             enteredMainMap: true,
           };
 
-    return {
+    return resizeTanks({
       ...fallback,
       ...parsed,
       onda:restoreOnda(parsed.onda),
-      money:(typeof parsed.money==='number'?parsed.money:fallback.money)+retiredTurbineRefund(savedUpgrades.turbine),
+      money:(typeof parsed.money==='number'?parsed.money:fallback.money)+retiredTurbineRefund(savedUpgrades.turbine)+(retiredGps===1?1400:0),
       carriedWater: typeof parsed.carriedWater === 'number' ? Math.max(0, parsed.carriedWater) : 0,
       riverWaterPct,
       weather: {
@@ -521,7 +524,7 @@ function loadSavedState(): GameState {
         // El préstamo pertenece al paseo y sigue disponible en las parcelas posteriores.
         scythe: restoreMacheteLevel(savedUpgrades.scythe, mission.step3PacoTour),
       },
-    };
+    });
   } catch {
     return fallback;
   }
@@ -596,11 +599,11 @@ function detectNearbyNpc(
   x: number,
   y: number,
   state: GameState,
-  stats: DerivedStats
+  stats: DerivedStats,language:Language
 ): ActiveNpcDialogue | null {
   let best: ActiveNpcDialogue | null = null;
   let bestDist = 34;
-  for (const npc of NPCS) {
+  for (const npc of village[language]) {
     const d = Math.hypot(x - npc.x, y - npc.y);
     if (d <= bestDist) {
       bestDist = d;
@@ -608,7 +611,7 @@ function detectNearbyNpc(
         id: npc.id,
         name: npc.name,
         role: npc.role,
-        text: getNpcDialogue(npc, state, stats),
+        text: getNpcDialogue(npc, state, stats,language),
       };
     }
   }
@@ -668,7 +671,9 @@ export default function App() {
   const [visit,setVisit]=useState<0|1|null>(null);
   const comments=useRef<string[]>([]);
   const [call,setCall]=useState<Topic|null>(null);
+  const [page,setPage]=useState(0);
   const dismissCall=()=>{
+    setPage(0);
     const cur=stateRef.current;
     if(!cur.course||cur.course.phone?.[0]!==call){setCall(null);return}
     const updated={...cur,course:{...cur.course,phone:cur.course.phone.slice(1)}};
@@ -826,6 +831,8 @@ export default function App() {
   settingsRef.current = settings;
   useLayoutEffect(() => setFrameLimit(settings.frameLimit), [settings.frameLimit]);
   const t = translator(settings.language);
+  const formatNum=(value:number)=>formatAmount(value,settings.language);
+  useEffect(()=>{document.documentElement.lang=settings.language},[settings.language]);
   hubContextRef.current = hubContext;
 
   const updateSettings = useCallback((patch: Partial<GameSettings>) => {
@@ -907,7 +914,7 @@ export default function App() {
     syncViewportAndInsets();
     renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
     const target = resolveTargetResolution(settingsRef.current.resolutionPreset);
-    setResizeNotice(`Reajustado (${target.label} · ${Math.round(window.innerWidth)}×${Math.round(window.innerHeight)})`);
+    setResizeNotice(translator(settingsRef.current.language)('action.193', {v0:target.label,v1:Math.round(window.innerWidth),v2:Math.round(window.innerHeight)}));
     window.setTimeout(() => setResizeNotice(null), 2600);
   }, [syncViewportAndInsets]);
 
@@ -935,7 +942,6 @@ export default function App() {
     settings.minimapPosition,
     settings.showMapHints,
     gameState.plots.plot_1.built, gameState.mission.step3PacoTour,gameState.course?.level,
-    gameState.upgrades.fastnav,
     canvasDiag.cssW,
     bulletinPhase,
   ]);
@@ -1034,7 +1040,7 @@ export default function App() {
         sy < ins.top + 10 ||
         sy > renderer.viewH - ins.bottom - 10
       ) {
-        spawnPopup(avatarRef.current.x - 22, avatarRef.current.y - 22, `VER ${label}!`, '#ffcd75');
+        spawnPopup(avatarRef.current.x - 22, avatarRef.current.y - 22, translator(settingsRef.current.language)('action.196', {v0:label}), '#ffcd75');
       }
     },
     [spawnPopup]
@@ -1118,15 +1124,15 @@ export default function App() {
       const label =
         obs.kind === 'tall_grass'
           ? toRemove.length > 1
-            ? `PODADA x${toRemove.length}`
-            : 'GRAMA PODADA'
+            ? translator(settingsRef.current.language)('action.197', {v0:toRemove.length})
+            : translator(settingsRef.current.language)('action.198')
           : obs.kind === 'rock'
           ? toRemove.length > 1
-            ? `ROCAS x${toRemove.length}`
-            : 'PIEDRA ROTA'
+            ? translator(settingsRef.current.language)('action.199', {v0:toRemove.length})
+            : translator(settingsRef.current.language)('action.200')
           : toRemove.length > 1
-          ? `TALA x${toRemove.length}`
-          : 'ÁRBOL TALADO';
+          ? translator(settingsRef.current.language)('action.201', {v0:toRemove.length})
+          : translator(settingsRef.current.language)('action.202');
 
       spawnPopup(
         cx - 18,
@@ -1151,8 +1157,8 @@ export default function App() {
         if(!updated.plots[pid].built && getPlotNatureRemaining(pid,baseState).length>0 &&
             getPlotNatureRemaining(pid,updated).length===0){
           playerSpeechRef.current={text:pid==='plot_1'
-            ? 'Terreno limpio. Mi primera contribución a la economía: quitarle hojas al planeta.'
-            : PLOT_CONFIG_MAP[pid].shortLabel+' despejada. En el informe lo llamaré optimización de recursos naturales.',timer:6.5};
+            ? translator(settingsRef.current.language)('action.204')
+            : PLOT_CONFIG_MAP[pid].shortLabel+translator(settingsRef.current.language)('action.205'),timer:6.5};
           break;
         }
       }
@@ -1194,17 +1200,17 @@ export default function App() {
       const discovery=cur.course && (id==='harvest'&&[2,4].includes(newLevel)||['pickaxe','axe'].includes(id)&&newLevel===1);
       if(discovery){
         const sprite=id==='axe'?'hacha':id==='pickaxe'?'pico':newLevel===2?'cubeta':'carretilla';
-        pendingGift.current.push({sprite,title:sprite[0].toUpperCase()+sprite.slice(1)});
+        pendingGift.current.push({sprite,title:settingsRef.current.language==='en'?({pico:'Pickaxe',hacha:'Axe',machete:'Machete',cubeta:'Bucket',carretilla:'Cart'} as Record<string,string>)[sprite]??'Upgrade':sprite[0].toUpperCase()+sprite.slice(1)});
         setHubContext(null);
       }else if(cur.course)cue('mejora',settingsRef.current);
       else if (interfacePilot) retroAudio.playPanelAction('purchase'); else retroAudio.playUpgradeFanfare();
-      const anchor = getUpgradeVisualAnchor(id, newLevel, avatarRef.current);
+      const anchor = getUpgradeVisualAnchor(id, newLevel, avatarRef.current,settingsRef.current.language);
       triggerWorldUpgradeFx(
         id,
         anchor.x,
         anchor.y,
         anchor.color,
-        `${anchor.shortTag} NV.${newLevel}`,
+        translator(settingsRef.current.language)('action.206', {v0:anchor.shortTag,v1:newLevel}),
         anchor.followAvatar
       );
     },
@@ -1234,7 +1240,7 @@ export default function App() {
         av.x=cfg.stationX;av.y=cfg.stationY;av.targetX=null;av.targetY=null;av.walking=false;
       }
 
-      const updated: GameState = {
+      const updated = resizeTanks({
         ...cur,
         money: cur.money - cfg.buildCost,
         plots: {
@@ -1250,7 +1256,7 @@ export default function App() {
           },
         },
         lastSavedAt: Date.now(),
-      };
+      });
       stateRef.current = updated;
       setGameState(updated);
       localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
@@ -1258,9 +1264,9 @@ export default function App() {
       // Mostrar el comentario tras construir, fuera del menú que taparía
       // el globo. La concesión secuencial conserva su coste y requisitos.
       setHubContext(null);
-      playerSpeechRef.current={text:plotId==='plot_1'
-        ? '¡H2O.AI abre sus puertas! Ahora, a traer agua del río. Robo-Amigo, esto es por ti.'
-        : 'Otra sede inaugurada. El comunicado dirá crecimiento verde. El agua no tiene departamento de prensa.',timer:7};
+      playerSpeechRef.current={text:plotId==='plot_6'?translator(settingsRef.current.language)('story.six'):plotId==='plot_1'
+        ? translator(settingsRef.current.language)('action.207')
+        : translator(settingsRef.current.language)('action.208'),timer:7};
       if(cur.course){
         cue('obra',settingsRef.current);burst.current={id:'obra',x:cfg.stationX,y:cfg.y+cfg.h,start:performance.now()};
       }else if (interfacePilot) retroAudio.playPanelAction('construction'); else retroAudio.playUpgradeFanfare();
@@ -1269,7 +1275,7 @@ export default function App() {
         cfg.x + cfg.w / 2,
         cfg.y + cfg.h / 2,
         '#f59e0b',
-        `SRV #${cfg.index} LISTO`
+        translator(settingsRef.current.language)('action.209', {v0:cfg.index})
       );
     },
     [triggerWorldUpgradeFx,contract,walkToLucas,lucas]
@@ -1297,7 +1303,7 @@ export default function App() {
         if (cur.money < cost) return;
         const nl = plot.hardwareLevel + 1;
         nextPlot = { ...plot, hardwareLevel: nl, water:cur.course?plot.water*(26+5*(nl-2))/(26+5*(nl-1)):plot.water };
-        tag = `${cfg.shortLabel} +IF NV.${nl}`;
+        tag = translator(settingsRef.current.language)('action.213', {v0:cfg.shortLabel,v1:nl});
         color = '#f59e0b';
       } else if (kind === 'cooling') {
         if (plot.coolingLevel >= MAX_PLOT_COOLING) return;
@@ -1305,7 +1311,7 @@ export default function App() {
         if (cur.money < cost) return;
         const nl = plot.coolingLevel + 1;
         nextPlot = { ...plot, coolingLevel: nl };
-        tag = `${cfg.shortLabel} SOPLADOR NV.${nl}`;
+        tag = translator(settingsRef.current.language)('action.214', {v0:cfg.shortLabel,v1:nl});
         color = '#73eff7';
       } else {
         if (plot.tankLevel >= MAX_PLOT_TANK) return;
@@ -1313,7 +1319,7 @@ export default function App() {
         if (cur.money < cost) return;
         const nl = plot.tankLevel + 1;
         nextPlot = { ...plot, tankLevel: nl };
-        tag = `${cfg.shortLabel} ACARREADOR NV.${nl}`;
+        tag = translator(settingsRef.current.language)('action.215', {v0:cfg.shortLabel,v1:nl});
         color = '#22d3ee';
       }
 
@@ -1400,7 +1406,7 @@ export default function App() {
       const activeHub = hubContextRef.current;
       if (activeHub && ['1', '2', '3', '4', '5'].includes(key)) {
         if (activeHub.mode === 'operator') {
-          const map: UpgradeId[] = ['boots', 'aura', 'gloves', 'fastnav', 'harvest'];
+          const map: UpgradeId[] = ['boots', 'aura', 'gloves', 'harvest'];
           const id = map[Number(key) - 1];
           if (id) handleBuyUpgrade(id);
         } else if (activeHub.mode === 'extraction') {
@@ -1658,6 +1664,7 @@ export default function App() {
       const stats = computeDerivedStats(cur);
       const av = avatarRef.current;
       const k = keysRef.current;
+      const PACO_TOUR_STEPS=tours[settingsRef.current.language];
       const tour = pacoTourRuntimeRef.current;
 
       // 0. Automated Don Paco Guided Tour Cutscene (locks player input & freezes plot drain/heat)
@@ -1707,7 +1714,7 @@ export default function App() {
               const dx = wp.x - tour.pacoX;
               const dy = wp.y - tour.pacoY;
               const dist = Math.hypot(dx, dy);
-              const moveAmt = step.speed * dt;
+              const moveAmt = step.speed * 1.2 * dt;
               if (Math.abs(dx) > 0.3) tour.pacoFacing = dx >= 0 ? 'right' : 'left';
               if (dist <= Math.max(1.5, moveAmt)) {
                 tour.pacoX = wp.x;
@@ -1723,7 +1730,7 @@ export default function App() {
                 tour.pacoX += (dx / dist) * moveAmt;
                 tour.pacoY += (dy / dist) * moveAmt;
                 tour.pacoWalking = true;
-                tour.walkTime += dt;
+                tour.walkTime += 1.2*dt;
               }
 
               if (!step.pacoOnly) {
@@ -1732,7 +1739,7 @@ export default function App() {
                 const gap=Math.hypot(dxHero,dyHero);
                 av.walking=gap>.05;
                 if(av.walking){
-                  const travel=Math.min(gap,step.speed*1.25*dt);
+                  const travel=Math.min(gap,moveAmt*1.25);
                   av.x+=dxHero/gap*travel;av.y+=dyHero/gap*travel;
                   av.visualFacing=directionFromDelta(dxHero,dyHero,av.visualFacing??av.facing);
                   if(Math.abs(dxHero)>.3)av.facing=dxHero>0?'right':'left';
@@ -1772,13 +1779,13 @@ export default function App() {
           }
           retroAudio.playCrayonCrossOff();
           retroAudio.playUpgradeFanfare();
-          spawnPopup(av.x - 28, av.y - 22, '¡PASO 3 TACHADO!', '#34d399');
+          spawnPopup(av.x - 28, av.y - 22, translator(settingsRef.current.language)('action.227'), '#34d399');
           if(!cur.plots.plot_1.built){
-            spawnPopup(av.x-35,av.y-34,'MACHETE PRESTADO · LIMPIA S1','#a7f070');
-            playerSpeechRef.current={text:'Una caseta gratis y un machete prestado. Así nace una empresa de alta tecnología.',timer:6};
+            spawnPopup(av.x-35,av.y-34,translator(settingsRef.current.language)('action.228'),'#a7f070');
+            playerSpeechRef.current={text:translator(settingsRef.current.language)('action.229'),timer:6};
           }
           setTourActive(false);
-          if(cur.course)pendingGift.current.push({sprite:'machete',title:'Machete prestado'});
+          if(cur.course)pendingGift.current.push({sprite:'machete',title:translator(settingsRef.current.language)('action.230')});
           setTodoOpen(true);
           if (todoDoneTimerRef.current !== null) {
             window.clearTimeout(todoDoneTimerRef.current);
@@ -1811,7 +1818,7 @@ export default function App() {
         const insets = hudInsetsRef.current;
         const curSet = settingsRef.current;
         const displayOpts: RenderDisplayOptions = {
-          showMapLabels: !cur.course&&curSet.showMapLabels,
+          language:curSet.language,showMapLabels: !cur.course&&curSet.showMapLabels,
           showMapHints: !cur.course&&curSet.showMapHints,
           minimapPosition: cur.course?'hidden':curSet.minimapPosition,
         conceptualHud: conceptualHudEnabled,
@@ -1919,7 +1926,7 @@ export default function App() {
         grassNoticeAccumRef.current += dt;
         if (grassNoticeAccumRef.current >= 2.8) {
           grassNoticeAccumRef.current = 0;
-          spawnPopup(av.x - 16, av.y - 18, '¡Grama espesa!', '#a3e635');
+          spawnPopup(av.x - 16, av.y - 18, translator(settingsRef.current.language)('action.231'), '#a3e635');
         }
       } else {
         grassNoticeAccumRef.current = Math.max(0, grassNoticeAccumRef.current - dt);
@@ -1980,7 +1987,7 @@ export default function App() {
           fullNoticeAccumRef.current += dt;
           if (fullNoticeAccumRef.current >= 1.25) {
             fullNoticeAccumRef.current=0;
-            spawnPopup(av.x-22,av.y-18,'RÍO SECO · ESPERA LA LLUVIA','#d6ad72');
+            spawnPopup(av.x-22,av.y-18,translator(settingsRef.current.language)('action.232'),'#d6ad72');
           }
         } else if (nextCarried < stats.carryCapacity) {
           manualPumping = true;
@@ -2015,7 +2022,7 @@ export default function App() {
             spawnPopup(
               av.x - 22,
               av.y - 18,
-              `¡LLENO! → ${getPlotShortName(stats.mostUrgentPlotId)}`,
+              translator(settingsRef.current.language)('action.234', {v0:getPlotShortName(stats.mostUrgentPlotId)}),
               '#a7f070'
             );
           }
@@ -2073,7 +2080,7 @@ export default function App() {
           if (serverFxAccumRef.current >= 3.0) {
             serverFxAccumRef.current = 0;
             if (targetPlot.water > 20 && targetPlot.heat > 10) {
-              spawnPopup(av.x - 14, av.y - 18, 'VENTILANDO', '#a7f070');
+              spawnPopup(av.x - 14, av.y - 18, translator(settingsRef.current.language)('action.236'), '#a7f070');
             }
           }
         }
@@ -2089,7 +2096,7 @@ export default function App() {
         if (officeFxAccumRef.current >= 0.85) {
           officeFxAccumRef.current = 0;
           if (cur.publicOpinion < 99) {
-            spawnPopup(av.x - 12, av.y - 18, k.space ? '+PR TURBO' : '+PR ECO', '#34d399');
+            spawnPopup(av.x - 12, av.y - 18, k.space ? translator(settingsRef.current.language)('action.237') : translator(settingsRef.current.language)('action.238'), '#34d399');
           }
         }
       } else {
@@ -2281,7 +2288,7 @@ export default function App() {
           const bonusOp = k.space ? 7 : 5;
           manualOpinionDelta += bonusOp;
           retroAudio.playPrChime();
-          spawnPopup(pr.x - 18, pr.y - 16, `DISPERSADO +${bonusOp}`, '#34d399');
+          spawnPopup(pr.x - 18, pr.y - 16, translator(settingsRef.current.language)('action.240', {v0:bonusOp}), '#34d399');
           continue;
         }
 
@@ -2305,7 +2312,7 @@ export default function App() {
             pr.attackTimer = 1.1;
             // The local monitor emits a single quiet notification on attack transitions.
             if (Math.random() < 0.45) {
-              spawnPopup(pr.x - 14, pr.y - 16, '¡BOICOT!', '#ef4444');
+              spawnPopup(pr.x - 14, pr.y - 16, translator(settingsRef.current.language)('action.241'), '#ef4444');
             }
           }
         }
@@ -2362,7 +2369,7 @@ export default function App() {
         rainPopupAccumRef.current += dt;
         if (rainPopupAccumRef.current >= 3.5) {
           rainPopupAccumRef.current = 0;
-          spawnPopup(84 + Math.random() * 24, 210 + Math.random() * 60, '+RÍO (LLUVIA)', '#73eff7');
+          spawnPopup(84 + Math.random() * 24, 210 + Math.random() * 60, translator(settingsRef.current.language)('action.242'), '#73eff7');
         }
       } else {
         rainPopupAccumRef.current = 0;
@@ -2449,7 +2456,7 @@ export default function App() {
         step2JustDone = true;
         if(progress)playerSpeechRef.current={text:translator(settingsRef.current.language)('arrival.river'),timer:4};
         retroAudio.playCrayonCrossOff();
-        spawnPopup(av.x - 28, av.y - 22, '¡PASO 2 TACHADO!', '#38bdf8');
+        spawnPopup(av.x - 28, av.y - 22, translator(settingsRef.current.language)('action.243'), '#38bdf8');
       }
 
       if(progress){
@@ -2486,7 +2493,7 @@ export default function App() {
       stateRef.current = nextState;
 
       if(progress&&progress.level!==cur.course?.level){
-        pendingGift.current.push({sprite:'baile',level:progress.level,title:stages[progress.level-1][0]});
+        pendingGift.current.push({sprite:'baile',level:progress.level,title:stageList(settingsRef.current.language)[progress.level-1][0]});
         setTodoOpen(true);setHubContext(null);missionChanged=true;
       }
       if (missionChanged || (nextState.course?.dry&&!cur.course?.dry)) {
@@ -2556,13 +2563,13 @@ export default function App() {
         }
       }
 
-      const nearby=detectNearbyNpc(av.x,av.y,nextState,stats);
+      const nearby=detectNearbyNpc(av.x,av.y,nextState,stats,settingsRef.current.language);
       const npcDialog=openingContract||progress&&(!nextMission.step2River||nearby?.id==='lucas'&&readyForLucas(nextState))?null:nearby;
 
       const insets = hudInsetsRef.current;
       const curSet = settingsRef.current;
       const displayOpts: RenderDisplayOptions = {
-        showMapLabels: (!progress||nextMission.step3PacoTour)&&curSet.showMapLabels,
+        language:curSet.language,showMapLabels: (!progress||nextMission.step3PacoTour)&&curSet.showMapLabels,
         showMapHints: (!progress||progress.level>=2)&&curSet.showMapHints,
         minimapPosition: progress&&progress.level<2?'hidden':curSet.minimapPosition,
         conceptualHud: conceptualHudEnabled,
@@ -2815,20 +2822,20 @@ export default function App() {
         const cur = stateRef.current;
         const toolId = getObstacleToolId(obs.kind);
         if (toolId === 'scythe' && !cur.mission.step3PacoTour && !cur.upgrades.scythe) {
-          spawnPopup(obs.x, obs.y - 6, 'Habla con Don Paco en el muelle', '#fcd34d');
+          spawnPopup(obs.x, obs.y - 6, translator(settingsRef.current.language)('action.247'), '#fcd34d');
           return;
         }
         if(cur.course&&!limits(cur.course.level).global[toolId]){
-          spawnPopup(obs.x,obs.y-6,'Sigue el cuaderno para avanzar','#fcd34d');return;
+          spawnPopup(obs.x,obs.y-6,translator(settingsRef.current.language)('action.248'),'#fcd34d');return;
         }
         if ((cur.upgrades[toolId] || 0) < 1) {
           setHubContext({ mode: 'utilities' });
           const reqLabel =
             obs.kind === 'tall_grass'
-              ? 'Compra Machete'
+              ? translator(settingsRef.current.language)('action.249')
               : obs.kind === 'rock'
-              ? 'Compra Pico'
-              : 'Compra Hacha';
+              ? translator(settingsRef.current.language)('action.250')
+              : translator(settingsRef.current.language)('action.251');
           spawnPopup(obs.x, obs.y - 6, reqLabel, '#fcd34d');
           return;
         }
@@ -2899,10 +2906,6 @@ export default function App() {
     avatarRef.current.targetY = cfg.stationY;
   };
 
-  const walkToCoords = (tx: number, ty: number) => {
-    avatarRef.current.targetX = tx;
-    avatarRef.current.targetY = ty;
-  };
 
   const handlePrCampaign = () => {
     const cur = stateRef.current;
@@ -2910,7 +2913,7 @@ export default function App() {
     const derived = computeDerivedStats(cur);
     if (cur.money < derived.prCampaignCost) return;
 
-    if(cur.course&&cur.riverWaterPct<=25&&cur.money>=210000&&cur.money-derived.prCampaignCost<210000&&!window.confirm('Esta campaña gastará parte de la reserva para el helicóptero. ¿Continuar?'))return;
+    if(cur.course&&cur.course.planCall&&cur.money>=FARE&&cur.money-derived.prCampaignCost<FARE&&!window.confirm(translator(settingsRef.current.language)('action.252')))return;
     const nextOp = Math.min(100, cur.publicOpinion + derived.prCampaignBoost);
     const updated: GameState = {
       ...cur,
@@ -2925,14 +2928,14 @@ export default function App() {
     prCooldownRef.current = CORPORATE_COOLDOWN;
     setPrCooldown(prCooldownRef.current);
     retroAudio.playPrChime();
-    spawnPopup(avatarRef.current.x - 16, avatarRef.current.y - 20, `+${derived.prCampaignBoost} OPINIÓN`, '#34d399');
+    spawnPopup(avatarRef.current.x - 16, avatarRef.current.y - 20, translator(settingsRef.current.language)('action.253', {v0:derived.prCampaignBoost}), '#34d399');
   };
 
   const handlePrestige = () => {
     const cur = stateRef.current;
     if(cur.course){
       const updated=flight(cur);
-      if(updated===cur||!window.confirm('¿Comprar el helicóptero por $210.000 y terminar Villa Cuenca?'))return;
+      if(updated===cur||!window.confirm(translator(settingsRef.current.language)('action.254')))return;
       localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated));
       stateRef.current=updated;setGameState(updated);setHubContext(null);cue('nivel',settingsRef.current);
       return;
@@ -2961,8 +2964,8 @@ export default function App() {
 
     retroAudio.playPrestigeFanfare();
     renderer.triggerShake();
-    spawnPopup(avatarRef.current.x - 12, avatarRef.current.y - 22, `IA v${nextPrestige + 1}.0!`, '#73eff7');
-    setSaveNotice(`Glaciar colonizado · IA v${nextPrestige + 1}.0 activa (x${Math.pow(2, nextPrestige)})`);
+    spawnPopup(avatarRef.current.x - 12, avatarRef.current.y - 22, translator(settingsRef.current.language)('action.255', {v0:nextPrestige + 1}), '#73eff7');
+    setSaveNotice(translator(settingsRef.current.language)('action.256', {v0:nextPrestige + 1,v1:Math.pow(2, nextPrestige)}));
     window.setTimeout(() => setSaveNotice(null), 4000);
   };
 
@@ -2974,7 +2977,7 @@ export default function App() {
     setFullscreenError(null);
     try {
       if (!document.fullscreenEnabled) {
-        setFullscreenError('Pantalla completa no soportada o bloqueada en este entorno.');
+        setFullscreenError(translator(settingsRef.current.language)('action.257'));
         return;
       }
       if (document.fullscreenElement) {
@@ -2983,7 +2986,7 @@ export default function App() {
         await document.documentElement.requestFullscreen();
       }
     } catch {
-      setFullscreenError('El navegador o iframe bloqueó el modo pantalla completa.');
+      setFullscreenError(translator(settingsRef.current.language)('action.258'));
     }
   };
 
@@ -2992,13 +2995,13 @@ export default function App() {
     settingsRef.current = freshSettings;
     setSettings(freshSettings);
     saveGameSettings(freshSettings);
-    setResizeNotice('Valores por defecto restaurados');
+    setResizeNotice(translator(settingsRef.current.language)('action.259'));
     window.setTimeout(() => setResizeNotice(null), 2400);
   };
 
   const resetSessionWorld = useCallback((nextState: GameState) => {
     devRef.current={...DEFAULT_DEV_CONTROLS};setDevControls({...DEFAULT_DEV_CONTROLS});
-    visitLucas.current=false;setContract(null);setCall(null);setVisit(null);comments.current=[];renderer.visitAge=0;
+    visitLucas.current=false;setContract(null);setPage(0);setCall(null);setVisit(null);comments.current=[];renderer.visitAge=0;
     activeGift.current=false;pendingGift.current=[];burst.current=null;setReward(null);
     stateRef.current = nextState;
     setGameState(nextState);
@@ -3091,11 +3094,11 @@ export default function App() {
     }
     setSavedSummary(readSavedGameSummary());
     if(!enteredState.course){
-      playerSpeechRef.current = { text: 'Por aquí debe estar...', timer: 4.2 };
+      playerSpeechRef.current = { text: translator(settingsRef.current.language)('action.261'), timer: 4.2 };
       retroAudio.playComicVoice('villain');
     }
     setScreen('PLAYING');
-    setSaveNotice('Nueva operación iniciada · Archivo guardado');
+    setSaveNotice(translator(settingsRef.current.language)('action.263'));
     window.setTimeout(() => setSaveNotice(null), 3000);
   }, [resetSessionWorld]);
 
@@ -3216,12 +3219,12 @@ export default function App() {
       // Ignore storage quota errors
     }
     setSavedSummary(readSavedGameSummary());
-    setSaveNotice('Partida reiniciada desde cero');
+    setSaveNotice(translator(settingsRef.current.language)('action.271'));
     window.setTimeout(() => setSaveNotice(null), 3000);
   };
 
-  const canPrestige = gameState.course?gameState.course.dry&&!gameState.course.finished:gameState.liters >= PRESTIGE_LITERS_GOAL;
-  const iaVersionLabel = gameState.course?'Nv. '+gameState.course.level:`IA v${gameState.prestigeCount + 1}.0`;
+  const canPrestige = gameState.course?flightReady(gameState):gameState.liters >= PRESTIGE_LITERS_GOAL;
+  const iaVersionLabel = gameState.course?t('hud.272')+gameState.course.level:t('hud.273', {v0:gameState.prestigeCount + 1});
   const attackPenaltyMult = Math.max(0.35, 1 - attackingCount * 0.14);
   const displayServerMultiplier=activeZone==='server'?(gameState.carriedWater>.05?(spaceHeld?1.8:1.45):(spaceHeld?1.5:1.25)):1;
   const effectiveDisplayMps=localProductionBoost(stats.effectiveMoneyPerSec,activePlotId?stats.plotStats[activePlotId].moneyPerSec:0,displayServerMultiplier)*attackPenaltyMult;
@@ -3229,12 +3232,12 @@ export default function App() {
   const opinionRounded = Math.round(gameState.publicOpinion);
   const opinionStatusLabel =
     attackingCount > 0
-      ? `ATAQUE (${attackingCount})`
+      ? t('hud.274', {v0:attackingCount})
       : opinionRounded < 0
-      ? 'PROTESTAS'
+      ? t('hud.275')
       : opinionRounded < 30
-      ? 'NEUTRA'
-      : 'POSITIVA';
+      ? t('hud.276')
+      : t('hud.277');
 
   const early=!!gameState.course&&!gameState.plots.plot_1.built;
   const rank=gameState.course?.level??10;
@@ -3251,55 +3254,52 @@ export default function App() {
   const lines=firstJob?[t('arrival.first'),t('arrival.answer'),t('arrival.hugs'),t('arrival.end')]:
     [t('arrival.price',{site:job?.shortLabel??'',cost:job?.buildCost??0})];
   const heatStatusLabel = gameState.overheated
-    ? 'CRÍTICO LOCAL'
+    ? t('hud.278')
     : activeZone === 'server'
-    ? 'ENFRIANDO'
+    ? t('hud.279')
     : gameState.heat >= 80
-    ? 'ALTO'
+    ? t('hud.280')
     : gameState.heat >= 50
-    ? 'TIBIO'
-    : 'ESTABLE';
+    ? t('hud.281')
+    : t('hud.282');
 
   const weatherKind = gameState.weather?.kind ?? 'clear';
   const dayPhase = getDayPhase(gameState.dayTime ?? 0.28);
   const weatherShortLabel =
     weatherKind === 'rain'
-      ? 'LLUVIA +RÍO'
+      ? t('hud.283')
       : weatherKind === 'cloudy'
-      ? 'NUBLADO'
+      ? t('hud.284')
       : dayPhase === 'night'
-      ? 'NOCHE'
+      ? t('hud.285')
       : dayPhase === 'dusk'
-      ? 'OCASO'
+      ? t('hud.286')
       : dayPhase === 'dawn'
-      ? 'ALBA'
-      : 'SOL';
+      ? t('hud.287')
+      : t('hud.288');
   const waterStatusLabel =
     weatherKind === 'rain'
-      ? 'LLUVIA +RÍO'
+      ? t('hud.289')
       : activeZone === 'pump'
-      ? 'RÍO'
+      ? t('hud.290')
       : stats.riverHealthPct < 20
-      ? 'SEQUÍA'
+      ? t('hud.291')
       : weatherShortLabel;
 
   const hLvl = Math.max(1, gameState.upgrades.harvest || 1);
-  const manualToolShort = hLvl === 1 ? 'Manos' : hLvl <= 3 ? 'Cubetas' : 'Carretilla';
+  const manualToolShort = hLvl === 1 ? t('hud.292') : hLvl <= 3 ? t('hud.293') : t('hud.294');
   const carryPct = Math.min(100, (gameState.carriedWater / Math.max(1, stats.carryCapacity)) * 100);
-  const urgentPlotId = stats.mostUrgentPlotId;
-  const urgentPlot = gameState.plots[urgentPlotId];
-  const urgentPlotLabel = getPlotShortName(urgentPlotId);
-  const hasFastNav = (gameState.upgrades.fastnav ?? 0) >= 1;
+
 
   const currentProblems=SERVER_PLOTS.filter(cfg=>gameState.plots[cfg.id].built&&SEVERITY[serverMonitorRef.current.conditions[cfg.id]??'stable']>0)
     .sort((a,b)=>SEVERITY[serverMonitorRef.current.conditions[b.id]??'stable']-SEVERITY[serverMonitorRef.current.conditions[a.id]??'stable']);
   const primary=currentProblems[0]?.id;
   const noticeId=serverNotice&&(!primary||SEVERITY[serverNotice.condition]>=SEVERITY[serverMonitorRef.current.conditions[primary]??'stable'])?serverNotice.id:primary;
   const noticeCondition=noticeId===serverNotice?.id?serverNotice?.condition:noticeId?serverMonitorRef.current.conditions[noticeId]:undefined;
-  let serverAlertText=stats.builtPlotCount===0?'Sin servidores construidos':'Servidores operativos';
+  let serverAlertText=stats.builtPlotCount===0?t('hud.295'):t('hud.296');
   let serverAlertColor='#cbd5e1';
   if(noticeId&&noticeCondition){
-    serverAlertText=getPlotShortName(noticeId)+' · '+serverNoticeLabel(noticeCondition);
+    serverAlertText=getPlotShortName(noticeId)+' · '+serverNoticeLabel(noticeCondition,settings.language);
     if(currentProblems.length>1)serverAlertText+=' · +'+(currentProblems.length-1);
     serverAlertColor=noticeCondition==='stable'?'#a7f070':SEVERITY[noticeCondition]>=3?'#fca5a5':'#fcd34d';
   }
@@ -3323,8 +3323,8 @@ export default function App() {
   }, [tourActive]);
 
   const recommendedDevice = useMemo(
-    () => detectRecommendedResolution(),
-    [canvasDiag.cssW, canvasDiag.cssH, canvasDiag.dpr]
+    () => detectRecommendedResolution(settings.language),
+    [settings.language,canvasDiag.cssW, canvasDiag.cssH, canvasDiag.dpr]
   );
 
   const hudAlphaNum = settings.hudOpacity / 100;
@@ -3448,12 +3448,12 @@ export default function App() {
                   retroAudio.playUiClick();
                   handleReturnToMenu();
                 }}
-                title="Volver al Menú Principal (conserva tu partida guardada)"
-                aria-label="Volver al Menú Principal"
+                title={t('hud.303')}
+                aria-label={t('hud.304')}
                 className={`pixel-btn bg-[#162332] text-[#e6edf3] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
               >
                 <Home className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
-                <span className="hidden sm:inline">Menú</span>
+                <span className="hidden sm:inline">{t('hud.305')}</span>
               </button>
 
               <button
@@ -3465,12 +3465,12 @@ export default function App() {
                   setFullscreenError(null);
                   setShowOptionsModal(true);
                 }}
-                title="Abrir Opciones (Audio, Pantalla, HUD)"
-                aria-label="Opciones"
+                title={t('hud.306')}
+                aria-label={t('hud.307')}
                 className={`pixel-btn bg-[#162332] text-[#73eff7] px-2 py-1 text-xs sm:text-sm flex items-center gap-1 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
               >
                 <Settings className="w-3.5 h-3.5 shrink-0" />
-                <span>Opciones</span>
+                <span>{t('hud.308')}</span>
               </button>
 
               <div className="flex items-baseline gap-2 shrink-0">
@@ -3489,12 +3489,12 @@ export default function App() {
 
             {/* Isolated conceptual HUD candidate: real values, no changes to game rules. */}
             <div className="reboot-instruments">
-              <section className="reboot-resources" aria-label="Recursos">
-                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?'EXTRACCIÓN TOTAL':'RESERVA DE AGUA'}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?translator(settings.language)('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
-                <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>CAPITAL</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
+              <section className="reboot-resources" aria-label={t('hud.310')}>
+                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?t('hud.311'):t('hud.312')}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?translator(settings.language)('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>{t('hud.313')}</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
               </section>
-              {rank>=2&&<section className="reboot-field" aria-label="Estado del entorno">
-                <div className="reboot-dial" data-danger={stats.riverHealthPct<25}><PixelInstrument kind="river"/><div><small>CAUDAL DEL RÍO</small><strong>{Math.round(stats.riverHealthPct)}<em>%</em></strong><div className="reboot-segments">{Array.from({length:10},(_,i)=><i key={i} data-lit={stats.riverHealthPct>i*10}/>)}</div><span>{waterStatusLabel}</span></div></div>
+              {rank>=2&&<section className="reboot-field" aria-label={t('hud.314')}>
+                <div className="reboot-dial" data-danger={stats.riverHealthPct<25}><PixelInstrument kind="river"/><div><small>{t('hud.315')}</small><strong>{Math.round(stats.riverHealthPct)}<em>%</em></strong><div className="reboot-segments">{Array.from({length:10},(_,i)=><i key={i} data-lit={stats.riverHealthPct>i*10}/>)}</div><span>{waterStatusLabel}</span></div></div>
                 <div className="reboot-dial" data-danger={opinionRounded<0}><PixelInstrument kind={opinionRounded<0?'angry':'happy'}/><div><small>VILLA CUENCA</small><strong>{opinionRounded>0?'+':''}{opinionRounded}</strong><div className="reboot-social"><i style={{left:Math.max(0,Math.min(100,(opinionRounded+100)/2))+'%'}}/></div><span>{opinionStatusLabel} · {stats.netOpinionPerSec>=0?'+':''}{stats.netOpinionPerSec.toFixed(1)}/s</span></div></div>
               </section>}
             </div>
@@ -3502,7 +3502,7 @@ export default function App() {
             <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-[820px] grid grid-cols-2 sm:grid-cols-5 gap-1.5 min-w-0 reboot-original-metrics">
               <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
-                  <span>Agua</span>
+                  <span>{t('hud.318')}</span>
                   <Droplets className="w-3.5 h-3.5 text-[#22d3ee] shrink-0" />
                 </div>
                 <div className="font-pixel-title text-[10px] sm:text-[11px] text-[#73eff7] mt-1 tabular-nums truncate">
@@ -3525,7 +3525,7 @@ export default function App() {
 
               <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
-                  <span>Calor Máx</span>
+                  <span>{t('hud.322')}</span>
                   <Flame
                     className={`w-3.5 h-3.5 shrink-0 ${
                       gameState.heat >= 80 ? 'text-[#ef4444]' : 'text-[#f59e0b]'
@@ -3550,7 +3550,7 @@ export default function App() {
 
               <div className="hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
-                  <span>Río</span>
+                  <span>{t('hud.324')}</span>
                   {weatherKind === 'rain' ? (
                     <CloudRain className="w-3.5 h-3.5 text-[#73eff7] shrink-0" />
                   ) : weatherKind === 'cloudy' ? (
@@ -3583,7 +3583,7 @@ export default function App() {
 
               <div className="col-span-2 sm:col-span-1 hud-card-bg border px-2.5 py-1 min-w-0">
                 <div className="flex items-center justify-between gap-1 text-xs text-[#9fb0c7] leading-none">
-                  <span>Opinión</span>
+                  <span>{t('hud.325')}</span>
                   <Users
                     className={`w-3.5 h-3.5 shrink-0 ${
                       opinionRounded < 0 ? 'text-[#ef4444]' : 'text-[#34d399]'
@@ -3623,11 +3623,11 @@ export default function App() {
                 onClick={(e) => {
                   if (tourActive || pacoTourRuntimeRef.current.active) e.preventDefault();
                 }}
-                title="Descargar edición clásica independiente"
+                title={t('hud.327')}
                 className={`pixel-btn bg-[#162332] text-[#73eff7] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden xl:inline">Edición clásica</span>
+                <span className="hidden xl:inline">{t('hud.328')}</span>
                 <span className="xl:hidden">HTML</span>
               </a>}
 
@@ -3639,7 +3639,7 @@ export default function App() {
                   handleToggleMute();
                 }}
                 className={`pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
-                aria-label={settings.muted ? 'Activar audio 8-bit' : 'Silenciar audio 8-bit'}
+                aria-label={settings.muted ? t('hud.330') : t('hud.331')}
               >
                 {settings.muted ? (
                   <VolumeX className="w-3.5 h-3.5 text-[#f87171] shrink-0" />
@@ -3659,7 +3659,7 @@ export default function App() {
                 className={`pixel-btn bg-[#3b1d24] text-[#fca5a5] px-2.5 py-1 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap shrink-0 ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Reiniciar</span>
+                <span className="hidden sm:inline">{t('hud.334')}</span>
               </button>
             </div>
           </div>
@@ -3686,13 +3686,13 @@ export default function App() {
                   ? 'bg-[#14532d] text-[#bbf7d0]'
                   : 'bg-[#78350f] text-[#fef3c7]'
               } ${tourActive ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
-              title="Mostrar u ocultar lista TO-DO de primeros pasos"
+              title={t('hud.338')}
             >
               <ClipboardList className="w-3 h-3 shrink-0" />
-              <span className="font-bold tracking-wide">TO-DO</span><span className="reboot-journal">CUADERNO</span>
+              <span className="font-bold tracking-wide">{t('hud.339')}</span><span className="reboot-journal">{t('hud.340')}</span>
               <span className="inline-flex items-center gap-0.5 px-1 py-0 bg-[#090c10]/45 border border-[#090c10]/70 text-[11px] tabular-nums">
                 {todoAllDone && <Check className="w-2.5 h-2.5 text-[#4ade80]" />}
-                {gameState.course?'Nv. '+gameState.course.level+'/10':todoDoneCount+'/3'}
+                {gameState.course?t('hud.341')+gameState.course.level+'/10':todoDoneCount+'/3'}
               </span>
               {todoOpen ? (
                 <ChevronUp className="w-3 h-3 shrink-0" />
@@ -3703,11 +3703,11 @@ export default function App() {
 
             {(early||todoOpen) && !tourActive && (
               <div className="pt-2.5 pl-2.5 pr-2 pb-1">
-                {gameState.course?<Journal state={gameState} settings={settings} onLucas={walkToLucas}/>:<CrayonTodoList progress={gameState.mission} variant="hud"
-                  firstPlotHint={gameState.plots.plot_1.built ? 'Bombea agua del río y enfría tu servidor S1.'
+                {gameState.course?<Journal state={gameState} settings={settings} onLucas={walkToLucas}/>:<CrayonTodoList language={settings.language} progress={gameState.mission} variant="hud"
+                  firstPlotHint={gameState.plots.plot_1.built ? t('hud.342')
                     : getPlotNatureRemaining('plot_1', gameState).length
-                    ? 'Pulsa cada mata de hierba de S1 para cortarla con el machete prestado.'
-                    : 'Pulsa el terreno despejado de S1 y elige «Construir gratis».'} />}
+                    ? t('hud.343')
+                    : t('hud.344')} />}
               </div>
             )}
           </div>
@@ -3723,7 +3723,7 @@ export default function App() {
                 <div className="flex items-center gap-2 text-[#73eff7] min-w-0">
                   <Rocket className="w-4 h-4 shrink-0" />
                   <span className="truncate">
-                    {gameState.course?'Río agotado · Salida $210.000':'Prestigio disponible · Coloniza un glaciar'}
+                    {gameState.course?t('hud.345'):t('hud.346')}
                   </span>
                 </div>
                 <button
@@ -3731,7 +3731,7 @@ export default function App() {
                   onClick={() => setHubContext({ mode: 'corporate' })}
                   className="pixel-btn bg-[#0891b2] hover:bg-[#06b6d4] text-white px-2.5 py-0.5 text-sm whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {gameState.course?'Helicóptero':'Lanzar IA v'+(gameState.prestigeCount+2)+'.0'}
+                  {gameState.course?t('hud.347'):t('hud.348')+(gameState.prestigeCount+2)+'.0'}
                 </button>
               </div>
             )}
@@ -3742,10 +3742,10 @@ export default function App() {
                   <AlertTriangle className="w-4 h-4 shrink-0 text-[#ef4444]" />
                   <span className="leading-tight">
                     {attackingCount > 0
-                      ? `Protesta activa · ${attackingCount} vecinos · -${Math.round((1 - attackPenaltyMult) * 100)}% $`
+                      ? t('hud.349', {v0:attackingCount,v1:Math.round((1 - attackPenaltyMult) * 100)})
                       : opinionRounded < 0
-                      ? 'Opinión pública negativa: vecinos marchando desde Villa Cuenca.'
-                      : `Multa ambiental por sequía: -${Math.round(stats.envPenaltyPct)}% en $.`}
+                      ? t('hud.350')
+                      : t('hud.351', {v0:Math.round(stats.envPenaltyPct)})}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -3762,7 +3762,7 @@ export default function App() {
                     </button>
                   )}
                   <span className="text-sm text-[#fcd34d] tabular-nums whitespace-nowrap">
-                    Prom. H2O: {Math.round(gameState.tankWater)}%
+                    {t('hud.354')} {Math.round(gameState.tankWater)}%
                   </span>
                 </div>
               </div>
@@ -3782,59 +3782,13 @@ export default function App() {
           className="pointer-events-none fixed z-20 flex flex-col items-start gap-1 ground-status-hud"
         >
           {(!early||gameState.mission.step3PacoTour)&&<>
-          {hasFastNav && !tourActive && (
-            <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap mb-1">
-              <button
-                type="button"
-                onClick={() => walkToStationId('pump')}
-                className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
-                  activeZone === 'pump' ? 'bg-[#0891b2]' : 'bg-[#1e293b]'
-                }`}
-              >
-                Río
-              </button>
-              <button
-                type="button"
-                onClick={() => walkToPlotId(urgentPlotId)}
-                className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
-                  activePlotId === urgentPlotId ? 'bg-[#b45309]' : 'bg-[#7c2d12]'
-                }`}
-              >
-                Urgente ({urgentPlotLabel})
-              </button>
-              {activePlotId && gameState.plots[activePlotId]?.built && (
-                <button
-                  type="button"
-                  onClick={() => setHubContext({ mode: 'plot', plotId: activePlotId })}
-                  className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#0e7490]"
-                >
-                  Mejoras {getPlotShortName(activePlotId)}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => walkToStationId('office')}
-                className={`pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer ${
-                  activeZone === 'office' ? 'bg-[#15803d]' : 'bg-[#1e293b]'
-                }`}
-              >
-                Tienda
-              </button>
-              <button
-                type="button"
-                onClick={() => walkToCoords(662, 470)}
-                className="pixel-btn px-2.5 py-0.5 text-sm sm:text-base whitespace-nowrap cursor-pointer bg-[#4d2b32]"
-              >
-                Poblado
-              </button>
-            </div>
-          )}
 
-          <div className="reboot-equipment" aria-label="Equipamiento disponible">
-            <div className="reboot-equipment-title">EQUIPO DE CAMPO <span>· OPERADOR</span></div>
+
+          <div className="reboot-equipment" aria-label={t('hud.357')}>
+            <div className="reboot-equipment-title">{t('hud.358')} <span>{t('hud.359')}</span></div>
             <div className="reboot-equipment-row">
               {!early&&<div className="reboot-carry"><PixelInstrument kind={hLvl===1?'hands':hLvl<=3?'bucket':'cart'}/><div><small>{manualToolShort.toUpperCase()}</small><strong>{Math.round(gameState.carriedWater)} / {stats.carryCapacity} L</strong><div className="reboot-carry-meter"><i style={{width:carryPct+'%'}}/></div></div></div>}
-              {([{id:'scythe',kind:'machete',label:'Machete'},{id:'pickaxe',kind:'pick',label:'Pico'},{id:'axe',kind:'axe',label:'Hacha'}] as const).filter(tool=>!gameState.course||(tool.id==='scythe'?gameState.mission.step3PacoTour:limits(gameState.course.level).global[tool.id]>0)).map(tool=><div className="reboot-tool" key={tool.id} data-owned={(gameState.upgrades[tool.id]||0)>0} title={tool.label+((gameState.upgrades[tool.id]||0)>0?' · Nv. '+gameState.upgrades[tool.id]:' · No adquirido')}><PixelInstrument kind={tool.kind}/><small>{tool.label}</small><b>{(gameState.upgrades[tool.id]||0)>0?'N'+gameState.upgrades[tool.id]:'—'}</b></div>)}
+              {([{id:'scythe',kind:'machete',label:t('hud.360')},{id:'pickaxe',kind:'pick',label:t('hud.361')},{id:'axe',kind:'axe',label:t('hud.362')}] as const).filter(tool=>!gameState.course||(tool.id==='scythe'?gameState.mission.step3PacoTour:limits(gameState.course.level).global[tool.id]>0)).map(tool=><div className="reboot-tool" key={tool.id} data-owned={(gameState.upgrades[tool.id]||0)>0} title={tool.label+((gameState.upgrades[tool.id]||0)>0?t('hud.363')+gameState.upgrades[tool.id]:t('hud.364'))}><PixelInstrument kind={tool.kind}/><small>{tool.label}</small><b>{(gameState.upgrades[tool.id]||0)>0?(settings.language==='en'?'L':'N')+gameState.upgrades[tool.id]:'—'}</b></div>)}
             </div>
           </div>
           <div
@@ -3844,12 +3798,12 @@ export default function App() {
               textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',
             }}
           >
-            Carga ({manualToolShort}): {Math.round(gameState.carriedWater)} / {stats.carryCapacity} L
+            {t('hud.365')}{manualToolShort}): {Math.round(gameState.carriedWater)} / {stats.carryCapacity} L
           </div>
 
           <button type="button" hidden={early} disabled={!noticeId||tourActive}
             onClick={()=>{if(noticeId&&!tourActive)walkToPlotId(noticeId)}}
-            title={noticeId?'Ir a '+getPlotShortName(noticeId)+' · '+(noticeCondition==='hot'?'El abanico no figuraba en el presupuesto de refrigeración.':noticeCondition==='dry'?'La nube necesita agua de verdad.':'Consultar estado local.'):'Estado de los servidores'}
+            title={noticeId?t('hud.366')+getPlotShortName(noticeId)+' · '+(noticeCondition==='hot'?t('hud.367'):noticeCondition==='dry'?t('hud.368'):t('hud.369')):t('hud.370')}
             className="pointer-events-auto text-left text-xs leading-tight font-medium tabular-nums disabled:cursor-default enabled:cursor-pointer enabled:hover:underline"
             style={{color:serverAlertColor,textShadow:'0 2px 0 #05080d'}}>
             {serverAlertText}
@@ -3857,7 +3811,7 @@ export default function App() {
 
           {rank>=3 && !tourActive && settings.showMapHints && bulletinPhase === 'visible' && !isWideBulletin && (
             <div className="mt-1 w-full">
-              <NewsBulletinBar
+              <NewsBulletinBar language={settings.language}
                 bulletin={activeBulletin}
                 cycleKey={bulletinCycleKey}
                 remainingMs={bulletinRemainingMs}
@@ -3883,7 +3837,7 @@ export default function App() {
             }}
             className="pointer-events-none fixed z-20"
           >
-            <NewsBulletinBar
+            <NewsBulletinBar language={settings.language}
               bulletin={activeBulletin}
               cycleKey={bulletinCycleKey}
               remainingMs={bulletinRemainingMs}
@@ -3900,8 +3854,9 @@ export default function App() {
         speaker={visit===0?visitors[visitIndex]:'hero'} site={'Villa Cuenca · '+(90-visitIndex*10)+'%'}
         text={exchange(settings.language,visitIndex)[visit]} close={endVisit}
         advance={()=>visit===0?setVisit(1):endVisit()} label={t('arrival.next')}/>}
-      {call&&<Phone key={call} speaker={isSolis(call)?'solis':'lucas'} language={settings.language}
-        text={t(`phone.${call}`)} close={dismissCall} advance={dismissCall}/>}
+      {call&&<Phone key={call+page} silent={page>0} speaker={page===1?'hero':isSolis(call)?'solis':'lucas'} language={settings.language}
+        text={page===1?t('story.order'):page===2?'O_O':call==='escape'&&gameState.riverWaterPct<19.5?t('story.late'):t(`phone.${call}`)} close={dismissCall}
+        advance={call==='escape'&&page<2?()=>setPage(page+1):dismissCall}/>}
       {contract&&job&&<Phone key={job.id+contract.page} language={settings.language} site={job.shortLabel}
         speaker={firstJob&&contract.page%2===0?'hero':'lucas'} text={lines[contract.page]}
         close={()=>setContract(null)} disabled={contract.page===lines.length-1&&gameState.money<job.buildCost}
@@ -3947,12 +3902,12 @@ export default function App() {
 
       {/* Satirical Comic Origin Intro on New Game */}
       {screen === 'INTRO_COMIC' && (
-        <IntroComicModal onComplete={handleCompleteIntroComic} onSkip={handleEnterMainMapFromTown} />
+        <IntroComicModal onComplete={handleCompleteIntroComic} onSkip={handleEnterMainMapFromTown} language={settings.language} />
       )}
 
       {/* Temporary Bus Arrival & Left-Walking Town Entrance Scene (One-way) */}
       {screen === 'TOWN_ENTRANCE' && (
-        <TownEntranceScene onEnterMainMap={handleEnterMainMapFromTown} alreadyArrived={pilotArrival} />
+        <TownEntranceScene language={settings.language} onEnterMainMap={handleEnterMainMapFromTown} alreadyArrived={pilotArrival} />
       )}
 
       {screen === 'PLAYING' && pilotArrival && (
@@ -3961,7 +3916,7 @@ export default function App() {
 
       {/* Satirical Exit / Disconnected Screen */}
       {screen === 'EXITED' && (
-        <ExitScreenOverlay onReturnToMenu={handleReturnToMenu} />
+        <ExitScreenOverlay language={settings.language} onReturnToMenu={handleReturnToMenu} />
       )}
 
       {/* Options Modal */}
@@ -3990,7 +3945,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setShowOptionsModal(false)}
-                title="Cerrar (Esc)"
+                title={t('settings.383')}
                 aria-label={t('options.close')}
                 className="pixel-btn bg-[#1f2937] text-[#e6edf3] px-2.5 py-1 text-base flex items-center gap-1 cursor-pointer shrink-0"
               >
@@ -4047,11 +4002,9 @@ export default function App() {
                   <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex items-center justify-between gap-3">
                     <div>
                       <div className="font-pixel-title text-[10px] text-[#f4f4f4]">
-                        Audio General (Motor 8-bit)
-                      </div>
+                        {t('settings.385')} </div>
                       <p className="text-base text-[#9fb0c7] mt-0.5 leading-tight">
-                        Activa o silencia al instante todos los efectos y el ambiente sintetizado.
-                      </p>
+                        {t('settings.386')} </p>
                     </div>
                     <button
                       type="button"
@@ -4065,7 +4018,7 @@ export default function App() {
                       ) : (
                         <Volume2 className="w-4 h-4" />
                       )}
-                      <span>{settings.muted ? 'OFF (Silenciado)' : 'ON (Activo)'}</span>
+                      <span>{settings.muted ? t('settings.387') : t('settings.388')}</span>
                     </button>
                   </div>
 
@@ -4074,8 +4027,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center justify-between text-base mb-1">
                         <label htmlFor="opt-master-vol" className="text-[#e6edf3]">
-                          Volumen Maestro
-                        </label>
+                          {t('settings.389')} </label>
                         <span className="font-pixel-title text-[10px] text-[#73eff7] tabular-nums">
                           {settings.masterVolume}%
                         </span>
@@ -4094,8 +4046,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center justify-between text-base mb-1">
                         <label htmlFor="opt-sfx-vol" className="text-[#e6edf3]">
-                          Efectos / SFX (acarreo, compras, alertas)
-                        </label>
+                          {t('settings.390')} </label>
                         <span className="font-pixel-title text-[10px] text-[#34d399] tabular-nums">
                           {settings.sfxVolume}%
                         </span>
@@ -4118,8 +4069,7 @@ export default function App() {
                           }}
                           className="pixel-btn bg-[#1e293b] text-[#73eff7] px-2.5 py-1 text-sm whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          Probar SFX
-                        </button>
+                          {t('settings.391')} </button>
                       </div>
                     </div>
 
@@ -4142,8 +4092,7 @@ export default function App() {
                         className="pixel-range w-full"
                       />
                       <p className="text-sm text-[#9fb0c7] mt-1 leading-tight">
-                        Pulso ambiental suave de baja frecuencia para el cuarto de servidores y el río.
-                      </p>
+                        {t('settings.392')} </p>
                     </div>
                   </div>
                 </>
@@ -4172,14 +4121,12 @@ export default function App() {
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
                         <div className="font-pixel-title text-[10px] text-[#73eff7]">
-                          Recomendada para este dispositivo
-                        </div>
+                          {t('settings.393')} </div>
                         <p className="text-base text-[#cbd5e1] mt-1 leading-tight">
-                          Detectado: <strong className="text-white">{recommendedDevice.deviceLabel}</strong> ·
-                          Ventana {recommendedDevice.viewportW}×{recommendedDevice.viewportH} · DPR {recommendedDevice.dpr}x
+                          {t('settings.394')} <strong className="text-white">{recommendedDevice.deviceLabel}</strong> {t('settings.395')} {recommendedDevice.viewportW}×{recommendedDevice.viewportH} {t('settings.396')} {recommendedDevice.dpr}x
                         </p>
                         <p className="text-sm text-[#34d399] mt-0.5 tabular-nums">
-                          Sugerencia automática: {recommendedDevice.preset.label} ({recommendedDevice.preset.tag})
+                          {t('settings.397')} {recommendedDevice.preset.label} ({recommendedDevice.preset.tag})
                         </p>
                       </div>
                       <button
@@ -4191,7 +4138,7 @@ export default function App() {
                             : 'bg-[#1e293b] text-[#73eff7]'
                         }`}
                       >
-                        {settings.resolutionPreset === 'recommended' ? 'Activa (Auto)' : 'Usar Recomendada'}
+                        {settings.resolutionPreset === 'recommended' ? t('settings.398') : t('settings.399')}
                       </button>
                     </div>
                   </div>
@@ -4200,10 +4147,9 @@ export default function App() {
                   <div className="border border-[#243346] bg-[#0b131e]/85 p-3">
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="font-pixel-title text-[10px] text-[#f4f4f4]">
-                        Resolución Interna del Canvas
-                      </span>
+                        {t('settings.400')} </span>
                       <span className="text-sm text-[#9fb0c7] tabular-nums">
-                        Buffer: {canvasDiag.backingW}×{canvasDiag.backingH} ({canvasDiag.scale}x)
+                        {t('settings.401')} {canvasDiag.backingW}×{canvasDiag.backingH} ({canvasDiag.scale}x)
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -4226,7 +4172,7 @@ export default function App() {
                             </div>
                             <div className="text-sm text-[#9fb0c7] mt-0.5 flex items-center justify-between gap-1">
                               <span>{res.tag}</span>
-                              {isRec && <span className="text-[#34d399]">★ Rec.</span>}
+                              {isRec && <span className="text-[#34d399]">{t('settings.402')}</span>}
                             </div>
                           </button>
                         );
@@ -4237,25 +4183,24 @@ export default function App() {
                   {/* Resize / Scaling Mode & Actions */}
                   <div className="border border-[#243346] bg-[#0b131e]/85 p-3 flex flex-col gap-3">
                     <div className="font-pixel-title text-[10px] text-[#f4f4f4]">
-                      Ajuste de Ventana y Escalado
-                    </div>
+                      {t('settings.403')} </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {(
                         [
                           {
                             id: 'auto',
-                            title: 'Ajustar a Ventana',
-                            desc: visualPolish ? 'Resolución física nativa y suavizado selectivo.' : 'Auto-resize fluido 100vw×100vh según DPR.',
+                            title: t('settings.404'),
+                            desc: visualPolish ? t('settings.405') : t('settings.406'),
                           },
                           {
                             id: 'pixel_crisp',
-                            title: 'Nítido Pixel-Art',
-                            desc: 'Escalado entero exacto sin suavizado.',
+                            title: t('settings.407'),
+                            desc: t('settings.408'),
                           },
                           {
                             id: 'wide_view',
-                            title: 'Vista Amplia',
-                            desc: 'Aleja la cámara para ver más parcelas.',
+                            title: t('settings.409'),
+                            desc: t('settings.410'),
                           },
                         ] as Array<{ id: ScaleMode; title: string; desc: string }>
                       ).map((mode) => (
@@ -4284,7 +4229,7 @@ export default function App() {
                         className="pixel-btn bg-[#0e7490] text-white px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
                       >
                         <RefreshCw className="w-4 h-4 shrink-0" />
-                        <span>Recalcular / Forzar Resize</span>
+                        <span>{t('settings.411')}</span>
                       </button>
 
                       <button
@@ -4297,7 +4242,7 @@ export default function App() {
                         ) : (
                           <Maximize2 className="w-4 h-4 shrink-0" />
                         )}
-                        <span>{isFullscreen ? 'Salir de Pantalla Completa' : 'Pantalla Completa'}</span>
+                        <span>{isFullscreen ? t('settings.412') : t('settings.413')}</span>
                       </button>
                     </div>
 
@@ -4318,17 +4263,16 @@ export default function App() {
                     <div className="flex items-center gap-2">
                       <MapIcon className="w-4 h-4 text-[#73eff7] shrink-0" />
                       <span className="font-pixel-title text-[10px] text-[#f4f4f4]">
-                        Posición del Minimapa
-                      </span>
+                        {t('settings.414')} </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                       {(
                         [
-                          { id: 'top_right', label: 'Arriba Der.' },
-                          { id: 'top_left', label: 'Arriba Izq.' },
-                          { id: 'bottom_right', label: 'Abajo Der.' },
-                          { id: 'bottom_left', label: 'Abajo Izq.' },
-                          { id: 'hidden', label: 'Oculto' },
+                          { id: 'top_right', label: t('settings.415') },
+                          { id: 'top_left', label: t('settings.416') },
+                          { id: 'bottom_right', label: t('settings.417') },
+                          { id: 'bottom_left', label: t('settings.418') },
+                          { id: 'hidden', label: t('settings.419') },
                         ] as Array<{ id: MinimapPosition; label: string }>
                       ).map((pos) => (
                         <button
@@ -4346,8 +4290,7 @@ export default function App() {
                       ))}
                     </div>
                     <p className="text-sm text-[#9fb0c7] leading-tight">
-                      El HUD se reubica automáticamente alrededor de la esquina elegida para evitar solapamientos.
-                    </p>
+                      {t('settings.420')} </p>
                   </div>
 
                   {/* HUD Opacity & Blur */}
@@ -4355,8 +4298,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center justify-between text-base mb-1">
                         <label htmlFor="opt-hud-opacity" className="text-[#e6edf3]">
-                          Opacidad / Transparencia del HUD
-                        </label>
+                          {t('settings.421')} </label>
                         <span className="font-pixel-title text-[10px] text-[#73eff7] tabular-nums">
                           {settings.hudOpacity}%
                         </span>
@@ -4375,8 +4317,7 @@ export default function App() {
                     <div>
                       <div className="flex items-center justify-between text-base mb-1">
                         <label htmlFor="opt-hud-blur" className="text-[#e6edf3]">
-                          Desenfoque de Fondo (Backdrop Blur)
-                        </label>
+                          {t('settings.422')} </label>
                         <span className="font-pixel-title text-[10px] text-[#22d3ee] tabular-nums">
                           {settings.hudBlur} px
                         </span>
@@ -4393,13 +4334,13 @@ export default function App() {
                     </div>
 
                     <div>
-                      <div className="text-base text-[#e6edf3] mb-1.5">Estilo y Densidad del HUD</div>
+                      <div className="text-base text-[#e6edf3] mb-1.5">{t('settings.423')}</div>
                       <div className="grid grid-cols-3 gap-2">
                         {(
                           [
-                            { id: 'standard', label: 'Estándar' },
-                            { id: 'compact', label: 'Compacto' },
-                            { id: 'high_contrast', label: 'Alto Contraste' },
+                            { id: 'standard', label: t('settings.424') },
+                            { id: 'compact', label: t('settings.425') },
+                            { id: 'high_contrast', label: t('settings.426') },
                           ] as Array<{ id: HudStyle; label: string }>
                         ).map((st) => (
                           <button
@@ -4426,11 +4367,9 @@ export default function App() {
                         <Eye className="w-4 h-4 text-[#73eff7] shrink-0 mt-1" />
                         <div>
                           <div className="text-base text-[#f4f4f4] leading-tight">
-                            Etiquetas de parcelas y zonas en el mapa
-                          </div>
+                            {t('settings.427')} </div>
                           <div className="text-sm text-[#9fb0c7] leading-tight">
-                            Muestra carteles S1–S10, Río y Tienda flotando en el escenario.
-                          </div>
+                            {t('settings.428')} </div>
                         </div>
                       </div>
                       <button
@@ -4440,7 +4379,7 @@ export default function App() {
                           settings.showMapLabels ? 'bg-[#15803d] text-white' : 'bg-[#1e293b] text-[#94a3b8]'
                         }`}
                       >
-                        {settings.showMapLabels ? 'Visible' : 'Oculto'}
+                        {settings.showMapLabels ? t('settings.429') : t('settings.430')}
                       </button>
                     </div>
 
@@ -4449,11 +4388,9 @@ export default function App() {
                         <Footprints className="w-4 h-4 text-[#fcd34d] shrink-0 mt-1" />
                         <div>
                           <div className="text-base text-[#f4f4f4] leading-tight">
-                            Guías de urgencia, flechas y ayudas
-                          </div>
+                            {t('settings.431')} </div>
                           <div className="text-sm text-[#9fb0c7] leading-tight">
-                            Muestra balizas de entrega, flechas fuera de cámara y boletín inferior.
-                          </div>
+                            {t('settings.432')} </div>
                         </div>
                       </div>
                       <button
@@ -4463,7 +4400,7 @@ export default function App() {
                           settings.showMapHints ? 'bg-[#15803d] text-white' : 'bg-[#1e293b] text-[#94a3b8]'
                         }`}
                       >
-                        {settings.showMapHints ? 'Visible' : 'Oculto'}
+                        {settings.showMapHints ? t('settings.433') : t('settings.434')}
                       </button>
                     </div>
                   </div>
@@ -4546,7 +4483,7 @@ export default function App() {
                     className="pixel-btn bg-[#162332] text-[#e6edf3] px-3 py-1.5 text-base flex items-center gap-1.5 cursor-pointer"
                   >
                     <Home className="w-4 h-4 text-[#fcd34d] shrink-0" />
-                    <span>Menú Principal</span>
+                    <span>{t('settings.463')}</span>
                   </button>
                 )}
                 <button
@@ -4554,8 +4491,7 @@ export default function App() {
                   onClick={() => setShowOptionsModal(false)}
                   className="pixel-btn bg-[#0e7490] text-white px-4 py-1.5 text-base cursor-pointer"
                 >
-                  Listo
-                </button>
+                  {t('settings.464')} </button>
               </div>
             </div>
           </div>
@@ -4572,26 +4508,22 @@ export default function App() {
         >
           <div className="modal-glass max-w-md w-full p-5">
             <h3 id="reset-dialog-title" className="font-pixel-title text-sm text-[#fca5a5]">
-              ¿Reiniciar partida?
-            </h3>
+              {t('settings.466')} </h3>
             <p className="text-xl text-[#cbd5e1] mt-3 leading-snug">
-              Se borrarán todos los litros bombeados, parcelas, mejoras, dólares y glaciares colonizados guardados en este navegador.
-            </p>
+              {t('settings.467')} </p>
             <div className="mt-5 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowResetModal(false)}
                 className="pixel-btn bg-[#26303d] text-[#e6edf3] px-4 py-2 text-lg cursor-pointer"
               >
-                Cancelar
-              </button>
+                {t('settings.468')} </button>
               <button
                 type="button"
                 onClick={handleConfirmReset}
                 className="pixel-btn bg-[#b91c1c] text-white px-4 py-2 text-lg cursor-pointer"
               >
-                Borrar y reiniciar
-              </button>
+                {t('settings.469')} </button>
             </div>
           </div>
         </div>

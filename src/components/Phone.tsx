@@ -2,16 +2,16 @@ import {useEffect,useRef,useState} from 'react';
 import {retroAudio} from '../game/audio';
 import {translator,type Language} from '../game/i18n';
 import './calls.css';
-import {NPCS} from '../game/types';
+import {village} from '../game/types';
 
-export function Phone({speaker,language,text,site,close,advance,label,disabled=false}:{
- speaker:'lucas'|'solis'|'hero'|typeof import('../game/visits').visitors[number];language:Language;text:string;site?:string;close:()=>void;advance:()=>void;label?:string;disabled?:boolean
+export function Phone({speaker,language,text,site,close,advance,label,silent=false,disabled=false}:{
+ speaker:'lucas'|'solis'|'hero'|typeof import('../game/visits').visitors[number];language:Language;text:string;site?:string;close:()=>void;advance:()=>void;label?:string;silent?:boolean;disabled?:boolean
 }){
  const t=translator(language),[count,setCount]=useState(0),rang=useRef(false);
- const name=speaker==='solis'?t('phone.solis'):speaker==='hero'?t('arrival.hero'):speaker==='lucas'?t('arrival.lucas'):NPCS.find(n=>n.id===speaker)?.name;
+ const name=speaker==='solis'?t('phone.solis'):speaker==='hero'?t('arrival.hero'):speaker==='lucas'?t('arrival.lucas'):village[language].find(n=>n.id===speaker)?.name;
  const done=count>=text.length,button=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
-   if(!site&&!rang.current){rang.current=true;retroAudio.phoneSound('ring')}
+   if(!silent&&!site&&!rang.current){rang.current=true;retroAudio.phoneSound('ring')}
    button.current?.focus();
  },[]);
  useEffect(()=>{

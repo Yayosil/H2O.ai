@@ -1,12 +1,12 @@
+import { corporateRemaining } from './progressionBalance';
 import { normalizeFrameLimit, type FrameLimit } from './frameClock';
-import { normalizeLanguage, type Language } from './i18n';
+import { translator, normalizeLanguage, type Language } from './i18n';
 export type UpgradeTab = 'operator' | 'extraction' | 'greenwashing' | 'utilities';
 
 export type UpgradeId =
   | 'boots'
   | 'aura'
   | 'gloves'
-  | 'fastnav'
   | 'harvest'
   | 'pipe'
   | 'aquifer'
@@ -357,27 +357,29 @@ export function getPlotOverallLevel(plot: PlotState): number {
   return plot.hardwareLevel + plot.coolingLevel + plot.tankLevel;
 }
 
-export function getPlotStageLabel(plot: PlotState): string {
-  if (!plot.built) return 'Parcela en Venta';
+export function getPlotStageLabel(plot: PlotState,language:Language='es'): string {
+  const tr=translator(language);
+  if (!plot.built) return tr('tier.613');
   const hw = plot.hardwareLevel;
-  if (hw <= 1) return 'Nv.1: 20 "if/else"';
-  if (hw === 2) return 'Nv.2: Espagueti "if"';
-  if (hw === 3) return 'Nv.3: Copy-Paste SO';
-  if (hw === 4) return 'Nv.4: Prompt Mágico';
-  if (hw === 5) return 'Nv.5: 400 "if" Anidados';
-  if (hw === 6) return 'Nv.6: IA con Memes';
-  if (hw === 7) return 'Nv.7: Try/Catch Gigante';
-  return 'Nv.8: Singularidad "if" 8K';
+  if (hw <= 1) return tr('tier.614');
+  if (hw === 2) return tr('tier.615');
+  if (hw === 3) return tr('tier.616');
+  if (hw === 4) return tr('tier.617');
+  if (hw === 5) return tr('tier.618');
+  if (hw === 6) return tr('tier.619');
+  if (hw === 7) return tr('tier.620');
+  return tr('tier.621');
 }
 
-export function getPlotBlowerStageLabel(coolingLevel: number): string {
-  if (coolingLevel <= 0) return 'Sin soplador';
-  if (coolingLevel === 1) return 'Soplando con la boca';
-  if (coolingLevel === 2) return 'Cachetes turbo';
-  if (coolingLevel === 3) return 'Abanico de papel';
-  if (coolingLevel === 4) return 'Abanico doble';
-  if (coolingLevel === 5) return 'Ventilador USB';
-  return 'Ventilador recargable';
+export function getPlotBlowerStageLabel(coolingLevel: number,language:Language='es'): string {
+  const tr=translator(language);
+  if (coolingLevel <= 0) return tr('tier.622');
+  if (coolingLevel === 1) return tr('tier.623');
+  if (coolingLevel === 2) return tr('tier.624');
+  if (coolingLevel === 3) return tr('tier.625');
+  if (coolingLevel === 4) return tr('tier.626');
+  if (coolingLevel === 5) return tr('tier.627');
+  return tr('tier.628');
 }
 
 export interface HaulerSpecs {
@@ -387,70 +389,71 @@ export interface HaulerSpecs {
   gait: 'none' | 'crawl' | 'walk' | 'run' | 'jump';
 }
 
-export function getHaulerSpecs(tankLevel: number, courseMode=false): HaulerSpecs {
+export function getHaulerSpecs(tankLevel: number, courseMode=false,language:Language='es'): HaulerSpecs {
+  const tr=translator(language);
   const i=Math.min(6,Math.max(0,Math.floor(tankLevel)));
   const speed=(courseMode?[0,44,66,84,108,128,152]:[0,32,52,66,92,114,142])[i];
   const carryLiters=(courseMode?[0,14,24,36,54,80,110]:[0,7,10,13,17,22,30])[i];
   const gait=(['none','crawl','walk','walk','run','run','jump'] as const)[i];
-  const label=['Sin asalariado','Gateando','Caminando','Paso rápido','Corriendo','Sprint hídrico','Saltando'][i];
+  const label=[tr('tier.629'),tr('tier.630'),tr('tier.631'),tr('tier.632'),tr('tier.633'),tr('tier.634'),tr('tier.635')][i];
   return {speed,carryLiters,gait,modeLabel:i?label+' ('+carryLiters+'L)':label};
 }
 
-export function getExtractionStageLabel(level: number): string {
-  if (level <= 1) return 'Nv.1: A Mano';
-  if (level === 2) return 'Nv.2: Cubeta';
-  if (level === 3) return 'Nv.3: Doble Balde';
-  if (level === 4) return 'Nv.4: Carretilla';
-  return 'Nv.5: Carretilla Reforzada';
+export function getExtractionStageLabel(level: number,language:Language='es'): string {
+  const tr=translator(language);
+  if (level <= 1) return tr('tier.636');
+  if (level === 2) return tr('tier.637');
+  if (level === 3) return tr('tier.638');
+  if (level === 4) return tr('tier.639');
+  return tr('tier.640');
 }
 
-export function getUpgradeStageBadge(id: UpgradeId, level: number): string | null {
+export function getUpgradeStageBadge(id: UpgradeId, level: number,language:Language='es'): string | null {
+  const tr=translator(language);
   switch (id) {
     case 'harvest':
-      return getExtractionStageLabel(level);
+      return getExtractionStageLabel(level,language);
     case 'boots':
-      if (level === 0) return 'Suela básica';
-      if (level <= 2) return 'Suela neón';
-      if (level <= 4) return 'Estela cian';
-      return 'Propulsión oro';
+      if (level === 0) return tr('tier.641');
+      if (level <= 2) return tr('tier.642');
+      if (level <= 4) return tr('tier.643');
+      return tr('tier.644');
     case 'aura':
-      if (level === 0) return 'Alcance base';
-      if (level <= 2) return 'Anillo táctil';
-      if (level <= 4) return 'Órbita ego';
-      return 'Aura ejecutiva';
+      if (level === 0) return tr('tier.645');
+      if (level <= 2) return tr('tier.646');
+      if (level <= 4) return tr('tier.647');
+      return tr('tier.648');
     case 'gloves':
-      if (level === 0) return 'Sin guantes';
-      if (level <= 2) return 'Guante obra';
-      if (level <= 4) return 'Chispa hidráulica';
-      return 'Titanio oro';
-    case 'fastnav':
-      return level >= 1 ? 'HUD Activo' : 'Late Game';
+      if (level === 0) return tr('tier.649');
+      if (level <= 2) return tr('tier.650');
+      if (level <= 4) return tr('tier.651');
+      return tr('tier.652');
     case 'tears':
-      if (level === 0) return 'Sin colector';
-      if (level <= 2) return 'Frasco de mesa';
-      if (level <= 4) return 'Crio-depósito';
-      return 'Doble reservorio';
+      if (level === 0) return tr('tier.653');
+      if (level <= 2) return tr('tier.654');
+      if (level <= 4) return tr('tier.655');
+      return tr('tier.656');
     case 'greenwash':
-      if (level === 0) return 'Sin fachada';
-      if (level === 1) return 'Brote plástico';
-      if (level === 2) return 'Valla ECO*';
-      if (level <= 4) return 'Césped falso';
-      return 'Campaña total';
+      if (level === 0) return tr('tier.657');
+      if (level === 1) return tr('tier.658');
+      if (level === 2) return tr('tier.659');
+      if (level <= 4) return tr('tier.660');
+      return tr('tier.661');
     case 'scythe':
-      if (level === 0) return 'Sin machete';
-      if (level === 1) return 'Corte manual';
-      if (level === 2) return 'Barrido 36px';
-      return 'Segadora 54px';
+      if (level === 0) return tr('tier.662');
+      if (level === 1) return tr('tier.663');
+      if (level === 2) return tr('tier.664');
+      return tr('tier.665');
     case 'pickaxe':
-      if (level === 0) return 'Sin pico';
-      if (level === 1) return 'Pico acero';
-      if (level === 2) return 'Cantera +$3';
-      return 'Demolición +$6';
+      if (level === 0) return tr('tier.666');
+      if (level === 1) return tr('tier.667');
+      if (level === 2) return tr('tier.668');
+      return tr('tier.669');
     case 'axe':
-      if (level === 0) return 'Sin hacha';
-      if (level === 1) return 'Hacha leñador';
-      if (level === 2) return 'Tala +$5';
-      return 'Motosierra +$10';
+      if (level === 0) return tr('tier.670');
+      if (level === 1) return tr('tier.671');
+      if (level === 2) return tr('tier.672');
+      return tr('tier.673');
     default:
       return null;
   }
@@ -459,44 +462,43 @@ export function getUpgradeStageBadge(id: UpgradeId, level: number): string | nul
 export function getUpgradeVisualAnchor(
   id: UpgradeId,
   newLevel: number,
-  avatar: Pick<PlayerAvatarState, 'x' | 'y'>
+  avatar: Pick<PlayerAvatarState, 'x' | 'y'>,language:Language='es'
 ): { x: number; y: number; color: string; shortTag: string; followAvatar?: boolean } {
+  const tr=translator(language);
   switch (id) {
     case 'boots':
-      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'BOTAS', followAvatar: true };
+      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: tr('fx.674'), followAvatar: true };
     case 'aura':
-      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'AURA', followAvatar: true };
+      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: tr('fx.675'), followAvatar: true };
     case 'gloves':
-      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'GUANTES', followAvatar: true };
-    case 'fastnav':
-      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: 'GPS HUD', followAvatar: true };
+      return { x: avatar.x, y: avatar.y, color: '#73eff7', shortTag: tr('fx.676'), followAvatar: true };
     case 'harvest':
-      if (newLevel >= 4) return { x: 204, y: 254, color: '#73eff7', shortTag: 'CARRETILLA' };
-      if (newLevel >= 2) return { x: 204, y: 254, color: '#22d3ee', shortTag: 'CUBETAS' };
-      return { x: 188, y: 260, color: '#22d3ee', shortTag: 'MANOS' };
+      if (newLevel >= 4) return { x: 204, y: 254, color: '#73eff7', shortTag: tr('fx.677') };
+      if (newLevel >= 2) return { x: 204, y: 254, color: '#22d3ee', shortTag: tr('fx.678') };
+      return { x: 188, y: 260, color: '#22d3ee', shortTag: tr('fx.679') };
     case 'pipe':
-      if (newLevel >= 6) return { x: 252, y: 200, color: '#22d3ee', shortTag: 'TUBO+' };
-      if (newLevel >= 3) return { x: 220, y: 344, color: '#22d3ee', shortTag: 'TUBO SUR' };
-      return { x: 220, y: 164, color: '#22d3ee', shortTag: 'TUBO' };
+      if (newLevel >= 6) return { x: 252, y: 200, color: '#22d3ee', shortTag: tr('fx.680') };
+      if (newLevel >= 3) return { x: 220, y: 344, color: '#22d3ee', shortTag: tr('fx.681') };
+      return { x: 220, y: 164, color: '#22d3ee', shortTag: tr('fx.682') };
     case 'aquifer':
-      return { x: 176, y: 374, color: '#22d3ee', shortTag: 'ACUÍFERO' };
+      return { x: 176, y: 374, color: '#22d3ee', shortTag: tr('fx.683') };
     case 'turbine': // Legacy save ID only; purchases are disabled.
       return { x: avatar.x, y: avatar.y, color: '#94a3b8', shortTag: '', followAvatar: true };
     case 'tears':
-      if (newLevel >= 6) return { x: 292, y: 292, color: '#34d399', shortTag: 'CRIO-DEV' };
-      return { x: 292, y: 112, color: '#34d399', shortTag: 'LÁGRIMAS' };
+      if (newLevel >= 6) return { x: 292, y: 292, color: '#34d399', shortTag: tr('fx.684') };
+      return { x: 292, y: 112, color: '#34d399', shortTag: tr('fx.685') };
     case 'greenwash':
-      if (newLevel >= 2 && newLevel <= 3) return { x: 375, y: 214, color: '#34d399', shortTag: 'CARTEL ECO' };
-      return { x: 740, y: 102, color: '#34d399', shortTag: 'STICKERS' };
+      if (newLevel >= 2 && newLevel <= 3) return { x: 375, y: 214, color: '#34d399', shortTag: tr('fx.686') };
+      return { x: 740, y: 102, color: '#34d399', shortTag: tr('fx.687') };
     case 'subsidy':
-      if (newLevel >= 4) return { x: 850, y: 205, color: '#34d399', shortTag: 'HELIPUERTO' };
-      return { x: 852, y: 104, color: '#34d399', shortTag: 'NUBE VIP' };
+      if (newLevel >= 4) return { x: 850, y: 205, color: '#34d399', shortTag: tr('fx.688') };
+      return { x: 852, y: 104, color: '#34d399', shortTag: tr('fx.689') };
     case 'scythe':
-      return { x: avatar.x, y: avatar.y, color: '#a3e635', shortTag: 'MACHETE', followAvatar: true };
+      return { x: avatar.x, y: avatar.y, color: '#a3e635', shortTag: tr('fx.690'), followAvatar: true };
     case 'pickaxe':
-      return { x: avatar.x, y: avatar.y, color: '#cbd5e1', shortTag: 'PICO', followAvatar: true };
+      return { x: avatar.x, y: avatar.y, color: '#cbd5e1', shortTag: tr('fx.691'), followAvatar: true };
     case 'axe':
-      return { x: avatar.x, y: avatar.y, color: '#fbbf24', shortTag: 'HACHA', followAvatar: true };
+      return { x: avatar.x, y: avatar.y, color: '#fbbf24', shortTag: tr('fx.692'), followAvatar: true };
   }
 }
 
@@ -769,22 +771,26 @@ export interface ActiveNpcDialogue {
   text: string;
 }
 
-export const NPCS: NpcDef[] = [
-  { id: 'carmen', name: 'Doña Carmen', role: 'Vecina de Villa Cuenca', x: 640, y: 489, shirtColor: '#f59e0b', hairColor: '#cbd5e1' },
-  { id: 'paco', name: 'Don Paco', role: 'Pescador del Río', x: 184, y: 112, shirtColor: '#38bdf8', hairColor: '#94a3b8' },
-  { id: 'lucas', name: 'Becario Lucas', role: 'Dev Senior (Sin Sueldo)', x: 304, y: 180, shirtColor: '#a78bfa', hairColor: '#451a03' },
-  { id: 'inspectora', name: 'Inspectora Solís', role: 'Auditora "Ecológica"', x: 738, y: 158, shirtColor: '#34d399', hairColor: '#1e293b' },
-  { id: 'bruno', name: 'Herrero Bruno', role: 'Forjador de Villa Cuenca', x: 488, y: 474, shirtColor: '#f97316', hairColor: '#3a261e' },
-  { id: 'rosa', name: 'Panadera Rosa', role: 'Panadería La Espiga', x: 536, y: 474, shirtColor: '#fde68a', hairColor: '#7c2d12' },
-  { id: 'sofia', name: 'Frutera Sofía', role: 'Frutería del Valle', x: 772, y: 474, shirtColor: '#4ade80', hairColor: '#451a03' },
-  { id: 'mateo', name: 'Granjero Mateo', role: 'Granjero de Villa Cuenca', x: 796, y: 486, shirtColor: '#fb7185', hairColor: '#e2e8f0' },
+const makeVillagers=(tr:ReturnType<typeof translator>): NpcDef[] => [
+  { id: 'carmen', name: tr('villager.693'), role: tr('villager.694'), x: 640, y: 489, shirtColor: '#f59e0b', hairColor: '#cbd5e1' },
+  { id: 'paco', name: tr('villager.695'), role: tr('villager.696'), x: 184, y: 112, shirtColor: '#38bdf8', hairColor: '#94a3b8' },
+  { id: 'lucas', name: tr('villager.697'), role: tr('villager.698'), x: 304, y: 180, shirtColor: '#a78bfa', hairColor: '#451a03' },
+  { id: 'inspectora', name: tr('villager.699'), role: tr('villager.700'), x: 738, y: 158, shirtColor: '#34d399', hairColor: '#1e293b' },
+  { id: 'bruno', name: tr('villager.701'), role: tr('villager.702'), x: 488, y: 474, shirtColor: '#f97316', hairColor: '#3a261e' },
+  { id: 'rosa', name: tr('villager.703'), role: tr('villager.704'), x: 536, y: 474, shirtColor: '#fde68a', hairColor: '#7c2d12' },
+  { id: 'sofia', name: tr('villager.705'), role: tr('villager.706'), x: 772, y: 474, shirtColor: '#4ade80', hairColor: '#451a03' },
+  { id: 'mateo', name: tr('villager.707'), role: tr('villager.708'), x: 796, y: 486, shirtColor: '#fb7185', hairColor: '#e2e8f0' },
 ];
+export const NPCS=makeVillagers(translator('es'));
+export const village={es:NPCS,en:makeVillagers(translator('en'))};
+
 
 export function getNpcDialogue(
   npc: NpcDef,
   state: GameState,
-  stats: DerivedStats
+  stats: DerivedStats,language:Language='es'
 ): string {
+  const tr=translator(language);
   const r = stats.riverHealthPct;
   const u = state.upgrades;
   const op = state.publicOpinion;
@@ -792,63 +798,63 @@ export function getNpcDialogue(
 
   switch (npc.id) {
     case 'carmen':
-      if (op < -30) return '¡Basta de excusas! ¡Los vecinos marchan hacia las parcelas!';
-      if (r < 25) return 'Antes teníamos agua potable. Ahora tenemos agua imaginaria. ¡Qué modernidad!';
-      if (u.greenwash >= 1 && r < 60) return 'Nos regalaron un sticker verde mientras nos cortaban el agua.';
-      if (r < 48) return 'La fuente apenas gotea. Pronto cobrarán entrada para ver la última gota.';
-      if (r < 72) return 'El agua del pueblo baja con menos fuerza; ojalá no siga bajando el río.';
-      return '¡Qué alegría da ver Villa Cuenca tan viva! La fuente canta y los niños no paran de jugar.';
+      if (op < -30) return tr('dialogue.709');
+      if (r < 25) return tr('dialogue.710');
+      if (u.greenwash >= 1 && r < 60) return tr('dialogue.711');
+      if (r < 48) return tr('dialogue.712');
+      if (r < 72) return tr('dialogue.713');
+      return tr('dialogue.714');
     case 'paco':
       if (state.mission?.step3PacoTour && !state.plots.plot_1.built && r>=75) return getPlotNatureRemaining('plot_1',state).length
-        ? 'El machete es prestado, ¿eh? Limpia la hierba de S1 y pulsa el terreno. La caseta municipal no cuesta nada.'
-        : '¡Ya está limpio! Pulsa S1 y construye tu taller. Si necesitas agua, aquí tienes todo un río.';
-      if (op < -10) return 'Todo el pueblo está furioso; hasta mis viejos amigos protestan.';
-      if (r < 32) return 'Ya no queda ni un pez en el bote... solo espinas secas en el lodo.';
-      if (u.aquifer >= 1 && r < 70) return 'Ese taladro del acuífero hace temblar hasta mi pescadería.';
-      if (r < 55) return 'El nivel del río bajó bastante; las redes vuelven casi vacías.';
-      if (r < 75) return 'Buena pesca hoy, aunque noto la corriente del Churupitono un poco más baja.';
-      return '¡El río está espléndido! Mi pescadería tiene hielo y truchas frescas todo el día.';
+        ? tr('dialogue.715')
+        : tr('dialogue.716');
+      if (op < -10) return tr('dialogue.717');
+      if (r < 32) return tr('dialogue.718');
+      if (u.aquifer >= 1 && r < 70) return tr('dialogue.719');
+      if (r < 55) return tr('dialogue.720');
+      if (r < 75) return tr('dialogue.721');
+      return tr('dialogue.722');
     case 'lucas':
-      if (built===0) return '¿Todavía sin servidores? Me han contratado para una empresa que no existe. Por fin, trabajo cien por cien remoto.';
-      if (op < -20) return '¡Manifestantes afuera golpeando los racks! ¡Haz una campaña PR! El teclado no cubre daños por piedras.';
-      if (state.overheated) return '¡Alerta térmica al 100%! ¡Haz clic en el servidor caliente y enfríalo!';
-      if (u.tears >= 1) return 'Ese frasco azul recicla mis lágrimas de los viernes.';
-      if (r < 48) return 'La inteligencia es artificial. El sufrimiento es bastante real.';
-      if (built >= 6) return 'Ya van varias parcelas activas; contrata más sopladores o no daré abasto.';
-      if (r >= 75 && built <= 2) return 'Todo fresco y tranquilo por aquí; ¡las parcelas corren como seda!';
-      return 'Me pagan en experiencia y promesas de acciones de la Nube.';
+      if (built===0) return tr('dialogue.723');
+      if (op < -20) return tr('dialogue.724');
+      if (state.overheated) return tr('dialogue.725');
+      if (u.tears >= 1) return tr('dialogue.726');
+      if (r < 48) return tr('dialogue.727');
+      if (built >= 6) return tr('dialogue.728');
+      if (r >= 75 && built <= 2) return tr('dialogue.729');
+      return tr('dialogue.730');
     case 'inspectora':
-      if (built===0 && r>=75) return 'S1 está subvencionada. Despeje el terreno y levante el taller. El formulario de impacto ambiental tiene una casilla: confío en usted.';
-      if (op < 0) return 'Su opinión pública es negativa. Sin PR habrá disturbios. Por suerte, los informes siguen en verde.';
-      if (u.subsidy >= 1) return 'Su nube soberana tiene exención total. ¡Sigan construyendo!';
-      if (u.greenwash >= 1) return 'Con esas plantas de plástico ya cuentan como 100% verdes.';
-      if (r < 40) return 'El río ha reducido su consumo de agua en un 100 %. ¡Excelente resultado!';
-      if (r >= 75 && built<10) return 'Cada nueva parcela exige que la anterior funcione y que pague la habilitación. La naturaleza, por desgracia, no presenta facturas.';
-      if (r >= 75) return 'Por ahora el caudal está impecable; ¡ejemplar sostenibilidad corporativa!';
-      return 'Vengo a auditar sus parcelas hídricas... salvo que negociemos.';
+      if (built===0 && r>=75) return tr('dialogue.731');
+      if (op < 0) return tr('dialogue.732');
+      if (u.subsidy >= 1) return tr('dialogue.733');
+      if (u.greenwash >= 1) return tr('dialogue.734');
+      if (r < 40) return tr('dialogue.735');
+      if (r >= 75 && built<10) return tr('dialogue.736');
+      if (r >= 75) return tr('dialogue.737');
+      return tr('dialogue.738');
     case 'bruno':
-      if (built<=2 && r>=75) return 'Para hierba, machete; para piedra, pico; para árboles, hacha. En la tienda las venden. A ver si no confundes un bosque con una hoja de cálculo.';
-      if (op < -25 || r < 22) return 'Trabajo en una herrería y tengo más calor afuera que dentro. ¡Eso ya es talento!';
-      if (r < 48) return 'El barril de temple está vacío. Ahora enfrío el hierro con optimismo.';
-      if (r < 72) return 'Sigo golpeando el yunque, pero el agua de enfriado ya sale tibia.';
-      return '¡Clang, clang! Con agua fresca del río para templar, forjo herraduras y rejas de primera.';
+      if (built<=2 && r>=75) return tr('dialogue.739');
+      if (op < -25 || r < 22) return tr('dialogue.740');
+      if (r < 48) return tr('dialogue.741');
+      if (r < 72) return tr('dialogue.742');
+      return tr('dialogue.743');
     case 'rosa':
-      if (op < -25 || r < 22) return 'Pan artesanal deshidratado. Ahora cuesta el doble.';
-      if (r < 48) return 'La masa no sube, pero el precio sí. ¡Milagros de la economía!';
-      if (r < 72) return 'Aún horneamos bollos ricos, aunque cuidamos cada gota de agua en la cocina.';
-      return '¡Pan calientito y crujiente! Con el río lleno el aroma llega hasta la plaza.';
+      if (op < -25 || r < 22) return tr('dialogue.744');
+      if (r < 48) return tr('dialogue.745');
+      if (r < 72) return tr('dialogue.746');
+      return tr('dialogue.747');
     case 'sofia':
-      if (op < -25 || r < 22) return 'Pasas de manzana. Una innovación involuntaria.';
-      if (r < 48) return 'Fruta tamaño bolsillo, precio tamaño familiar. ¡Edición limitada!';
-      if (r < 72) return 'Todavía tengo manzanas y naranjas de Mateo, pero las cosechas vienen más justas.';
-      return '¡Fruta fresca, dulce y jugosa recién traída de la granja vecina! ¡Pruébala!';
+      if (op < -25 || r < 22) return tr('dialogue.748');
+      if (r < 48) return tr('dialogue.749');
+      if (r < 72) return tr('dialogue.750');
+      return tr('dialogue.751');
     case 'mateo':
-      if (op < -25) return 'Si no cuidan la cuenca ni la opinión pública, perderán el campus. Yo ya perdí hasta las zanahorias.';
-      if (state.prestigeCount >= 1 && r >= 70) return '¿Glaciares del Ártico? Bueno, mientras rieguen mis cultivos no me quejo.';
-      if (r < 28) return 'La cosecha de este año cabe en mi bolsillo. Y todavía me sobra espacio.';
-      if (r < 52) return 'Mis zanahorias parecen antenas de radio. Y ni siquiera captan lluvia.';
-      if (r < 74) return 'El huerto sigue dando cosecha, aunque noto el suelo cada día más seco.';
-      return '¡Qué buena temporada! Toda mi familia disfruta la granja y la huerta crece con fuerza.';
+      if (op < -25) return tr('dialogue.752');
+      if (state.prestigeCount >= 1 && r >= 70) return tr('dialogue.753');
+      if (r < 28) return tr('dialogue.754');
+      if (r < 52) return tr('dialogue.755');
+      if (r < 74) return tr('dialogue.756');
+      return tr('dialogue.757');
   }
 }
 
@@ -862,14 +868,14 @@ export const UPGRADE_TABS: TabDef[] = [
   { id: 'utilities', label: 'Utilidades', accentColor: '#a3e635' },
 ];
 
-export const UPGRADES: UpgradeDef[] = [
+const makeEquipment=(tr:ReturnType<typeof translator>): UpgradeDef[] => [
   // 1. Operador (Personaje - Nv. 1..5)
   {
     id: 'boots',
     tab: 'operator',
-    name: 'Zapatillas "Crunch" Ergonómicas',
-    exactEffect: '+14% velocidad de acarreo / nv',
-    description: 'Cruza el campus de 10 parcelas más rápido del río al rack con suela evolutiva.',
+    name: tr('upgrade.762'),
+    exactEffect: tr('upgrade.763'),
+    description: tr('upgrade.764'),
     baseCost: 14,
     costGrowth: 1.58,
     maxLevel: 5,
@@ -877,9 +883,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'aura',
     tab: 'operator',
-    name: 'Ego Corporativo Expansivo',
-    exactEffect: '+16% radio de carga y entrega / nv',
-    description: 'Amplía tu círculo de recogida en el río y descarga en cada parcela.',
+    name: tr('upgrade.765'),
+    exactEffect: tr('upgrade.766'),
+    description: tr('upgrade.767'),
     baseCost: 26,
     costGrowth: 1.65,
     maxLevel: 5,
@@ -888,33 +894,23 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'gloves',
     tab: 'operator',
-    name: 'Guantes de Obra a Titanio',
-    exactEffect: '+25% velocidad de carga/entrega y +10% capacidad / nv',
-    description: 'Del guante de tela al titanio: llenas y vacías más rápido en cada viaje.',
+    name: tr('upgrade.768'),
+    exactEffect: tr('upgrade.769'),
+    description: tr('upgrade.770'),
     baseCost: 34,
     costGrowth: 1.72,
     maxLevel: 5,
     requires: { id: 'aura', level: 1 },
   },
-  {
-    id: 'fastnav',
-    tab: 'operator',
-    name: 'GPS Corporativo · Navegación Rápida',
-    exactEffect: 'Desbloquea botones de navegación rápida en el HUD',
-    description: 'Mejora de late game: habilita atajos directos a Río, Servidor Urgente, Tienda y Poblado.',
-    baseCost: 1400,
-    costGrowth: 1,
-    maxLevel: 1,
-    requires: { id: 'gloves', level: 5 },
-  },
+
 
   // 2. Extracción (Nv. 1-5 manual -> luego automatización)
   {
     id: 'harvest',
     tab: 'extraction',
-    name: 'Acarreo Manual del Río',
-    exactEffect: 'Capacidad: 6L (Manos) → 14-24L (Cubetas) → 40-60L (Carretilla)',
-    description: 'Sin tuberías automáticas: recoge en el río y lleva agua físicamente al rack más urgente.',
+    name: tr('upgrade.771'),
+    exactEffect: tr('upgrade.772'),
+    description: tr('upgrade.773'),
     baseCost: 12,
     costGrowth: 1.72,
     maxLevel: 5,
@@ -922,9 +918,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'pipe',
     tab: 'extraction',
-    name: 'Tubería Clandestina al Río',
-    exactEffect: '+10 L/s pasivos repartidos a parcelas (inicia automatización)',
-    description: 'Tras dominar la carretilla Nv.5, automatiza el flujo desde el río hacia tus parcelas.',
+    name: tr('upgrade.774'),
+    exactEffect: tr('upgrade.775'),
+    description: tr('upgrade.776'),
     baseCost: 180,
     costGrowth: 1.48,
     maxLevel: 15,
@@ -933,9 +929,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'aquifer',
     tab: 'extraction',
-    name: 'Exprimir Acuífero Subterráneo',
-    exactEffect: 'x1.6 bombeo y presión hídrica',
-    description: 'Taladra hasta el manto freático fósil del Pleistoceno.',
+    name: tr('upgrade.777'),
+    exactEffect: tr('upgrade.778'),
+    description: tr('upgrade.779'),
     baseCost: 420,
     costGrowth: 1.78,
     maxLevel: 8,
@@ -947,9 +943,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'tears',
     tab: 'greenwashing',
-    name: 'Colector de Lágrimas de Devs',
-    exactEffect: '-0.04% calor/s global / nv (crio-tanque)',
-    description: 'De un frasco en la mesa a un depósito criogénico que asiste al campus.',
+    name: tr('upgrade.780'),
+    exactEffect: tr('upgrade.781'),
+    description: tr('upgrade.782'),
     baseCost: 220,
     costGrowth: 1.56,
     maxLevel: 10,
@@ -957,9 +953,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'greenwash',
     tab: 'greenwashing',
-    name: 'Stickers y Macetas Verdes',
-    exactEffect: '-18% multa, +$0.5/s y +0.42 opinión/s / nv',
-    description: 'Brote plástico, valla "100% ECO*" y césped sintético para calmar al pueblo.',
+    name: tr('upgrade.783'),
+    exactEffect: tr('upgrade.784'),
+    description: tr('upgrade.785'),
     baseCost: 340,
     costGrowth: 1.65,
     maxLevel: 6,
@@ -968,9 +964,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'subsidy',
     tab: 'greenwashing',
-    name: 'Micro-Beca → Nube Soberana',
-    exactEffect: 'x1.32 ganancias ($/s) y +0.52 opinión/s',
-    description: 'De exención municipal modesta a helipuerto y respaldo estatal.',
+    name: tr('upgrade.786'),
+    exactEffect: tr('upgrade.787'),
+    description: tr('upgrade.788'),
     baseCost: 1800,
     costGrowth: 1.82,
     maxLevel: 6,
@@ -981,9 +977,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'scythe',
     tab: 'utilities',
-    name: 'Machete Cortagrama',
-    exactEffect: 'Poda grama alta que ralentiza (Nv.2-3 amplía radio)',
-    description: 'Despeja la maleza espesa de las zonas verdes para caminar sin frenazos.',
+    name: tr('upgrade.789'),
+    exactEffect: tr('upgrade.790'),
+    description: tr('upgrade.791'),
     baseCost: 16,
     costGrowth: 2.2,
     maxLevel: 3,
@@ -991,9 +987,9 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'pickaxe',
     tab: 'utilities',
-    name: 'Pico Demolerrocas',
-    exactEffect: 'Rompe piedras sólidas (Nv.2-3 +$3/$6 y área)',
-    description: 'Parte rocas del terreno que bloquean atajos por el césped.',
+    name: tr('upgrade.792'),
+    exactEffect: tr('upgrade.793'),
+    description: tr('upgrade.794'),
     baseCost: 28,
     costGrowth: 2.3,
     maxLevel: 3,
@@ -1001,14 +997,17 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'axe',
     tab: 'utilities',
-    name: 'Hacha Forestal',
-    exactEffect: 'Tala árboles del mapa (Nv.2-3 +$5/$10 y área)',
-    description: 'Despeja arboledas completas para expandir libremente tu paso.',
+    name: tr('upgrade.795'),
+    exactEffect: tr('upgrade.796'),
+    description: tr('upgrade.797'),
     baseCost: 42,
     costGrowth: 2.4,
     maxLevel: 3,
   },
 ];
+export const UPGRADES=makeEquipment(translator('es'));
+export const equipment={es:UPGRADES,en:makeEquipment(translator('en'))};
+
 
 export const SATIRICAL_HEADLINES = [
   'Comunicado interno: "La evaporación es solo agua ascendiendo a la Nube".',
@@ -1064,7 +1063,7 @@ export function createInitialState(): GameState {
       boots: 0,
       aura: 0,
       gloves: 0,
-      fastnav: 0,
+
       harvest: 1, // Nv.1: A Mano
       pipe: 0,
       aquifer: 0,
@@ -1205,7 +1204,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
 
     const need = computePlotNeed(plot);
     const runningMult =
-      !plot.built || plot.water <= 0.5 ? 0 : plot.heat >= 99.5 ? 0.5 : 1;
+      !plot.built || plot.water <= 0.5 || plot.heat >= 100 ? 0 : 1;
     const activeMps = duty * plotRawMps * runningMult * (1 - envPenaltyPct / 100);
 
     plotStats[cfg.id] = {
@@ -1240,6 +1239,14 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     const ratio=Math.min(1,Math.min(rank>=6?15:9.2,(rank>=7?10:rank===6?8:5)+.25*staff)/Math.max(.001,demand));
     for(const id of PLOT_IDS){plotStats[id].drainPerSec*=ratio;plotStats[id].moneyPerSec*=ratio}
     totalActivePlotMoney*=ratio;
+    // Apply after the production cap: larger tanks require more real litres,
+    // not more money per second or a multiplier on the extraction counter.
+    const volume=tankScale(builtPlotCount);
+    const pr=(['campaign','greenwash','tears','subsidy'] as const).some(id=>corporateRemaining(state,id)>0);
+    for(const id of PLOT_IDS){
+      plotStats[id].tankCapacityLiters*=volume;
+      if(pr)plotStats[id].drainPerSec*=1.25;
+    }
   }
   const greenwashPassive = rank ? 0 : u.greenwash * 0.5 * subsidyMult * prestigeMultiplier;
   const rawMoneyPerSec = totalRawPlotMoney + greenwashPassive;
@@ -1394,11 +1401,12 @@ export interface RecommendedDeviceInfo {
   physicalH: number;
 }
 
-export function detectRecommendedResolution(): RecommendedDeviceInfo {
+export function detectRecommendedResolution(language:Language='es'): RecommendedDeviceInfo {
+  const tr=translator(language);
   if (typeof window === 'undefined') {
     return {
       preset: RESOLUTION_PRESETS[4],
-      deviceLabel: 'Escritorio estándar',
+      deviceLabel: tr('device.0'),
       viewportW: 1920,
       viewportH: 1080,
       dpr: 1,
@@ -1416,23 +1424,23 @@ export function detectRecommendedResolution(): RecommendedDeviceInfo {
   const shortSide = Math.min(vw, vh) * Math.min(dpr, 2);
 
   let preset = RESOLUTION_PRESETS[4]; // 1920x1080
-  let deviceLabel = 'Escritorio Full HD';
+  let deviceLabel = tr('device.1');
 
   if (vw < 768 || (Math.min(sw, sh) < 600 && dpr >= 1.5)) {
     preset = dpr >= 2 ? RESOLUTION_PRESETS[1] : RESOLUTION_PRESETS[0];
-    deviceLabel = 'Móvil / Pantalla compacta';
+    deviceLabel = tr('device.2');
   } else if (longSide >= 2300 && shortSide >= 1250) {
     preset = RESOLUTION_PRESETS[5]; // 2560x1440
     deviceLabel = dpr >= 1.5 ? 'Monitor Retina / HiDPI' : 'Monitor 2K / QHD';
   } else if (vw <= 1400 && vh <= 820 && dpr <= 1.25) {
     preset = RESOLUTION_PRESETS[2]; // 1366x768
-    deviceLabel = 'Laptop estándar';
+    deviceLabel = tr('device.3');
   } else if (vw < 1660 && dpr <= 1.25) {
     preset = RESOLUTION_PRESETS[3]; // 1600x900
-    deviceLabel = 'Laptop HD+ / Ventana media';
+    deviceLabel = tr('device.4');
   } else {
     preset = RESOLUTION_PRESETS[4]; // 1920x1080
-    deviceLabel = dpr >= 1.5 ? 'Laptop / Escritorio HiDPI' : 'Escritorio Full HD';
+    deviceLabel = dpr >= 1.5 ? tr('device.5') : tr('device.1');
   }
 
   return {
@@ -1558,4 +1566,19 @@ export function saveGameSettings(settings: GameSettings): void {
   } catch {
     // Ignore storage quota errors
   }
+}
+
+export function tankScale(count:number){
+  return count<=6?1:count>=10?2:1.1*Math.pow(2/1.1,(count-7)/3);
+}
+// Percentages are persisted. Rebase them once on construction and old saves.
+export function resizeTanks(s:GameState):GameState {
+  if(!s.course)return s;
+  const next=tankScale(PLOT_IDS.filter(id=>s.plots[id].built).length);
+  const previous=s.course.tankScale??1;
+  if(previous===next)return s;
+  const plots={...s.plots};
+  for(const id of PLOT_IDS)if(plots[id].built)
+    plots[id]={...plots[id],water:Math.min(100,plots[id].water*previous/next)};
+  return {...s,plots,course:{...s.course,tankScale:next}};
 }

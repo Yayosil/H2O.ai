@@ -13,6 +13,6 @@ test('Visitas por cada décimo sin repeticiones por lluvia ni al cargar partidas
  assert.equal(visitors.length,10);
  for(const lang of ['es','en'] as const){
   for(let i=0;i<10;i++)assert.equal(exchange(lang,i).length,2);
-  for(const id of ['boots','gloves','aura','fastnav','axe','scythe','pickaxe','onda','harvest'])assert(remark(lang,id,2));
+  for(const id of ['boots','gloves','aura','axe','scythe','pickaxe','onda','harvest'])assert(remark(lang,id,2));
  }
 });

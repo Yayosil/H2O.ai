@@ -147,37 +147,33 @@ export function NewGameConfirmModal({
   );
 }
 
-interface ExitScreenOverlayProps {
+interface ExitScreenOverlayProps {language?:Language;
   onReturnToMenu: () => void;
 }
 
-export function ExitScreenOverlay({ onReturnToMenu }: ExitScreenOverlayProps) {
+export function ExitScreenOverlay({ language='es',onReturnToMenu }: ExitScreenOverlayProps) {
+  const tr=translator(language);
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#06090f] overflow-hidden">
       <div className="modal-glass max-w-lg w-full p-5 flex flex-col gap-3.5">
         <div className="flex items-center justify-between gap-2 border-b border-[#243346] pb-2">
           <span className="font-pixel-title text-[10px] sm:text-xs text-[#fca5a5]">
-            SESIÓN TERMINADA
-          </span>
+            {tr('exit.958')} </span>
           <span className="text-sm sm:text-base text-[#9fb0c7]">
-            MODO AHORRO DE RÍO
-          </span>
+            {tr('exit.959')} </span>
         </div>
 
         <div>
           <h2 className="font-pixel-title text-sm sm:text-base text-[#73eff7] leading-relaxed">
-            Desconectando servidores &ldquo;verdes&rdquo;
-          </h2>
+            {tr('exit.960')} </h2>
           <p className="text-lg sm:text-xl text-[#cbd5e1] mt-1.5 leading-snug">
-            Todos los bucles de bombeo e intervalos de monetización han sido detenidos.
-          </p>
+            {tr('exit.961')} </p>
         </div>
 
         <div className="border border-[#243346] bg-[#080d14] p-3 flex flex-col gap-1 text-base text-[#9fb0c7]">
-          <div>Río Churupitono puesto temporalmente en pausa ecológica.</div>
+          <div>{tr('exit.962')}</div>
           <div className="text-[#fcd34d]">
-            El navegador bloqueó el cierre automático de la pestaña; puedes cerrarla manualmente o volver al menú.
-          </div>
+            {tr('exit.963')} </div>
         </div>
 
         <div className="flex justify-end pt-1">
@@ -191,7 +187,7 @@ export function ExitScreenOverlay({ onReturnToMenu }: ExitScreenOverlayProps) {
             className="pixel-btn bg-[#0e7490] hover:bg-[#0891b2] text-white px-4 py-2 text-base sm:text-lg flex items-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4 shrink-0" />
-            <span>Volver al Menú Principal</span>
+            <span>{tr('exit.964')}</span>
           </button>
         </div>
       </div>

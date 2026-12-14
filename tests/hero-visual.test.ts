@@ -44,3 +44,13 @@ test('Contenedores mantienen atlas y anclaje entre vacío, parcial y lleno en to
         assert.equal(a.mirror,dir==='left');
       }
 });
+
+test('La cubeta lateral recorre las cuatro poses sin sustituir el agarre al vaciarse',()=>{
+ for(const direction of ['left','right'] as const){
+  for(const fill of [0,.45,1]){
+   const frames=[0,1,2,3].map(n=>getHeroPose(direction,true,n/8,2,fill,true));
+   assert.deepEqual(frames.map(p=>p.col),[1,2,3,0]);
+   assert(frames.every(p=>p.row===1&&p.atlas==='hero-carry-bucket'&&p.mirror===(direction==='left')&&p.fill===fill));
+  }
+ }
+});

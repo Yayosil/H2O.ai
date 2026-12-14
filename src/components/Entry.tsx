@@ -2,7 +2,7 @@ import { drawOnda } from '../game/ondaArt';
 import { startFrameLoop } from '../game/frameClock';
 import {useEffect,useRef,useState} from 'react';
 import {translator} from '../game/i18n';
-import {goals,objectives,stages,readyForLucas} from '../game/entry';
+import {goals,objectives,stageList,readyForLucas} from '../game/entry';
 import {getPlotNatureRemaining,type GameSettings,type GameState} from '../game/types';
 import './entry.css';
 
@@ -31,6 +31,7 @@ export function effect(ctx:CanvasRenderingContext2D,id:string,i:number,x:number,
  ctx.drawImage(a,(i%6)*w,Math.floor(i/6)*h,w,h,Math.round(x-w*scale/2),Math.round(y-(w===180?117:h/2)*scale),Math.round(w*scale),Math.round(h*scale));
 }
 export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;gift:Reward;scene:HTMLCanvasElement;x:number;y:number;close:()=>void;settings:GameSettings}){
+ const t=translator(settings.language);
  const ref=useRef<HTMLCanvasElement>(null);
  const [leaving,setLeaving]=useState(false);
  const done=useRef(close);done.current=close;
@@ -72,18 +73,19 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
  },[leaving])
  return <div className={'vc-reward'+(leaving?' vc-out':'')} role="dialog" aria-modal="true" aria-label={gift.title}>
   <canvas ref={ref}/>
-  <div className="vc-top"><b>VILLA CUENCA {gift.level?' · NIVEL '+gift.level:''}</b><h1>{gift.level?'¡NUEVO NIVEL!':'¡NUEVO HALLAZGO!'}</h1></div>
+  <div className="vc-top"><b>VILLA CUENCA {gift.level?t('journal.105')+gift.level:''}</b><h1>{gift.level?t('journal.106'):t('journal.107')}</h1></div>
   <div className="vc-info"><strong>{gift.title}</strong>
-  {gift.level&&<><b>HAS DESBLOQUEADO</b><div>{stages[gift.level-1].slice(1).map((s,i)=>{
+  {gift.level&&<><b>{t('journal.108')}</b><div>{stageList('es')[gift.level-1].slice(1).map((s,i)=>{
    const icon=/Pico/.test(s)?'pick':/Hacha/.test(s)?'axe':/Cubeta/.test(s)?'bucket':/Carretilla/.test(s)?'cart':/Guantes/.test(s)?'hands':/Subsidio/.test(s)?'coin':null;
-   return <span key={s} style={{animationDelay:(.25+i*.13)+'s'}}>{icon?<img alt="" src={import.meta.env.BASE_URL+'art/reboot/hud-'+icon+'.png'}/>:<i>✦</i>}{s}</span>})}</div></>}
-  </div><button onClick={()=>setLeaving(true)}>ESPACIO · Continuar</button>
+   return <span key={s} style={{animationDelay:(.25+i*.13)+'s'}}>{icon?<img alt="" src={import.meta.env.BASE_URL+'art/reboot/hud-'+icon+'.png'}/>:<i>✦</i>}{stageList(settings.language)[gift.level!-1][i+1]}</span>})}</div></>}
+  </div><button onClick={()=>setLeaving(true)}>{t('journal.109')}</button>
  </div>
 }
 export function Journal({state,settings,onLucas}:{state:GameState;settings:GameSettings;onLucas:()=>void}){
+ const t=translator(settings.language);
  const c=state.course!,n=c.level,rows=objectives(state,getPlotNatureRemaining('plot_1',state).length,settings.language);
  const [hint,setHint]=useState(0);
- const key=n+':'+rows[0]?.replace(/\d+ L más/,'L más');
+ const key=n+':'+rows[0]?.replace(/(?:Deliver )?\d+ (?:more L|L más)/,'L más');
  const last=useRef({key,row:rows[0]});
  const [cross,setCross]=useState('');
  useEffect(()=>{
@@ -94,12 +96,12 @@ export function Journal({state,settings,onLucas}:{state:GameState;settings:GameS
   const a=setTimeout(()=>{setHint(1);cue('guia',settings)},20000),b=setTimeout(()=>setHint(2),45000);
   return()=>{clearTimeout(finish);clearTimeout(a);clearTimeout(b)}
  },[key]);
- const advice=!state.mission.step2River?'Ve al extremo oeste, junto al agua.':!state.mission.step3PacoTour?'Busca a Don Paco cerca del muelle.':readyForLucas(state)?translator(settings.language)('arrival.find'):!state.plots.plot_1.built?'Pulsa cada mata de S1 para cortarla.':state.carriedWater>0?'Acércate a la base de un servidor con espacio. Reparte el sobrante.':'Ve a la bomba del río. Mantén Espacio para cargar más rápido.';
- return <section className="vc-paper"><strong>Por hacer · Nv. {n}</strong>
+ const advice=!state.mission.step2River?t('journal.111'):!state.mission.step3PacoTour?t('journal.112'):readyForLucas(state)?t('arrival.find'):!state.plots.plot_1.built?t('journal.113'):state.carriedWater>0?t('journal.114'):t('journal.115');
+ return <section className="vc-paper"><strong>{t('journal.116')} {n}</strong>
  {cross&&<div className="vc-cross">{cross}</div>}
  {rows.slice(0,cross?2:3).map((r,i)=><div key={r}>{!i&&!c.dry&&readyForLucas(state)
    ?<button className="pointer-events-auto text-left underline cursor-pointer" onClick={onLucas}>{r}</button>:r}</div>)}
- {n<10&&state.plots.plot_1.built&&<small>Entregas · {Math.floor(c.delivered)} / {goals[n-1]} L</small>}
- {hint>0&&!c.dry&&<small>{hint===1?(state.carriedWater?'Busca un depósito con espacio.':'Revisa tu siguiente destino.'):advice}</small>}
+ {n<10&&state.plots.plot_1.built&&<small>{t('journal.117')} {Math.floor(c.delivered)} / {goals[n-1]} L</small>}
+ {hint>0&&!c.dry&&<small>{hint===1?(state.carriedWater?t('journal.118'):t('journal.119')):advice}</small>}
  </section>
 }

@@ -1,3 +1,4 @@
+import {translator as localize, type Language as Locale} from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
 import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
@@ -8,6 +9,7 @@ import { ARRIVAL_FEET, ARRIVAL_X, canContinuePilotArrival, drawArrivalHero, load
 import { retroAudio } from '../game/audio';
 
 interface TownEntranceSceneProps {
+  language?:Locale;
   onEnterMainMap: () => void;
   alreadyArrived?: boolean;
 }
@@ -17,20 +19,22 @@ type ScenePhase = 'bus_travel' | 'disembark' | 'dialogue' | 'walkable';
 const BUS_STOP_SEC = 6.0;
 const DISEMBARK_END_SEC = 7.3;
 
-const ENTRANCE_LINES: ReadonlyArray<{ text: string; durationSec: number }> = [
+const makeEntranceLines=(tr:ReturnType<typeof localize>): ReadonlyArray<{ text: string; durationSec: number }> => [
   {
-    text: '¡Qué viaje! El asiento vibraba tanto que casi entreno una IA con mis riñones.',
+    text: tr('arrival.71'),
     durationSec: 3.9,
   },
   {
-    text: 'Cien dólares en el pasaje y el equipaje. Ni un centavo. Menos mal que llevo el traje de empresario.',
+    text: tr('arrival.72'),
     durationSec: 6.2,
   },
   {
-    text: '¿Dónde está ese río solo y desprotegido?',
+    text: tr('arrival.73'),
     durationSec: 3.3,
   },
 ];
+const scripts={es:makeEntranceLines(localize('es')),en:makeEntranceLines(localize('en'))};
+
 
 const entranceArt = new ConceptArt();
 
@@ -198,7 +202,9 @@ function drawRuralBus(
   drawWheel(x + 71, y + 32);
 }
 
-export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: TownEntranceSceneProps) {
+export function TownEntranceScene({ language='es', onEnterMainMap, alreadyArrived=false }: TownEntranceSceneProps) {
+  const tr=localize(language);
+  const ENTRANCE_LINES=scripts[language];
   const pilotAssets=alreadyArrived?loadComicPilotAssets():null;
   const continued=!!pilotAssets&&canContinuePilotArrival(pilotAssets);
   const minY=continued?151:114,maxY=continued?153:144,maxX=continued?ARRIVAL_X:258;
@@ -663,10 +669,10 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
 
   const activeLine = ENTRANCE_LINES[lineIdx];
   if (cinematicDialoguePilot) return (
-    <CinematicFrame chapter={7} title="Villa Cuenca · Llegada" speaker={phase==='walkable'?'CONTROL':'PROTAGONISTA'}
+    <CinematicFrame language={language} chapter={7} title={tr('arrival.78')} speaker={phase==='walkable'?tr('arrival.79'):tr('arrival.80')}
       tone={phase==='walkable'?'narrator':'villain'}
-      text={phase==='walkable'?'Camina hacia la izquierda por el sendero.':phase==='dialogue'&&activeLine?activeLine.text:''}
-      onNext={phase==='dialogue'&&activeLine?advanceDialogue:undefined} nextLabel="Continuar diálogo" walking={phase==='walkable'}>
+      text={phase==='walkable'?tr('arrival.81'):phase==='dialogue'&&activeLine?activeLine.text:''}
+      onNext={phase==='dialogue'&&activeLine?advanceDialogue:undefined} nextLabel={tr('arrival.82')} walking={phase==='walkable'}>
       <canvas ref={canvasRef} width={320*(continued&&cinematicDetail?CINEMATIC_PIXEL_SCALE:1)}
         height={180*(continued&&cinematicDetail?CINEMATIC_PIXEL_SCALE:1)} onClick={handleCanvasClick}
         className={phase==='dialogue'||phase==='walkable'?'cursor-pointer':''} style={{imageRendering:visualPolish&&continued&&cinematicDetail?'auto':'pixelated'}}/>
@@ -677,7 +683,7 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
     <div
       className="fixed inset-0 z-40 bg-[#0d1117] select-none overflow-hidden flex items-center justify-center"
       role="region"
-      aria-label="Llegada en autobús a Villa Cuenca"
+      aria-label={tr('arrival.83')}
     >
       <div className="relative" style={continued?{width:"min(100vw, 177.777vh)",height:"min(100vh, 56.25vw)"}:{width:"100%",height:"100%"}}>
       <canvas
@@ -708,8 +714,7 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
         >
           <div className="relative bg-[#fffdf5] text-[#0f172a] border-2 border-[#090c10] shadow-[4px_4px_0_#090c10] px-3.5 py-2.5">
             <span className="font-pixel-title inline-block text-[8px] px-1.5 py-0.5 mb-1 border border-[#090c10] bg-[#065f46] text-[#a7f070]">
-              PROTAGONISTA
-            </span>
+              {tr('arrival.86')} </span>
             <p className="text-lg sm:text-xl leading-snug font-bold text-[#0f172a]">
               “{activeLine.text}”
             </p>
@@ -732,8 +737,7 @@ export function TownEntranceScene({ onEnterMainMap, alreadyArrived=false }: Town
             ←
           </span>
           <span className="text-base sm:text-lg text-[#e6edf3]">
-            Camina hacia la izquierda por el sendero (A / ← / Clic)
-          </span>
+            {tr('arrival.87')} </span>
         </div>
       )}
       </div>

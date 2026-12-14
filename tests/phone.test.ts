@@ -35,3 +35,13 @@ test('Un primer fotograma anterior al reloj de montaje no crea falsas campañas'
  assert.deepEqual(corporateTick(s,-.01),{});
  assert.equal(queueCalls(s,{...s,corporateCooldowns:corporateTick(s,0)}),s.course);
 });
+test('Avisos únicos de Lucas: calor, plan al 20%, llegada con fondos incluso si vuelve la lluvia',()=>{
+ let s=at(1);
+ const tick=()=>{s.course=queueCalls(s,s)!;const calls=s.course.phone;s.course.phone=[];return calls};
+ s.heat=74.9;assert.equal(tick(),undefined);s.heat=75;assert.deepEqual(tick(),['meltdown']);assert.deepEqual(tick(),[]);
+ s.course.level=10;s.money=100000;s.riverWaterPct=20.1;assert.deepEqual(tick(),[]);
+ s.riverWaterPct=20;assert.deepEqual(tick(),['escape']);s.riverWaterPct=24;tick();s.riverWaterPct=19;assert.deepEqual(tick(),[]);
+ s.course.dry=true;s.money=99999;assert.deepEqual(tick(),[]);s.money=100000;assert.deepEqual(tick(),['arrival']);
+ s=JSON.parse(JSON.stringify(s));assert.deepEqual(tick(),[]);
+ for(const catalog of [es,en])assert(!/helic/i.test(catalog['phone.final']));
+});

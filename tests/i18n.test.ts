@@ -32,3 +32,18 @@ test('old and invalid settings migrate, new preferences persist independently of
   assert.equal(loadGameSettings().language,'en');
  }finally{if(old===undefined)delete (globalThis as any).localStorage;else globalThis.localStorage=old}
 });
+
+import {headlines} from '../src/game/locales/news.en';
+import {NEWS_BULLETINS} from '../src/game/newsBulletins';
+import {course,objectives,stageList} from '../src/game/entry';
+import {createInitialState,equipment} from '../src/game/types';
+test('English covers the active catalog, editorial IDs, tutorial and upgrades',()=>{
+ assert.deepEqual(Object.keys(es).sort(),Object.keys(en).sort());
+ for(const b of NEWS_BULLETINS)assert(headlines[b.id],b.id);
+ const s={...createInitialState(),course:course()};
+ s.mission.step2River=false;
+ assert.deepEqual(objectives(s,2,'en'),['Find the river']);
+ assert.equal(stageList('en')[9][0],'Corporate visionary');
+ assert.deepEqual(equipment.es.map(u=>u.id),equipment.en.map(u=>u.id));
+ assert(!equipment.en.some(u=>u.name.includes('GPS')));
+});

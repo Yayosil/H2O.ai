@@ -22,7 +22,7 @@ export function getHeroPose(direction:HeroDirection,walking:boolean,time:number,
   }
   if(fill>0||(harvest>=2&&showTool)){
     return {atlas:'hero-carry-'+(harvest<=2?'bucket':harvest===3?'double':'cart'),row:side?1:direction==='front'?0:2,
-      col:walking?1+Math.floor(time*7)%3:0,mirror,kind:'water',empty:fill<=.001,equipment:harvest,fill};
+      col:walking?(side&&harvest===2?[1,2,3,0][Math.floor(time*8)%4]:1+Math.floor(time*7)%3):0,mirror,kind:'water',empty:fill<=.001,equipment:harvest,fill};
   }
   return {atlas:'hero-motion',row:side?1:direction==='front'?0:2,col:walking?1+Math.floor(time*8)%3:0,mirror,kind:'motion'};
 }

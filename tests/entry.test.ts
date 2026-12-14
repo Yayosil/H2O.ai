@@ -48,9 +48,9 @@ test('Los stickers no fabrican ingresos y no hay producción de un depósito sec
  s.plots.plot_1.water=60;assert(computeDerivedStats(s).effectiveMoneyPerSec>0);
 });
 test('Salida requiere hito hídrico y fondos, se cobra una sola vez incluso si llueve',()=>{
- const s={...createInitialState(),course:course(),money:215000};
- assert.equal(flight(s),s);s.course.dry=true;s.money=209999;assert.equal(flight(s),s);
- s.money=215000;const result=flight(s);assert(result.course?.finished);assert.equal(result.money,5000);
+ const s={...createInitialState(),course:course(),money:105000};
+ assert.equal(flight(s),s);s.course.dry=true;s.money=99999;assert.equal(flight(s),s);
+ s.money=105000;const result=flight(s);assert(result.course?.finished);assert.equal(result.money,5000);
  assert.equal(flight(result),result);
 });
 test('Lucas solo acepta un lote habilitado, despejado y sin construir',()=>{
