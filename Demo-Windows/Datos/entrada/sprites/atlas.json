@@ -1,0 +1,145 @@
+{
+  "baile": {
+    "w": 180,
+    "h": 150,
+    "count": 24,
+    "ms": 85,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "hallazgo": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "saludo": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "destellos": {
+    "w": 150,
+    "h": 150,
+    "count": 18,
+    "ms": 65,
+    "columns": 6,
+    "anchor": [
+      75,
+      75
+    ]
+  },
+  "guia": {
+    "w": 32,
+    "h": 32,
+    "count": 12,
+    "ms": 85,
+    "columns": 6,
+    "anchor": [
+      16,
+      16
+    ]
+  },
+  "tachado": {
+    "w": 232,
+    "h": 24,
+    "count": 12,
+    "ms": 45,
+    "columns": 6,
+    "anchor": [
+      116,
+      12
+    ]
+  },
+  "obra": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 85,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "mejora": {
+    "w": 64,
+    "h": 64,
+    "count": 12,
+    "ms": 60,
+    "columns": 6,
+    "anchor": [
+      32,
+      32
+    ]
+  },
+  "pico": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "hacha": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "machete": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "cubeta": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  },
+  "carretilla": {
+    "w": 180,
+    "h": 150,
+    "count": 12,
+    "ms": 100,
+    "columns": 6,
+    "anchor": [
+      90,
+      117
+    ]
+  }
+}

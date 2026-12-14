@@ -1,0 +1,13 @@
+H2O.AI · VILLA CUENCA — DEMO DE ESCRITORIO
+Windows 10/11 x64
+
+Abre H2O.exe con doble clic. Mantén WebView2Loader.dll, Datos y Licencias junto al ejecutable.
+Para compartir el juego, comprime la carpeta Demo-Windows completa. Extrae todo antes de jugar.
+
+No necesitas Node, Git, una consola ni abrir un navegador. Si falta el motor de ventana,
+instala Microsoft Edge WebView2 Runtime Evergreen x64 desde Microsoft:
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+WASD, flechas o clic para moverte. Espacio avanza los diálogos. Esc abre las opciones.
+Tu partida se guarda en el perfil de Windows (%LOCALAPPDATA%\H2O.AI-VillaCuenca-Demo).
+Es independiente de la versión para navegador. Cierra el juego antes de actualizar.
