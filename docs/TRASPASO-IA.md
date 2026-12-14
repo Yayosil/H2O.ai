@@ -1,5 +1,7 @@
 # H2O.AI — Traspaso obligatorio de dirección y desarrollo
 
+**14 diciembre · Animaciones del operador en main (base 426fafb). Demo Windows sin cambios.** La marcha del protagonista se compone en render/gait.ts y render/heroCell.ts con los atlas aprobados. La fase se calcula por distancia y los dos apoyos gobiernan el sonido. Mantener el agarre, la lámina de agua y Onda en el mismo sistema de coordenadas. No sustituir la demo.
+
 **14 diciembre · Juego en main, base 75952a6. La demo queda congelada por orden expresa posterior.** No recompilar ni sustituir Demo-Windows sin nueva indicación. Para probar esta revisión usar npm.cmd run dev. En la edición activa: cubeta lateral con agarre y agua solidarios, aura dorada aprobada por PNG solo al recoger, marcha de Paco ×1,2 sin acortar diálogos. GPS retirado con devolución de $1.400 en guardados que lo tenían. Lucas avisa al 75 % de calor; al 100 % ese servidor deja de facturar. Comentario de S6, llamada de nivel 10 sin adelantar la fuga, plan al 20 % del río y aviso de entrega al poder pagar $100.000 con el hito de sequía cumplido, incluso si vuelve a llover. Sin aparición por nivel ni subsidio. Ver [balance](balance/entrada/revision-2026-12-14.md) y [localización](LOCALIZACION.md).
 
 Las instrucciones de recompilar la demo que siguen son históricas. El corte de trabajo activo es el código de main. No usar la demo como referencia del balance ni de la traducción nuevos.

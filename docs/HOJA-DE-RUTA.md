@@ -1,5 +1,7 @@
 # H2O.AI — Hoja de ruta activa
 
+**14 diciembre · Animaciones del operador en main (base 426fafb). Demo Windows sin cambios.** Integrada la secuencia aprobada de ocho fases y la sincronización de pasos. Próxima revisión jugable en PC: giro, parada y reanudación con ambas cubetas y carretilla. Queda pendiente la prueba de ritmo en S7–S10 y lectura en inglés.
+
 **14 diciembre · Juego en main, base 75952a6. La demo queda congelada por orden expresa posterior.** No recompilar ni sustituir Demo-Windows sin nueva indicación. Para probar esta revisión usar npm.cmd run dev. En la edición activa: cubeta lateral con agarre y agua solidarios, aura dorada aprobada por PNG solo al recoger, marcha de Paco ×1,2 sin acortar diálogos. GPS retirado con devolución de $1.400 en guardados que lo tenían. Lucas avisa al 75 % de calor; al 100 % ese servidor deja de facturar. Comentario de S6, llamada de nivel 10 sin adelantar la fuga, plan al 20 % del río y aviso de entrega al poder pagar $100.000 con el hito de sequía cumplido, incluso si vuelve a llover. Sin aparición por nivel ni subsidio. Ver [balance](balance/entrada/revision-2026-12-14.md) y [localización](LOCALIZACION.md).
 
 Siguiente: revisar en PC la cadencia de S7–S10 y la lectura de la versión inglesa en una partida completa. No extrapolar la duración anterior: depósitos y PR cambian demanda y reparto. Mantener la demo distribuida en su versión actual.

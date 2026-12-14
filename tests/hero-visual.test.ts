@@ -54,3 +54,41 @@ test('La cubeta lateral recorre las cuatro poses sin sustituir el agarre al vaci
   }
  }
 });
+
+import {crossesFootfall,gaitFrame} from '../src/game/render/gait';
+test('Ocho fases continuas al cambiar de sentido, nivel y carga',()=>{
+ for(const direction of ['front','back','left','right'] as const){
+  for(const level of [1,2,3,4,5]){
+   for(const fill of [0,.4,1]){
+    const poses=Array.from({length:8},(_,i)=>getHeroPose(direction,true,i/16,level,fill,true));
+    assert.deepEqual(poses.map(p=>p.phase),[0,1,2,3,4,5,6,7]);
+    assert(poses.every(p=>p.col>=0&&p.col<4&&p.mirror===(direction==='left')));
+    assert.deepEqual(getHeroPose(direction,true,.5,level,fill,true),poses[0]);
+    assert.equal(getHeroPose(direction,false,.3,level,fill,true).phase,undefined);
+   }
+  }
+ }
+});
+test('Los dos apoyos de cada ciclo disparan los mismos pasos a 30 y 60 FPS',()=>{
+ for(const fps of [30,60]){
+  let steps=0;
+  for(let i=1;i<=fps;i++){
+   if(crossesFootfall((i-1)/fps,i/fps)){
+    steps++;assert([0,4].includes(gaitFrame(i/fps).phase));
+   }
+  }
+  assert.equal(steps,4);
+ }
+ assert(!crossesFootfall(.35,.35));
+});
+test('Golpe, recogida y descarga interrumpen la marcha sin heredar el vaivén',()=>{
+ for(const action of ['scoop','pour'] as const){
+  const p=getHeroPose('left',true,.3,4,.5,true,undefined,action,.125);
+  assert.equal(p.actionTime,.5);assert.equal(p.phase,undefined);
+  assert.equal(p.col,action==='pour'?3:0);
+ }
+ for(const kind of ['tall_grass','rock','tree'] as const){
+  const poses=[0,.09,.19,.31].map(life=>getHeroPose('front',true,.3,2,0,true,{kind,life,level:1}));
+  assert.deepEqual(poses.map(p=>p.col),[0,1,2,3]);assert(poses.every(p=>p.phase===undefined));
+ }
+});

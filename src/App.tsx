@@ -1,3 +1,4 @@
+import {crossesFootfall} from './game/render/gait';
 import {Finale} from './components/Finale';
 import {exchange,remark,visitors,visitProgress} from './game/visits';
 import {Phone} from './components/Phone';
@@ -1477,10 +1478,11 @@ export default function App() {
     const renderGate = new FrameGate();
     let lastDraw = 0;
     let lastTime = performance.now();
-    let stride=0;
-    function footsteps(distance:number,grass=false){
-      stride+=distance;
-      if(stride>=25){retroAudio.footstep(grass);stride%=25}
+    function walk(distance:number,grass=false){
+      const avatar=avatarRef.current;
+      const previous=avatar.walkTime;
+      avatar.walkTime+=distance/94;
+      if(crossesFootfall(previous,avatar.walkTime))retroAudio.footstep(grass);
     }
     let uiSyncAccum = 0;
     let devFrameMs = 1000/60;
@@ -1685,7 +1687,7 @@ export default function App() {
               if(gap>.1){
                 const travel=Math.min(gap,94*dt);
                 av.x+=dx/gap*travel;av.y+=dy/gap*travel;
-                av.walkTime+=travel/94;av.walking=true;footsteps(travel);
+                av.walking=true;walk(travel);
               }
             }
             tour.speechText = step.text;
@@ -1743,7 +1745,7 @@ export default function App() {
                   av.x+=dxHero/gap*travel;av.y+=dyHero/gap*travel;
                   av.visualFacing=directionFromDelta(dxHero,dyHero,av.visualFacing??av.facing);
                   if(Math.abs(dxHero)>.3)av.facing=dxHero>0?'right':'left';
-                  av.walkTime+=travel/94;footsteps(travel);
+                  walk(travel);
                 }
               } else {
                 av.walking = false;
@@ -1875,7 +1877,7 @@ export default function App() {
         if (mx < 0) av.facing = 'left';
         if (mx > 0) av.facing = 'right';
         av.walking = moved > 0.001;
-        if (av.walking) {av.walkTime += moved / 94;footsteps(moved,inTallGrass)}
+        if (av.walking) walk(moved,inTallGrass);
       } else if (av.targetX !== null && av.targetY !== null) {
         const dx = av.targetX - av.x;
         const dy = av.targetY - av.y;
@@ -1904,7 +1906,7 @@ export default function App() {
             if (av.x - prevX < -0.01) av.facing = 'left';
             if (av.x - prevX > 0.01) av.facing = 'right';
             av.walking = moved > 0.001;
-            if (av.walking) {av.walkTime += moved / 94;footsteps(moved,inTallGrass)}
+            if (av.walking) walk(moved,inTallGrass);
           }
         }
       } else {

@@ -4764,7 +4764,7 @@ export class PixelSceneRenderer {
     if(tool)direction=directionFromDelta(tool.x-avatar.x,tool.y-avatar.y,direction);
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
     const pet=this.pet;
-    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
+    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind,water?.life);
     if(manualPumping&&u.aura&&!pet&&!tool)rechargeAura(ctx,avatar.x,avatar.y,this.blinkTimer,u.aura);
     const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined,u);
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
