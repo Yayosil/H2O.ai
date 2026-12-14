@@ -1,3 +1,4 @@
+import {visitors} from './visits';
 import { limits } from './entry';
 import { extractionPressure, easeExtraction, pumpStrokeDuration, PUMP_STROKE_SECONDS } from './extractionVisual';
 import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
@@ -2015,17 +2016,7 @@ export class PixelSceneRenderer {
       ctx.fillRect(256 - (sy % 5), sy + 6, 2, 2);
     }
     }
-    // Closed wooden barrier blocking any return up the trail
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(236, 8, 4, 10);
-    ctx.fillRect(266, 8, 4, 10);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(236, 10, 34, 3);
-    ctx.fillRect(236, 14, 34, 2);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(251, 11, 4, 4);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(252, 12, 2, 2);
+    this.conceptArt.entrance(ctx);
 
     // Poblado "Villa Cuenca" Cobblestone Plaza & Connecting Street (SE)
     if (!landscapeReady) {
@@ -3300,26 +3291,24 @@ export class PixelSceneRenderer {
     const u = state.upgrades;
     const hLvl = Math.max(1, u.harvest || 1);
 
-    const intake=riverBounds(260,stats.riverHealthPct/100);
-    const intakeX=Math.floor((intake.left+intake.right)/2);
-    this.drawPipeSegment(ctx,intakeX,260,u.pipe?204:190,260,
-      stats.riverHealthPct>2&&(manualPumping||this.pumpFlash>0||u.pipe>0), '#22d3ee','#73eff7',Math.floor(this.blinkTimer*12));
+    const intake=riverBounds(268,stats.riverHealthPct/100);
+    const ix=Math.round(intake.left+(intake.right-intake.left)*.78);
+    ctx.save();ctx.lineJoin='round';
+    for(const [width,color,offset] of [[6,'#422c24',0],[4,'#b56632',0],[1,'#f6bd69',-1]] as const){
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(u.pipe?204:180,256+offset);
+      ctx.lineTo(ix+15,256+offset);ctx.quadraticCurveTo(ix,256+offset,ix,265);ctx.lineTo(ix,268);ctx.stroke();
+    }
+    ctx.fillStyle='#473930';ctx.fillRect(ix-4,265,8,6);
+    ctx.fillStyle='#d5944f';ctx.fillRect(ix-4,265,8,1);
+    for(let k=-3;k<=3;k+=2)ctx.fillRect(ix+k,267,1,3);
+    if(stats.riverHealthPct>0){
+      ctx.fillStyle='#168ba580';ctx.fillRect(ix-4,268,8,3);
+      ctx.strokeStyle='#b8fff2';ctx.lineWidth=.6;ctx.beginPath();
+      ctx.ellipse(ix,270,6+Math.sin(this.blinkTimer*(manualPumping?9:3)),2,0,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
     if (u.pipe === 0 && this.conceptArt.manualPump(ctx, stats.riverHealthPct / 100, hLvl, this.pumpFlash, this.pumpStrokeDuration)) {
-      // Visual feedback only; keep the existing manual collection mechanics.
-      const wet = stats.riverHealthPct > 2;
-      if (this.pumpFlash > 0) {
-        const phase = Math.min(2, Math.floor((1-this.pumpFlash/this.pumpStrokeDuration)*3));
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(173, 265 + phase, 1, 2);
-        ctx.fillRect(171, 268, 3, 1);
-      }
-      for (let i = 1; i < Math.min(hLvl, 3); i++) {
-        const x = 207 + (i-1)*5;
-        ctx.fillStyle = '#594131';ctx.fillRect(x,263,4,5);
-        ctx.fillStyle = wet ? '#65b7bb' : '#6a5740';ctx.fillRect(x+1,263,2,1);
-      }
-      if(hLvl>=4){ctx.fillStyle='#788b8d';ctx.fillRect(211,253,3,8);}
-      if(hLvl>=5){ctx.fillStyle='#d4ab65';ctx.fillRect(211,253,3,1);}
+      if(this.pumpFlash>0&&stats.riverHealthPct>0){ctx.fillStyle='#80ece7';ctx.fillRect(207,257,3,1);}
     } else if (u.pipe === 0) {
       ctx.fillStyle = '#7a444a';
       ctx.fillRect(162, 256, 16, 12);
@@ -3567,7 +3556,7 @@ export class PixelSceneRenderer {
           }
         }
         const bob = Math.round(Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5);
-        const labelY = st.y - 32 + bob;
+        const labelY = st.y - (st.id==='pump'?46:32) + bob;
         const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
         const text = urgent ? `${st.shortLabel} !` : st.label;
         const textW = text.length * 5 + 6;
@@ -4242,6 +4231,9 @@ export class PixelSceneRenderer {
     ctx.restore();
   }
 
+  visitAge=0;
+  visitReady=false;
+  private visitClock=0;
   private renderEntitiesAndEffectsLayer(
     ctx: CanvasRenderingContext2D,
     state: GameState,
@@ -4371,7 +4363,17 @@ export class PixelSceneRenderer {
     }
 
     // NPCs (with custom blacksmith hammering, baker hat, greengrocer apron, farmer hat)
-    for (const npc of NPCS) {
+    const count=state.course?.visited??0;
+    const guest=(state.course?.due??0)>count?visitors[count]:undefined;
+    this.visitAge=guest?this.visitAge+Math.max(0,Math.min(.08,this.blinkTimer-this.visitClock)):0;
+    this.visitClock=this.blinkTimer;
+    this.visitReady=this.visitAge>=1.45;
+    for (const resident of NPCS) {
+      const coming=guest===resident.id;
+      const step=Math.min(1,this.visitAge/1.45);
+      const npc=coming?{...resident,x:avatar.x+(avatar.x>740?-1:1)*(25+78*(1-step)),
+        y:avatar.y+3+Math.sin(step*10*Math.PI)*1.5}:resident;
+
       if (npc.id === 'paco' && (this.pacoTrip.phase !== 'idle' || pacoTour?.active)) {
         continue; // Rendered dynamically via renderPacoBoatAndNet or guided tour
       }
@@ -4380,7 +4382,7 @@ export class PixelSceneRenderer {
       const ny = Math.round(npc.y - 10 + bobIdle);
       const illustratedNpc = npc.id === 'paco'
         ? this.conceptArt.paco(ctx, npc.x, npc.y + 1, 'left', nearbyNpc?.id === 'paco' ? 'talk' : 'idle', this.blinkTimer)
-        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, nearbyNpc?.id === npc.id, avatar.x, riverPct);
+        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, coming||nearbyNpc?.id === npc.id, avatar.x, riverPct);
       if (illustratedNpc && npc.id === 'bruno') {
         const ax = Math.round(npc.x - 15);
         const ay = Math.round(npc.y - 4);
@@ -4755,7 +4757,7 @@ export class PixelSceneRenderer {
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
     const pet=this.pet;
     const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind);
-    const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined);
+    const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined,u);
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
     const bakedWater=drawnPose&&pose.kind==='water';
     const bakedTool=drawnPose&&pose.kind==='tool';

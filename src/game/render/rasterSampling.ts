@@ -7,7 +7,7 @@ import type { ScaleMode } from '../types';
 export function resolveVisualPolish(search: string): boolean {
   return new URLSearchParams(search).get('visual') !== 'nitido';
 }
-export const visualPolish = typeof window !== 'undefined' && resolveVisualPolish(window.location.search);
+export const visualPolish = import.meta.env?.MODE==='demo'||typeof window !== 'undefined' && resolveVisualPolish(window.location.search);
 
 export function resolveRasterViewport(cssW: number, cssH: number, dpr: number, targetHeight: number,
   recommended: boolean, mode: ScaleMode, enabled = true) {

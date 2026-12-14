@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, Volume2 } from 'lucide-react';
 
-export const cinematicDialoguePilot = typeof window === 'undefined' ||
+export const cinematicDialoguePilot = import.meta.env?.MODE==='demo'||typeof window === 'undefined' ||
   new URLSearchParams(window.location.search).get('dialogos') !== 'clasico';
 
 interface CinematicFrameProps {

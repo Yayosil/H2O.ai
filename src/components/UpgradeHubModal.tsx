@@ -1,3 +1,4 @@
+import {OperatorKit} from './OperatorKit';
 import { corporateAction, corporateRemaining, cooldownLabel } from '../game/progressionBalance';
 import { Offer } from './Onda';
 import { translator, type Language } from '../game/i18n';
@@ -259,7 +260,7 @@ export function UpgradeHubModal({
         maxed={maxed}
         affordable={affordable}
         onAction={() => onBuyUpgrade(id)}
-        art={['scythe','pickaxe','axe'].includes(id) ? 'hero-tools-front' : undefined}
+        art={['boots','aura','gloves','fastnav'].includes(id)?'gear-'+id:['scythe','pickaxe','axe'].includes(id) ? 'hero-tools-front' : undefined}
         artGrid={['scythe','pickaxe','axe'].includes(id) ? [4, 3, 2, ['scythe','pickaxe','axe'].indexOf(id)] : undefined}
         hotkey={hotkey}
       />
@@ -533,14 +534,14 @@ export function UpgradeHubModal({
                 )}
 
                 <div className="relative p-2 border border-[#22d3ee]/45 bg-[#070c14]">
-                  {activePlot ? (
+                  {context.mode==='operator'?<OperatorKit state={gameState}/>:activePlot ? (
                     <figure className="plot-plate">
                       <img src={import.meta.env.BASE_URL + 'art/reboot/' + serverSpriteName(activePlot.hardwareLevel) + '.png'}
                         alt={activePlot.built ? 'Instalación actual' : 'Caseta prevista tras la construcción'} />
                       <figcaption>{activePlot.built ? 'Instalación en servicio' : 'Proyecto de obra'}</figcaption>
                     </figure>
                   ) : context.mode === 'extraction' ? <figure className="plot-plate">
-                    <img src={import.meta.env.BASE_URL+'art/reboot/'+(gameState.upgrades.pipe?'extraction-automatic':'extraction-manual')+'.png'} alt={t('arrival.extractionArt')} />
+                    <img src={import.meta.env.BASE_URL+'art/reboot/'+(gameState.upgrades.pipe?'extraction-automatic':'gear-pump')+'.png'} alt={t('arrival.extractionArt')} />
                     <figcaption>{t('arrival.extractionArt')}</figcaption>
                   </figure> : context.mode === 'corporate' ? <figure className="plot-plate">
                     <img src={import.meta.env.BASE_URL+'art/reboot/corporate-vault.png'} alt={t('arrival.corporateArt')} />

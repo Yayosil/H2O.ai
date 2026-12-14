@@ -1,0 +1,17 @@
+.flight{position:fixed;inset:0;z-index:150;background:#060812;display:grid;place-items:center;color:#fff3cf;overflow:hidden}
+.flight-frame{position:relative;width:min(100vw,177.7vh);aspect-ratio:1672/941;animation:fly 14s ease-out both}
+.flight img{width:100%;height:100%}
+.flight-frame b,.flight-frame i{position:absolute;display:block;pointer-events:none}
+.flight-frame b{background:#ffce50;width:3px;height:4px;box-shadow:0 0 8px orange;animation:ember 1.8s linear infinite}
+.blades{width:37%;height:1.1%;left:19%;top:6%;background:linear-gradient(90deg,#ffdc74,transparent 44%,transparent 56%,#ffe192);animation:rotor .17s linear infinite alternate}
+.blast{inset:7% 0 28% 52%;background:radial-gradient(ellipse,#ffe37c99,transparent 64%);mix-blend-mode:screen;animation:flare .77s ease infinite alternate}
+.flight button{font:bold 18px 'Chakra Petch';color:#ffe4a1;background:#0b1b2aed;padding:9px 20px;border:1px solid #f6ba60;cursor:pointer}
+.skip-flight{position:absolute;bottom:4%;right:3%}
+.flight-end{position:absolute;background:#071320dd;inset:0;display:grid;place-content:center;gap:18px;text-align:center;padding:24px}
+.flight-end h1{font:clamp(18px,3vw,44px) 'Press Start 2P';color:#ffcb71}
+.flight-end button{justify-self:center}
+@keyframes fly{0%{transform-origin:37% 20%;transform:scale(2.3);opacity:0}9%{opacity:1}45%{transform-origin:45% 35%;transform:scale(1.36)}70%{transform-origin:78% 50%;transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes rotor{from{transform:rotate(-9deg) scaleX(.2)}to{transform:rotate(-4deg) scaleX(1)}}
+@keyframes ember{to{transform:translate(-4vw,-19vh);opacity:0}}
+@keyframes flare{from{opacity:.05}to{opacity:.85}}
+@media(prefers-reduced-motion:reduce){.flight-frame,.flight-frame *{animation:none!important}}

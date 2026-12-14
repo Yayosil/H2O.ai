@@ -837,12 +837,12 @@ export class ConceptArt {
     ctx.restore();return true;
   }
 
-  heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose,ondaTime?:number):boolean {
+  heroPose(ctx:CanvasRenderingContext2D,x:number,y:number,pose:HeroPose,ondaTime?:number,u?:import("../types").GameState["upgrades"]):boolean {
     const image=this.get(pose.atlas);
     if(!image||image.naturalWidth!==720||image.naturalHeight<(pose.row+1)*150)return false;
     ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
     if(pose.mirror)ctx.scale(-1,1);
-    const cell=heroCell(image,pose);
+    const cell=heroCell(image,pose,u);
     if(cell)drawRaster(ctx,cell,-30,-39,60,50);
     else drawRaster(ctx, image,pose.col*180,pose.row*150,180,150,-30,-39,60,50);
     drawCarriedWater(ctx,pose);
@@ -993,16 +993,15 @@ export class ConceptArt {
     return true;
   }
 
+  entrance(ctx:CanvasRenderingContext2D){
+    return this.draw(ctx,'gear-gate',253,48,54,47);
+  }
+
   manualPump(ctx: CanvasRenderingContext2D, health: number, level: number, stroke=0, duration=.45): boolean {
-    const h=level>=4?34:level>=2?32:30;
     const frame=manualStrokeFrame(stroke,duration);
-    const sheet=this.get('extraction-manual-motion');
-    if(sheet?.naturalWidth===1248 && sheet.naturalHeight===136){
-      const w=Math.round(156*h/136);
-      drawIsolatedRaster(ctx,sheet,frame*156,0,156,136,Math.round(190-w/2),269-h,w,h);
-      return true;
-    }
-    return this.draw(ctx, 'extraction-manual', 190, 269, 54, h);
+    ctx.save();ctx.translate(196,269);ctx.scale(1,1-.07*Math.sin(frame*Math.PI/7));
+    const ok=this.draw(ctx,'gear-pump',0,0,36,33);
+    ctx.restore();return ok;
   }
 
   private rotor(ctx: CanvasRenderingContext2D, name: string, x: number, y: number,

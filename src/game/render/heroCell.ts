@@ -2,11 +2,11 @@
 // The cached canvas isolates frame edges (the old art has stray neighbouring pixels).
 import type {HeroPose} from '../heroVisual';
 const cache=new WeakMap<HTMLImageElement,Map<string,HTMLCanvasElement>>();
-export function heroCell(image:HTMLImageElement,pose:HeroPose):HTMLCanvasElement|undefined {
+export function heroCell(image:HTMLImageElement,pose:HeroPose,u?:import("../types").GameState["upgrades"]):HTMLCanvasElement|undefined {
   if(typeof document==='undefined')return;
   let cells=cache.get(image);
   if(!cells){cells=new Map();cache.set(image,cells)}
-  const key=[pose.row,pose.col].join(':');
+  const key=[pose.row,pose.col,u?.boots,u?.aura,u?.gloves,u?.fastnav,u?.harvest].join(':');
   const found=cells.get(key);if(found)return found;
   const c=document.createElement('canvas');c.width=180;c.height=150;
   const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)return;
@@ -31,7 +31,31 @@ export function heroCell(image:HTMLImageElement,pose:HeroPose):HTMLCanvasElement
     }
     if(edge&&!central)for(const at of part)p[at*4+3]=0;
   }
-  ctx.putImageData(frame,0,0);cells.set(key,c);return c;
+  if(u){
+    // Work on the isolated frame, never on the protected source atlas.
+    const tones=[[0,0,0],[175,96,45],[210,132,53],[55,161,172],[93,112,217],[247,178,52]];
+    for(let y=66;y<118;y++)for(let x=57;x<124;x++){
+      const i=(y*180+x)*4,r=p[i],g=p[i+1],b=p[i+2];
+      if(p[i+3]<145)continue;
+      const glove=u.gloves&&y<94&&Math.abs(x-90)>7&&r>157&&g>75&&r>b*1.38;
+      const boot=u.boots&&y>104&&Math.abs(x-90)<16&&r>45&&r>g*1.2&&g>b;
+      if(glove||boot){
+        const tint=glove?[255,251,245-u.gloves*16]:tones[Math.min(5,u.boots)];
+        for(let n=0;n<3;n++)p[i+n]=tint[n]*Math.min(1,(r+g+b)/(glove?460:235));
+      }
+    }
+  }
+  ctx.putImageData(frame,0,0);
+  if(u){
+    const front=pose.atlas.endsWith('front')||pose.row===0&&(pose.atlas==='hero-motion'||pose.atlas.startsWith('hero-carry'));
+    if(u.aura&&front){
+      ctx.fillStyle='#6e4628';ctx.fillRect(95,74,8,8);
+      ctx.fillStyle=['','#7ae8cc','#3edfff','#7b9aff','#d293fc','#ffce58'][u.aura];ctx.fillRect(96,75,6,6);
+      ctx.fillStyle='white';ctx.fillRect(98,77,2,2);
+    }
+    if(u.fastnav&&front){ctx.fillStyle='#f9b954';ctx.fillRect(80,73,7,7);ctx.fillStyle='#982a35';ctx.fillRect(83,74,2,5)}
+    if(u.harvest===5&&pose.atlas==='hero-carry-cart'&&pose.row===0){ctx.fillStyle='#e2bc65';ctx.fillRect(80,100,20,2)}
+  }cells.set(key,c);return c;
 }
 
 

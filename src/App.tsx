@@ -1,3 +1,5 @@
+import {Finale} from './components/Finale';
+import {exchange,remark,visitors,visitProgress} from './game/visits';
 import {Phone} from './components/Phone';
 import {queueCalls,isSolis,type Topic} from './game/phone';
 import { translator } from './game/i18n';
@@ -613,7 +615,7 @@ function detectNearbyNpc(
   return best;
 }
 
-const conceptualHudEnabled = typeof window === "undefined" || new URLSearchParams(window.location.search).get("hud") !== "clasico";
+const conceptualHudEnabled = import.meta.env?.MODE==='demo' || typeof window === "undefined" || new URLSearchParams(window.location.search).get("hud") !== "clasico";
 const instrumentPixels: Record<string,string[]> = {
  hands:['............','...gg.ggg...','..gggbgggg..','..gggbgggg..','.ggggbggggg.','.ggggbggggg.','..gggbgggg..','..gggbgggg..','...gbbggg...','...bbb.bb...','............','............'],
  bucket:['...bbbbbb...','..b......b..','..bbbbbbbb..','..bwwccccb..','..bwwccccb..','...bccccb...','...bacccb...','...bacccb...','....bbbb....','............','............','............'],
@@ -663,6 +665,8 @@ export default function App() {
   const burst=useRef<{id:string,x:number,y:number,start:number}|null>(null);
   useEffect(()=>{warmEntry()},[]);
   const [contract,setContract]=useState<{id:PlotId,page:number}|null>(null);
+  const [visit,setVisit]=useState<0|1|null>(null);
+  const comments=useRef<string[]>([]);
   const [call,setCall]=useState<Topic|null>(null);
   const dismissCall=()=>{
     const cur=stateRef.current;
@@ -681,7 +685,7 @@ export default function App() {
     avatarRef.current.targetY=lucas.y;
   },[lucas]);
   const simulationPaused = useRef(false);
-  simulationPaused.current = !!call || !!contract || showOptionsModal || showResetModal || !!reward || !!gameState.course?.finished;
+  simulationPaused.current = visit!==null || !!call || !!contract || showOptionsModal || showResetModal || !!reward || !!gameState.course?.finished;
   const [optionsTab, setOptionsTab] = useState<'audio' | 'display' | 'hud'>('audio');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
@@ -724,6 +728,7 @@ export default function App() {
     stateRef.current=updated;
     setGameState(updated);
     try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated))}catch{/* normal autosave retries */}
+    if(action==='buy')comments.current.push(remark(settingsRef.current.language,'onda',1)!);
     if(action==='equip')setHubContext(null);
   };
   const devRef = useRef<DevControls>({...DEFAULT_DEV_CONTROLS});
@@ -1179,6 +1184,8 @@ export default function App() {
         },
         lastSavedAt: Date.now(),
       };
+      const comment=remark(settingsRef.current.language,id,newLevel);
+      if(comment)comments.current.push(comment);
       updated.course=queueCalls(cur,updated);
       stateRef.current = updated;
       setGameState(updated);
@@ -1333,7 +1340,7 @@ export default function App() {
   // Keyboard controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if(activeGift.current||call)return;
+      if(activeGift.current||call||visit!==null||stateRef.current.course?.finished)return;
       if(contract){
         if(e.key==='Escape')setContract(null);
         return;
@@ -1447,7 +1454,7 @@ export default function App() {
       window.removeEventListener('blur', onBlur);
     };
   }, [
-    call,contract,handleBuyUpgrade,
+    visit,call,contract,handleBuyUpgrade,
     handleBuildPlot,
     handleUpgradePlot,
     showResetModal,
@@ -2445,6 +2452,11 @@ export default function App() {
         spawnPopup(av.x - 28, av.y - 22, '¡PASO 2 TACHADO!', '#38bdf8');
       }
 
+      if(progress){
+        const revised=visitProgress(progress,cur.riverWaterPct,Math.min(nextRiverPct,remainingRiverLiters/volume*100));
+        if(progress!==revised)missionChanged=true;
+        progress=revised;
+      }
       const story=translator(settingsRef.current.language);
       if(progress?.level===4&&cur.course?.level!==4)playerSpeechRef.current={text:story('arrival.four'),timer:6};
       if(progress&&!progress.rainSeen&&nextWeather.kind==='rain'&&!playerSpeechRef.current&&!hubContextRef.current){
@@ -2614,6 +2626,12 @@ export default function App() {
             setSpaceHeld(false);av.targetX=null;av.targetY=null;
           }
           const waiting=nextState.course?.phone?.[0];
+          const free=!gift&&!pendingGift.current.length&&!openingContract&&!tour.active&&!hubContextRef.current&&!playerSpeechRef.current&&!visitLucas.current&&!nextState.course?.finished;
+          if(free&&!waiting&&comments.current.length)playerSpeechRef.current={text:comments.current.shift()!,timer:4.5};
+          if(free&&!waiting&&!playerSpeechRef.current&&progress&&(progress.due??0)>(progress.visited??0)&&renderer.visitReady){
+            keysRef.current={up:false,down:false,left:false,right:false,space:false};
+            setSpaceHeld(false);setVisit(0);setGameState(nextState);
+          }
           if(waiting&&!gift&&!pendingGift.current.length&&!openingContract&&!tour.active&&!hubContextRef.current&&!playerSpeechRef.current&&!visitLucas.current&&!nextState.course?.finished){
             keysRef.current={up:false,down:false,left:false,right:false,space:false};
             setSpaceHeld(false);setCall(waiting);setGameState(nextState);
@@ -2980,7 +2998,7 @@ export default function App() {
 
   const resetSessionWorld = useCallback((nextState: GameState) => {
     devRef.current={...DEFAULT_DEV_CONTROLS};setDevControls({...DEFAULT_DEV_CONTROLS});
-    visitLucas.current=false;setContract(null);setCall(null);
+    visitLucas.current=false;setContract(null);setCall(null);setVisit(null);comments.current=[];renderer.visitAge=0;
     activeGift.current=false;pendingGift.current=[];burst.current=null;setReward(null);
     stateRef.current = nextState;
     setGameState(nextState);
@@ -3057,7 +3075,7 @@ export default function App() {
     resetSessionWorld(enteredState);
     avatarRef.current = {
       x: 252,
-      y: 34,
+      y: 62,
       targetX: null,
       targetY: null,
       facing: 'left',
@@ -3220,6 +3238,14 @@ export default function App() {
 
   const early=!!gameState.course&&!gameState.plots.plot_1.built;
   const rank=gameState.course?.level??10;
+  const visitIndex=gameState.course?.visited??0;
+  const endVisit=()=>{
+    const cur=stateRef.current;
+    if(!cur.course)return;
+    const next={...cur,course:{...cur.course,visited:visitIndex+1}};
+    renderer.visitAge=0;renderer.visitReady=false;stateRef.current=next;setGameState(next);setVisit(null);
+    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(next))}catch{/* autosave retries */}
+  };
   const job=contract&&PLOT_CONFIG_MAP[contract.id];
   const firstJob=job?.index===1;
   const lines=firstJob?[t('arrival.first'),t('arrival.answer'),t('arrival.hugs'),t('arrival.end')]:
@@ -3400,9 +3426,7 @@ export default function App() {
         x={(avatarRef.current.x-renderer.camera.x)*renderer.renderScale/canvasRef.current.width}
         y={(avatarRef.current.y-renderer.camera.y)*renderer.renderScale/canvasRef.current.height}
         close={()=>{activeGift.current=false;setReward(null)}}/>}
-      {screen==='PLAYING'&&gameState.course?.finished&&<div className="vc-reward"><div className="vc-top"><b>VILLA CUENCA</b><h1>¡NIVEL COMPLETADO!</h1></div>
-        <div className="vc-info">Consumo de agua reducido a cero.<br/>La dirección se ha ido en helicóptero.</div>
-        <button onClick={handleReturnToMenu}>Volver al menú</button></div>}
+      {screen==='PLAYING'&&gameState.course?.finished&&<Finale settings={settings} exit={handleReturnToMenu}/>}
       {/* Non-blocking Floating HUD Root (PLAYING only) */}
       {screen === 'PLAYING' && (
       <div className="fixed inset-0 pointer-events-none z-10">
@@ -3592,7 +3616,7 @@ export default function App() {
 
             {/* Right: Utility Buttons */}
             <div style={rank<3?{display:"none"}:undefined} className="order-2 lg:order-3 flex items-center gap-1.5 shrink-0">
-              <a
+              {import.meta.env?.MODE!=='demo'&&<a
                 href={import.meta.env.BASE_URL + 'datacenter_h2o.html'}
                 download="datacenter_h2o.html"
                 aria-disabled={tourActive}
@@ -3605,7 +3629,7 @@ export default function App() {
                 <Download className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden xl:inline">Edición clásica</span>
                 <span className="xl:hidden">HTML</span>
-              </a>
+              </a>}
 
               <button
                 type="button"
@@ -3845,7 +3869,7 @@ export default function App() {
             </div>
           )}
           </>}
-          {gameState.onda?.equipped&&<Deck player={gameState.onda} settings={settings} act={handleOnda} onVolume={musicVolume=>updateSettings({musicVolume})}/>}
+          {!gameState.course?.finished&&gameState.onda?.equipped&&<Deck player={gameState.onda} settings={settings} act={handleOnda} onVolume={musicVolume=>updateSettings({musicVolume})}/>}
         </div>
 
         {/* 3. BOTTOM-RIGHT ANIMATED SATIRICAL & FARÁNDULA NEWS BULLETIN (Wide viewports) */}
@@ -3872,6 +3896,10 @@ export default function App() {
       </div>
       )}
 
+      {visit!==null&&visitIndex<10&&<Phone key={'visit'+visitIndex+visit} language={settings.language}
+        speaker={visit===0?visitors[visitIndex]:'hero'} site={'Villa Cuenca · '+(90-visitIndex*10)+'%'}
+        text={exchange(settings.language,visitIndex)[visit]} close={endVisit}
+        advance={()=>visit===0?setVisit(1):endVisit()} label={t('arrival.next')}/>}
       {call&&<Phone key={call} speaker={isSolis(call)?'solis':'lucas'} language={settings.language}
         text={t(`phone.${call}`)} close={dismissCall} advance={dismissCall}/>}
       {contract&&job&&<Phone key={job.id+contract.page} language={settings.language} site={job.shortLabel}

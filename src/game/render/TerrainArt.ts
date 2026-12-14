@@ -61,6 +61,16 @@ function roughPath(rects:readonly Rect[],margin=0):Path2D {
   const path=new Path2D();
   for(const [x0,y0,w0,h0] of rects){
     const x=x0-margin,y=y0-margin,w=w0+margin*2,h=h0+margin*2;
+    if(x0===176&&y0===98){
+      path.moveTo(x,y);path.lineTo(x+w,y);path.lineTo(x+w,y+h+6);
+      path.lineTo(192,166);path.bezierCurveTo(189,153,177,153,x,137);
+      path.closePath();continue;
+    }
+    if(x0===192&&y0===152){
+      path.moveTo(x,y+14);path.quadraticCurveTo(x,y,x+14,y);
+      path.lineTo(x+w,y);path.lineTo(x+w,y+h);path.lineTo(x,y+h);
+      path.closePath();continue;
+    }
     path.moveTo(x,y);
     for(let p=6;p<w;p+=6)path.lineTo(x+p,y+noise(x0+p,y0));
     path.lineTo(x+w,y);
@@ -80,7 +90,7 @@ export function resolvePolishedBank(search:string):boolean {
 }
 
 export class TerrainArt {
-  readonly polishedBank = typeof window === 'undefined' ||
+  readonly polishedBank = import.meta.env?.MODE==='demo'||typeof window === 'undefined' ||
     resolvePolishedBank(window.location.search);
 
   private atlas?:HTMLImageElement;
@@ -163,6 +173,11 @@ export class TerrainArt {
         }
       }
       c.restore();
+      for(let k=0;k<38;k++){
+        const x=186+hash(k,7)%34,y=143+hash(k,2)%13;
+        c.fillStyle=['#806042','#b6926a','#937e69','#746151'][k%4];
+        c.beginPath();c.ellipse(x,y,1+k%3,.8+k%2,0,0,Math.PI*2);c.fill();
+      }
       layers.push(layer);
     }
     this.groundLayers = layers;

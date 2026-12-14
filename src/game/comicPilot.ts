@@ -34,7 +34,7 @@ export function cinematicOptions(search:string){
   const pilot=q.get('intro')!=='clasico';
   return {pilot,canonical:pilot&&q.get('protagonista')!=='clasico',road:pilot&&q.get('llegada')!=='clasica'};
 }
-const cinematicConfig=cinematicOptions(typeof window==='undefined'?'':window.location.search);
+const cinematicConfig=cinematicOptions(import.meta.env?.MODE==='demo'||typeof window==='undefined'?'':window.location.search);
 export const cinematicPilot=cinematicConfig.pilot;
 export const cinematicDetail=cinematicConfig.canonical;
 export const CINEMATIC_PIXEL_SCALE = visualPolish ? 6 : 3;

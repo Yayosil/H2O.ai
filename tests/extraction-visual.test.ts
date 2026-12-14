@@ -8,11 +8,11 @@ test('Extracción mantiene destinos, anclajes y estado seco, sin alterar geometr
  const loader=art as unknown as {get:(name:string)=>object|undefined};
  loader.get=name=>{if(!images.has(name))images.set(name,{name,naturalWidth:120,naturalHeight:100});return images.get(name)};
  const calls:unknown[][]=[];
- const ctx={save(){},restore(){},drawImage(...a:unknown[]){calls.push(a)}} as unknown as CanvasRenderingContext2D;
+ const ctx={translate(){},scale(){},save(){},restore(){},drawImage(...a:unknown[]){calls.push(a)}} as unknown as CanvasRenderingContext2D;
  assert.ok(art.manualPump(ctx,1,1));assert.ok(art.manualPump(ctx,1,5));
  assert.ok(art.pumpStation(ctx,1));assert.ok(art.pumpStation(ctx,0));
- assert.deepEqual(calls.map(c=>(c[0] as {name:string}).name),['extraction-manual','extraction-manual','extraction-automatic','villa-pump-dry']);
- assert.deepEqual(calls.map(c=>Number(c[2])+Number(c[4])),[269,269,264,264]);
+ assert.deepEqual(calls.map(c=>(c[0] as {name:string}).name),['gear-pump','gear-pump','extraction-automatic','villa-pump-dry']);
+ assert.deepEqual(calls.map(c=>Number(c[2])+Number(c[4])),[0,0,264,264]);
  for(const name of ['manual','automatic'])assert.equal(readFileSync(new URL('../public/art/reboot/extraction-'+name+'.png',import.meta.url))[25],6);
 });
 

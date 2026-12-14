@@ -81,7 +81,7 @@ export function MainMenuOverlay({
           </section>:<section className="h2o-menu-save"><h2>{t('menu.noSave')}</h2><p>{t('menu.noSave.desc')}</p></section>}
         </aside>
       </main>
-      <footer className="h2o-menu-footer relative"><span>{t('menu.footer')}</span><span>{t('menu.future')}</span></footer>
+      <footer className="h2o-menu-footer relative"><span>{import.meta.env?.MODE==='demo'?'VILLA CUENCA · DEMO':t('menu.footer')}</span><span>{t('menu.future')}</span></footer>
     </div>
   );
 }
