@@ -32,7 +32,7 @@ const exchanges={
  ['Ready for your holiday?','Almost. Just drying everything out before I leave.'],
  ['So what are you planting in the riverbed?','A seed of doubt, Mateo. Are you sure there was a river here?']
  ]};
-export const exchange=(language:Language,index:number)=>exchanges[language][index];
+export const exchange=(language:Language,index:number,raining=false)=>(raining?rainyExchanges:exchanges)[language][index];
 const remarks:Record<string,[string,string]>={
  boots:['¡Más rápido! Qué suerte que el río no lleva zapatos.','Faster! Lucky the river has no shoes.'],
  gloves:['Guantes nuevos. Mis manos quedan limpias. Técnicamente.','New gloves. My hands are clean. Technically.'],
@@ -50,3 +50,30 @@ export function remark(lang:Language,id:string,level:number){
  const line=remarks[id==='harvest'?id+level:id]?.[lang==='es'?0:1];
  return line&&level>1&&id!=='harvest'?(lang==='es'?'Nv. ':'Lv. ')+level+' · '+line:line;
 }
+
+const rainyExchanges = {
+ es: [
+  ['¿Te pilló la lluvia sin paraguas?', 'No, Carmen. Es mi primera ducha a cargo de la empresa.'],
+  ['¿Te guardo el pan hasta que escampe?', 'Sí. Ya tengo bastante agua en el negocio.'],
+  ['¿Te hago un techo de chapa para la lluvia?', '¿Y perder todas esas goteras gratis?'],
+  ['¿Ves cómo la lluvia ayuda a la cosecha?', 'Sí. A mí me crecen los gastos de secado.'],
+  ['¿Sigues yendo al río con este aguacero?', 'Claro. Las nubes no entregan a domicilio en los servidores.'],
+  ['¿Oyes la lluvia en el tejado?', 'Sí. Llevo una hora intentando cobrarle alquiler.'],
+  ['¿Te presto unas botas para los charcos?', 'Gracias. Estoy esperando que los declaren embalses.'],
+  ['¿Quieres pasar a secarte un rato?', 'Gracias, Rosa. Me toca vigilar que el río no aproveche.'],
+  ['¿Y si te llueve en las vacaciones?', 'Entonces serán unas vacaciones con gastos de agua incluidos.'],
+  ['¿Crees que esta lluvia bastará para el cauce?', 'Depende. ¿Cuántos días de vacaciones le quedan a la nube?']
+ ],
+ en: [
+  ['Caught without an umbrella?', 'No, Carmen. It’s my first company-funded shower.'],
+  ['Shall I keep your bread dry until it clears?', 'Please. My business is already swimming in water.'],
+  ['Want a tin roof to keep the rain out?', 'And give up all those free leaks?'],
+  ['See how the rain helps things grow?', 'Yes. My drying bill is shooting up.'],
+  ['Still going to the river in this downpour?', 'Of course. The clouds won’t deliver to the servers.'],
+  ['Hear the rain on the roof?', 'Yes. I’ve been trying to charge it rent for an hour.'],
+  ['Need boots for those puddles?', 'Thanks. I’m waiting for them to be declared reservoirs.'],
+  ['Want to come in and dry off?', 'Thanks, Rosa. Can’t let the river get ahead while I’m away.'],
+  ['What if it rains on your holiday?', 'Then water’s included in the package.'],
+  ['Will this rain be enough to fill the riverbed?', 'Depends. How much paid leave does the cloud have left?']
+ ]
+};

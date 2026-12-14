@@ -1,7 +1,7 @@
 .vc-phone{position:fixed;inset:0;z-index:80;background:#06162455;display:flex;align-items:flex-end;justify-content:center;padding-bottom:clamp(92px,15vh,170px);color:#fff1d3;font:18px "IBM Plex Mono",monospace}
 .vc-phone article{--tone:#78ead7;display:grid;grid-template-columns:106px 1fr;gap:18px;width:min(704px,90vw);padding:18px 21px;background:linear-gradient(110deg,#163847,#102434 68%);border:2px solid var(--tone);box-shadow:0 0 0 4px #081a27,0 7px 0 4px #06111dcc,inset 0 0 0 4px #244659;border-radius:12px}
 .vc-phone article.solis{--tone:#ffd180}
-.vc-phone img{width:106px;height:106px;border:2px solid var(--tone);border-radius:7px;box-shadow:0 3px #061926;align-self:center;image-rendering:pixelated}
+.vc-phone img,.vc-phone .vc-expression{width:106px;height:106px;border:2px solid var(--tone);border-radius:7px;box-shadow:0 3px #061926;align-self:center;image-rendering:pixelated}
 .vc-phone header,.vc-phone footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .vc-phone header{color:var(--tone);font:bold 21px "Chakra Petch",sans-serif}
 .vc-phone small{font:bold 12px "IBM Plex Mono",monospace;letter-spacing:1.3px}

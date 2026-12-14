@@ -1,3 +1,4 @@
+import { portraitCell, type Mood } from '../expressions';
 import { applyMotion } from './gait';
 import { heroCell, drawCarriedWater } from './heroCell';
 import { drawOnda } from '../ondaArt';
@@ -906,7 +907,16 @@ export class ConceptArt {
   }
 
   // Retratos de diálogo aprobados; mantener el arte anterior como respaldo.
-  dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, expression = 0): boolean {
+  dialoguePortrait(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, mood: Mood = 'neutral'): boolean {
+    const cell = portraitCell(id, mood);
+    if (cell) {
+      const sheet = this.get(cell.name);
+      if (sheet) {
+        drawIsolatedRaster(ctx, sheet, cell.x, cell.y, cell.size, cell.size, x, y, size, size);
+        return true;
+      }
+    }
+    const expression = {neutral:0,happy:1,worried:2,shocked:2,skeptical:3}[mood];
     if (id === 'paco') {
       const faces = this.get('paco-expresiones');
       if (faces) {
@@ -1124,9 +1134,9 @@ export class ConceptArt {
   }
 
   villager(ctx: CanvasRenderingContext2D, id: string, x: number, y: number,
-    time = 0, talking = false, playerX = x, riverPct = 1): boolean {
+    time = 0, talking = false, playerX = x, riverPct = 1, raining = false): boolean {
     if (id === 'paco') return this.paco(ctx, x, y + 1, 'left');
-    const pose = getVillagerVisual(id, time, talking, playerX, x, riverPct);
+    const pose = getVillagerVisual(id, time, talking, playerX, x, riverPct, raining);
     if (!pose) return false;
     const drought = pose.drought ? this.get('npc-drought') : undefined;
     const useDrought = !!(pose.drought && drought?.naturalWidth === 480 && drought.naturalHeight === 672);

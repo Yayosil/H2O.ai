@@ -1,5 +1,7 @@
 # H2O.AI — Contrato de coherencia visual
 
+**14 diciembre · Expresiones y lluvia (base cacf1ae). Demo Windows sin cambios.** El creador valoró como «excelente» la muestra de expresiones. Integrados dos atlas independientes de 4 × 4 celdas de 128 px; recorte interior de 124 px compartido entre Canvas y Phone. Comprobada en Chromium la secuencia de Lucas preocupado → protagonista alegre → Lucas sorprendido. Se conservan el atlas de Paco, las poses originales del pueblo y los anclajes. Bajo la lluvia se alternan las poses aprobadas sin usar npc-drought.
+
 **14 diciembre · Animaciones del operador en main (base 426fafb). Demo Windows sin cambios.** Aprobación explícita de la propuesta PNG de marcha, cubeta, doble cubeta y carretilla. [Control posterior del render](qa/operador-marcha.png). No cambiar los atlas protegidos para reproducir los fotogramas intermedios: los compone el juego a partir de las celdas de 180 × 150. La rueda no debe alternar de lado al avanzar de espalda.
 Contrato iniciado el 2026-12-05. Rama vigente: main. Consultar [TRASPASO-IA.md](TRASPASO-IA.md) para el estado actual; las entradas fechadas siguientes son historial.
 

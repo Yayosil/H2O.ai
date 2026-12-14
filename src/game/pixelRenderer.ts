@@ -1,3 +1,4 @@
+import type { Mood } from './expressions';
 import {translator as localize, type Language as Locale} from './i18n';
 import {rechargeAura} from './render/rechargeAura';
 import {flightReady} from './entry';
@@ -1642,7 +1643,7 @@ export class PixelSceneRenderer {
     weather: WeatherState = { kind: 'clear', timer: WEATHER_PHASE_DURATION_SEC, duration: WEATHER_PHASE_DURATION_SEC },
     haulers: HaulerEntity[] = [],
     pacoTour: PacoTourGuideState | null = null,
-    playerSpeech: string | null = null
+    playerSpeech: string | null = null, speechMood: Mood = 'neutral'
   ): void {
     this.tr=this.translations[displayOpts.language??'es'];
     setRasterSampling(ctx, this.smoothRaster);
@@ -1747,13 +1748,13 @@ export class PixelSceneRenderer {
 
     // La lluvia, la noche y las partículas no oscurecen los diálogos.
     if(pacoTour?.active&&pacoTour.speechText)
-      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets,0);
+      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets);
     else if(!pacoTour?.active&&this.pet&&this.pet.elapsed>=.65)
-      this.drawDialoguePanel(ctx,'hero',this.tr('world.875'),this.tr('pet.971'),riverPct,insets);
+      this.drawDialoguePanel(ctx,'hero',this.tr('world.875'),this.tr('pet.971'),riverPct,insets,'happy');
     else if(!pacoTour?.active&&playerSpeech)
-      this.drawDialoguePanel(ctx,playerSpeech.startsWith('📞 Lucas:')?'lucas':'hero',playerSpeech.startsWith('📞 Lucas:')?'📞 Lucas':this.tr('world.879'),playerSpeech.replace(/^📞 Lucas: /,''),riverPct,insets);
+      this.drawDialoguePanel(ctx,playerSpeech.startsWith('📞 Lucas:')?'lucas':'hero',playerSpeech.startsWith('📞 Lucas:')?'📞 Lucas':this.tr('world.879'),playerSpeech.replace(/^📞 Lucas: /,''),riverPct,insets,speechMood);
     else if(!pacoTour?.active&&nearbyNpc)
-      this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets,state.publicOpinion < -10 || riverPct < .55 ? 2 : riverPct < .75 ? 3 : 1);
+      this.drawDialoguePanel(ctx,nearbyNpc.id,nearbyNpc.name,nearbyNpc.text,riverPct,insets,nearbyNpc.mood);
     else this.dialogueKey='';
 
     ctx.restore();
@@ -4157,7 +4158,7 @@ export class PixelSceneRenderer {
   private dialogueKey='';
   private dialogueOpenedAt=0;
   private drawDialoguePanel(ctx:CanvasRenderingContext2D, id:string, name:string,
-    text:string, riverPct:number, insets:HudInsets, expression = 0):void {
+    text:string, riverPct:number, insets:HudInsets, expression: Mood = 'neutral'):void {
     // Usar la franja inferior entre minimapa, estado y noticiero si cabe.
     // En resoluciones estrechas se mantiene el área segura superior.
     const lane=insets.dialogueLane;
@@ -4337,7 +4338,10 @@ export class PixelSceneRenderer {
       const ky = joyful || sluggish
         ? Math.round(450 + Math.sin(k.angle) * k.radiusY)
         : k.restY;
-      const hop = joyful ? Math.max(0, Math.round(Math.abs(Math.sin(k.phase)) * 2.5)) : 0;
+      // Under 30% keep their rest positions, but jump in the rain instead of wilting.
+      const splashing = state.weather.kind === 'rain' && !joyful && !sluggish;
+      const jump = Math.max(0, Math.sin(k.phase * 3));
+      const hop = splashing ? Math.round(3 * jump) : joyful ? Math.max(0, Math.round(Math.abs(Math.sin(k.phase)) * 2.5)) : 0;
       const stride = joyful || sluggish ? Math.round(Math.sin(k.phase * 1.4) * 1) : 0;
       const topY = ky - 8 - hop + (joyful || sluggish ? 0 : 2);
 
@@ -4345,7 +4349,7 @@ export class PixelSceneRenderer {
       ctx.fillRect(kx - 2, ky + 1, 5, 1);
 
       const kidRow = 3 + this.fountainKids.indexOf(k);
-      const kidFrame = joyful ? Math.floor(k.phase*2) % 3 : sluggish ? Math.floor(k.phase) % 3 : 3;
+      const kidFrame = splashing ? (jump > .45 ? 1 : 2) : joyful ? Math.floor(k.phase*2) % 3 : sluggish ? Math.floor(k.phase) % 3 : 3;
       const kidFacing = Math.sin(k.angle) > 0 ? 'left' : 'right';
       if (this.conceptArt.ruralPerson(ctx, kidRow, kidFrame, kx, ky-hop, kidFacing)) continue;
 
@@ -4390,7 +4394,7 @@ export class PixelSceneRenderer {
       const ny = Math.round(npc.y - 10 + bobIdle);
       const illustratedNpc = npc.id === 'paco'
         ? this.conceptArt.paco(ctx, npc.x, npc.y + 1, 'left', nearbyNpc?.id === 'paco' ? 'talk' : 'idle', this.blinkTimer)
-        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, coming||nearbyNpc?.id === npc.id, avatar.x, riverPct);
+        : this.conceptArt.villager(ctx, npc.id, npc.x, npc.y, this.blinkTimer, coming||nearbyNpc?.id === npc.id, avatar.x, riverPct, state.weather.kind === 'rain');
       if (illustratedNpc && npc.id === 'bruno') {
         const ax = Math.round(npc.x - 15);
         const ay = Math.round(npc.y - 4);

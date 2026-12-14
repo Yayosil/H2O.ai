@@ -1,3 +1,4 @@
+import {callMood,firstJobMoods,visitMoods,rainyVisitMoods,upgradeMood,type Mood} from './game/expressions';
 import {crossesFootfall} from './game/render/gait';
 import {Finale} from './components/Finale';
 import {exchange,remark,visitors,visitProgress} from './game/visits';
@@ -88,7 +89,7 @@ import {
   GameState,
   getDayPhase,
   getHaulerSpecs,
-  getNpcDialogue,
+  npcLine,
   getObstacleToolId,
   restoreMacheteLevel,
   getPlotCoolingCost,
@@ -612,7 +613,7 @@ function detectNearbyNpc(
         id: npc.id,
         name: npc.name,
         role: npc.role,
-        text: getNpcDialogue(npc, state, stats,language),
+        ...npcLine(npc, state, stats,language),
       };
     }
   }
@@ -670,7 +671,7 @@ export default function App() {
   useEffect(()=>{warmEntry()},[]);
   const [contract,setContract]=useState<{id:PlotId,page:number}|null>(null);
   const [visit,setVisit]=useState<0|1|null>(null);
-  const comments=useRef<string[]>([]);
+  const comments=useRef<{text:string; mood:Mood}[]>([]);
   const [call,setCall]=useState<Topic|null>(null);
   const [page,setPage]=useState(0);
   const dismissCall=()=>{
@@ -734,7 +735,7 @@ export default function App() {
     stateRef.current=updated;
     setGameState(updated);
     try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated))}catch{/* normal autosave retries */}
-    if(action==='buy')comments.current.push(remark(settingsRef.current.language,'onda',1)!);
+    if(action==='buy')comments.current.push({text:remark(settingsRef.current.language,'onda',1)!,mood:'happy'});
     if(action==='equip')setHubContext(null);
   };
   const devRef = useRef<DevControls>({...DEFAULT_DEV_CONTROLS});
@@ -771,7 +772,7 @@ export default function App() {
   const bulletinPhaseRef = useRef<'visible' | 'cooldown'>('visible');
   const bulletinPhaseEndAtRef = useRef<number>(Date.now() + BULLETIN_VISIBLE_MS);
   const todoDoneTimerRef = useRef<number | null>(null);
-  const playerSpeechRef = useRef<{ text: string; timer: number } | null>(null);
+  const playerSpeechRef = useRef<{ mood?: Mood; text: string; timer: number } | null>(null);
   const pacoTourRuntimeRef = useRef<{
     active: boolean;
     stepIdx: number;
@@ -1157,7 +1158,7 @@ export default function App() {
       for(const pid of touchedPlots){
         if(!updated.plots[pid].built && getPlotNatureRemaining(pid,baseState).length>0 &&
             getPlotNatureRemaining(pid,updated).length===0){
-          playerSpeechRef.current={text:pid==='plot_1'
+          playerSpeechRef.current={mood:'skeptical',text:pid==='plot_1'
             ? translator(settingsRef.current.language)('action.204')
             : PLOT_CONFIG_MAP[pid].shortLabel+translator(settingsRef.current.language)('action.205'),timer:6.5};
           break;
@@ -1192,7 +1193,7 @@ export default function App() {
         lastSavedAt: Date.now(),
       };
       const comment=remark(settingsRef.current.language,id,newLevel);
-      if(comment)comments.current.push(comment);
+      if(comment)comments.current.push({text:comment,mood:upgradeMood(id,newLevel)});
       updated.course=queueCalls(cur,updated);
       stateRef.current = updated;
       setGameState(updated);
@@ -1265,7 +1266,7 @@ export default function App() {
       // Mostrar el comentario tras construir, fuera del menú que taparía
       // el globo. La concesión secuencial conserva su coste y requisitos.
       setHubContext(null);
-      playerSpeechRef.current={text:plotId==='plot_6'?translator(settingsRef.current.language)('story.six'):plotId==='plot_1'
+      playerSpeechRef.current={mood:plotId==='plot_6'?'shocked':plotId==='plot_1'?'happy':'skeptical',text:plotId==='plot_6'?translator(settingsRef.current.language)('story.six'):plotId==='plot_1'
         ? translator(settingsRef.current.language)('action.207')
         : translator(settingsRef.current.language)('action.208'),timer:7};
       if(cur.course){
@@ -1784,7 +1785,7 @@ export default function App() {
           spawnPopup(av.x - 28, av.y - 22, translator(settingsRef.current.language)('action.227'), '#34d399');
           if(!cur.plots.plot_1.built){
             spawnPopup(av.x-35,av.y-34,translator(settingsRef.current.language)('action.228'),'#a7f070');
-            playerSpeechRef.current={text:translator(settingsRef.current.language)('action.229'),timer:6};
+            playerSpeechRef.current={mood:'happy',text:translator(settingsRef.current.language)('action.229'),timer:6};
           }
           setTourActive(false);
           if(cur.course)pendingGift.current.push({sprite:'machete',title:translator(settingsRef.current.language)('action.230')});
@@ -2456,7 +2457,7 @@ export default function App() {
         nextMission = { ...nextMission, step2River: true };
         missionChanged = true;
         step2JustDone = true;
-        if(progress)playerSpeechRef.current={text:translator(settingsRef.current.language)('arrival.river'),timer:4};
+        if(progress)playerSpeechRef.current={mood:'skeptical',text:translator(settingsRef.current.language)('arrival.river'),timer:4};
         retroAudio.playCrayonCrossOff();
         spawnPopup(av.x - 28, av.y - 22, translator(settingsRef.current.language)('action.243'), '#38bdf8');
       }
@@ -2467,10 +2468,10 @@ export default function App() {
         progress=revised;
       }
       const story=translator(settingsRef.current.language);
-      if(progress?.level===4&&cur.course?.level!==4)playerSpeechRef.current={text:story('arrival.four'),timer:6};
+      if(progress?.level===4&&cur.course?.level!==4)playerSpeechRef.current={mood:'skeptical',text:story('arrival.four'),timer:6};
       if(progress&&!progress.rainSeen&&nextWeather.kind==='rain'&&!playerSpeechRef.current&&!hubContextRef.current){
         progress={...progress,rainSeen:true};missionChanged=true;
-        playerSpeechRef.current={text:story('arrival.rain'),timer:6};
+        playerSpeechRef.current={mood:'shocked',text:story('arrival.rain'),timer:6};
       }
       const nextState: GameState = {
         ...curAfterObstacle,
@@ -2626,7 +2627,7 @@ export default function App() {
             nextWeather,
             haulersRef.current,
             null,
-            activePlayerSpeech
+            activePlayerSpeech, playerSpeechRef.current?.mood
           );
           renderer.hideCelebratingHero=false;
           if(gift){
@@ -2636,7 +2637,7 @@ export default function App() {
           }
           const waiting=nextState.course?.phone?.[0];
           const free=!gift&&!pendingGift.current.length&&!openingContract&&!tour.active&&!hubContextRef.current&&!playerSpeechRef.current&&!visitLucas.current&&!nextState.course?.finished;
-          if(free&&!waiting&&comments.current.length)playerSpeechRef.current={text:comments.current.shift()!,timer:4.5};
+          if(free&&!waiting&&comments.current.length)playerSpeechRef.current={...comments.current.shift()!,timer:4.5};
           if(free&&!waiting&&!playerSpeechRef.current&&progress&&(progress.due??0)>(progress.visited??0)&&renderer.visitReady){
             keysRef.current={up:false,down:false,left:false,right:false,space:false};
             setSpaceHeld(false);setVisit(0);setGameState(nextState);
@@ -3854,12 +3855,13 @@ export default function App() {
 
       {visit!==null&&visitIndex<10&&<Phone key={'visit'+visitIndex+visit} language={settings.language}
         speaker={visit===0?visitors[visitIndex]:'hero'} site={'Villa Cuenca · '+(90-visitIndex*10)+'%'}
-        text={exchange(settings.language,visitIndex)[visit]} close={endVisit}
+        mood={(gameState.weather.kind==='rain'?rainyVisitMoods:visitMoods)[visitIndex][visit]}
+        text={exchange(settings.language,visitIndex,gameState.weather.kind==='rain')[visit]} close={endVisit}
         advance={()=>visit===0?setVisit(1):endVisit()} label={t('arrival.next')}/>}
-      {call&&<Phone key={call+page} silent={page>0} speaker={page===1?'hero':isSolis(call)?'solis':'lucas'} language={settings.language}
+      {call&&<Phone mood={callMood(call,page)} key={call+page} silent={page>0} speaker={page===1?'hero':isSolis(call)?'solis':'lucas'} language={settings.language}
         text={page===1?t('story.order'):page===2?'O_O':call==='escape'&&gameState.riverWaterPct<19.5?t('story.late'):t(`phone.${call}`)} close={dismissCall}
         advance={call==='escape'&&page<2?()=>setPage(page+1):dismissCall}/>}
-      {contract&&job&&<Phone key={job.id+contract.page} language={settings.language} site={job.shortLabel}
+      {contract&&job&&<Phone mood={firstJob?firstJobMoods[contract.page]:'neutral'} key={job.id+contract.page} language={settings.language} site={job.shortLabel}
         speaker={firstJob&&contract.page%2===0?'hero':'lucas'} text={lines[contract.page]}
         close={()=>setContract(null)} disabled={contract.page===lines.length-1&&gameState.money<job.buildCost}
         advance={()=>contract.page<lines.length-1?setContract({...contract,page:contract.page+1}):handleBuildPlot(job.id)}

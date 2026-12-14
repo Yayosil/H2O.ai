@@ -1,3 +1,4 @@
+import {rainMoods, villageMoods, type Mood} from './expressions';
 import { corporateRemaining } from './progressionBalance';
 import { normalizeFrameLimit, type FrameLimit } from './frameClock';
 import { translator, normalizeLanguage, type Language } from './i18n';
@@ -765,6 +766,7 @@ export interface NpcDef {
 }
 
 export interface ActiveNpcDialogue {
+  mood: Mood;
   id: NpcId;
   name: string;
   role: string;
@@ -785,12 +787,21 @@ export const NPCS=makeVillagers(translator('es'));
 export const village={es:NPCS,en:makeVillagers(translator('en'))};
 
 
-export function getNpcDialogue(
-  npc: NpcDef,
-  state: GameState,
-  stats: DerivedStats,language:Language='es'
-): string {
-  const tr=translator(language);
+export function getNpcDialogue(npc: NpcDef, state: GameState, stats: DerivedStats, language: Language='es') {
+  return npcLine(npc,state,stats,language).text;
+}
+
+export function npcLine(npc: NpcDef, state: GameState, stats: DerivedStats, language: Language) {
+  const tr = translator(language);
+  const key = npcLineId(npc,state,stats);
+  // Keep S1 instructions and urgent server warnings available under the rain.
+  if (state.weather.kind === 'rain' && ![715,716,724,725,731].includes(key)) {
+    return {text: tr(`rain.${npc.id}`), mood: rainMoods[npc.id]};
+  }
+  return {text: tr(`dialogue.${key}`), mood: villageMoods[key]};
+}
+
+function npcLineId(npc: NpcDef, state: GameState, stats: DerivedStats): keyof typeof villageMoods {
   const r = stats.riverHealthPct;
   const u = state.upgrades;
   const op = state.publicOpinion;
@@ -798,63 +809,63 @@ export function getNpcDialogue(
 
   switch (npc.id) {
     case 'carmen':
-      if (op < -30) return tr('dialogue.709');
-      if (r < 25) return tr('dialogue.710');
-      if (u.greenwash >= 1 && r < 60) return tr('dialogue.711');
-      if (r < 48) return tr('dialogue.712');
-      if (r < 72) return tr('dialogue.713');
-      return tr('dialogue.714');
+      if (op < -30) return 709;
+      if (r < 25) return 710;
+      if (u.greenwash >= 1 && r < 60) return 711;
+      if (r < 48) return 712;
+      if (r < 72) return 713;
+      return 714;
     case 'paco':
       if (state.mission?.step3PacoTour && !state.plots.plot_1.built && r>=75) return getPlotNatureRemaining('plot_1',state).length
-        ? tr('dialogue.715')
-        : tr('dialogue.716');
-      if (op < -10) return tr('dialogue.717');
-      if (r < 32) return tr('dialogue.718');
-      if (u.aquifer >= 1 && r < 70) return tr('dialogue.719');
-      if (r < 55) return tr('dialogue.720');
-      if (r < 75) return tr('dialogue.721');
-      return tr('dialogue.722');
+        ? 715
+        : 716;
+      if (op < -10) return 717;
+      if (r < 32) return 718;
+      if (u.aquifer >= 1 && r < 70) return 719;
+      if (r < 55) return 720;
+      if (r < 75) return 721;
+      return 722;
     case 'lucas':
-      if (built===0) return tr('dialogue.723');
-      if (op < -20) return tr('dialogue.724');
-      if (state.overheated) return tr('dialogue.725');
-      if (u.tears >= 1) return tr('dialogue.726');
-      if (r < 48) return tr('dialogue.727');
-      if (built >= 6) return tr('dialogue.728');
-      if (r >= 75 && built <= 2) return tr('dialogue.729');
-      return tr('dialogue.730');
+      if (built===0) return 723;
+      if (op < -20) return 724;
+      if (state.overheated) return 725;
+      if (u.tears >= 1) return 726;
+      if (r < 48) return 727;
+      if (built >= 6) return 728;
+      if (r >= 75 && built <= 2) return 729;
+      return 730;
     case 'inspectora':
-      if (built===0 && r>=75) return tr('dialogue.731');
-      if (op < 0) return tr('dialogue.732');
-      if (u.subsidy >= 1) return tr('dialogue.733');
-      if (u.greenwash >= 1) return tr('dialogue.734');
-      if (r < 40) return tr('dialogue.735');
-      if (r >= 75 && built<10) return tr('dialogue.736');
-      if (r >= 75) return tr('dialogue.737');
-      return tr('dialogue.738');
+      if (built===0 && r>=75) return 731;
+      if (op < 0) return 732;
+      if (u.subsidy >= 1) return 733;
+      if (u.greenwash >= 1) return 734;
+      if (r < 40) return 735;
+      if (r >= 75 && built<10) return 736;
+      if (r >= 75) return 737;
+      return 738;
     case 'bruno':
-      if (built<=2 && r>=75) return tr('dialogue.739');
-      if (op < -25 || r < 22) return tr('dialogue.740');
-      if (r < 48) return tr('dialogue.741');
-      if (r < 72) return tr('dialogue.742');
-      return tr('dialogue.743');
+      if (built<=2 && r>=75) return 739;
+      if (op < -25 || r < 22) return 740;
+      if (r < 48) return 741;
+      if (r < 72) return 742;
+      return 743;
     case 'rosa':
-      if (op < -25 || r < 22) return tr('dialogue.744');
-      if (r < 48) return tr('dialogue.745');
-      if (r < 72) return tr('dialogue.746');
-      return tr('dialogue.747');
+      if (op < -25 || r < 22) return 744;
+      if (r < 48) return 745;
+      if (r < 72) return 746;
+      return 747;
     case 'sofia':
-      if (op < -25 || r < 22) return tr('dialogue.748');
-      if (r < 48) return tr('dialogue.749');
-      if (r < 72) return tr('dialogue.750');
-      return tr('dialogue.751');
+      if (op < -25 || r < 22) return 748;
+      if (r < 48) return 749;
+      if (r < 72) return 750;
+      return 751;
     case 'mateo':
-      if (op < -25) return tr('dialogue.752');
-      if (state.prestigeCount >= 1 && r >= 70) return tr('dialogue.753');
-      if (r < 28) return tr('dialogue.754');
-      if (r < 52) return tr('dialogue.755');
-      if (r < 74) return tr('dialogue.756');
-      return tr('dialogue.757');
+      if (op < -25) return 752;
+      if (state.prestigeCount >= 1 && r >= 70) return 753;
+      if (r < 28) return 754;
+      if (r < 52) return 755;
+      if (r < 74) return 756;
+      return 757;
   }
 }
 
