@@ -1,5 +1,7 @@
 # Villa Cuenca · Nivel de entrada, piloto D
 
+**Archivo de experimentos.** [Reglas y resultados actuales, 18 de diciembre](../../qa/AUDITORIA-GAMEPLAY-2026-12-18.md). El simulador de esta carpeta NO representa el juego de main. Desde la raíz usar `node --import tsx scripts/audit-gameplay.ts` para contrastar la demanda. La demo Windows sigue congelada.
+
 **Actualización del 13 de diciembre:** [revisión de acarreo, demanda, lluvia y arte](revision-2026-12-13.md). Las cifras del piloto original se conservan como antecedente, no como estimación del balance actual.
 
 **12 de diciembre · Primera prueba de Villa Cuenca en PC.** El creador detectó saturación al llegar, solapamientos en el paseo y poca actividad con la cubeta. El curso abre solo con la libreta. Esc conserva el acceso a opciones. Tras el paseo aparece el machete, al construir S1 la carga y el aviso local, al alcanzar el nivel 2 los recursos y el minimapa, y desde el 3 las noticias. Cada lote despejado se encarga a Lucas desde la tarea, el personaje o el terreno. S1 sigue gratis. Desde S2 se confirma y cobra el importe de la parcela una sola vez. Las partidas clásicas sin curso mantienen el montaje directo.

@@ -1,5 +1,7 @@
 # Villa Cuenca · Auditoría y propuesta del nivel 1
 
+**Archivo de experimentos.** [Reglas y resultados actuales, 18 de diciembre](../qa/AUDITORIA-GAMEPLAY-2026-12-18.md). El simulador de esta carpeta NO representa el juego de main. Desde la raíz usar `node --import tsx scripts/audit-gameplay.ts` para contrastar la demanda. La demo Windows sigue congelada.
+
 **Revisión del acarreo.** [Propuesta C](protagonista.md) para priorizar al protagonista, revelar mejoras por nivel y ralentizar la automatización inicial. Banco de 20 casos estacionarios sobre 3365037. Se evalúa retirar la toma directa de la red. Sin eliminaciones ni cambios jugables autorizados. Validar reparto y duración antes de aplicar B o C.
 
 **Decisión pendiente de aprobación.** Base de main `5b114d21a3a6b79366e46a4755c1505fda7f8203`. El escenario completo, pueblo, habitantes, río y diez parcelas forman el primer nivel para PC Windows. El objetivo son al menos 120 minutos **activos**, excluyendo prólogo, pausas y ausencia. Se conserva el canon de Don Paco, el machete prestado, las dos matas y S1 gratuita. Ningún parámetro experimental está conectado a la aplicación.

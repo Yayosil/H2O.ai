@@ -2,7 +2,7 @@ import { drawOnda } from '../game/ondaArt';
 import { startFrameLoop } from '../game/frameClock';
 import {useEffect,useRef,useState} from 'react';
 import {translator} from '../game/i18n';
-import {goals,objectives,stageList,readyForLucas} from '../game/entry';
+import {goals,journalTasks,stageList,sites} from '../game/entry';
 import {getPlotNatureRemaining,type GameSettings,type GameState} from '../game/types';
 import './entry.css';
 
@@ -83,25 +83,27 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
 }
 export function Journal({state,settings,onLucas}:{state:GameState;settings:GameSettings;onLucas:()=>void}){
  const t=translator(settings.language);
- const c=state.course!,n=c.level,rows=objectives(state,getPlotNatureRemaining('plot_1',state).length,settings.language);
+ const c=state.course!,n=c.level,rows=journalTasks(state,getPlotNatureRemaining('plot_1',state).length,settings.language);
  const [hint,setHint]=useState(0);
- const key=n+':'+rows[0]?.replace(/(?:Deliver )?\d+ (?:more L|L más)/,'L más');
- const last=useRef({key,row:rows[0]});
+ const key=n+':'+rows[0]?.id;
+ const last=useRef({key,row:rows[0]?.text});
  const [cross,setCross]=useState('');
  useEffect(()=>{
   setHint(0);
   if(last.current.key!==key&&last.current.row){setCross(last.current.row);cue('tarea',settings)}
-  last.current={key,row:rows[0]};
+  last.current={key,row:rows[0]?.text};
   const finish=setTimeout(()=>setCross(''),850);
+  if(c.dry)return ()=>clearTimeout(finish);
   const a=setTimeout(()=>{setHint(1);cue('guia',settings)},20000),b=setTimeout(()=>setHint(2),45000);
   return()=>{clearTimeout(finish);clearTimeout(a);clearTimeout(b)}
  },[key]);
- const advice=!state.mission.step2River?t('journal.111'):!state.mission.step3PacoTour?t('journal.112'):readyForLucas(state)?t('arrival.find'):!state.plots.plot_1.built?t('journal.113'):state.carriedWater>0?t('journal.114'):t('journal.115');
+ const hintKey=rows[0]?.hint;
+ const advice=hintKey?t(hintKey):state.carriedWater>0?t('journal.114'):t('journal.115');
  return <section className="vc-paper"><strong>{t('journal.116')} {n}</strong>
  {cross&&<div className="vc-cross">{cross}</div>}
- {rows.slice(0,cross?2:3).map((r,i)=><div key={r}>{!i&&!c.dry&&readyForLucas(state)
-   ?<button className="pointer-events-auto text-left underline cursor-pointer" onClick={onLucas}>{r}</button>:r}</div>)}
- {n<10&&state.plots.plot_1.built&&<small>{t('journal.117')} {Math.floor(c.delivered)} / {goals[n-1]} L</small>}
- {hint>0&&!c.dry&&<small>{hint===1?(state.carriedWater?t('journal.118'):t('journal.119')):advice}</small>}
+ {rows.slice(0,cross?2:3).map(r=><div key={r.id}>{r.lucas
+   ?<button className="pointer-events-auto text-left underline cursor-pointer" onClick={onLucas}>{r.text}</button>:r.text}</div>)}
+ {!c.dry&&n<10&&state.plots.plot_1.built&&<small>{t('journal.117')} {Math.floor(c.delivered+1e-7)} / {goals[n-1]} L{n>1&&<> · {Math.min(c.served.length,sites[n-1])}/{sites[n-1]} {t('goal.sites')}</>}</small>}
+ {hint>0&&!c.dry&&<small>{hint===1&&!hintKey?t('journal.seconds'):advice}</small>}
  </section>
 }

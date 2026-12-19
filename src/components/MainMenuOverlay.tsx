@@ -1,9 +1,11 @@
+import {riverLabel} from '../game/riverBudget';
 import { translator, formatLocalizedNumber, type Language } from '../game/i18n';
 import { Play, Power, RotateCcw, Settings, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { retroAudio } from '../game/audio';
 
 export interface SavedGameSummary {
   iaVersion: number;
+  courseLevel?: number;
   liters: number;
   money: number;
   builtPlots: number;
@@ -71,12 +73,12 @@ export function MainMenuOverlay({
           {savedSummary ? <section className="h2o-menu-save">
             <h2>{t('menu.saved')}</h2>
             <div className="h2o-menu-stats">
-              <div><small>{t('menu.system')}</small><strong>IA v{savedSummary.iaVersion}.0</strong></div>
+              <div><small>{t('menu.system')}</small><strong>{savedSummary.courseLevel?t('hud.272')+savedSummary.courseLevel:'IA v'+savedSummary.iaVersion+'.0'}</strong></div>
               <div><small>{t('menu.capital')}</small><strong>${formatCompact(savedSummary.money,language)}</strong></div>
               <div><small>{t('menu.water')}</small><strong>{formatCompact(savedSummary.liters,language)} L</strong></div>
               <div><small>{t('menu.plots')}</small><strong>{savedSummary.builtPlots}/10</strong></div>
             </div>
-            <div className="h2o-menu-river"><span>{t('menu.river')}</span><strong>{Math.round(savedSummary.riverHealthPct)}%</strong></div>
+            <div className="h2o-menu-river"><span>{t('menu.river')}</span><strong>{riverLabel(savedSummary.riverHealthPct)}</strong></div>
             <div role="meter" aria-label={t('menu.river')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,savedSummary.riverHealthPct))} className="h2o-menu-river-track"><div style={{width:Math.max(0,Math.min(100,savedSummary.riverHealthPct))+'%',background:savedSummary.riverHealthPct<30?'#ed766b':savedSummary.riverHealthPct<60?'#e5b854':'#a7f070'}}/></div>
           </section>:<section className="h2o-menu-save"><h2>{t('menu.noSave')}</h2><p>{t('menu.noSave.desc')}</p></section>}
         </aside>
@@ -115,7 +117,7 @@ export function NewGameConfirmModal({
           {t('menu.confirm.title')}
         </h3>
         <p className="text-lg sm:text-xl text-[#cbd5e1] mt-3 leading-snug">
-          {t('menu.confirm.summary',{version:savedSummary.iaVersion,liters:formatCompact(savedSummary.liters,language),money:formatCompact(savedSummary.money,language),plots:savedSummary.builtPlots})}
+          {t(savedSummary.courseLevel?'menu.confirm.course':'menu.confirm.summary',{version:savedSummary.courseLevel??savedSummary.iaVersion,liters:formatCompact(savedSummary.liters,language),money:formatCompact(savedSummary.money,language),plots:savedSummary.builtPlots})}
         </p>
         <p className="text-base text-[#9fb0c7] mt-2 leading-snug">
           {t('menu.confirm.warning')}

@@ -7,7 +7,7 @@ import {queueCalls,isSolis,type Topic} from './game/phone';
 import { translator,type Language } from './game/i18n';
 import { FrameGate, setFrameLimit, startFrameLoop } from './game/frameClock';
 import {village,resizeTanks} from './game/types';
-import {FARE,flightReady,readyForLucas,course,limits,allowed,advance,workerShare,stageList,flight,RIVER} from './game/entry';
+import {recordActiveTime,restoreCourse,flightReady,readyForLucas,course,limits,allowed,advance,workerShare,stageList,flight,RIVER} from './game/entry';
 import {Journal,RewardView,cue,effect,warmEntry,type Reward} from './components/Entry';
 import { availableRiverWater, takeRiverWater, riverAfterStep } from './game/riverBudget';
 import { hudIconPath } from './game/hudArt';
@@ -64,6 +64,8 @@ import {
 } from './components/NewsBulletinBar';
 import { corporateAction, corporateRemaining, corporateTick, CORPORATE_COOLDOWN, cooldownLabel, retiredTurbineRefund, courseWeatherDuration, courseRainLitres, riverDepleted } from './game/progressionBalance';
 import { Deck } from './components/Onda';
+import { touchesFare, workOnReport } from './game/closeout';
+import { riverLabel,savedRiverPct } from './game/riverBudget';
 import { changeOnda,restoreOnda,type Action as OndaAction } from './game/onda';
 import { UpgradeHubModal } from './components/UpgradeHubModal';
 import { retroAudio } from './game/audio';
@@ -311,16 +313,9 @@ function readSavedGameSummary(): SavedGameSummary | null {
     const builtPlots = PLOT_IDS.filter(
       (pid) => Boolean(parsed.plots?.[pid]?.built)
     ).length;
-    const fallbackRiver = Math.max(
-      0,
-      Math.min(100, 100 - (Math.max(0, parsed.liters) / PRESTIGE_LITERS_GOAL) * 100)
-    );
-    const riverHealthPct =
-      typeof parsed.riverWaterPct === 'number' && Number.isFinite(parsed.riverWaterPct)
-        ? Math.max(0, Math.min(100, parsed.riverWaterPct))
-        : fallbackRiver;
-
+    const riverHealthPct=savedRiverPct(parsed,PRESTIGE_LITERS_GOAL);
     return {
+      courseLevel: parsed.course?.level,
       iaVersion:
         (typeof parsed.prestigeCount === 'number' && Number.isFinite(parsed.prestigeCount)
           ? Math.max(0, Math.floor(parsed.prestigeCount))
@@ -413,6 +408,7 @@ function loadSavedState(): GameState {
     const raw = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<GameState>;
+    parsed.course=restoreCourse(parsed.course);
     const {fastnav:retiredGps,...savedUpgrades}=parsed.upgrades as (Partial<Record<UpgradeId,number>>&{fastnav?:number})??{};
     const migratedHarvest =
       typeof savedUpgrades.harvest === 'number'
@@ -448,12 +444,7 @@ function loadSavedState(): GameState {
       };
     }
 
-    const parsedLiters = typeof parsed.liters === 'number' ? Math.max(0, parsed.liters) : 0;
-    const fallbackRiver = Math.max(0, Math.min(100, 100 - (parsedLiters / PRESTIGE_LITERS_GOAL) * 100));
-    const riverWaterPct =
-      typeof parsed.riverWaterPct === 'number'
-        ? Math.max(0, Math.min(100, parsed.riverWaterPct))
-        : fallbackRiver;
+    const riverWaterPct=savedRiverPct(parsed,PRESTIGE_LITERS_GOAL);
 
     const rawW = parsed.weather as Partial<WeatherState> | undefined;
     const validWeatherKind =
@@ -650,6 +641,18 @@ export default function App() {
     readSavedGameSummary()
   );
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
+  const [saveFailed,setSaveFailed]=useState(false);
+  // A failed write must not abort the simulation loop. Retry on autosave.
+  const persist=useCallback((state:GameState)=>{
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify({...state,lastSavedAt:Date.now()}));
+      setSaveFailed(false);
+      return true;
+    } catch {
+      setSaveFailed(true);
+      return false;
+    }
+  },[]);
   const [gameState, setGameState] = useState<GameState>(() => loadSavedState());
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [hubContext, setHubContext] = useState<UpgradeHubContext | null>(null);
@@ -680,7 +683,7 @@ export default function App() {
     if(!cur.course||cur.course.phone?.[0]!==call){setCall(null);return}
     const updated={...cur,course:{...cur.course,phone:cur.course.phone.slice(1)}};
     stateRef.current=updated;setGameState(updated);setCall(null);
-    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated))}catch{/* autosave retries */}
+    persist(updated);
   };
   const visitLucas=useRef(false);
   const lucas=NPCS.find(n=>n.id==='lucas')!;
@@ -728,13 +731,15 @@ export default function App() {
   const menuPreviewHaulersRef = useRef<HaulerEntity[]>([]);
   const menuPreviewClockRef = useRef<number>(0);
   const stateRef = useRef<GameState>(gameState);
+  const confirmExpense=(s:GameState,cost:number)=>!touchesFare(s,cost)||
+    window.confirm(translator(settingsRef.current.language)('action.252'));
   const handleOnda=(action:OndaAction)=>{
     const next=changeOnda(stateRef.current,action);
-    if(next===stateRef.current)return;
+    if(next===stateRef.current||!confirmExpense(stateRef.current,stateRef.current.money-next.money))return;
     const updated={...next,lastSavedAt:Date.now()};
     stateRef.current=updated;
     setGameState(updated);
-    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated))}catch{/* normal autosave retries */}
+    persist(updated);
     if(action==='buy')comments.current.push({text:remark(settingsRef.current.language,'onda',1)!,mood:'happy'});
     if(action==='equip')setHubContext(null);
   };
@@ -750,7 +755,7 @@ export default function App() {
     if(!import.meta.env.DEV||screenRef.current!=='PLAYING')return;
     const updated={...change(stateRef.current),lastSavedAt:Date.now()};
     stateRef.current=updated;setGameState(updated);
-    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated));}catch{/* guardado normal seguirá intentando */}
+    persist(updated);
     if(close)setShowOptionsModal(false);
   };
   const settingsRef = useRef<GameSettings>(settings);
@@ -986,15 +991,7 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'PLAYING') return;
     const saveSnapshot = () => {
-      try {
-        const snapshot: GameState = {
-          ...stateRef.current,
-          lastSavedAt: Date.now(),
-        };
-        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
-      } catch {
-        // Ignore storage quota errors
-      }
+      persist(stateRef.current);
     };
     const saveInterval = window.setInterval(saveSnapshot, 3000);
     window.addEventListener('pagehide', saveSnapshot);
@@ -1179,7 +1176,7 @@ export default function App() {
       if (!isUpgradeUnlocked(def, cur.upgrades)||corporateAction(id)&&corporateRemaining(cur,id)>0) return;
 
       const cost = getUpgradeCost(def, level);
-      if (cur.money < cost) return;
+      if (cur.money < cost || !confirmExpense(cur,cost)) return;
 
       const newLevel = level + 1;
       const updated: GameState = {
@@ -1197,7 +1194,7 @@ export default function App() {
       updated.course=queueCalls(cur,updated);
       stateRef.current = updated;
       setGameState(updated);
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
+      persist(updated);
 
       const discovery=cur.course && (id==='harvest'&&[2,4].includes(newLevel)||['pickaxe','axe'].includes(id)&&newLevel===1);
       if(discovery){
@@ -1233,7 +1230,7 @@ export default function App() {
         }
         if(Math.hypot(avatarRef.current.x-lucas.x,avatarRef.current.y-lucas.y)>35)return;
       }
-      if (cur.money < cfg.buildCost) return;
+      if (cur.money < cfg.buildCost || !confirmExpense(cur,cfg.buildCost)) return;
       setContract(null);
       if (!cur.mission?.step3PacoTour || getPlotNatureRemaining(plotId,cur).length>0) return;
       // Si construye desde dentro del lote, salir al camino para no quedar atrapado.
@@ -1261,7 +1258,7 @@ export default function App() {
       });
       stateRef.current = updated;
       setGameState(updated);
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
+      persist(updated);
 
       // Mostrar el comentario tras construir, fuera del menú que taparía
       // el globo. La concesión secuencial conserva su coste y requisitos.
@@ -1325,6 +1322,7 @@ export default function App() {
         color = '#22d3ee';
       }
 
+      if(!confirmExpense(cur,cost))return;
       const updated: GameState = {
         ...cur,
         money: cur.money - cost,
@@ -1336,7 +1334,7 @@ export default function App() {
       };
       stateRef.current = updated;
       setGameState(updated);
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
+      persist(updated);
 
       if(cur.course){cue('mejora',settingsRef.current);burst.current={id:'mejora',x:cfg.stationX,y:cfg.y,start:performance.now()}}
       else if (interfacePilot) retroAudio.playPanelAction(kind); else retroAudio.playUpgradeFanfare();
@@ -1406,9 +1404,9 @@ export default function App() {
       }
 
       const activeHub = hubContextRef.current;
-      if (activeHub && ['1', '2', '3', '4', '5'].includes(key)) {
+      if (activeHub && !e.repeat && ['1', '2', '3'].includes(key)) {
         if (activeHub.mode === 'operator') {
-          const map: UpgradeId[] = ['boots', 'aura', 'gloves', 'harvest'];
+          const map: UpgradeId[] = ['boots', 'aura', 'gloves'];
           const id = map[Number(key) - 1];
           if (id) handleBuyUpgrade(id);
         } else if (activeHub.mode === 'extraction') {
@@ -1508,13 +1506,13 @@ export default function App() {
       const openingFocus = getMenuPanoramicFocus(menuPreviewClockRef.current);
       renderer.snapCameraFocus(openingFocus.x, openingFocus.y, menuInsets);
 
+      const hasValidSave = Boolean(readSavedGameSummary());
       const tickMenu = (now: number) => {
         const dt = Math.min(0.1, (now - lastTime) / 1000);
         lastTime = now;
         menuPreviewClockRef.current += dt;
         const t = menuPreviewClockRef.current;
 
-        const hasValidSave = Boolean(readSavedGameSummary());
         const basePreview = hasValidSave ? stateRef.current : menuPreviewRef.current;
         const previewState: GameState = hasValidSave
           ? basePreview
@@ -1585,7 +1583,7 @@ export default function App() {
             h.facing = 'left';
             h.scoopTimer -= dt;
             if (h.scoopTimer <= 0) {
-              const available = ((previewState.riverWaterPct ?? previewStats.riverHealthPct) / 100) * PRESTIGE_LITERS_GOAL;
+              const available = availableRiverWater(previewStats.riverHealthPct,previewState.course?RIVER:PRESTIGE_LITERS_GOAL);
               const scooped = Math.min(specs.carryLiters, Math.max(0, available));
               if (scooped > 0.1) {
                 h.carriedLiters = scooped;
@@ -1775,11 +1773,7 @@ export default function App() {
           };
           stateRef.current = completedState;
           setGameState(completedState);
-          try {
-            localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(completedState));
-          } catch {
-            // Ignore storage quota errors
-          }
+          persist(completedState);
           retroAudio.playCrayonCrossOff();
           retroAudio.playUpgradeFanfare();
           spawnPopup(av.x - 28, av.y - 22, translator(settingsRef.current.language)('action.227'), '#34d399');
@@ -1864,6 +1858,7 @@ export default function App() {
       let my = (k.down ? 1 : 0) - (k.up ? 1 : 0);
 
       if (mx !== 0 || my !== 0) {
+        visitLucas.current=false;
         av.targetX = null;
         av.targetY = null;
         pendingObstacleIdRef.current = null;
@@ -1914,6 +1909,8 @@ export default function App() {
         av.walking = false;
       }
 
+      // A blocked/cancelled approach must not suppress subsequent calls and visits.
+      if(av.targetX===null && Math.hypot(av.x-lucas.x,av.y-lucas.y)>32)visitLucas.current=false;
       let openingContract=false;
       if(visitLucas.current && Math.hypot(av.x-lucas.x,av.y-lucas.y)<=32){
         visitLucas.current=false;
@@ -1948,7 +1945,7 @@ export default function App() {
             const cleared = performClearObstacle(pendingObs, curAfterObstacle);
             if (cleared.count > 0) {
               curAfterObstacle = cleared.updated;
-              localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(curAfterObstacle));
+              persist(curAfterObstacle);
             }
             pendingObstacleIdRef.current = null;
             av.targetX = null;
@@ -2473,7 +2470,7 @@ export default function App() {
         progress={...progress,rainSeen:true};missionChanged=true;
         playerSpeechRef.current={mood:'shocked',text:story('arrival.rain'),timer:6};
       }
-      const nextState: GameState = {
+      let nextState: GameState = {
         ...curAfterObstacle,
         corporateCooldowns:corporateTick(curAfterObstacle,dt),
         course: progress&&!progress.dry&&riverDepleted(remainingRiverLiters,stats.riverHealthPct,import.meta.env.DEV&&devRef.current.freezeRiver)?{...progress,dry:true}:progress,
@@ -2491,8 +2488,23 @@ export default function App() {
         publicOpinion: nextOpinion,
         overheated: nextOverheated,
       };
+      if(progress?.dry && k.space && !hubContextRef.current && !openingContract && !av.walking){
+        const before=nextState;
+        nextState=workOnReport(before,zone==='office'?'office':zone==='server'?plotAtFeet:null,dt);
+        if(nextState.money>before.money){
+          spawnPopup(av.x-14,av.y-18,translator(settingsRef.current.language)('goal.paid',
+            {amount:Math.ceil(nextState.money-before.money)}),'#73eff7');
+          retroAudio.playPrChime();
+          missionChanged=true;
+        }
+        progress=nextState.course;
+      }
       nextState.course=queueCalls(cur,nextState);
       if(nextState.course!==progress)missionChanged=true;
+      // Local simulation time (not wall time); never trigger a save per frame.
+      if(cur.course && nextState.course){
+        nextState.course=recordActiveTime(nextState.course,cur.course.level,dt);
+      }
       stateRef.current = nextState;
 
       if(progress&&progress.level!==cur.course?.level){
@@ -2501,14 +2513,10 @@ export default function App() {
       }
       if (missionChanged || (nextState.course?.dry&&!cur.course?.dry)) {
         setGameState(nextState);
-        if (step2JustDone) {
+        if (step2JustDone || (nextState.course?.dry&&!cur.course?.dry)) {
           setTodoOpen(true);
         }
-        try {
-          localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(nextState));
-        } catch {
-          // Ignore storage quota errors
-        }
+        persist(nextState);
       }
 
       // Start Don Paco's Guided Tour when approaching him before Step 3 is completed
@@ -2633,7 +2641,7 @@ export default function App() {
           if(gift){
             activeGift.current=true;setReward(gift);setGameState(nextState);
             keysRef.current={up:false,down:false,left:false,right:false,space:false};
-            setSpaceHeld(false);av.targetX=null;av.targetY=null;
+            setSpaceHeld(false);av.targetX=null;av.targetY=null;visitLucas.current=false;
           }
           const waiting=nextState.course?.phone?.[0];
           const free=!gift&&!pendingGift.current.length&&!openingContract&&!tour.active&&!hubContextRef.current&&!playerSpeechRef.current&&!visitLucas.current&&!nextState.course?.finished;
@@ -2647,9 +2655,10 @@ export default function App() {
             setSpaceHeld(false);setCall(waiting);setGameState(nextState);
           }
           if(!openingContract&&!gift&&progress&&!tour.active&&settingsRef.current.showMapHints&&nextMission.step2River&&progress.level<3){
-            const needSecond=progress.level===2&&!progress.served.includes('plot_2')&&nextState.upgrades.harvest>=2;
+            const needSecond=progress.level===2&&!progress.served.includes('plot_2')&&(nextPlots.plot_2.built||nextState.money>=PLOT_CONFIG_MAP.plot_2.buildCost);
             const target=needSecond?PLOT_CONFIG_MAP.plot_2:PLOT_CONFIG_MAP.plot_1;
-            const goal=readyForLucas(nextState)?[lucas.x,lucas.y]:!nextMission.step3PacoTour?[184,108]:!nextPlots[target.id].built?[target.stationX,target.y+4]:nextCarried>0?[target.stationX,target.stationY-18]:[206,274];
+            const request=readyForLucas(nextState);
+            const goal=request&&request.buildCost<=nextState.money?[lucas.x,lucas.y]:!nextMission.step3PacoTour?[184,108]:!nextPlots[target.id].built?[target.stationX,target.y+4]:nextCarried>0?[target.stationX,target.stationY-18]:[206,274];
             const scale=renderer.renderScale;
             effect(ctx,'guia',Math.floor(now/85)%12,Math.max(20,Math.min(canvas.width-20,(goal[0]-renderer.camera.x)*scale)),Math.max(32,Math.min(canvas.height-32,(goal[1]-renderer.camera.y-20)*scale)),scale/2);
           }
@@ -2850,7 +2859,7 @@ export default function App() {
           if (cleared.count > 0) {
             stateRef.current = cleared.updated;
             setGameState(cleared.updated);
-            localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(cleared.updated));
+            persist(cleared.updated);
           }
           pendingObstacleIdRef.current = null;
         } else {
@@ -2912,11 +2921,11 @@ export default function App() {
 
   const handlePrCampaign = () => {
     const cur = stateRef.current;
-    if(corporateRemaining(cur,'campaign')>0)return;
+    if((cur.course&&cur.course.level<2)||corporateRemaining(cur,'campaign')>0)return;
     const derived = computeDerivedStats(cur);
     if (cur.money < derived.prCampaignCost) return;
 
-    if(cur.course&&cur.course.planCall&&cur.money>=FARE&&cur.money-derived.prCampaignCost<FARE&&!window.confirm(translator(settingsRef.current.language)('action.252')))return;
+    if(!confirmExpense(cur,derived.prCampaignCost))return;
     const nextOp = Math.min(100, cur.publicOpinion + derived.prCampaignBoost);
     const updated: GameState = {
       ...cur,
@@ -2927,7 +2936,7 @@ export default function App() {
     stateRef.current = updated;
     setGameState(updated);
 
-    localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated));
+    persist(updated);
     prCooldownRef.current = CORPORATE_COOLDOWN;
     setPrCooldown(prCooldownRef.current);
     retroAudio.playPrChime();
@@ -2939,7 +2948,7 @@ export default function App() {
     if(cur.course){
       const updated=flight(cur);
       if(updated===cur||!window.confirm(translator(settingsRef.current.language)('action.254')))return;
-      localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(updated));
+      if(!persist(updated)){setHubContext(null);return;}
       stateRef.current=updated;setGameState(updated);setHubContext(null);cue('nivel',settingsRef.current);
       return;
     }
@@ -2963,7 +2972,7 @@ export default function App() {
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
     haulersRef.current = [];
-    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(updated));
+    persist(updated);
 
     retroAudio.playPrestigeFanfare();
     renderer.triggerShake();
@@ -3045,7 +3054,7 @@ export default function App() {
     const startAtTopLeftEntry = !nextState.mission?.step2River;
     avatarRef.current = {
       x: startAtTopLeftEntry ? 252 : 264,
-      y: startAtTopLeftEntry ? 34 : 266,
+      y: startAtTopLeftEntry ? 62 : 266,
       targetX: null,
       targetY: null,
       facing: startAtTopLeftEntry ? 'left' : 'right',
@@ -3090,11 +3099,7 @@ export default function App() {
       walkTime: 0,
     };
     renderer.snapCameraClamp(avatarRef.current, hudInsetsRef.current);
-    try {
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(enteredState));
-    } catch {
-      // Ignore storage quota errors
-    }
+    persist(enteredState);
     setSavedSummary(readSavedGameSummary());
     if(!enteredState.course){
       playerSpeechRef.current = { text: translator(settingsRef.current.language)('action.261'), timer: 4.2 };
@@ -3110,11 +3115,7 @@ export default function App() {
     fresh.course=course();
     fresh.muted = settingsRef.current.muted;
     fresh.lastSavedAt = Date.now();
-    try {
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(fresh));
-    } catch {
-      // Ignore storage quota errors
-    }
+    persist(fresh);
     setShowNewGameConfirm(false);
     setSavedSummary(readSavedGameSummary());
     resetSessionWorld(fresh);
@@ -3150,15 +3151,7 @@ export default function App() {
 
   const handleReturnToMenu = useCallback(() => {
     if (screenRef.current === 'PLAYING') {
-      try {
-        const snapshot: GameState = {
-          ...stateRef.current,
-          lastSavedAt: Date.now(),
-        };
-        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
-      } catch {
-        // Ignore storage quota errors
-      }
+      if(!persist(stateRef.current)&&!window.confirm(translator(settingsRef.current.language)('save.leave')))return;
     }
     setSavedSummary(readSavedGameSummary());
     setHubContext(null);
@@ -3177,15 +3170,7 @@ export default function App() {
 
   const handleExitGame = useCallback(() => {
     if (screenRef.current === 'PLAYING') {
-      try {
-        const snapshot: GameState = {
-          ...stateRef.current,
-          lastSavedAt: Date.now(),
-        };
-        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
-      } catch {
-        // Ignore storage quota errors
-      }
+      if(!persist(stateRef.current)&&!window.confirm(translator(settingsRef.current.language)('save.leave')))return;
       setSavedSummary(readSavedGameSummary());
     }
     setHubContext(null);
@@ -3216,11 +3201,7 @@ export default function App() {
     };
     fresh.lastSavedAt = Date.now();
     resetSessionWorld(fresh);
-    try {
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(fresh));
-    } catch {
-      // Ignore storage quota errors
-    }
+    persist(fresh);
     setSavedSummary(readSavedGameSummary());
     setSaveNotice(translator(settingsRef.current.language)('action.271'));
     window.setTimeout(() => setSaveNotice(null), 3000);
@@ -3250,7 +3231,7 @@ export default function App() {
     if(!cur.course)return;
     const next={...cur,course:{...cur.course,visited:visitIndex+1}};
     renderer.visitAge=0;renderer.visitReady=false;stateRef.current=next;setGameState(next);setVisit(null);
-    try{localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify(next))}catch{/* autosave retries */}
+    persist(next);
   };
   const job=contract&&PLOT_CONFIG_MAP[contract.id];
   const firstJob=job?.index===1;
@@ -3493,11 +3474,11 @@ export default function App() {
             {/* Isolated conceptual HUD candidate: real values, no changes to game rules. */}
             <div className="reboot-instruments">
               <section className="reboot-resources" aria-label={t('hud.310')}>
-                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?t('hud.311'):t('hud.312')}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?translator(settings.language)('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?t('hud.311'):t('hud.312')}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?(rank>=5 || gameState.course.workerExtracted?t('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':''):'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
                 <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>{t('hud.313')}</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
               </section>
               {rank>=2&&<section className="reboot-field" aria-label={t('hud.314')}>
-                <div className="reboot-dial" data-danger={stats.riverHealthPct<25}><PixelInstrument kind="river"/><div><small>{t('hud.315')}</small><strong>{Math.round(stats.riverHealthPct)}<em>%</em></strong><div className="reboot-segments">{Array.from({length:10},(_,i)=><i key={i} data-lit={stats.riverHealthPct>i*10}/>)}</div><span>{waterStatusLabel}</span></div></div>
+                <div className="reboot-dial" data-danger={stats.riverHealthPct<25}><PixelInstrument kind="river"/><div><small>{t('hud.315')}</small><strong>{riverLabel(stats.riverHealthPct)}</strong><div className="reboot-segments">{Array.from({length:10},(_,i)=><i key={i} data-lit={stats.riverHealthPct>i*10}/>)}</div><span>{waterStatusLabel}</span></div></div>
                 <div className="reboot-dial" data-danger={opinionRounded<0}><PixelInstrument kind={opinionRounded<0?'angry':'happy'}/><div><small>VILLA CUENCA</small><strong>{opinionRounded>0?'+':''}{opinionRounded}</strong><div className="reboot-social"><i style={{left:Math.max(0,Math.min(100,(opinionRounded+100)/2))+'%'}}/></div><span>{opinionStatusLabel} · {stats.netOpinionPerSec>=0?'+':''}{stats.netOpinionPerSec.toFixed(1)}/s</span></div></div>
               </section>}
             </div>
@@ -3573,7 +3554,7 @@ export default function App() {
                       : 'text-[#22d3ee]'
                   }`}
                 >
-                  {Math.round(stats.riverHealthPct)}%
+                  {riverLabel(stats.riverHealthPct)}
                 </div>
                 <div
                   className={`text-xs leading-none mt-0.5 truncate ${
@@ -3715,9 +3696,9 @@ export default function App() {
             )}
           </div>
 
-            {!early && saveNotice && (
+            {(saveFailed || (!early && saveNotice)) && (
               <div className="pointer-events-none hud-glass border-[#34d399]/60 bg-[#0d241c]/88 px-3 py-1.5 text-base text-[#a7f070]">
-                {saveNotice}
+                {saveFailed?t('save.failed'):saveNotice}
               </div>
             )}
 
@@ -3752,7 +3733,7 @@ export default function App() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {(opinionRounded < 0 || attackingCount > 0) && (
+                  {rank>=2 && (opinionRounded < 0 || attackingCount > 0) && (
                     <button
                       type="button"
                       onClick={handlePrCampaign}

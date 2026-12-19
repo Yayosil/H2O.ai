@@ -1,3 +1,4 @@
+import {riverLabel} from '../game/riverBudget';
 import {OperatorKit} from './OperatorKit';
 import { corporateAction, corporateRemaining, cooldownLabel } from '../game/progressionBalance';
 import { Offer } from './Onda';
@@ -628,7 +629,7 @@ export function UpgradeHubModal({
                       {t('shop.556')}{stats.pumpPerClick} L/{language==='en'?'cycle':'ciclo'} · {course?t('shop.557')+stats.carryCapacity+' L':t('shop.558')+fmt(stats.litersPerSec)+' L/s'}
                     </div>
                     <div className="text-sm text-[#9fb0c7]">
-                      {t('shop.559')} {Math.round(stats.riverHealthPct)}%
+                      {t('shop.559')} {riverLabel(stats.riverHealthPct)}
                     </div>
                   </div>
                 )}
@@ -671,7 +672,7 @@ export function UpgradeHubModal({
                   </>
                 )}
 
-                {context.mode === 'corporate' && (
+                {context.mode === 'corporate' && (!course||course.level>=2) && (
                   <>
                     {renderGlobalNode('subsidy', '#34d399', '3')}
                     <div className="border border-[#f59e0b]/45 bg-[#1a130e]/92 p-3 flex flex-col justify-between gap-2.5">

@@ -1,3 +1,4 @@
+import {savedRiverPct} from './riverBudget';
 import {rainMoods, villageMoods, type Mood} from './expressions';
 import { corporateRemaining } from './progressionBalance';
 import { normalizeFrameLimit, type FrameLimit } from './frameClock';
@@ -1149,14 +1150,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
   const basePassiveLiters = !rank && u.pipe > 0 ? u.pipe * 10 : 0;
   const nominalLitersPerSec = basePassiveLiters * aquiferMult * prestigeMultiplier;
 
-  const fallbackRiverPct = Math.max(
-    0,
-    Math.min(100, 100 - (state.liters / PRESTIGE_LITERS_GOAL) * 100)
-  );
-  const riverHealthPct = Math.max(
-    0,
-    Math.min(100, typeof state.riverWaterPct === 'number' ? state.riverWaterPct : fallbackRiverPct)
-  );
+  const riverHealthPct = savedRiverPct(state,PRESTIGE_LITERS_GOAL);
 
   const litersPerSec = riverHealthPct > 0 ? nominalLitersPerSec : 0;
 
@@ -1203,7 +1197,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     const activeFanCool = cool * 0.045 + (plot.water > 10 ? 0.03 : 0) + globalHeatAssist;
     const dryHeatBoost = plot.water <= 0.5 ? 0.55 + (hw - 1) * 0.08 : 0;
     // The bucket can cover two sites. Add load until the larger industrial tiers.
-    const load = rank===2 ? .45 : rank===3 ? 1 : rank===4 ? .9 : rank===5 ? .55 : rank===6 ? .65 : rank===7 ? .55 : 0;
+    const load = rank===2 ? .45 : rank===3 ? 1 : rank===4 ? .9 : rank===5 ? .55 : rank===6 ? .65 : rank===7 ? .55 : rank===8 ? .16 : 0;
     const plotNetHeatPerSec = (grossHeatRate + load * (.93 + .12*(earlyHw-1))) * coolingMitigation + dryHeatBoost - activeFanCool;
 
     // Higher water consumption requiring manual hauling or salaried hauler NPCs

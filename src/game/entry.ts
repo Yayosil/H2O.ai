@@ -1,12 +1,14 @@
-import {translator,type Language} from './i18n';
+import {translator,type Language,type MessageKey} from './i18n';
 import {SERVER_PLOTS,getPlotNatureRemaining,isPlotBuyUnlocked} from './types';
 import type {GameState, PlotId,UpgradeId} from './types';
 
-export const RIVER=24000, FARE=100000;
+import {FARE, reportJob, REPORT_SECONDS, type Report} from './closeout';
+export {FARE};
+export {RIVER} from './riverBudget';
 export const goals=[6,100,300,700,1650,3400,5800,9000,12000];
 export const sites=[1,2,2,3,4,5,6,7,8];
-const support=[0,0,0,0,.20,.42,.55,.65,.75,.80];
-export type Course={tankScale?:number;heatCall?:boolean;planCall?:boolean;deliveryCall?:boolean;visited?:number;due?:number;phone?:import('./phone').Topic[];rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
+const supportByGrade=[0,.20,.42,.55,.65,.75,.80];
+export type Course={secondsByLevel?:number[];report?:Report;tankScale?:number;heatCall?:boolean;planCall?:boolean;deliveryCall?:boolean;visited?:number;due?:number;phone?:import('./phone').Topic[];rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
 export function course():Course{return {level:1,delivered:0,served:[],dry:false,finished:false,cooled:false,campaign:false,assigned:{}}}
 export function advance(old:Course,id:PlotId,litres:number,worker=false):Course {
  if(!Number.isFinite(litres)||litres<=0)return old;
@@ -29,7 +31,8 @@ export function limits(n:number) {
 }
 export function workerShare(n:number,grade:number){
  const cap=limits(n).tank;
- return cap?support[n-1]*Math.min(1,grade/cap):0;
+ // A new license raises the ceiling without demoting existing staff.
+ return supportByGrade[Math.max(0,Math.min(cap,Math.floor(grade)))]??0;
 }
 export function allowed(s:GameState,id:UpgradeId) {
  return id!=='turbine'&&(!s.course||s.upgrades[id]<limits(s.course.level).global[id]);
@@ -58,37 +61,95 @@ const enStages=makeStages(translator('en'));
 export const stageList=(language:Language)=>language==='en'?enStages:stages;
 
 export function readyForLucas(s:GameState){
- if(!s.course||!s.mission.step3PacoTour)return;
+ if(!s.course||s.course.finished||!s.mission.step3PacoTour)return;
  const max=limits(s.course.level).lots;
  return SERVER_PLOTS.find(p=>p.index<=max&&!s.plots[p.id].built&&isPlotBuyUnlocked(p.id,s.plots)&&!getPlotNatureRemaining(p.id,s).length);
 }
-export function objectives(s:GameState,grass:number,language:Language='es'){
+
+type Task = {id:string; text:string; hint?:MessageKey; lucas?:boolean};
+export function journalTasks(s:GameState,grass:number,language:Language='es'):Task[]{
  const t=translator(language);
- const c=s.course!,n=c.level,u=s.upgrades,p=Object.values(s.plots),tasks:string[]=[];
- const add=(ok:boolean,label:string)=>{if(!ok)tasks.push(label)};
- if(!s.mission.step2River)return [t('goal.151')];
- if(!s.mission.step3PacoTour)return [t('goal.152')];
+ const c=s.course!,n=c.level,u=s.upgrades;
+ const task=(key:MessageKey,hint?:MessageKey,vars?:Record<string,string|number>):Task=>({
+   id:key+':'+(vars?.site??''),text:t(key,vars),hint,lucas:key==='arrival.task'
+ });
+ if(!s.mission.step2River)return [task('goal.151','journal.111')];
+ if(!s.mission.step3PacoTour)return [task('goal.152','journal.112')];
+ if(c.dry){
+   if(c.finished)return [task('goal.155')];
+   if(s.money>=FARE)return [task('goal.156')];
+   const job=reportJob(s);
+   const deficit=task('goal.deficit',undefined,{cost:Math.ceil(FARE-s.money)});
+   if(!job)return [task('goal.157'),deficit];
+   const site=job.site==='office'?t('goal.office'):job.site.replace('plot_','S');
+   return [task('goal.report',undefined,{site,seconds:Math.ceil(REPORT_SECONDS-job.seconds)}),deficit,task('goal.fee')];
+ }
  if(n===1){
-  if(!s.plots.plot_1.built)return [grass?t('goal.153'):t('arrival.task',{site:'S1'})];
-  add(c.delivered>=6,t('goal.154'));return tasks;
+   if(s.plots.plot_1.built)return [task('goal.154')];
+   return [grass?task(grass===1?'goal.clearOne':'goal.153','journal.113'):task('arrival.task','arrival.find',{site:'S1'})];
  }
- if(c.dry)return c.finished?[t('goal.155')]:s.money>=FARE?[t('goal.156')]:[t('goal.157'),t('goal.158')];
+
+ const tasks:Task[]=[];
  const ready=readyForLucas(s);
- if(ready)tasks.push(t('arrival.task',{site:ready.shortLabel}));
- if(n===2)add(u.harvest>=2,t('goal.159'));
- if(n===3){add(!!u.gloves,!u.boots?t('arrival.boots'):!u.aura?t('arrival.aura'):t('goal.160'));add(c.cooled,t('goal.161'))}
- if(n===4)add(!!u.pickaxe,t('goal.162'));
- if(n===5)add(!!u.axe,t('goal.163'));
- if(n===6)add(u.harvest>=4,t('goal.164'));
- if(n===7)add(!!u.subsidy,t('goal.165'));
- if(n===8)add(p.some(x=>x.tankLevel>=4),t('arrival.hauler4'));
- if(n===9)add(u.harvest>=5,t('goal.166'));
- if(n===10){add(s.money>=FARE,t('goal.167'));add(c.dry,t('goal.168'));return tasks}
- const missing=p.slice(0,limits(n).lots).find(x=>!c.served.includes(x.id));
- if(missing&&c.served.length<sites[n-1]){
-  const name=missing.id.replace('plot_','S');
-  add(ready?.id===missing.id,missing.built?t('goal.site',{site:name}):t('arrival.clear',{site:name}));
+ if(ready && n<10){
+   tasks.push(task('arrival.task','arrival.find',{site:ready.shortLabel}));
+   if(ready.buildCost>s.money)tasks.push(task('goal.siteCost','journal.funds',{site:ready.shortLabel,cost:ready.buildCost}));
  }
- if(c.delivered<goals[n-1])tasks.push(t('goal.remaining',{liters:Math.ceil(goals[n-1]-c.delivered)}));
- return tasks.slice(0,3)
+ if(n===10){
+   tasks.push(task('goal.168'));
+   if(s.money<FARE)tasks.push(task('goal.167','journal.funds'));
+   if(ready)tasks.push(task('arrival.task','arrival.find',{site:ready.shortLabel}));
+   return tasks.slice(0,3);
+ }
+
+ // The next destination and real volume take precedence over optional shopping.
+ const maxLots=limits(n).lots;
+ const missing=SERVER_PLOTS.find(p=>p.index<=maxLots&&!c.served.includes(p.id));
+ if(missing && c.served.length<sites[n-1] && ready?.id!==missing.id){
+   const site=missing.shortLabel;
+   if(s.plots[missing.id].built)tasks.push(task('goal.site',n<5?'journal.visitEarly':'journal.visit',{site}));
+   else {
+     const obstacles=getPlotNatureRemaining(missing.id,s);
+     if(!u.pickaxe && obstacles.some(o=>o.kind==='rock'))tasks.push(task('goal.162','journal.shop'));
+     else if(!u.axe && obstacles.some(o=>o.kind==='tree'))tasks.push(task('goal.163','journal.shop'));
+     tasks.push(task('arrival.clear','journal.site',{site}));
+   }
+ }
+ const liters=Math.ceil(goals[n-1]-c.delivered-1e-7);
+ if(liters>0)tasks.push(task('goal.remaining',undefined,{liters}));
+ if(n===2 && u.harvest<2)tasks.push(task('goal.159','journal.river'));
+ if(n===3){
+   if(!u.gloves)tasks.push(task(!u.boots?'arrival.boots':!u.aura?'arrival.aura':'goal.160','journal.operator'));
+   if(!c.cooled)tasks.push(task('goal.161','journal.fan'));
+ }
+ if((n===6&&u.harvest<4)||(n===9&&u.harvest<5)){
+   tasks.push(task(u.harvest<3?'goal.tool':u.harvest===3?'goal.164':'goal.166','journal.river'));
+ }
+ if(n===7&&!u.subsidy)tasks.push(task(!u.tears?'goal.tears':!u.greenwash?'goal.pots':'goal.165','journal.pr'));
+ if(n===8&&!Object.values(s.plots).some(p=>p.tankLevel>=4))tasks.push(task('arrival.hauler4','journal.worker'));
+ return tasks.slice(0,3);
+}
+
+export function objectives(s:GameState,grass:number,language:Language='es'){
+ return journalTasks(s,grass,language).map(task=>task.text);
+}
+
+// Keep legacy (non-course) saves on their original rules. Never replay unlocks here.
+export function restoreCourse(old?:Course):Course|undefined {
+ if(!old)return;
+ const restored={...course(),...old};
+ restored.level=Number.isInteger(old.level)?Math.min(10,Math.max(1,old.level)):1;
+ restored.served=SERVER_PLOTS.filter(p=>Array.isArray(old.served)&&old.served.includes(p.id)).map(p=>p.id);
+ restored.assigned=old.assigned??{};
+ if(!Number.isFinite(old.delivered)||old.delivered<0)restored.delivered=0;
+ if(!Array.isArray(old.secondsByLevel))delete restored.secondsByLevel;
+ if(old.report && (!Number.isFinite(old.report.seconds)||old.report.seconds<0||old.report.seconds>=REPORT_SECONDS))delete restored.report;
+ return restored;
+}
+
+export function recordActiveTime(c:Course,level:number,dt:number):Course {
+ if(c.finished || !(dt>0) || !Number.isFinite(dt))return c;
+ const seconds=c.secondsByLevel?.slice()??Array(10).fill(0);
+ seconds[level-1]=(seconds[level-1]??0)+dt;
+ return {...c,secondsByLevel:seconds};
 }

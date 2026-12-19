@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**18 diciembre · [Auditoría jugable y criterios de prueba](qa/AUDITORIA-GAMEPLAY-2026-12-18.md) (base 1bbb4fd).** La libreta usa identificadores independientes del idioma. Textos ES/EN de destinos, cierre, guardado y reserva en los catálogos. El informe de cierre muestra tiempo pendiente y déficit sin activar una tarea nueva por cada cifra.
+
 **Onda 99.** Las claves `onda.*` cubren la oferta, el volumen, la activación y las etiquetas accesibles de los controles. Conservar el nombre de las canciones en ambos idiomas.
 
 El juego tendrá dos idiomas en una única compilación. Español canónico y predeterminado; inglés preliminar. La elección se conserva junto con las opciones locales y no altera las partidas. La ruta de Villa Cuenca incluye prólogo, llegada, paseo, llamadas, aldeanos, objetivos y celebraciones, equipo, tiendas, servidores, HUD, avisos, opciones y final. Los 180 titulares ingleses se adaptan por ID en src/game/locales/news.en.ts, sin cambiar su selección. Inglés sigue en revisión; la demo Windows anterior no se modifica.
