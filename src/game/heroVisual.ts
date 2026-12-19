@@ -1,7 +1,7 @@
 import {gaitFrame} from './render/gait';
 import type { ObstacleKind } from './types';
 export type HeroDirection = 'front' | 'back' | 'left' | 'right';
-export type HeroPose = { phase?:number; actionTime?:number; atlas: string; row: number; col: number; mirror: boolean; kind: 'motion' | 'tool' | 'water'; empty?:boolean; equipment?:number; fill?:number };
+export type HeroPose = { phase?:number; between?:number; actionTime?:number; atlas: string; row: number; col: number; mirror: boolean; kind: 'motion' | 'tool' | 'water'; empty?:boolean; equipment?:number; fill?:number };
 export function directionFromDelta(dx:number,dy:number,fallback:HeroDirection):HeroDirection {
   if(Math.hypot(dx,dy)<.001)return fallback;
   return Math.abs(dy)>Math.abs(dx)*1.05 ? dy>0?'front':'back' : dx<0?'left':'right';
@@ -9,7 +9,7 @@ export function directionFromDelta(dx:number,dy:number,fallback:HeroDirection):H
 export function getHeroPose(direction:HeroDirection,walking:boolean,time:number,harvest=1,fill=0,showTool=false,
   tool?:{kind:ObstacleKind;level:number;life:number},water?:'scoop'|'pour',waterAge=0):HeroPose {
   const side=direction==='left'||direction==='right', suffix=side?'side':direction;
-  const gait=walking?gaitFrame(time):{col:0,phase:undefined};
+  const gait=walking?{...gaitFrame(time),between:(time*16)%1}:{col:0,phase:undefined,between:undefined};
   const mirror=direction==='left';
   if(tool){
     const row=tool.kind==='tall_grass'?0:tool.kind==='rock'?1:2;
@@ -21,7 +21,7 @@ export function getHeroPose(direction:HeroDirection,walking:boolean,time:number,
   if(water||(harvest===1&&fill>0)){
     return {atlas:'hero-water-'+suffix,row:harvest===1?0:harvest<=3?1:2,
       col:water==='scoop'?0:water==='pour'?3:gait.col%2?2:1,
-      phase:water?undefined:gait.phase,
+      phase:water?undefined:gait.phase,between:water?undefined:gait.between,
       actionTime:water?Math.max(0,Math.min(1,waterAge/.25)):undefined,
       mirror,kind:'water',empty:false,equipment:harvest};
   }

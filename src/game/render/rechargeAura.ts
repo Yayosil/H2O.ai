@@ -1,5 +1,6 @@
+import {snapArtCoordinate} from './rasterSampling';
 export function rechargeAura(ctx:CanvasRenderingContext2D,x:number,y:number,t:number,level:number){
- ctx.save();ctx.translate(Math.round(x),Math.round(y));
+ ctx.save();ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
  const phase=Math.floor(t*12),height=level*.85;
  const glow=ctx.createRadialGradient(0,-15,3,0,-15,25);
  glow.addColorStop(0,'#fffcc7');glow.addColorStop(.58,'#ffd3299a');glow.addColorStop(1,'#ff900000');

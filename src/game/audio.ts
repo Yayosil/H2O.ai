@@ -169,7 +169,7 @@ class RetroAudioEngine {
     });
   }
 
-  public playWaterBubble(): void {
+  public playWaterBubble(fill=0): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;
 
@@ -189,7 +189,7 @@ class RetroAudioEngine {
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const baseFreq = 260 + Math.random() * 90;
+    const baseFreq = [246.94,277.18,329.63,369.99,440][Math.max(0,Math.min(4,Math.floor(fill*4)))];
 
     osc.type = 'sine';
     osc.frequency.setValueAtTime(baseFreq, now);
@@ -218,20 +218,44 @@ class RetroAudioEngine {
     osc2.stop(now + 0.12);
   }
 
+  // Separate the short coin attack from the hiss. A resolution is only played
+  // on a completed load, not while standing on a server or receiving idle income.
+  public playDeposit(empty:boolean, milestone=0):void {
+    const ctx=this.ensureContext(true);
+    if(!ctx||!this.sfxGain||this.sfxVol===0||this.masterVol===0)return;
+    const base=milestone ? 523.25*Math.pow(2,milestone/200) : 440;
+    const notes=milestone?[1,1.25,1.5,2]:empty?[1.5,2]:[1];
+    const start=ctx.currentTime;
+    notes.forEach((ratio,i)=>{
+      const t=start+i*(milestone?.068:.046);
+      const tone=ctx.createOscillator(),gain=ctx.createGain();
+      tone.type='sine';
+      tone.frequency.value=base*ratio;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(milestone?.062:.043,t+.005);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.155);
+      tone.connect(gain).connect(this.sfxGain!);
+      tone.start(t);tone.stop(t+.16);
+    });
+  }
+
+  private steamNoise?:AudioBuffer;
   public playSteamCool(): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;
 
     const now = ctx.currentTime;
-    const bufferSize = Math.floor(ctx.sampleRate * 0.22);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    if(!this.steamNoise){
+      const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+      this.steamNoise = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = this.steamNoise.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
     }
 
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = this.steamNoise;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
@@ -240,7 +264,7 @@ class RetroAudioEngine {
     filter.Q.value = 1.6;
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.setValueAtTime(0.095, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
     noise.connect(filter);

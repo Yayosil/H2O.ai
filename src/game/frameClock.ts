@@ -4,6 +4,16 @@ export const normalizeFrameLimit = (value: unknown): FrameLimit => value === 30 
 let selectedLimit: FrameLimit = 60;
 export function setFrameLimit(value: FrameLimit) { selectedLimit = normalizeFrameLimit(value); }
 
+/** Hold the item up while the player reads. The last two cels fit INSIDE
+ * the existing fade; skipping early never jumps forward into a lifted pose. */
+export function rewardFrame(levelUp:boolean,elapsedMs:number,exitMs?:number){
+  if(levelUp)return Math.min(23,Math.floor(elapsedMs/85));
+  const raised=Math.min(9,Math.floor(elapsedMs/100));
+  if(exitMs===undefined)return raised;
+  if(raised<4)return Math.max(0,raised-1-Math.floor(exitMs/50));
+  return exitMs<85?10:11;
+}
+
 export class FrameGate {
   private deadline = -Infinity;
   private previousLimit?: FrameLimit;

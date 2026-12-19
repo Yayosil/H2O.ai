@@ -1,5 +1,7 @@
 # H2O.AI — Hoja de ruta activa
 
+**19 diciembre · Incremental satírico y fluidez (base 866b322).** Pulido del ciclo manual, lectura de mejoras y animaciones sobre arte aprobado. Siguiente paso en PC: comparar tramos de 30 y 60 FPS con carretilla, personal y lluvia. Observar si se distingue la prima manual del ingreso de servidores y si se entienden los destinos al completar el volumen. Escuchar el tono de recogida y el de entregas junto a Onda 99 antes de variar su intensidad. Mantener la prueba pendiente de rutas ahorradora y expansiva S8–S10 y la demo congelada.
+
 **18 diciembre · [Auditoría jugable y criterios de prueba](qa/AUDITORIA-GAMEPLAY-2026-12-18.md) (base 1bbb4fd).** Terminados los ajustes en libreta, guardado, acarreo y cierre. Prioridad: comparar dos partidas reales (ahorro y expansión) por tiempo de rango, viajes, caja al primer cero e informes requeridos. No mover metas ni coste del helicóptero sin esos resultados. No recompilar la demo.
 
 **14 diciembre · Expresiones y lluvia (base cacf1ae). Demo Windows sin cambios.** Integradas expresiones por intervención y reacciones a lluvia. Próxima revisión en PC: observar la transición lluvia → despejado con caudal bajo y comprobar legibilidad de los gestos a escala normal. Sigue pendiente validar ritmo S7–S10.

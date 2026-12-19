@@ -1,4 +1,5 @@
 import {callMood,firstJobMoods,visitMoods,rainyVisitMoods,upgradeMood,type Mood} from './game/expressions';
+import {waterReceipt,deliveryMilestone,deliveryPercent,quantity} from './game/incremental';
 import {crossesFootfall} from './game/render/gait';
 import {Finale} from './components/Finale';
 import {exchange,remark,visitors,visitProgress} from './game/visits';
@@ -284,6 +285,13 @@ const tours={es:makePacoTour(translator('es')),en:makePacoTour(translator('en'))
 function formatAmount(value:number,language:Language):string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
   return Math.floor(value).toLocaleString(language==='en'?'en-US':'es-ES');
+}
+
+// A single, non-blocking accent on a completed action; never pulse per frame.
+function accentReadout(el:HTMLElement|null, fps:30|60) {
+  if(!el?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  el.animate([{transform:'scale(1)'},{transform:'scale(1.095)',offset:.32},{transform:'scale(1)'}],
+    {duration:260,easing:fps===30?'steps(8, end)':'ease-out'});
 }
 
 function getPlotShortName(id: PlotId): string {
@@ -671,7 +679,7 @@ export default function App() {
   const pendingGift=useRef<Reward[]>([]);
   const activeGift=useRef(false);
   const burst=useRef<{id:string,x:number,y:number,start:number}|null>(null);
-  useEffect(()=>{warmEntry()},[]);
+
   const [contract,setContract]=useState<{id:PlotId,page:number}|null>(null);
   const [visit,setVisit]=useState<0|1|null>(null);
   const comments=useRef<{text:string; mood:Mood}[]>([]);
@@ -727,7 +735,10 @@ export default function App() {
   const bulletinDockRef = useRef<HTMLDivElement | null>(null);
 
   const screenRef = useRef<AppScreen>(screen);
-  const menuPreviewRef = useRef<GameState>(createMenuPreviewState());
+  const [menuPreview] = useState(createMenuPreviewState);
+  const volumeEl = useRef<HTMLElement>(null);
+  const capitalEl = useRef<HTMLElement>(null);
+  const progressEl = useRef<HTMLSpanElement>(null);
   const menuPreviewHaulersRef = useRef<HaulerEntity[]>([]);
   const menuPreviewClockRef = useRef<number>(0);
   const stateRef = useRef<GameState>(gameState);
@@ -762,6 +773,7 @@ export default function App() {
   const hubContextRef = useRef<UpgradeHubContext | null>(hubContext);
   const hoverTargetRef = useRef<WorldHoverTarget | null>(null);
   const [renderer] = useState(() => new PixelSceneRenderer());
+  useEffect(()=>{warmEntry();renderer.warmActions()},[renderer]);
   const hudInsetsRef = useRef<HudInsets>({ top: 24, right: 6, bottom: 42, left: 6, edgePad: 6 });
   const popupsRef = useRef<FloatingPopup[]>([]);
   const upgradeEffectsRef = useRef<UpgradeEffect[]>([]);
@@ -828,6 +840,7 @@ export default function App() {
   const deliverPulseAccumRef = useRef(0);
   const serverFxAccumRef = useRef(0);
   const fullNoticeAccumRef = useRef(0);
+  const fullReceipt = useRef(false);
   const grassNoticeAccumRef = useRef(0);
   const pendingObstacleIdRef = useRef<string | null>(null);
   const prevZoneRef = useRef<ActiveZone>('none');
@@ -1513,7 +1526,7 @@ export default function App() {
         menuPreviewClockRef.current += dt;
         const t = menuPreviewClockRef.current;
 
-        const basePreview = hasValidSave ? stateRef.current : menuPreviewRef.current;
+        const basePreview = hasValidSave ? stateRef.current : menuPreview;
         const previewState: GameState = hasValidSave
           ? basePreview
           : {
@@ -1990,6 +2003,7 @@ export default function App() {
             spawnPopup(av.x-22,av.y-18,translator(settingsRef.current.language)('action.232'),'#d6ad72');
           }
         } else if (nextCarried < stats.carryCapacity) {
+          fullReceipt.current=false;
           manualPumping = true;
           av.working = true;
           const interval = (k.space ? 0.25 : 0.48)/(progress?stats.manualPowerMult:1);
@@ -2002,26 +2016,26 @@ export default function App() {
               remainingRiverLiters -= scooped;
               nextCarried += scooped;
               extraLiters += scooped;
-              retroAudio.playWaterBubble();
+              const full=nextCarried>=stats.carryCapacity;
+              retroAudio.playWaterBubble(nextCarried/stats.carryCapacity);
               renderer.triggerPumpEffect(interval);
-              renderer.triggerHeroWaterAction('scoop',av.x,av.y,206,264);
-              spawnPopup(
-                av.x - 14,
-                av.y - 18,
-                `+${(scooped<1?Number(scooped.toFixed(2)):Math.round(scooped))}L (${Math.round(nextCarried)}/${stats.carryCapacity})`,
-                '#73eff7'
-              );
+              renderer.triggerHeroWaterAction('scoop',av.x,av.y,206,264,interval);
+              waterReceipt(popupsRef.current,popupIdRef.current++,av.x+20,av.y-12,
+                {key:'scoop',litres:scooped,bonus:0,done:full},settingsRef.current.language,
+                full?getPlotShortName(stats.mostUrgentPlotId):undefined);
+              fullReceipt.current=full;
+              if(full)accentReadout(volumeEl.current,settingsRef.current.frameLimit);
             }
           }
           fullNoticeAccumRef.current = 0.8;
         } else {
           pumpPulseAccumRef.current = 0.2;
           fullNoticeAccumRef.current += dt;
-          if (fullNoticeAccumRef.current >= 1.25) {
-            fullNoticeAccumRef.current = 0;
+          if (!fullReceipt.current && fullNoticeAccumRef.current >= 1.25) {
+            fullReceipt.current=true;
             spawnPopup(
-              av.x - 22,
-              av.y - 18,
+              av.x + 20,
+              av.y - 10,
               translator(settingsRef.current.language)('action.234', {v0:getPlotShortName(stats.mostUrgentPlotId)}),
               '#a7f070'
             );
@@ -2030,6 +2044,7 @@ export default function App() {
       } else {
         pumpPulseAccumRef.current = 0.2;
         fullNoticeAccumRef.current = 0.8;
+        fullReceipt.current=false;
       }
 
       // 3B. At a Built Data Center Plot: deliver carriedWater specifically to THIS plot
@@ -2047,7 +2062,7 @@ export default function App() {
             if(delivered>1e-8 && (!progress||delivered>=.5||nextCarried<.5)){
             if(progress)progress=advance(progress,plotAtFeet,delivered);
             nextCarried -= delivered;
-            renderer.triggerHeroWaterAction('pour',av.x,av.y,PLOT_CONFIG_MAP[plotAtFeet].x+PLOT_CONFIG_MAP[plotAtFeet].w/2,PLOT_CONFIG_MAP[plotAtFeet].y+PLOT_CONFIG_MAP[plotAtFeet].h/2);
+            renderer.triggerHeroWaterAction('pour',av.x,av.y,PLOT_CONFIG_MAP[plotAtFeet].x+PLOT_CONFIG_MAP[plotAtFeet].w/2,PLOT_CONFIG_MAP[plotAtFeet].y+PLOT_CONFIG_MAP[plotAtFeet].h/2,deliverInterval);
             if (nextCarried < 1e-8) nextCarried = 0;
 
             const tankCap = targetStats.tankCapacityLiters;
@@ -2062,12 +2077,8 @@ export default function App() {
             serverTokenMult = k.space ? 1.8 : 1.45;
 
             retroAudio.playSteamCool();
-            spawnPopup(
-              av.x - 20,
-              av.y - 18,
-              `+${Math.round(waterPctGain)}% H2O +$${tokenBonus.toFixed(1)}`,
-              '#73eff7'
-            );
+            waterReceipt(popupsRef.current,popupIdRef.current++,av.x+20,av.y-10,
+              {key:'pour',litres:delivered,bonus:tokenBonus,done:!nextCarried},settingsRef.current.language);
           }
           }
         } else {
@@ -2204,12 +2215,8 @@ export default function App() {
             const heatCoolPct = (delivered / tankCap) * 28;
             plotWaterDeliveries[cfg.id] = (plotWaterDeliveries[cfg.id] ?? 0) + waterPctGain;
             plotHeatCoolings[cfg.id] = (plotHeatCoolings[cfg.id] ?? 0) + heatCoolPct;
-            spawnPopup(
-              cfg.stationX - 12,
-              cfg.stationY - 14,
-              `+${Math.round(waterPctGain)}% H2O`,
-              '#73eff7'
-            );
+            waterReceipt(popupsRef.current,popupIdRef.current++,cfg.stationX-13,cfg.stationY+18,
+              {key:cfg.id,litres:delivered,bonus:0,done:delivered>=h.carriedLiters},settingsRef.current.language);
             if (hasHaulerArt(p.tankLevel)) markHaulerDelivery(h, p.tankLevel);
             h.carriedLiters = Math.max(0,h.carriedLiters-delivered);
             if(progress)progress={...advance(progress,cfg.id,delivered,true),assigned:{...progress.assigned,[cfg.id]:h.carriedLiters}};
@@ -2507,6 +2514,14 @@ export default function App() {
       }
       stateRef.current = nextState;
 
+      // One sound per update even when the operator and several workers arrive together.
+      // Leave the fanfare alone when the same delivery unlocks a level.
+      const mark=cur.course&&progress?deliveryMilestone(cur.course,progress):0;
+      if((deliveryMoneyBonus>0||mark)&&progress?.level===cur.course?.level&&!pendingGift.current.length){
+        retroAudio.playDeposit(!nextCarried,mark);
+        if(mark)accentReadout(progressEl.current,settingsRef.current.frameLimit);
+        if(deliveryMoneyBonus>0&&!nextCarried)accentReadout(capitalEl.current,settingsRef.current.frameLimit);
+      }
       if(progress&&progress.level!==cur.course?.level){
         pendingGift.current.push({sprite:'baile',level:progress.level,title:stageList(settingsRef.current.language)[progress.level-1][0]});
         setTodoOpen(true);setHubContext(null);missionChanged=true;
@@ -3036,6 +3051,7 @@ export default function App() {
     setIsHoverInteractive(false);
     pendingObstacleIdRef.current = null;
     popupsRef.current = [];
+    fullReceipt.current=false;
     upgradeEffectsRef.current = [];
     protestersRef.current = [];
     haulersRef.current = [];
@@ -3210,9 +3226,12 @@ export default function App() {
   const canPrestige = gameState.course?flightReady(gameState):gameState.liters >= PRESTIGE_LITERS_GOAL;
   const iaVersionLabel = gameState.course?t('hud.272')+gameState.course.level:t('hud.273', {v0:gameState.prestigeCount + 1});
   const attackPenaltyMult = Math.max(0.35, 1 - attackingCount * 0.14);
-  const displayServerMultiplier=activeZone==='server'?(gameState.carriedWater>.05?(spaceHeld?1.8:1.45):(spaceHeld?1.5:1.25)):1;
+  // A deposit's one-tick boost is not a sustained rate when just holding a bucket.
+  const displayServerMultiplier=activeZone==='server'&&gameState.carriedWater<=(gameState.course?1e-8:.05)?(spaceHeld?1.5:1.25):1;
   const effectiveDisplayMps=localProductionBoost(stats.effectiveMoneyPerSec,activePlotId?stats.plotStats[activePlotId].moneyPerSec:0,displayServerMultiplier)*attackPenaltyMult;
 
+  const netOpinion=Number(stats.netOpinionPerSec.toFixed(2));
+  const capital=gameState.money<100?quantity(Math.floor(gameState.money*10)/10,settings.language):formatNum(gameState.money);
   const opinionRounded = Math.round(gameState.publicOpinion);
   const opinionStatusLabel =
     attackingCount > 0
@@ -3464,8 +3483,14 @@ export default function App() {
                 <span className="text-base sm:text-lg text-[#9fb0c7] whitespace-nowrap tabular-nums">
                   {iaVersionLabel}
                   <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
-                  <span className="text-[#34d399]">x{stats.prestigeMultiplier}</span>
-                  <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
+                  {!gameState.course?<><span className="text-[#34d399]">x{stats.prestigeMultiplier}</span>
+                    <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span></>
+                    :rank<10&&!gameState.course.dry&&<>
+                      <span ref={progressEl} className="inline-block text-[#34d399]">
+                        {t('inc.progress',{n:deliveryPercent(gameState.course)})}
+                      </span>
+                      <span aria-hidden="true" className="mx-1.5 text-[#475569]">·</span>
+                    </>}
                   <span className="text-[#fcd34d]">{stats.builtPlotCount}/10</span>
                 </span>
               </div>
@@ -3474,12 +3499,12 @@ export default function App() {
             {/* Isolated conceptual HUD candidate: real values, no changes to game rules. */}
             <div className="reboot-instruments">
               <section className="reboot-resources" aria-label={t('hud.310')}>
-                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?t('hud.311'):t('hud.312')}</small><strong>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?(rank>=5 || gameState.course.workerExtracted?t('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':''):'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
-                <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>{t('hud.313')}</small><strong>${formatNum(gameState.money)}</strong><span>+${effectiveDisplayMps.toFixed(1)}/s</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="water"/><div><small>{gameState.course?t('hud.311'):t('hud.312')}</small><strong ref={volumeEl}>{formatNum(gameState.liters)} <em>L</em></strong><span>{gameState.course?(rank>=5 || gameState.course.workerExtracted?t('arrival.workers')+' '+formatNum(gameState.course.workerExtracted??0)+' L':''):'+'+formatNum(displayedPassiveRate)+' L/s'}</span></div></div>
+                <div className="reboot-resource"><PixelInstrument kind="coin"/><div><small>{t('hud.313')}</small><strong ref={capitalEl}>${capital}</strong><span>+${quantity(effectiveDisplayMps,settings.language)}/s</span></div></div>
               </section>
               {rank>=2&&<section className="reboot-field" aria-label={t('hud.314')}>
                 <div className="reboot-dial" data-danger={stats.riverHealthPct<25}><PixelInstrument kind="river"/><div><small>{t('hud.315')}</small><strong>{riverLabel(stats.riverHealthPct)}</strong><div className="reboot-segments">{Array.from({length:10},(_,i)=><i key={i} data-lit={stats.riverHealthPct>i*10}/>)}</div><span>{waterStatusLabel}</span></div></div>
-                <div className="reboot-dial" data-danger={opinionRounded<0}><PixelInstrument kind={opinionRounded<0?'angry':'happy'}/><div><small>VILLA CUENCA</small><strong>{opinionRounded>0?'+':''}{opinionRounded}</strong><div className="reboot-social"><i style={{left:Math.max(0,Math.min(100,(opinionRounded+100)/2))+'%'}}/></div><span>{opinionStatusLabel} · {stats.netOpinionPerSec>=0?'+':''}{stats.netOpinionPerSec.toFixed(1)}/s</span></div></div>
+                <div className="reboot-dial" data-danger={opinionRounded<0}><PixelInstrument kind={opinionRounded<0?'angry':'happy'}/><div><small>VILLA CUENCA</small><strong>{opinionRounded>0?'+':''}{opinionRounded}</strong><div className="reboot-social"><i style={{left:Math.max(0,Math.min(100,(opinionRounded+100)/2))+'%'}}/></div><span>{opinionStatusLabel} · {netOpinion>=0?'+':''}{quantity(netOpinion||0,settings.language)}/s</span></div></div>
               </section>}
             </div>
             {/* Center: 5 Compact Live Metrics */}
@@ -3771,7 +3796,7 @@ export default function App() {
           <div className="reboot-equipment" aria-label={t('hud.357')}>
             <div className="reboot-equipment-title">{t('hud.358')} <span>{t('hud.359')}</span></div>
             <div className="reboot-equipment-row">
-              {!early&&<div className="reboot-carry"><PixelInstrument kind={hLvl===1?'hands':hLvl<=3?'bucket':'cart'}/><div><small>{manualToolShort.toUpperCase()}</small><strong>{Math.round(gameState.carriedWater)} / {stats.carryCapacity} L</strong><div className="reboot-carry-meter"><i style={{width:carryPct+'%'}}/></div></div></div>}
+              {!early&&<div className="reboot-carry"><PixelInstrument kind={hLvl===1?'hands':hLvl<=3?'bucket':'cart'}/><div><small>{manualToolShort.toUpperCase()}</small><strong>{quantity(gameState.carriedWater,settings.language)} / {quantity(stats.carryCapacity,settings.language)} L</strong><div className="reboot-carry-meter"><i style={{width:carryPct+'%'}}/></div></div></div>}
               {([{id:'scythe',kind:'machete',label:t('hud.360')},{id:'pickaxe',kind:'pick',label:t('hud.361')},{id:'axe',kind:'axe',label:t('hud.362')}] as const).filter(tool=>!gameState.course||(tool.id==='scythe'?gameState.mission.step3PacoTour:limits(gameState.course.level).global[tool.id]>0)).map(tool=><div className="reboot-tool" key={tool.id} data-owned={(gameState.upgrades[tool.id]||0)>0} title={tool.label+((gameState.upgrades[tool.id]||0)>0?t('hud.363')+gameState.upgrades[tool.id]:t('hud.364'))}><PixelInstrument kind={tool.kind}/><small>{tool.label}</small><b>{(gameState.upgrades[tool.id]||0)>0?(settings.language==='en'?'L':'N')+gameState.upgrades[tool.id]:'—'}</b></div>)}
             </div>
           </div>
@@ -3782,14 +3807,14 @@ export default function App() {
               textShadow: '0 2px 0 #05080d, 0 0 6px rgba(0, 0, 0, 0.95)',
             }}
           >
-            {t('hud.365')}{manualToolShort}): {Math.round(gameState.carriedWater)} / {stats.carryCapacity} L
+            {t('hud.365')}{manualToolShort}): {quantity(gameState.carriedWater,settings.language)} / {quantity(stats.carryCapacity,settings.language)} L
           </div>
 
           <button type="button" hidden={early} disabled={!noticeId||tourActive}
             onClick={()=>{if(noticeId&&!tourActive)walkToPlotId(noticeId)}}
             title={noticeId?t('hud.366')+getPlotShortName(noticeId)+' · '+(noticeCondition==='hot'?t('hud.367'):noticeCondition==='dry'?t('hud.368'):t('hud.369')):t('hud.370')}
             className="pointer-events-auto text-left text-xs leading-tight font-medium tabular-nums disabled:cursor-default enabled:cursor-pointer enabled:hover:underline"
-            style={{color:serverAlertColor,textShadow:'0 2px 0 #05080d'}}>
+            style={conceptualHudEnabled?{color:!noticeId?'#41382a':serverAlertColor==='#fca5a5'?'#982d20':serverAlertColor==='#fcd34d'?'#784012':'#235d43'}:{color:serverAlertColor,textShadow:'0 2px 0 #05080d'}}>
             {serverAlertText}
           </button>
 

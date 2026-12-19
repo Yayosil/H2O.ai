@@ -85,6 +85,15 @@ type PacoPose = 'idle' | 'walk' | 'talk' | 'boat' | 'cast' | 'haul';
 export class ConceptArt {
   private images = new Map<string, HTMLImageElement>();
 
+  // Start loading while the title runs, not on the first hit, turn or delivery.
+  // Missing atlases still use the existing fallback; nothing blocks play.
+  warmActions(){
+    for(const name of ['motion','advanced','pet','tools-front','tools-side','tools-back',
+        'water-front','water-side','water-back','carry-bucket','carry-double','carry-cart']){
+      this.get('hero-'+name);
+    }
+  }
+
   private get(name: string): HTMLImageElement | undefined {
     let image = this.images.get(name);
     if (!image) {
@@ -1068,7 +1077,7 @@ export class ConceptArt {
     if (pose.facing === 'left') ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
     drawRaster(ctx, sheet, (pose.frame % columns) * cellWidth, Math.floor(pose.frame / columns) * cellHeight,
-      cellWidth, cellHeight, ...npcRect(cellWidth, cellHeight, haulerScale(level), cellHeight - 3, Math.round(lift)));
+      cellWidth, cellHeight, ...npcRect(cellWidth, cellHeight, haulerScale(level), cellHeight - 3, snapArtCoordinate(ctx,lift,'y')));
     ctx.restore();
     return true;
   }
@@ -1107,7 +1116,7 @@ export class ConceptArt {
     if(!sheet)return false;
     const fallback=!valid;
     if(fallback&&(sheet.naturalWidth!==720||sheet.naturalHeight!==120))return false;
-    const x = Math.round(p.x), y = Math.round(p.y + 1);
+    const x = snapArtCoordinate(ctx,p.x,'x'), y = snapArtCoordinate(ctx,p.y+1,'y');
     ctx.save();
     ctx.translate(x, y);
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
@@ -1145,7 +1154,7 @@ export class ConceptArt {
       return this.draw(ctx, 'npc-' + id, x, y + 1, 25, 27);
     }
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y + 1));
+    ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y+1,'y'));
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
     ctx.beginPath();
     ctx.ellipse(0, 0, 5, 2, 0, 0, Math.PI * 2);

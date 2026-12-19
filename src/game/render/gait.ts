@@ -75,10 +75,16 @@ export function composeStride(ctx:CanvasRenderingContext2D, image:HTMLImageEleme
   }
 }
 
-// Offset of the upper body in native pixels. Feet and wheel stay grounded.
+// Sample the periodic curve at the current distance, not at the last cel.
+// This affects only the transform: the cache still has eight sharp silhouettes.
+function sample(values:readonly number[],pose:HeroPose){
+  const i=pose.phase!,t=pose.between??0;
+  const a=values[(i+7)%8],b=values[i],c=values[(i+1)%8],d=values[(i+2)%8];
+  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+}
 export function strideLift(pose:HeroPose){
   if(pose.phase===undefined)return 0;
-  return liftPixels[pose.phase];
+  return sample(liftPixels,pose);
 }
 
 // Use native-pixel offsets around the planted feet. Never interpolate alpha
@@ -86,7 +92,7 @@ export function strideLift(pose:HeroPose){
 export function applyMotion(ctx:CanvasRenderingContext2D,pose:HeroPose){
   if(pose.phase!==undefined){
     const lift=strideLift(pose);
-    const lean=swayPixels[pose.phase];
+    const lean=sample(swayPixels,pose);
     ctx.transform(1,0,lean/85,1+lift/85,0,0);
   }
   if(pose.actionTime===undefined)return;

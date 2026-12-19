@@ -1,5 +1,5 @@
 import { drawOnda } from '../game/ondaArt';
-import { startFrameLoop } from '../game/frameClock';
+import { rewardFrame, startFrameLoop } from '../game/frameClock';
 import {useEffect,useRef,useState} from 'react';
 import {translator} from '../game/i18n';
 import {goals,journalTasks,stageList,sites} from '../game/entry';
@@ -34,6 +34,12 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
  const t=translator(settings.language);
  const ref=useRef<HTMLCanvasElement>(null);
  const [leaving,setLeaving]=useState(false);
+ const exitTime=useRef<number|null>(null);
+ function leave(){
+  if(exitTime.current!==null)return;
+  exitTime.current=performance.now();
+  setLeaving(true);
+ }
  const done=useRef(close);done.current=close;
  useEffect(()=>{
   const canvas=ref.current!,ctx=canvas.getContext('2d')!;
@@ -41,7 +47,8 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
   const image=atlas(gift.sprite);
   function paint(now:number){
    if(!start){start=now;cue(gift.level?'nivel':'hallazgo',settings)}
-   if(!document.hidden)elapsed+=Math.min(65,now-start);
+   if(document.hidden){start=now;return}
+   if(exitTime.current===null||gift.level)elapsed+=Math.min(65,now-start);
    start=now;
    const t=elapsed,w=canvas.width,h=canvas.height;
    const v=Math.min(1,t/440),f=v*v*(3-2*v);
@@ -53,7 +60,7 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
    ctx.fillStyle='rgba(9,22,45,'+(.72*f)+')';ctx.fillRect(0,0,w,h);
    const size=h/720;
    effect(ctx,'destellos',Math.floor(t/65)%18,cx,cy-100*size,2.1*f*size);
-   const i=gift.level?Math.min(23,Math.floor(t/85)):Math.min(7,Math.floor(t/100));
+   const i=rewardFrame(!!gift.level,t,exitTime.current===null?undefined:Math.max(0,now-exitTime.current));
    effect(ctx,gift.sprite,i,cx,cy,(.75+1.65*f)*size);
    if(onda){
      const scale=(.75+1.65*f)*size;
@@ -68,7 +75,7 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
  },[gift,scene]);
  useEffect(()=>{
   if(leaving){const id=setTimeout(()=>done.current(),175);return()=>clearTimeout(id)}
-  function key(e:KeyboardEvent){if(['Space','Enter','Escape'].includes(e.code)){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)setLeaving(true)}}
+  function key(e:KeyboardEvent){if(['Space','Enter','Escape'].includes(e.code)){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)leave()}}
   window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true)
  },[leaving])
  return <div className={'vc-reward'+(leaving?' vc-out':'')} role="dialog" aria-modal="true" aria-label={gift.title}>
@@ -78,7 +85,7 @@ export function RewardView({gift,scene,x,y,close,settings,onda}:{onda?:boolean;g
   {gift.level&&<><b>{t('journal.108')}</b><div>{stageList('es')[gift.level-1].slice(1).map((s,i)=>{
    const icon=/Pico/.test(s)?'pick':/Hacha/.test(s)?'axe':/Cubeta/.test(s)?'bucket':/Carretilla/.test(s)?'cart':/Guantes/.test(s)?'hands':/Subsidio/.test(s)?'coin':null;
    return <span key={s} style={{animationDelay:(.25+i*.13)+'s'}}>{icon?<img alt="" src={import.meta.env.BASE_URL+'art/reboot/hud-'+icon+'.png'}/>:<i>✦</i>}{stageList(settings.language)[gift.level!-1][i+1]}</span>})}</div></>}
-  </div><button onClick={()=>setLeaving(true)}>{t('journal.109')}</button>
+  </div><button onClick={leave}>{t('journal.109')}</button>
  </div>
 }
 export function Journal({state,settings,onLucas}:{state:GameState;settings:GameSettings;onLucas:()=>void}){

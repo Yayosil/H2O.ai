@@ -56,11 +56,30 @@ export function getHaulerVisual(h: HaulerEntity, level = 1, riverWet = true) {
   // The wet intake art has a baked splash; use the dry crouch when the river is visually dry.
   const frame = h.phase === 'scooping' ? (!riverWet ? 0 : columns - 1)
     : (h.carriedLiters > 0.1 ? columns : 0) + stride;
-  const blend = marker ? 1 - Math.max(0, marker.remaining) / returnBlend : 1;
+  const t = marker ? 1 - Math.max(0, marker.remaining) / returnBlend : 1;
+  const blend=t*t*(3-2*t);
   return {
     frame,
     x: marker ? marker.x + (h.x - marker.x) * blend : h.x,
     y: marker ? marker.y + (h.y - marker.y) * blend : h.y,
     facing: h.facing,
   };
+}
+
+// Several physical routes share the same intake. Fan them out along the bank
+// as they approach; never feed these rendering offsets back into delivery logic.
+export function riverQueue(workers:HaulerEntity[]){
+  if(workers.length<2)return workers;
+  return workers.map(h=>{
+    const lane=Number(h.plotId.slice(5));
+    const x=206+((lane%3)-1)*4;
+    const dist=Math.hypot(h.x-x,h.y-(274+x-206));
+    if(dist>=92)return h;
+    const t=1-dist/92, weight=t*t*(3-2*t);
+    // S1–5 approach from the north, S6–10 from the south.
+    const slot=(lane-1)%5, side=lane<=5?-1:1;
+    const bankX=side<0?(slot%2?202:218):(slot%2?209:193);
+    const dx=bankX-x, dy=side*(8+slot*10)-(x-206);
+    return {...h,x:h.x+dx*weight,y:h.y+dy*weight};
+  }).sort((a,b)=>a.y-b.y);
 }

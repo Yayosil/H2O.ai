@@ -967,3 +967,11 @@
 [data-h2o-hud="reboot"] .reboot-tv>span{color:#f4dca4;text-shadow:1px 1px #382a20}
 [data-h2o-hud="reboot"] .reboot-tv canvas{width:62px!important;height:44px!important;border-radius:4px;border-color:#34271e}
 [data-h2o-hud="reboot"] .reboot-tv>i{background:#ed7252;box-shadow:0 0 2px #db6b42}
+
+/* The parchment uses dark ink, not the black halo of the glass HUD. */
+[data-h2o-hud="reboot"] :is(.reboot-resource,.main-metrics-hud .pixel-btn,.ground-status-hud>button){text-shadow:none}
+.reboot-resource span,.reboot-carry strong,.reboot-dial span{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+  .reboot-carry-meter i{transition:width 85ms ease-out}
+  .reboot-social i{transition:left 130ms ease-out}
+}

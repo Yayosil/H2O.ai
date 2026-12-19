@@ -1,3 +1,4 @@
+import {cents,kitPreview,plotPreview,quantity} from '../game/incremental';
 import {riverLabel} from '../game/riverBudget';
 import {OperatorKit} from './OperatorKit';
 import { corporateAction, corporateRemaining, cooldownLabel } from '../game/progressionBalance';
@@ -250,7 +251,7 @@ export function UpgradeHubModal({
         title={def.name}
         levelLabel={t('shop.479', {v0:level,v1:ceiling})}
         badgeText={getUpgradeStageBadge(id, level,language)}
-        effectText={course&&effects[id]||def.exactEffect}
+        effectText={unlocked&&!maxed&&kitPreview(gameState,id,language)||course&&effects[id]||def.exactEffect}
         descText={
           waiting ? t('arrival.cooldown',{time:cooldownLabel(waiting)}) : unlocked
             ? course&&effects[id] ? (id==='harvest'?t('shop.480'):t('shop.481')) : def.description
@@ -271,6 +272,7 @@ export function UpgradeHubModal({
 
   const activePlotCfg = context.mode === 'plot' ? PLOT_CONFIG_MAP[context.plotId] : null;
   const activePlot = context.mode === 'plot' ? gameState.plots[context.plotId] : null;
+  const preview = activePlot ? plotPreview(gameState,activePlot.id,language) : undefined;
   const remainingNature = activePlotCfg ? getPlotNatureRemaining(activePlotCfg.id, gameState) : [];
   const clearingTasks = [
     ['tall_grass', t('shop.486'), 'machete'],
@@ -460,7 +462,7 @@ export function UpgradeHubModal({
                         title={t('shop.504')}
                         levelLabel={t('shop.505', {v0:activePlot.hardwareLevel,v1:maxHardware})}
                         badgeText={getPlotStageLabel(activePlot,language)}
-                        effectText={t('shop.506')}
+                        effectText={preview?.hardware??t('shop.506')}
                         descText={t('shop.507')}
                         costLabel={
                           activePlot.hardwareLevel >= maxHardware
@@ -495,7 +497,7 @@ export function UpgradeHubModal({
                         title={t('shop.515')}
                         levelLabel={t('shop.516', {v0:activePlot.tankLevel,v1:maxTank})}
                         badgeText={activeHaulerSpecs.modeLabel}
-                        effectText={t('shop.517')}
+                        effectText={preview?.tank??t('shop.517')}
                         descText={
                           activePlot.tankLevel === 0
                             ? t('shop.518')
@@ -579,7 +581,7 @@ export function UpgradeHubModal({
                         <div>
                           <div className="text-xs text-[#9fb0c7]">{t('shop.543')}</div>
                           <div className="font-pixel-title text-[9px] text-[#34d399] mt-0.5">
-                            +${activePlotStats.moneyPerSec.toFixed(2)}/s
+                            +${cents(activePlotStats.moneyPerSec,language)}/s
                           </div>
                         </div>
                         <div>
@@ -626,7 +628,7 @@ export function UpgradeHubModal({
                 {context.mode === 'extraction' && (
                   <div className="w-full border border-[#243346] bg-[#09111b]/90 px-3 py-2 text-center tabular-nums">
                     <div className="text-sm text-[#73eff7]">
-                      {t('shop.556')}{stats.pumpPerClick} L/{language==='en'?'cycle':'ciclo'} · {course?t('shop.557')+stats.carryCapacity+' L':t('shop.558')+fmt(stats.litersPerSec)+' L/s'}
+                      {t('shop.556')}{quantity(stats.pumpPerClick,language)} L/{language==='en'?'cycle':'ciclo'} · {course?t('shop.557')+stats.carryCapacity+' L':t('shop.558')+fmt(stats.litersPerSec)+' L/s'}
                     </div>
                     <div className="text-sm text-[#9fb0c7]">
                       {t('shop.559')} {riverLabel(stats.riverHealthPct)}
@@ -726,7 +728,7 @@ export function UpgradeHubModal({
                           title={t('shop.573')}
                           levelLabel={t('shop.574', {v0:activePlot.coolingLevel,v1:maxCooling})}
                           badgeText={getPlotBlowerStageLabel(activePlot.coolingLevel,language)}
-                          effectText={t('shop.575')}
+                          effectText={preview?.cooling??t('shop.575')}
                           descText={
                             activePlot.coolingLevel <= 0
                               ? t('shop.576')

@@ -1,11 +1,13 @@
 import type { Mood } from './expressions';
+import {roofAmount} from './incremental';
+import {riverQueue} from './haulerVisual';
 import {translator as localize, type Language as Locale} from './i18n';
 import {rechargeAura} from './render/rechargeAura';
 import {flightReady} from './entry';
 import {visitors} from './visits';
 import { limits } from './entry';
 import { extractionPressure, easeExtraction, pumpStrokeDuration, PUMP_STROKE_SECONDS } from './extractionVisual';
-import { setRasterSampling, isRasterSampling } from './render/rasterSampling';
+import { setRasterSampling, isRasterSampling, snapArtCoordinate } from './render/rasterSampling';
 import { serverFootprint, serverSignal } from './serverOperations';
 import { interfacePilot } from './interfacePilot';
 import {isDroughtCasualty,droughtCorpsePose,advanceCorpseAge,type MortalitySpecies} from './wildlifeVisual';
@@ -433,6 +435,7 @@ export class PixelSceneRenderer {
   private readonly translations={es:localize('es'),en:localize('en')};
   private tr=this.translations.es;
   private readonly conceptArt = new ConceptArt();
+  public warmActions(){ this.conceptArt.warmActions(); }
   private readonly terrainArt = new TerrainArt();
   public hideCelebratingHero = false;
   public camera: CameraState = { x: 60, y: 60 };
@@ -449,7 +452,7 @@ export class PixelSceneRenderer {
   private groundDistance = 0;
   private footSide = 1;
   private toolFX: ToolFX | null = null;
-  private waterFX: {kind:"scoop"|"pour"; x:number;y:number;tx:number;ty:number;life:number}|null=null;
+  private waterFX: {kind:"scoop"|"pour"; x:number;y:number;tx:number;ty:number;life:number;period:number;remaining:number}|null=null;
   private destination:Destination|null=null;
 
   // Los rectángulos de camino coinciden con renderTerrainLayer; las huellas
@@ -473,7 +476,11 @@ export class PixelSceneRenderer {
       const next=bend*Math.exp(-4.5*dt);
       if(Math.abs(next)<.04)this.grassContact.delete(id);else this.grassContact.set(id,next);
     }
-    if(this.waterFX){this.waterFX.life+=dt;if(this.waterFX.life>=.25)this.waterFX=null;}
+    if(this.waterFX){
+      this.waterFX.life+=dt;
+      this.waterFX.remaining-=dt;
+      if(this.waterFX.remaining<=0 || avatar.walking || this.toolFX)this.waterFX=null;
+    }
     if(this.toolFX){
       this.toolFX.life+=dt;
       if(this.toolFX.life>=.34)this.toolFX=null;
@@ -560,8 +567,15 @@ export class PixelSceneRenderer {
     }
   }
 
-  public triggerHeroWaterAction(kind:"scoop"|"pour",x:number,y:number,tx:number,ty:number):void {
-    this.waterFX={kind,x,y,tx,ty,life:0};
+  public triggerHeroWaterAction(kind:"scoop"|"pour",x:number,y:number,tx:number,ty:number,interval=.25):void {
+    // Strong gloves can deliver every 71 ms. Continue the current gesture rather
+    // than snapping the torso to the first cel on every transfer.
+    const old=this.waterFX;
+    if(old&&old.kind===kind&&old.tx===tx&&old.ty===ty&&Math.hypot(x-old.x,y-old.y)<6){
+      old.remaining=interval+.055;
+    }else{
+      this.waterFX={kind,x,y,tx,ty,life:0,period:Math.max(.25,interval),remaining:interval+.055};
+    }
   }
 
   public triggerToolSwing(x:number,y:number,kind:ObstacleKind,level=1):void {
@@ -3162,8 +3176,7 @@ export class PixelSceneRenderer {
 
     // Running total earned by this server, above the roof, independently saved.
     if(displayOpts.showMapLabels){
-      const total=Math.floor(plot.earned??0);
-      const tag='$'+(total>=100000?(total/1000).toFixed(1)+'k':String(total));
+      const tag=roofAmount(plot.earned??0,displayOpts.language??'es');
       const cx=Math.round(bx+bw/2), y=by-17;
       ctx.save();ctx.font='bold 7px "IBM Plex Mono", monospace';ctx.textAlign='center';
       const width=Math.ceil(ctx.measureText(tag).width)+8;
@@ -3181,7 +3194,7 @@ export class PixelSceneRenderer {
       isMostUrgent,
       state.carriedWater > 0,
       cfg.shortLabel,
-      displayOpts.showMapHints
+      displayOpts.showMapHints,displayOpts.showMapLabels
     );
   }
 
@@ -3194,7 +3207,8 @@ export class PixelSceneRenderer {
     isMostUrgent: boolean,
     carrying: boolean,
     shortLabel: string,
-    showUrgencyBeacon: boolean
+    showUrgencyBeacon: boolean,
+    hasRoofTotal: boolean
   ): void {
     const cx = Math.round(centerX);
     const totalW = 34;
@@ -3216,13 +3230,13 @@ export class PixelSceneRenderer {
     ctx.fillRect(x0 + 19, barY, hFill, 4);
 
     if (showUrgencyBeacon && isMostUrgent && carrying) {
-      const bob = Math.round(Math.sin(this.blinkTimer * 7) * 1.5);
-      const pulse = Math.floor(this.blinkTimer * 8) % 2 === 0;
+      const bob = snapArtCoordinate(ctx,Math.sin(this.blinkTimer * 5) * 1.25,'y');
+      const pulse = Math.sin(this.blinkTimer * 5)>0;
       const tag =
         water <= 0.5 ? this.tr('world.889', {v0:shortLabel}) : carrying ? this.tr('world.890', {v0:shortLabel}) : heat >= 55 ? this.tr('world.891', {v0:shortLabel}) : this.tr('world.892', {v0:shortLabel});
       const tw = tag.length * 5 + 4;
       const tx = cx - Math.floor(tw / 2);
-      const ty = barY - 11 + bob;
+      const ty = barY - (hasRoofTotal?21:11) + bob;
       ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
       ctx.fillStyle = 'rgba(9, 12, 16, 0.94)';
       ctx.fillRect(tx, ty - 6, tw, 8);
@@ -3563,7 +3577,7 @@ export class PixelSceneRenderer {
             continue;
           }
         }
-        const bob = Math.round(Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5);
+        const bob = snapArtCoordinate(ctx,Math.sin(this.blinkTimer * 4 + st.x * 0.03) * 1.5,'y');
         const labelY = st.y - (st.id==='pump'?46:32) + bob;
         const urgent = st.plotId !== undefined && st.plotId === stats.mostUrgentPlotId && (state.carriedWater > 0 || plotNeedsAttention(state.plots[st.plotId].water, state.plots[st.plotId].heat));
         const text = st.id==='pump'?this.tr('map.pump'):st.id==='office'?this.tr('map.shop'):urgent ? `${st.shortLabel} !` : st.label;
@@ -4242,6 +4256,7 @@ export class PixelSceneRenderer {
   visitAge=0;
   visitReady=false;
   private visitClock=0;
+  private visitSide=1;
   private renderEntitiesAndEffectsLayer(
     ctx: CanvasRenderingContext2D,
     state: GameState,
@@ -4377,14 +4392,16 @@ export class PixelSceneRenderer {
     // NPCs (with custom blacksmith hammering, baker hat, greengrocer apron, farmer hat)
     const count=state.course?.visited??0;
     const guest=(state.course?.due??0)>count?visitors[count]:undefined;
+    // Crossing the edge threshold mid-approach must not teleport the visitor.
+    if(guest && this.visitAge===0)this.visitSide=avatar.x>740?-1:1;
     this.visitAge=guest?this.visitAge+Math.max(0,Math.min(.08,this.blinkTimer-this.visitClock)):0;
     this.visitClock=this.blinkTimer;
     this.visitReady=this.visitAge>=1.45;
     for (const resident of NPCS) {
       const coming=guest===resident.id;
       const step=Math.min(1,this.visitAge/1.45);
-      const npc=coming?{...resident,x:avatar.x+(avatar.x>740?-1:1)*(25+78*(1-step)),
-        y:avatar.y+3+Math.sin(step*10*Math.PI)*1.5}:resident;
+      const npc=coming?{...resident,x:avatar.x+this.visitSide*(25+78*(1-step)*(1-step*step)),
+        y:avatar.y+3+Math.sin(step*10*Math.PI)*1.5*(1-step*step)}:resident;
 
       if (npc.id === 'paco' && (this.pacoTrip.phase !== 'idle' || pacoTour?.active)) {
         continue; // Rendered dynamically via renderPacoBoatAndNet or guided tour
@@ -4563,7 +4580,7 @@ export class PixelSceneRenderer {
       const py = Math.round(pacoTour.pacoY - 10 + bob);
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.fillRect(Math.round(pacoTour.pacoX - 3), Math.round(pacoTour.pacoY + 1), 6, 2);
+      ctx.fillRect(snapArtCoordinate(ctx,pacoTour.pacoX,'x')-3,snapArtCoordinate(ctx,pacoTour.pacoY+1,'y'),6,2);
       if (!this.conceptArt.paco(ctx, pacoTour.pacoX, pacoTour.pacoY + 1, pacoTour.pacoFacing,
         pacoTour.pacoWalking ? 'walk' : pacoTour.speechText ? 'talk' : 'idle',
         pacoTour.pacoWalking ? pacoTour.walkTime : this.blinkTimer)) {
@@ -4590,7 +4607,7 @@ export class PixelSceneRenderer {
     }
 
     // Salaried Water Hauler NPCs (`tankLevel` 1..6): Crawl -> Walk -> Run -> Jump
-    for (const h of haulers) {
+    for (const h of riverQueue(haulers)) {
       const tank = state.plots[h.plotId]?.tankLevel ?? 0;
       if (tank <= 0) continue;
       if (this.conceptArt.hauler(ctx, h, tank, riverPct > 0)) continue;
@@ -4755,20 +4772,22 @@ export class PixelSceneRenderer {
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
     ctx.beginPath();
-    ctx.ellipse(Math.round(avatar.x), Math.round(avatar.y + 1), 7, 2.5, 0, 0, Math.PI * 2);
+    const footX=snapArtCoordinate(ctx,avatar.x,'x'),footY=snapArtCoordinate(ctx,avatar.y,'y');
+    ctx.ellipse(footX,footY+1, 7, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
     const hLvl = Math.max(1, u.harvest || 1);
     const carryFrac = stats.carryCapacity > 0 ? Math.min(1, state.carriedWater / stats.carryCapacity) : 0;
-    const hasWater = state.carriedWater > 0.05;
+    const hasWater = state.carriedWater > (state.course?1e-8:.05);
     const isAtPump = Math.hypot(avatar.x - 206, (avatar.y - 274) * 1.25) <= 28 * stats.zoneRadiusMult;
-    const showTool = hasWater || isAtPump || u.pipe === 0;
+    const showTool = hasWater || isAtPump || u.pipe === 0 || !!state.course;
     const tool=this.toolFX;
     const water=this.waterFX&&Math.hypot(avatar.x-this.waterFX.x,avatar.y-this.waterFX.y)<6?this.waterFX:null;
     let direction=avatar.visualFacing??avatar.facing;
     if(tool)direction=directionFromDelta(tool.x-avatar.x,tool.y-avatar.y,direction);
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
     const pet=this.pet;
-    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind,water?.life);
+    const waterAge=water ? .25*((water.life/water.period)%1) : 0;
+    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind,waterAge);
     if(manualPumping&&u.aura&&!pet&&!tool)rechargeAura(ctx,avatar.x,avatar.y,this.blinkTimer,u.aura);
     const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined,u);
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
@@ -4864,8 +4883,8 @@ export class PixelSceneRenderer {
     this.renderHeroCanopy(ctx,state,avatar,riverPct);
 
     if (hasWater) {
-      const gx = Math.round(avatar.x - 7);
-      const gy = drawAy - (illustratedHero ? 22 : 5);
+      const gx = footX - 7;
+      const gy = footY - (illustratedHero ? 34 : 16);
       const gw = Math.max(1, Math.round(12 * carryFrac));
       ctx.fillStyle = '#090c10';
       ctx.fillRect(gx, gy, 14, 4);
@@ -4928,28 +4947,46 @@ export class PixelSceneRenderer {
       ctx.globalAlpha = 1;
     }
 
-    ctx.font = 'bold 10px "IBM Plex Mono", Consolas, monospace';
+    ctx.save();
+    ctx.textAlign='left';
+    const occupied:{x:number;y:number;w:number}[]=[];
     for (const pop of popups) {
-      const alpha = Math.max(0, 1 - pop.life / pop.maxLife);
-      ctx.globalAlpha = alpha;
+      const progress = Math.min(1,pop.life/pop.maxLife);
+      const receipt=pop.receipt;
+      const crew=receipt?.key.startsWith('plot_');
+      ctx.font = crew?'bold 7px "IBM Plex Mono", Consolas, monospace':'bold 10px "IBM Plex Mono", Consolas, monospace';
+      const w=ctx.measureText(pop.text).width;
+      let x=pop.x, y=pop.y;
+      if(receipt){
+        // Stable through a rapid sequence; ease up only after the last pulse.
+        const rise=Math.max(0,(progress-.36)/.64);
+        y-=(crew?7:14)*rise*(2-rise);
+        const right=this.camera.x+this.viewW-6;
+        if(!crew&&x+w>right)x-=w+40;
+        x=Math.max(this.camera.x+6,Math.min(right-w,x));
+        if(x+w>avatar.x-13 && x<avatar.x+13 && y>avatar.y-34 && y<avatar.y+11)y=avatar.y-39;
+        while(occupied.some(b=>x+w>b.x&&x<b.x+b.w&&Math.abs(y-b.y)<12))y-=12;
+        occupied.push({x,y,w});
+      }
+      x=snapArtCoordinate(ctx,x,'x');y=snapArtCoordinate(ctx,y,'y');
+      ctx.globalAlpha = receipt?Math.min(1,(1-progress)*3):1-progress;
       // Short deterministic reward burst; no extra persistent particle objects.
-      const progress = 1 - alpha;
-      if (progress < 0.55 && pop.text.startsWith('+')) {
+      if (progress < 0.55 && pop.text.startsWith('+') && (!receipt||receipt.done&&!crew)) {
         ctx.fillStyle = pop.color;
         for (let i = 0; i < 6; i++) {
           const angle = i * Math.PI / 3;
           const radius = 3 + progress * 22;
-          ctx.fillRect(Math.round(pop.x + Math.cos(angle) * radius), Math.round(pop.y - 4 + Math.sin(angle) * radius), 1, 1);
+          ctx.fillRect(Math.round(x + Math.cos(angle) * radius), Math.round(y - 4 + Math.sin(angle) * radius), 1, 1);
         }
       }
       ctx.fillStyle = '#090c10';
-      ctx.fillText(pop.text, Math.round(pop.x) - 1, Math.round(pop.y));
-      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y) - 1);
-      ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
+      ctx.fillText(pop.text,x-1,y);
+      ctx.fillText(pop.text,x,y-1);
+      ctx.fillText(pop.text,x+1,y+1);
       ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+      ctx.fillText(pop.text,x,y);
     }
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   private renderSeagulls(ctx: CanvasRenderingContext2D,riverPct:number): void {

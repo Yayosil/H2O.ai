@@ -1,5 +1,7 @@
 # H2O.AI — Traspaso obligatorio de dirección y desarrollo
 
+**19 diciembre · Incremental satírico y fluidez (base 866b322).** La identidad incremental se expresa al recoger, entregar y reinvertir. Leer src/game/incremental.ts y tests/incremental.test.ts. Los avisos no pagan; conservar una sola contabilidad en App. Los precios, el volumen, los rangos, el operador, el arte aprobado y la demo de Windows no se rediseñan. Prioridad siguiente: probar el ritmo y la mezcla sonora en Windows, con y sin Onda 99.
+
 **18 diciembre · [Auditoría jugable y criterios de prueba](qa/AUDITORIA-GAMEPLAY-2026-12-18.md) (base 1bbb4fd).** Usar el juego de main, sin compilar ni sustituir la demo. Leer el diagnóstico antes de tocar economía. Verificar en PC los rangos 8–10, gasto tardío y frecuencia de informes. course.secondsByLevel solo registra simulación desde esta revisión. No comparar el piloto D con una partida actual.
 
 **14 diciembre · Expresiones y lluvia (base cacf1ae). Demo Windows sin cambios.** Expresiones por clave, no por texto traducido: expressions.ts, npcLine y Phone. La lluvia interrumpe los gestos de sequía sin cambiar el caudal. Conservar alarmas y tutorial; no tocar la demo. Revisar cambios de clima en PC.

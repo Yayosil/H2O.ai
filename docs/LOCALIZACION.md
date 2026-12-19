@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**19 diciembre · Incremental satírico y fluidez (base 866b322).** Se actualiza menu.simulator y se incorporan las claves inc.* para velocidad, alcance, potencia, carga, ingresos, calor, cobertura máxima y volumen del rango. Los recibos agrupan litros y prima con separador decimal de cada idioma. Mantener importes numéricos independientes del texto, sin analizar cadenas para detectar hitos.
+
 **18 diciembre · [Auditoría jugable y criterios de prueba](qa/AUDITORIA-GAMEPLAY-2026-12-18.md) (base 1bbb4fd).** La libreta usa identificadores independientes del idioma. Textos ES/EN de destinos, cierre, guardado y reserva en los catálogos. El informe de cierre muestra tiempo pendiente y déficit sin activar una tarea nueva por cada cifra.
 
 **Onda 99.** Las claves `onda.*` cubren la oferta, el volumen, la activación y las etiquetas accesibles de los controles. Conservar el nombre de las canciones en ambos idiomas.

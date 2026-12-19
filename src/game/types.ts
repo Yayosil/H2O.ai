@@ -199,7 +199,9 @@ export interface DerivedStats {
   plotStats: Record<PlotId, PlotComputedStats>;
 }
 
+export type Receipt = {key:'scoop'|'pour'|PlotId;litres:number;bonus:number;done?:boolean};
 export interface FloatingPopup {
+  receipt?: Receipt;
   id: number;
   x: number;
   y: number;
