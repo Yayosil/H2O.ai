@@ -1,5 +1,7 @@
 # H2O.AI — Hoja de ruta activa
 
+**19 diciembre · Cierre del corte de Windows (base 4d43d2a).** Prólogo pulido sobre los recursos aprobados y demo x64 actualizada con los cambios acumulados hasta el paseo de Paco, las celebraciones y el HUD. Comprobación externa pendiente: abrir Demo-Windows/H2O.exe en Windows 10/11 x64 con WebView2, revisar la llegada y el audio, cerrar y reanudar. No se abre otra fase de producción.
+
 **19 diciembre · Paseo, baile y HUD (base 449beb0).** Hecho: curvas, cámara y separación del paseo, letra progresiva acelerable, marcha, celebraciones, baile de reposo y HUD reducido con transparencia. Siguiente comprobación en PC: juzgar en 30 y 60 FPS el perfil de Paco al bajar, el giro hacia la plaza, los tres saltos y la lectura del HUD sobre el río. Antes de proponer otra hoja de poses, distinguir si la limitación perceptible es el perfil lateral o la cadencia. Siguen pendientes la escucha con Onda 99 y el balance S8–S10.
 
 **19 diciembre · Incremental satírico y fluidez (base 866b322).** Pulido del ciclo manual, lectura de mejoras y animaciones sobre arte aprobado. Siguiente paso en PC: comparar tramos de 30 y 60 FPS con carretilla, personal y lluvia. Observar si se distingue la prima manual del ingreso de servidores y si se entienden los destinos al completar el volumen. Escuchar el tono de recogida y el de entregas junto a Onda 99 antes de variar su intensidad. Mantener la prueba pendiente de rutas ahorradora y expansiva S8–S10 y la demo congelada.

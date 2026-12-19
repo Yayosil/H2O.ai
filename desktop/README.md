@@ -1,4 +1,19 @@
-# H2O.AI · Edición independiente de Windows (candidata 0.3.1)
+# Demo de Windows x64 · Villa Cuenca
+
+La entrega jugable del repositorio es **Demo-Windows/H2O.exe**. Cierra el juego antes del pull y conserva la carpeta completa. El ejecutable Win32 usa WebView2 Evergreen con archivos locales de Datos, sin servidor ni navegador externo. Consulta Demo-Windows/LEEME.txt para jugar y compartir.
+
+## Actualizar una entrega autorizada desde Linux
+
+En la raíz, después de `npm ci`, pruebas, lint y build:
+
+- Si no cambió la ventana nativa, ejecuta `bash desktop/compilar-demo-win.sh --solo-datos`. Comprueba que existen el ejecutable, la DLL y sus licencias, genera en modo demo y reemplaza Datos completo, sin mezclar hashes antiguos.
+- Si cambió desktop/villa-win.c, el icono o la versión del SDK, ejecuta `bash desktop/compilar-demo-win.sh` con Zig 0.13, curl, unzip e ImageMagick. Se verifica el SDK fijado antes de compilar.
+
+Revisa altas y bajas de archivos en Demo-Windows, especialmente los recursos nuevos de public. Prueba partida nueva y continuación. No distribuyas dist ni el ejecutable aislado.
+
+---
+
+## Archivo histórico: candidata Electron 0.3.1 (no es la demo actual)
 
 La aplicación usa el mismo build de producción y assets del navegador, en un runtime
 de Electron/Chromium incluido en el instalador. No ejecuta Vite ni requiere que

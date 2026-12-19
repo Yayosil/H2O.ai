@@ -1,4 +1,5 @@
-import { visualPolish } from './render/rasterSampling';
+import { drawComicCell, drawComicImage } from './render/cinematicRaster';
+import { drawIsolatedRaster, snapArtCoordinate, visualPolish } from './render/rasterSampling';
 import type { ComicPanelId } from './comicAudio';
 
 export interface ComicPilotAssets {
@@ -37,28 +38,36 @@ export function cinematicOptions(search:string){
 const cinematicConfig=cinematicOptions(import.meta.env?.MODE==='demo'||typeof window==='undefined'?'':window.location.search);
 export const cinematicPilot=cinematicConfig.pilot;
 export const cinematicDetail=cinematicConfig.canonical;
-export const CINEMATIC_PIXEL_SCALE = visualPolish ? 6 : 3;
+export const CINEMATIC_PIXEL_SCALE = visualPolish ? 1 : 3;
 export const roadArrivalPilot = cinematicConfig.road;
 export const ROAD_BUS = { width:135, height:67, top:89, stopX:73, stopAt:2.4, departAt:6.25, exitAt:9.65 } as const;
 export const ROAD_HERO_SCALE=.65;
 
+function load(name: string) {
+  const image = new Image();
+  image.src = import.meta.env.BASE_URL+'art/intro/'+name+'.png';
+  return image;
+}
+let opening: Pick<ComicPilotAssets,'background'|'actors'|'expandedChildhood'>;
+/** Only warm the first shot on the menu. Resuming a save needs no other panels. */
+export function loadComicOpening() {
+  return opening ??= {
+    background:load('childhood-bg'), actors:load('childhood-actors'),
+    expandedChildhood:load('childhood-actors-expanded')
+  };
+}
 
 export function loadComicPilotAssets(): ComicPilotAssets {
   if(cachedAssets)return cachedAssets;
-  const load=(name:string)=>{
-    const image=new Image();
-    image.src=import.meta.env.BASE_URL+'art/intro/'+name+'.png';
-    return image;
-  };
   const canonicalHero = cinematicDetail ? new Image() : undefined;
   if(canonicalHero) canonicalHero.src=import.meta.env.BASE_URL+'art/reboot/hero-motion.png';
-  return cachedAssets={canonicalHero,expandedWalk:cinematicDetail?load('hero-walk-expanded'):undefined,expandedTransition:cinematicDetail?load('transition-actors-expanded'):undefined,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,background:load('childhood-bg'),actors:load('childhood-actors'),expandedChildhood:load('childhood-actors-expanded'),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),expandedOath:load('oath-actors-expanded'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),rabbitMotion:load('rabbit-motion'),busDescent:cinematicDetail?load('bus-descent'):undefined,explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),expandedAdult:load('adult-actors-expanded'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
+  return cachedAssets={canonicalHero,expandedWalk:cinematicDetail?load('hero-walk-expanded'):undefined,expandedTransition:cinematicDetail?load('transition-actors-expanded'):undefined,transitionActors:cinematicDetail?load("transition-actors"):undefined,roadArrival:roadArrivalPilot?load('launch-road-bg'):undefined,...loadComicOpening(),oath:load('oath-corrected'),oathBackground:load('oath-bg'),oathActors:load('oath-actors'),expandedOath:load('oath-actors-expanded'),incident:load('incident-actors'),expandedIncident:load('incident-actors-expanded'),rabbitMotion:load('rabbit-motion'),busDescent:cinematicDetail?load('bus-descent'):undefined,explosion:load('robot-explosion'),plan:load('plan-bg'),shop:load('shop-bg'),launch:load('launch-bg'),adult:load('adult-actors'),expandedAdult:load('adult-actors-expanded'),bus:load('rural-bus'),arrivalIdle:load('arrival-idle')};
 }
 export function childhoodPose(elapsed:number){
   const phase=elapsed%3.2;
   return {kid:phase<1.2?0:phase<1.7?1:phase<2.3?2:3,
     robot: phase<.6?0:phase<2.6?1+Math.floor(elapsed*6)%2:3,
-    robotX: 188+Math.round(9*Math.sin(elapsed*1.7))};
+    robotX: 188+9*Math.sin(elapsed*1.7)};
 }
 /** Eight distinct poses, retaining the four approved keyframes and scene timing. */
 export function expandedChildhoodPose(elapsed:number){
@@ -73,7 +82,7 @@ export function rabbitRunPose(elapsed:number,period:number,height:number){
   const phase=(Math.max(0,elapsed)%period)/period;
   const frame=phase<.15||phase>=.85?0:phase<.35?1:phase<.65?2:3;
   const airborne=clamp01((phase-.15)/.70);
-  return {frame,lift:Math.round(height*Math.sin(Math.PI*airborne))};
+  return {frame,lift:height*Math.sin(Math.PI*airborne)};
 }
 /** Positions and sprite state tied to the existing sound cues, not frame rate. */
 export function incidentPose(t:number){
@@ -85,11 +94,11 @@ export function incidentPose(t:number){
   return {
     kid:t<3.55?0:t<4.15?0:t<5.4?1:2,
     rabbit:running?run.frame:t<3.85?1:t<4.35?2:3,
-    rabbitX:leaving?168-(t-4.95)*43:t<3.55?105+Math.round(42*t/3.55):147+Math.round(21*leap),
-    rabbitY:running?154-run.lift:154-Math.round(24*(t<=4.15?Math.sin(leap*Math.PI/2):1-clamp01((t-4.15)/.8))),
+    rabbitX:leaving?168-(t-4.95)*43:t<3.55?105+42*t/3.55:147+21*leap,
+    rabbitY:running?154-run.lift:154-24*(t<=4.15?Math.sin(leap*Math.PI/2):1-clamp01((t-4.15)/.8)),
     rabbitVisible:t<9,
-    robotX:188+Math.round(flight*91),
-    robotY:154-Math.round(38*Math.sin(flight*Math.PI))-Math.round(32*flight),
+    robotX:188+flight*91,
+    robotY:154-38*Math.sin(flight*Math.PI)-32*flight,
     robot:t<4.15?0:1,
     robotVisible:t<5.4,
   };
@@ -152,7 +161,7 @@ function drawRobotExplosion(ctx:CanvasRenderingContext2D,atlas:HTMLImageElement,
   const center=276-Math.min(24,Math.max(0,t-6.55)*20);
   ctx.save();
   ctx.globalAlpha=p.alpha;
-  ctx.drawImage(atlas,(p.frame%4)*192,Math.floor(p.frame/4)*144,192,144,center-w/2,123-h,w,h);
+  drawIsolatedRaster(ctx,atlas,(p.frame%4)*192,Math.floor(p.frame/4)*144,192,144,center-w/2,123-h,w,h);
   ctx.restore();
 }
 /** Final chapters: one-shot narrative beats, then stable idle poses. */
@@ -186,7 +195,7 @@ function drawTransitionActor(ctx:CanvasRenderingContext2D,assets:ComicPilotAsset
   const useExpanded=!!expanded&&ready(expanded,1440,300);
   const a=useExpanded?expanded:assets.transitionActors;
   if(!a||(!useExpanded&&!ready(a,720,300)))return false;
-  ctx.drawImage(a,col*180,row*150,180,150,x-90*scale,feet-117*scale,180*scale,150*scale);
+  drawComicCell(ctx,a,col*180,row*150,180,150,x-90*scale,feet-117*scale,180*scale,150*scale);
   return true;
 }
 /** One continuous left-to-right route, stop, exit onto near-side sidewalk. */
@@ -226,7 +235,7 @@ export function hasRoadArrival(assets:ComicPilotAssets):boolean {
 }
 export function drawArrivalBackground(ctx:CanvasRenderingContext2D,assets:ComicPilotAssets):void{
   const bg=hasRoadArrival(assets)?assets.roadArrival:assets.launch;
-  if(bg)ctx.drawImage(bg,0,0,320,180);
+  if(bg)drawComicImage(ctx,bg,0,0,320,180);
 }
 function drawRoadBus(ctx:CanvasRenderingContext2D,bus:HTMLImageElement,t:number,p:ReturnType<typeof roadArrivalPose>){
   if(!p.busVisible)return;
@@ -238,14 +247,15 @@ function drawRoadBus(ctx:CanvasRenderingContext2D,bus:HTMLImageElement,t:number,
     ctx.restore();
   }
   ctx.save();
-  ctx.translate(Math.round(p.busX+b.width),b.top+(p.moving?Math.sin(p.wheelAngle*1.4)*.65*clamp01(p.speed/85):0));
+  const bounce=p.moving?Math.sin(p.wheelAngle*1.4)*.65*clamp01(p.speed/85):0;
+  ctx.translate(snapArtCoordinate(ctx,p.busX+b.width,'x'),snapArtCoordinate(ctx,b.top+bounce,'y'));
   ctx.scale(-b.width/150,b.height/74);
-  ctx.drawImage(bus,0,0);
+  drawComicImage(ctx,bus,0,0);
   // Two folding door leaves projected from the existing adjacent bus panel.
   const leaf=7*(1-p.door);
   if(leaf>.05){
-    ctx.drawImage(bus,102,15,7,50,83,15,leaf,50);
-    ctx.drawImage(bus,109,15,7,50,98-leaf,15,leaf,50);
+    drawComicCell(ctx,bus,102,15,7,50,83,15,leaf,50);
+    drawComicCell(ctx,bus,109,15,7,50,98-leaf,15,leaf,50);
     ctx.fillStyle='#624739';
     ctx.fillRect(83+leaf-.7,16,.7,48);
     ctx.fillRect(98-leaf,16,.7,48);
@@ -295,14 +305,14 @@ export function drawCanonicalComicHero(ctx:CanvasRenderingContext2D,assets:Comic
   if(!a||!ready(a,720,450))return false;
   ctx.save();
   ctx.imageSmoothingEnabled=false;
-  ctx.translate(x,y);
+  ctx.translate(snapArtCoordinate(ctx,x,'x'),snapArtCoordinate(ctx,y,'y'));
   if(facing==='left')ctx.scale(-1,1);
   const frame=walking?Math.floor(t*8)%4:0;
   const row=front?0:1;
   const expanded=assets.expandedWalk;
   if(walking&&!front&&expanded&&ready(expanded,1440,150))
-    ctx.drawImage(expanded,(Math.floor(t*16)%8)*180,0,180,150,-90*scale,-117*scale,180*scale,150*scale);
-  else ctx.drawImage(a,frame*180,row*150,180,150,-90*scale,-117*scale,180*scale,150*scale);
+    drawComicCell(ctx,expanded,(Math.floor(t*16)%8)*180,0,180,150,-90*scale,-117*scale,180*scale,150*scale);
+  else drawComicCell(ctx,a,frame*180,row*150,180,150,-90*scale,-117*scale,180*scale,150*scale);
   ctx.restore();
   return true;
 }
@@ -311,8 +321,8 @@ export function drawArrivalHero(ctx:CanvasRenderingContext2D,assets:ComicPilotAs
   const a=assets.adult;if(!a||!ready(a,400,300))return false;
   const size=Math.round(100*scale),top=Math.round(y-96*scale);
   if(facing==='left'){ctx.save();ctx.translate(Math.round(x),0);ctx.scale(-1,1);x=0;}
-  if(!walking&&assets.arrivalIdle&&ready(assets.arrivalIdle,100,100))ctx.drawImage(assets.arrivalIdle,Math.round(x-size/2),top,size,size);
-  else ctx.drawImage(a,(walking?2+Math.floor(t*5)%2:2)*100,200,100,100,Math.round(x-size/2),top,size,size);
+  if(!walking&&assets.arrivalIdle&&ready(assets.arrivalIdle,100,100))drawComicImage(ctx,assets.arrivalIdle,Math.round(x-size/2),top,size,size);
+  else drawComicCell(ctx,a,(walking?2+Math.floor(t*5)%2:2)*100,200,100,100,Math.round(x-size/2),top,size,size);
   if(facing==='left')ctx.restore();
   return true;
 }
@@ -323,7 +333,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
   if(panel==='childhood'){
     if(!ready(assets.background,320,180)||!ready(assets.actors,400,200))return false;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(assets.background,0,0,320,180);
+    drawComicImage(ctx,assets.background,0,0,320,180);
     // Small drifting specular glints only in the open river region.
     for(let i=0;i<8;i++){
       const x=70+((i*31+Math.floor(elapsed*9))%222),y=93+(i*7)%14;
@@ -336,18 +346,19 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     const atlas=useExpanded?expanded:assets.actors;
     const p=useExpanded?expandedChildhoodPose(elapsed):childhoodPose(elapsed);
     ctx.fillStyle='rgba(25,35,22,.26)';
-    ctx.fillRect(48,155,36,2);ctx.fillRect(p.robotX-12,154,24,2);
-    ctx.drawImage(atlas,p.kid*100,0,100,100,12,60,100,100);
-    ctx.drawImage(atlas,p.robot*100,100,100,100,p.robotX-50,59,100,100);
+    const robotX=snapArtCoordinate(ctx,p.robotX,'x');
+    ctx.fillRect(48,155,36,2);ctx.fillRect(robotX-12,154,24,2);
+    drawComicCell(ctx,atlas,p.kid*100,0,100,100,12,60,100,100);
+    drawComicCell(ctx,atlas,p.robot*100,100,100,100,robotX-50,59,100,100);
   }else if(panel==='rabbit_attack'||panel==='robot_death'){
     if(!ready(assets.background,320,180)||!ready(assets.actors,400,200)||!assets.incident||!ready(assets.incident,400,300))return false;
     const expanded=assets.expandedIncident;
     const useExpanded=!!expanded&&ready(expanded,800,300);
     const atlas=useExpanded?expanded:assets.incident;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(assets.background,0,0,320,180);
+    drawComicImage(ctx,assets.background,0,0,320,180);
     const actor=(row:number,frame:number,x:number,feet:number)=>{
-      ctx.drawImage(atlas,frame*100,row*100,100,100,Math.round(x-50),Math.round(feet-96),100,100);
+      drawComicCell(ctx,atlas,frame*100,row*100,100,100,snapArtCoordinate(ctx,x-50,'x'),snapArtCoordinate(ctx,feet-96,'y'),100,100);
     };
     const splash=(x:number,y:number,age:number)=>{
       const p=clamp01(age/.6);
@@ -360,16 +371,16 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     };
     if(panel==='rabbit_attack'){
       const p=useExpanded?expandedIncidentPose(elapsed):incidentPose(elapsed);
-      if(elapsed<3.55&&!useExpanded)ctx.drawImage(assets.actors,0,0,100,100,12,60,100,100);
+      if(elapsed<3.55&&!useExpanded)drawComicCell(ctx,assets.actors,0,0,100,100,12,60,100,100);
       else actor(0,p.kid,62,156);
       if(p.rabbitVisible){
         const motion=assets.rabbitMotion;
         const drawRabbit=(x:number,y:number)=>{
-          if(motion&&ready(motion,1000,100))ctx.drawImage(motion,rabbitMotionFrame(elapsed)*100,0,100,100,Math.round(x-50),Math.round(y-96),100,100);
+          if(motion&&ready(motion,1000,100))drawComicCell(ctx,motion,rabbitMotionFrame(elapsed)*100,0,100,100,snapArtCoordinate(ctx,x-50,'x'),snapArtCoordinate(ctx,y-96,'y'),100,100);
           else actor(1,p.rabbit,x,y);
         };
         if(elapsed>=4.95){
-          ctx.save();ctx.translate(Math.round(p.rabbitX),p.rabbitY);ctx.scale(-1,1);
+          ctx.save();ctx.translate(snapArtCoordinate(ctx,p.rabbitX,'x'),snapArtCoordinate(ctx,p.rabbitY,'y'));ctx.scale(-1,1);
           drawRabbit(0,0);ctx.restore();
         }else drawRabbit(p.rabbitX,p.rabbitY);
       }
@@ -386,7 +397,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       if(shaking>0){
         ctx.save();
         ctx.translate(Math.round(Math.sin(elapsed*74)*2*shaking),Math.round(Math.cos(elapsed*91)*2*shaking));
-        ctx.drawImage(assets.background,0,0,320,180);
+        drawComicImage(ctx,assets.background,0,0,320,180);
       }
       actor(0,p.kid,62,156);
       // Redraw the same sprite with warm reflected light; no silhouette or background changes.
@@ -432,9 +443,9 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     const p=useExpanded?expandedOathPose(elapsed):oathPose(elapsed);
     const bg=assets.oathBackground,a=useExpanded?expanded:assets.oathActors;
     if(bg&&a&&ready(bg,320,180)&&(useExpanded||ready(a,480,360))){
-      ctx.drawImage(bg,0,0,320,180);
+      drawComicImage(ctx,bg,0,0,320,180);
       const actor=(row:number,col:number,x:number,y:number)=>{
-        ctx.drawImage(a,col*120,row*120,120,120,x-(row===0?83:60),y-116,120,120);
+        drawComicCell(ctx,a,col*120,row*120,120,120,x-(row===0?83:60),y-116,120,120);
       };
       // A single jagged bolt, behind the actors and synchronized with the thunder.
       if(p.lightning){
@@ -446,7 +457,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
       actor(0,p.kid,105,146);
       actor(1,p.father,245,162);
       actor(2,p.mother,288,162);
-    }else ctx.drawImage(assets.oath,0,0,320,180);
+    }else drawComicImage(ctx,assets.oath,0,0,320,180);
     if(p.lightning){
       ctx.fillStyle='rgba(210,230,255,.18)';ctx.fillRect(0,0,320,180);
     }
@@ -458,11 +469,11 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     if(!bg||!ready(bg,320,180)||!a||(!useExpanded&&!ready(a,400,300)))return false;
     if(panel==='launch'&&(!assets.bus||!ready(assets.bus,150,74)))return false;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(bg,0,0,320,180);
+    if(panel!=='launch'||!hasRoadArrival(assets))drawComicImage(ctx,bg,0,0,320,180);
     const p=useExpanded?expandedAdultPose(elapsed):adultComicPose(elapsed);
     const draw=(row:number,col:number,x:number,feet:number,scale=1)=>{
       const size=Math.round(100*scale);
-      ctx.drawImage(a,col*100,row*100,100,100,Math.round(x-size/2),Math.round(feet-96*scale),size,size);
+      drawComicCell(ctx,a,col*100,row*100,100,100,Math.round(x-size/2),Math.round(feet-96*scale),size,size);
     };
     if(panel==='plan'){
       draw(0,p.plan,77,137,1.1);
@@ -472,7 +483,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
     }else if(panel==='suit_shop'){
       // Counter remains foreground; tailor presents the absurd eco tie.
       draw(2,p.tailor,87,144,.87);
-      ctx.drawImage(bg,0,120,116,60,0,120,116,60);
+      drawComicCell(ctx,bg,0,120,116,60,0,120,116,60);
       const enhancedTransition=!!assets.expandedTransition&&ready(assets.expandedTransition,1440,300);
       const suitFrame=enhancedTransition?expandedSuitFrame(elapsed):suitTransitionFrame(elapsed);
       if(!(suitFrame<(enhancedTransition?8:3)&&drawTransitionActor(ctx,assets,0,suitFrame,190,165,1.0)) && (elapsed<5||!drawCanonicalComicHero(ctx,assets,190,165,false,elapsed,'right',1.0,true)))draw(1,p.shop,190,165,1.1);
@@ -500,7 +511,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
             if(d.inside){
               ctx.beginPath();ctx.rect(119,101,15,48);ctx.clip();
             }
-            ctx.drawImage(descent,d.frame*180,0,180,150,d.x-90*d.scale,d.feet-117*d.scale,180*d.scale,150*d.scale);
+            drawComicCell(ctx,descent,d.frame*180,0,180,150,d.x-90*d.scale,d.feet-117*d.scale,180*d.scale,150*d.scale);
           }else{
             // Preserve the previous renderer as a fallback until the new atlas loads.
             if(r.disembark<1){
@@ -515,7 +526,7 @@ export function renderComicPilot(ctx:CanvasRenderingContext2D,panel:ComicPanelId
           ctx.restore();
         }
       }else{
-      if(p.busVisible)ctx.drawImage(assets.bus!,p.busX,91,150,74);
+      if(p.busVisible)drawComicImage(ctx,assets.bus!,p.busX,91,150,74);
       if(p.heroVisible)drawArrivalHero(ctx,assets,p.heroX,ARRIVAL_FEET,p.heroWalking,elapsed);
       for(let i=0;i<5;i++){
         ctx.fillStyle='rgba(220,255,255,.45)';

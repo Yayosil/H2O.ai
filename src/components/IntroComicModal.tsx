@@ -1,5 +1,6 @@
 import {translator as localize, type Language as Locale} from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
+import { fitCinema } from '../game/render/cinematicRaster';
 import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicPilot, cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
@@ -1139,7 +1140,7 @@ export function IntroComicModal({ language='es', onComplete, onSkip }: IntroComi
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.setTransform(cinematicDetail && pilot ? CINEMATIC_PIXEL_SCALE : 1,0,0,cinematicDetail && pilot ? CINEMATIC_PIXEL_SCALE : 1,0,0);
+          ctx.setTransform(canvas.width / 320, 0, 0, canvas.height / 180, 0, 0);
           const rendered = !!pilot && renderComicPilot(ctx, panel.id, elapsed, pilot);
           setPilotRendered(prev => prev === rendered ? prev : rendered);
           if (!rendered) renderPanelCanvas(ctx, panel.id, elapsed);
@@ -1167,8 +1168,9 @@ export function IntroComicModal({ language='es', onComplete, onSkip }: IntroComi
 
     };
 
+    const release = fitCinema(canvasRef.current, visualPolish && cinematicDetail && !!pilot);
     const stop = startFrameLoop(frame);
-    return () => { stop(); retroAudio.stopArrivalMotor(); };
+    return () => { stop(); release(); retroAudio.stopArrivalMotor(); };
   }, [panel, panelIndex]);
 
   useEffect(() => {

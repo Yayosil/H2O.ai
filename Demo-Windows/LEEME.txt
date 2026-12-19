@@ -1,6 +1,10 @@
 H2O.AI · VILLA CUENCA — DEMO DE ESCRITORIO
 Windows 10/11 x64
 
+Actualización del 19 de diciembre de 2026 · Español e inglés
+Para ver el prólogo pulido, empieza una partida nueva. Para conservar tu progreso, elige
+«Continuar operación». En las opciones puedes ajustar los FPS y la transparencia del HUD.
+
 Abre H2O.exe con doble clic. Mantén WebView2Loader.dll, Datos y Licencias junto al ejecutable.
 Para compartir el juego, comprime la carpeta Demo-Windows completa. Extrae todo antes de jugar.
 

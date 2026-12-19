@@ -58,6 +58,7 @@ import {
   SavedGameSummary,
 } from './components/MainMenuOverlay';
 import { CrayonTodoList } from './components/CrayonTodoList';
+import { cinematicPilot, loadComicOpening } from './game/comicPilot';
 import { IntroComicModal } from './components/IntroComicModal';
 import { TownEntranceScene } from './components/TownEntranceScene';
 import {
@@ -1359,6 +1360,7 @@ export default function App() {
     let devFrameMs = 1000/60;
 
     if (screen === 'MAIN_MENU') {
+      if (cinematicPilot) loadComicOpening();
       const menuInsets: HudInsets = { top: 8, right: 8, bottom: 8, left: 8, edgePad: 8 };
       const menuDisplayOpts: RenderDisplayOptions = {
         showMapLabels: false,

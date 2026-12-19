@@ -1,5 +1,6 @@
 import {translator as localize, type Language as Locale} from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
+import { fitCinema } from '../game/render/cinematicRaster';
 import { visualPolish } from '../game/render/rasterSampling';
 import { CinematicFrame, cinematicDialoguePilot } from './CinematicFrame';
 import { cinematicDetail, CINEMATIC_PIXEL_SCALE } from "../game/comicPilot";
@@ -434,7 +435,7 @@ export function TownEntranceScene({ language='es', onEnterMainMap, alreadyArrive
       if (canvas) {
         const c = canvas.getContext('2d');
         if (c) {
-          c.setTransform(continued && cinematicDetail ? CINEMATIC_PIXEL_SCALE : 1,0,0,continued && cinematicDetail ? CINEMATIC_PIXEL_SCALE : 1,0,0);
+          c.setTransform(canvas.width / 320, 0, 0, canvas.height / 180, 0, 0);
           c.imageSmoothingEnabled = false;
           c.clearRect(0, 0, 320, 180);
 
@@ -648,7 +649,9 @@ export function TownEntranceScene({ language='es', onEnterMainMap, alreadyArrive
 
     };
 
-    return startFrameLoop(tick);
+    const release = fitCinema(canvasRef.current, visualPolish && cinematicDetail && continued);
+    const stop = startFrameLoop(tick);
+    return () => { stop(); release(); };
   }, []);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
