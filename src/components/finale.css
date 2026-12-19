@@ -15,3 +15,7 @@
 @keyframes ember{to{transform:translate(-4vw,-19vh);opacity:0}}
 @keyframes flare{from{opacity:.05}to{opacity:.85}}
 @media(prefers-reduced-motion:reduce){.flight-frame,.flight-frame *{animation:none!important}}
+.flight-end dl{display:flex;gap:clamp(18px,4vw,66px);justify-content:center;padding:16px;border-block:1px solid #ffcb7166}
+.flight-end dt{font:700 clamp(14px,1.6vw,21px) 'Chakra Petch';color:#a4ddd7}
+.flight-end dd{margin-top:6px;font:600 clamp(16px,2vw,28px) 'IBM Plex Mono';color:#ffdb87}
+.flight-end small{font-size:14px;color:#dfd6be}

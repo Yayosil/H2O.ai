@@ -1213,7 +1213,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
 
     const need = computePlotNeed(plot);
     const runningMult =
-      !plot.built || plot.water <= 0.5 || plot.heat >= 100 ? 0 : 1;
+      state.course?.dry || !plot.built || plot.water <= 0.5 || plot.heat >= 100 ? 0 : 1;
     const activeMps = duty * plotRawMps * runningMult * (1 - envPenaltyPct / 100);
 
     plotStats[cfg.id] = {
@@ -1279,7 +1279,7 @@ export function computeDerivedStats(state: GameState): DerivedStats {
     u.aquifer * 0.22;
   const prRecovery = 0.04 + u.greenwash * 0.42 + u.subsidy * 0.52;
   const drought=Math.max(0,1-riverHealthPct/75);
-  const netOpinionPerSec = rank ? .04+(.04*u.greenwash+.02*u.subsidy)*(1-drought)-.08*industrialDrain-.25*heatDrain-.85*drought*drought*(1-.05*u.greenwash) : prRecovery - (droughtDrain + heatDrain + industrialDrain);
+  const netOpinionPerSec = state.course?.dry ? 0 : rank ? .04+(.04*u.greenwash+.02*u.subsidy)*(1-drought)-.08*industrialDrain-.25*heatDrain-.85*drought*drought*(1-.05*u.greenwash) : prRecovery - (droughtDrain + heatDrain + industrialDrain);
 
   const prCampaignCost = Math.max(150, Math.round(rawMoneyPerSec * (25+20*drought*drought)));
   const prCampaignBoost = Math.round(18 + u.greenwash * 4);

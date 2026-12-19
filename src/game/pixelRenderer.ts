@@ -6,6 +6,7 @@ import {roofAmount} from './incremental';
 import {riverQueue} from './haulerVisual';
 import {translator as localize, type Language as Locale} from './i18n';
 import {rechargeAura} from './render/rechargeAura';
+import {corporateProps,dressPlot,plotUpgradeReady,subsidyPulse,upgradeMark} from './render/plotModules';
 import {flightReady} from './entry';
 import {visitors} from './visits';
 import { limits } from './entry';
@@ -135,9 +136,6 @@ const SPRITE_FISH_L = ['..FF..', '.FYYFF', 'WFFFFF', '.FYYFF', '..FF..'];
 const SPRITE_FISH_BR = ['..II..', 'IISSII', 'IIIIIW', 'IISSII', '..II..'];
 const SPRITE_FISH_BL = ['..II..', 'IISSII', 'WIIIII', 'IISSII', '..II..'];
 const SPRITE_BONE = ['W.W.W..W', 'WWWWWWWC', 'W.W.W..W'];
-const SPRITE_ECO_STICKER = ['.GGGGGG.', 'GLLGGLLG', 'GLGGGGGG', 'GGLLGGGG', 'GGLGGGG.', '.GGGGGG.'];
-const SPRITE_CAT_HOLO = ['I......I', 'II....II', 'IIIIIIII', 'IIWIIWII', 'IIIIIIII', '.IIIIII.', '..IIII..'];
-const SPRITE_CAT_HOLO_GOLD = ['Y......Y', 'YY....YY', 'YYYYYYYY', 'YYWYYWYY', 'YYYYYYYY', '.YYYYYY.', '..YYYY..'];
 const SPRITE_GLACIER = [
   '....IIIIII....',
   '..IIWWWWWWII..',
@@ -1992,16 +1990,6 @@ export class PixelSceneRenderer {
 
     } // procedural ground fallback only
 
-    // Greenwash Lv 4+: Fake bright-green astro-turf strips painted near river & courtyard
-    if (u.greenwash >= 4) {
-      ctx.fillStyle = '#38b764';
-      ctx.fillRect(168, 200, 14, 42);
-      ctx.fillRect(168, 290, 14, 38);
-      ctx.fillStyle = '#a7f070';
-      ctx.fillRect(170, 204, 10, 2);
-      ctx.fillRect(170, 294, 10, 2);
-    }
-
     // Keep the northern landscape open: the entrance trail and waterfall
     // meet natural ground, not a dark horizontal perimeter wall.
     // The simulation boundary and the locked entrance gate are unchanged.
@@ -2177,15 +2165,6 @@ export class PixelSceneRenderer {
         }
       }
 
-    }
-
-    // Subsidy Lv 1+: VIP Red & Gold carpet leading East of Tienda to Sovereign Vault
-    if (u.subsidy >= 1) {
-      ctx.fillStyle = '#991b1b';
-      ctx.fillRect(812, 114, 24, 12);
-      ctx.fillStyle = '#feae34';
-      ctx.fillRect(812, 114, 24, 1);
-      ctx.fillRect(812, 125, 24, 1);
     }
 
     // Keep the approved helipad in its original footprint.
@@ -2811,16 +2790,6 @@ export class PixelSceneRenderer {
       this.drawPipeSegment(ctx, 224, 322, 224, 372, riverPct > 0.01, '#06b6d4', '#73eff7', flowShift);
     }
 
-    // Turbine return manifold
-
-
-    // Tears cryo line feeding Plot #1 (and Plot #6 at Lv 6+)
-    if (u.tears >= 1) {
-      this.drawPipeSegment(ctx, 304, 110, 318, 110, true, '#73eff7', '#ffffff', flowShift);
-    }
-    if (u.tears >= 6) {
-      this.drawPipeSegment(ctx, 304, 290, 318, 290, true, '#73eff7', '#ffffff', flowShift);
-    }
   }
 
   private drawPlotBuilding(
@@ -2831,9 +2800,8 @@ export class PixelSceneRenderer {
     isInspected: boolean,
     displayOpts: RenderDisplayOptions
   ): void {
-    const u = state.upgrades;
     const plot = state.plots[cfg.id];
-    const isNextToBuild = !plot.built && (!state.course || cfg.index <= limits(state.course.level).lots) && isPlotBuyUnlocked(cfg.id, state.plots);
+    const isNextToBuild = !state.course?.dry && !plot.built && (!state.course || cfg.index <= limits(state.course.level).lots) && isPlotBuyUnlocked(cfg.id, state.plots);
     const isMostUrgent = plot.built && stats.mostUrgentPlotId === cfg.id;
 
     // REDISEÑO: sin rectángulos negros. Lote natural hasta que se habilita
@@ -2902,7 +2870,7 @@ export class PixelSceneRenderer {
     // BUILT DATA CENTER — scales independently by hardwareLevel (1..8), coolingLevel (0..6), tankLevel (0..6)
     const hw = plot.hardwareLevel;
     const cool = plot.coolingLevel;
-    const tank = plot.tankLevel;
+    const rate = stats.plotStats[cfg.id].moneyPerSec;
 
     const {x:bx,y:by,w:bw,h:bh}=serverFootprint(cfg);
     const signal=serverSignal(plot,this.blinkTimer,cfg.index);
@@ -2917,115 +2885,11 @@ export class PixelSceneRenderer {
       ctx.fillRect(cfg.x + cfg.w, cfg.y - 2, 2, cfg.h + 4);
     }
 
-    const facadeH = Math.max(10, Math.min(16, Math.round(bh * 0.34)));
-    const illustrated = this.conceptArt.server(ctx, hw, bx + bw / 2, by + bh, bw, bh);
-    if (!illustrated) {
-      ctx.fillStyle = hw <= 2 ? '#72513b' : '#506475';
-      ctx.fillRect(bx, by, bw, bh - facadeH);
-      ctx.fillStyle = '#233444';
-      ctx.fillRect(bx, by + bh - facadeH, bw, facadeH);
-    }
-    if (u.subsidy >= 4) {
-      ctx.fillStyle = '#dfb65c';
-      ctx.fillRect(bx + 3, by + bh - 4, 4, 2);
-    }
-
-    // Structural cooling hardware on roof/trim (`coolingLevel` 1..6)
-    if (cool >= 1) {
-      // Passive intake louver on left wall (doubles at Lv.2)
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bx + 2, by + bh - facadeH + 3, 3, cool >= 2 ? 7 : 4);
-      ctx.fillStyle = '#73eff7';
-      ctx.fillRect(bx + 2, by + bh - facadeH + 4, 2, 1);
-      if (cool >= 2) {
-        ctx.fillRect(bx + 2, by + bh - facadeH + 7, 2, 1);
-        // Copper heat-pipe along left roof trim
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(bx + 2, by + 3, 12, 2);
-      }
-      if (cool >= 3) {
-        // Spinning roof exhaust fan unit
-        const fx = bx + 14;
-        const fy = by + 5;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(fx, fy, 7, 7);
-        ctx.fillStyle = '#73eff7';
-        if (Math.floor(this.blinkTimer * (10 + cool * 3) + cfg.index) % 2 === 0) {
-          ctx.fillRect(fx + 1, fy + 3, 5, 1);
-          ctx.fillRect(fx + 3, fy + 1, 1, 5);
-        } else {
-          ctx.fillRect(fx + 2, fy + 2, 3, 3);
-        }
-      }
-      if (cool >= 4) {
-        // Dual copper/cyan radiator fins along right roof
-        ctx.fillStyle = '#0891b2';
-        ctx.fillRect(bx + bw - 18, by + 3, 10, 3);
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(bx + bw - 17, by + 4, 8, 1);
-      }
-      if (cool >= 5) {
-        // Second high-speed roof exhaust fan
-        const fx2 = bx + bw - 21;
-        const fy2 = by + 5;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(fx2, fy2, 7, 7);
-        ctx.fillStyle = '#a5f3fc';
-        if (Math.floor(this.blinkTimer * 18 + cfg.index) % 2 === 0) {
-          ctx.fillRect(fx2 + 1, fy2 + 3, 5, 1);
-          ctx.fillRect(fx2 + 3, fy2 + 1, 1, 5);
-        } else {
-          ctx.fillRect(fx2 + 2, fy2 + 2, 3, 3);
-        }
-      }
-      if (cool >= 6) {
-        // Cryo-vapor frost rim across top roof
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(bx + 12, by + 2, Math.max(6, bw - 24), 1);
-      }
-    }
-
-    // Per-plot Water Reservoir / Cistern beside left base (`tankLevel` 1..6)
-    if (tank >= 1) {
-      const tx = Math.max(cfg.x, bx - 5);
-      const ty = by + bh - 12;
-      if (tank === 1) {
-        // Wooden water barrel
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(tx, ty + 3, 6, 8);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(tx + 1, ty + 4, 4, 6);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(tx + 2, ty + 4, 2, 2);
-      } else if (tank === 2) {
-        // Steel-banded drum
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(tx, ty + 1, 6, 10);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(tx + 1, ty + 2, 4, 8);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(tx + 2, ty + 3, 2, 3);
-      } else {
-        // Pressurized vertical cistern with live water level window (Lv.3..6)
-        const cH = tank >= 6 ? 15 : tank >= 5 ? 13 : 11;
-        const cY = by + bh - cH - 1;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(tx - 1, cY, 7, cH);
-        ctx.fillStyle = tank >= 5 ? '#0e7490' : '#1e293b';
-        ctx.fillRect(tx, cY + 1, 5, cH - 2);
-        const fillH = Math.max(1, Math.round((plot.water / 100) * (cH - 4)));
-        ctx.fillStyle = plot.water <= 20 ? '#ef4444' : '#73eff7';
-        ctx.fillRect(tx + 1, cY + cH - 2 - fillH, 3, fillH);
-        if (tank >= 4) {
-          ctx.fillStyle = '#d97706';
-          ctx.fillRect(tx + 5, cY + 3, 2, 2);
-        }
-        if (tank >= 6) {
-          ctx.fillStyle = Math.floor(this.blinkTimer * 6) % 2 === 0 ? '#73eff7' : '#ffffff';
-          ctx.fillRect(tx + 1, cY - 1, 3, 1);
-        }
-      }
-    }
+    const time=this.blinkTimer+cfg.index*.41;
+    this.conceptArt.server(ctx,hw,bx+bw/2,by+bh,bw,bh,subsidyPulse(state,rate)?time:undefined);
+    const sheet=this.conceptArt.plotModules();
+    if(sheet)dressPlot(ctx,sheet,bx,by,plot,state,time,rate);
+    if(displayOpts.showMapHints&&plotUpgradeReady(state,plot))upgradeMark(ctx,bx+bw-5,by-8,time);
 
     // Per-plot Soplador NPC (`coolingLevel` 1..6): stands beside plot blowing air onto racks
     // Lv.1-2: mouth blow | Lv.3-4: folding hand fan (abanico) | Lv.5-6: rechargeable handheld fan
@@ -3035,136 +2899,7 @@ export class PixelSceneRenderer {
       const pose = getCoolingVisual(cool, this.blinkTimer, cfg.index);
       if (pose && this.conceptArt.coolingWorker(ctx, pose, sx, sy + 10)) {
         drawCoolingAir(ctx, pose, sx, sy + 10, this.blinkTimer, cfg.index);
-      } else {
-        const cycle = this.blinkTimer * (cool >= 5 ? 16 : cool >= 3 ? 9 : 5.5) + cfg.index;
-        const puff = Math.sin(cycle) > 0;
-        const shirtCol = cool >= 5 ? '#22d3ee' : cool >= 3 ? '#f59e0b' : '#94a3b8';
-
-        const illustratedFan = cool >= 3 && cool <= 4 &&
-          this.conceptArt.fieldSprite(ctx, 'worker-fan', sx, sy + 10, 16, 22, false);
-        if (!illustratedFan) {
-          // Shadow + NPC body (facing left toward building)
-          ctx.fillStyle = 'rgba(0,0,0,0.42)';
-          ctx.fillRect(sx - 3, sy + 9, 7, 2);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(sx - 2, sy + 7, 2, 2);
-          ctx.fillRect(sx + 1, sy + 7, 2, 2);
-          ctx.fillStyle = shirtCol;
-          ctx.fillRect(sx - 2, sy + 3, 5, 4);
-          // Head + hair
-          ctx.fillStyle = '#3a261e';
-          ctx.fillRect(sx - 2, sy - 1, 5, 2);
-          ctx.fillStyle = '#f4ccb8';
-          ctx.fillRect(sx - 2, sy + 1, 4, 2);
-          ctx.fillStyle = '#181e28';
-          ctx.fillRect(sx - 2, sy + 1, 1, 1);
-        }
-
-        if (cool <= 2) {
-          // Blowing with mouth: puffed cheek + air puffs
-          if (puff) {
-            ctx.fillStyle = '#fda4af';
-            ctx.fillRect(sx - 3, sy + 2, 1, 1);
-            ctx.fillStyle = '#73eff7';
-            ctx.fillRect(sx - 6, sy + 1, 2, 1);
-            ctx.fillRect(sx - 9, sy + 2, 2, 1);
-          } else {
-            ctx.fillStyle = '#bae6fd';
-            ctx.fillRect(sx - 5, sy + 2, 1, 1);
-          }
-        } else if (cool <= 4) {
-          // Waving folding hand fan (abanico)
-          if (!illustratedFan) {
-            const fanY = sy + 2 + (puff ? -2 : 1);
-            ctx.fillStyle = '#f4ccb8';
-            ctx.fillRect(sx - 4, sy + 4, 2, 1);
-            ctx.fillStyle = '#fcd34d';
-            ctx.fillRect(sx - 6, fanY, 3, 3);
-            ctx.fillStyle = '#f59e0b';
-            ctx.fillRect(sx - 5, fanY + 1, 1, 2);
-          }
-          ctx.fillStyle = puff ? '#73eff7' : '#38bdf8';
-          ctx.fillRect(sx - 9, sy + 1, 2, 1);
-          ctx.fillRect(sx - 11, sy + 4, 2, 1);
-        } else {
-          // Rechargeable handheld fan with spinning blades & battery LED
-          ctx.fillStyle = '#f4ccb8';
-          ctx.fillRect(sx - 4, sy + 4, 2, 1);
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(sx - 5, sy + 4, 1, 3); // handle
-          ctx.fillStyle = '#34d399';
-          ctx.fillRect(sx - 5, sy + 6, 1, 1); // charge LED
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(sx - 7, sy + 1, 3, 3); // fan head
-          ctx.fillStyle = '#73eff7';
-          if (puff) {
-            ctx.fillRect(sx - 7, sy + 2, 3, 1);
-          } else {
-            ctx.fillRect(sx - 6, sy + 1, 1, 3);
-          }
-          // Strong cool air stream
-          const wave = Math.floor(this.blinkTimer * 18 + cfg.index) % 4;
-          ctx.fillStyle = '#73eff7';
-          ctx.fillRect(sx - 9 - wave, sy + 1, 3, 1);
-          ctx.fillRect(sx - 11 - ((wave + 2) % 4), sy + 3, 3, 1);
-        }
       }
-    }
-
-    // Front Server Rack LEDs driven by this plot's hardwareLevel, water, and heat
-    const ledMain = plot.heat >= 80 ? '#e43b44' : plot.heat >= 50 ? '#feae34' : '#38b764';
-    const ledAlt = plot.heat >= 80 ? '#ff7777' : plot.heat >= 50 ? '#ffcd75' : '#a7f070';
-    const bSpd = plot.heat >= 80 ? 12 : plot.heat >= 50 ? 6 : 3;
-
-    const cols = hw >= 5 ? 3 : hw >= 3 ? 2 : 1;
-    const rackW = Math.min(16, Math.floor((bw - 8) / cols) - 2);
-    const startRx = bx + Math.floor((bw - cols * (rackW + 2)) / 2);
-    const rackH = Math.max(6, facadeH - 4);
-    for (let c = 0; c < cols; c++) {
-      const rx = startRx + c * (rackW + 2);
-      const ry = by + bh - facadeH + 2;
-      if (!illustrated) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(rx, ry, rackW, rackH);
-      }
-      const leds = Math.max(2, Math.min(4, Math.floor((rackW - 1) / 3)));
-      for (let l = 0; l < leds; l++) {
-        const lit = signal.powered && signal.pulse && ((Math.floor(this.blinkTimer * bSpd) + c + l) % 3) !== 0;
-        ctx.fillStyle = lit && plot.water > 0.5 ? (l % 2 === 0 ? ledMain : ledAlt) : '#334155';
-        ctx.fillRect(rx + 1 + l * 3, ry + 2, 2, 2);
-        if (rackH >= 9) {
-          ctx.fillRect(rx + 1 + l * 3, ry + 5, 2, 2);
-        }
-        if (hw >= 8 && rackH >= 11) {
-          ctx.fillRect(rx + 1 + l * 3, ry + 8, 2, 2);
-        }
-      }
-    }
-
-    // Per-plot Hardware Lv 3+: Floating Holo Cat badge (Gold at Lv 6+, Crown halo at Lv 8)
-    if (hw >= 3) {
-      const bob = Math.round(Math.cos(this.blinkTimer * 4 + cfg.index) * 1.5);
-      drawMatrix(
-        ctx,
-        hw >= 6 ? SPRITE_CAT_HOLO_GOLD : SPRITE_CAT_HOLO,
-        bx + bw - 10,
-        by + 6 + bob
-      );
-      if (hw >= 8) {
-        ctx.fillStyle = '#73eff7';
-        ctx.fillRect(bx + bw - 8, by + 4 + bob, 4, 1);
-      }
-    }
-
-    // Greenwash eco stickers on built plots
-    if (u.greenwash >= 1) {
-      drawMatrix(ctx, SPRITE_ECO_STICKER, bx + 2, by + bh - facadeH - 6);
-    }
-    if (u.greenwash >= 5 && bw >= 42) {
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(bx + 6, by + Math.max(12, Math.floor((bh - facadeH) / 2)), bw - 12, 4);
-      ctx.fillStyle = Math.floor(this.blinkTimer * 4) % 2 === 0 ? '#a7f070' : '#38b764';
-      ctx.fillRect(bx + 8, by + Math.max(13, Math.floor((bh - facadeH) / 2) + 1), bw - 16, 2);
     }
 
     // Quiet, local operating feedback: a steady indicator and two short steam pixels.
@@ -3202,7 +2937,7 @@ export class PixelSceneRenderer {
       isMostUrgent,
       state.carriedWater > 0,
       cfg.shortLabel,
-      displayOpts.showMapHints,displayOpts.showMapLabels
+      displayOpts.showMapHints&&!state.course?.dry,displayOpts.showMapLabels
     );
   }
 
@@ -3259,48 +2994,8 @@ export class PixelSceneRenderer {
   }
 
   private renderUpgradeStructures(ctx: CanvasRenderingContext2D, state: GameState): void {
-    const u = state.upgrades;
-
-    if (u.tears >= 1) {
-      const size=u.tears===1?12:u.tears<=3?18:24;
-      this.conceptArt.corporateProp(ctx,u.tears<=3?'tears-small':'tears-large',296,120,size,size*1.42);
-    }
-    if (u.tears >= 6) this.conceptArt.corporateProp(ctx,'tears-large',293,304,22,28);
-
-    if (u.greenwash >= 1) {
-      this.conceptArt.corporateProp(ctx,'pot',742,106,14,19);
-      if (u.greenwash >= 3) this.conceptArt.corporateProp(ctx,'pot',742,128,14,19);
-      if (u.greenwash >= 6) {
-        this.conceptArt.corporateProp(ctx,'pot',752,116,14,19);
-        ctx.fillStyle = Math.floor(this.blinkTimer * 4) % 2 === 0 ? '#a7f070' : '#34d399';
-        ctx.fillRect(764,83,42,3);
-      }
-    }
-    if (u.greenwash >= 2) {
-      const bx = 362;
-      const by = 200;
-      ctx.fillStyle = '#0f141c';
-      ctx.fillRect(bx + 2, by + 2, 34, 20);
-      ctx.fillStyle = '#14532d';
-      ctx.fillRect(bx, by, 34, 18);
-      ctx.fillStyle = '#38b764';
-      ctx.fillRect(bx + 1, by + 1, 32, 16);
-      ctx.fillStyle = '#a7f070';
-      ctx.fillRect(bx + 4, by + 4, 26, 3);
-      ctx.fillStyle = '#f4f4f4';
-      ctx.fillRect(bx + 4, by + 10, 18, 2);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(bx + 6, by + 18, 3, 6);
-      ctx.fillRect(bx + 25, by + 18, 3, 6);
-      if (u.greenwash >= 5) {
-        // Illuminated spotlight trim on billboard
-        ctx.fillStyle = Math.floor(this.blinkTimer * 5) % 2 === 0 ? '#fef08a' : '#a7f070';
-        ctx.fillRect(bx + 2, by - 1, 5, 1);
-        ctx.fillRect(bx + 27, by - 1, 5, 1);
-      }
-    }
-
-    if (u.subsidy >= 1) this.conceptArt.corporateProp(ctx,'vault',852,122,36,36);
+    const sheet=this.conceptArt.plotModules();
+    if(sheet)corporateProps(ctx,sheet,state,this.blinkTimer);
     if (flightReady(state))
       this.conceptArt.corporateProp(ctx,'helicopter',850,216,45,30);
   }
@@ -3468,10 +3163,6 @@ export class PixelSceneRenderer {
       }
     }
 
-    if (state.upgrades.greenwash >= 3) {
-      drawMatrix(ctx, SPRITE_ECO_STICKER, 192, 253);
-    }
-
     // 3. Draw all 10 Individual Data Center Plots
     for (const cfg of SERVER_PLOTS) {
       const hoveredPlot = hoverTarget?.kind === 'plot' && hoverTarget.plotId === cfg.id;
@@ -3503,10 +3194,10 @@ export class PixelSceneRenderer {
     }
 
     // 4. Global world modules (Turbine, Tears, Greenwash, Subsidy)
-    this.renderUpgradeStructures(ctx, state);
+
 
     // 5. Tienda / Upgrades Office Kiosk at (758, 86, 54, 50)
-    const subLvl = state.upgrades.subsidy;
+
     if (!this.conceptArt.kiosk(ctx, stats.riverHealthPct / 100)) {
       ctx.fillStyle = '#214b46';
       ctx.fillRect(758, 86, 54, 50);
@@ -3515,31 +3206,7 @@ export class PixelSceneRenderer {
     }
     ctx.fillStyle = activeZone === 'office' ? '#b4f075' : '#c1985b';
     ctx.fillRect(781, 113, 8, 1);
-    if (subLvl >= 2) {
-      ctx.fillStyle = '#e1b35f';
-      ctx.fillRect(776, 110, 18, 1);
-    }
-    if (subLvl >= 4) {
-      ctx.fillStyle = '#982f32';
-      ctx.fillRect(776, 134, 18, 4);
-    }
-    if (subLvl >= 6) {
-      // Golden sovereign spire on Tienda roof
-      ctx.fillStyle = '#ffcd75';
-      ctx.fillRect(783, 74, 4, 6);
-      ctx.fillStyle = Math.floor(this.blinkTimer * 6) % 2 === 0 ? '#73eff7' : '#ffffff';
-      ctx.fillRect(784, 72, 2, 2);
-    }
-    drawMatrix(ctx, SPRITE_ECO_STICKER, 781, 80);
-    if (state.upgrades.greenwash >= 4) {
-      // Decorative plastic planters flanking Tienda entrance (rendered above Tienda base)
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(760, 132, 6, 5);
-      ctx.fillRect(804, 132, 6, 5);
-      ctx.fillStyle = '#38b764';
-      ctx.fillRect(761, 129, 4, 4);
-      ctx.fillRect(805, 129, 4, 4);
-    }
+    this.renderUpgradeStructures(ctx, state);
 
     // 5.5 Tiny interactive wooden sign beside Río Churupitono waterfall (x: 167, y: 42)
     ctx.fillStyle = '#4e3528';

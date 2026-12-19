@@ -5,8 +5,8 @@ import {translator,type Language} from '../game/i18n';
 import './calls.css';
 import {village} from '../game/types';
 
-export function Phone({speaker,mood,language,text,site,close,advance,label,silent=false,disabled=false}:{
- mood:Mood; speaker:'lucas'|'solis'|'hero'|typeof import('../game/visits').visitors[number];language:Language;text:string;site?:string;close:()=>void;advance:()=>void;label?:string;silent?:boolean;disabled?:boolean
+export function Phone({speaker,mood,language,text,site,close,advance,label,silent=false,disabled=false,mandatory=false,outgoing=false}:{
+ mandatory?:boolean; outgoing?:boolean; mood:Mood; speaker:'lucas'|'solis'|'hero'|typeof import('../game/visits').visitors[number];language:Language;text:string;site?:string;close:()=>void;advance:()=>void;label?:string;silent?:boolean;disabled?:boolean
 }){
  const t=translator(language),[count,setCount]=useState(0),rang=useRef(false);
  const cell=portraitCell(speaker,mood);
@@ -33,20 +33,21 @@ export function Phone({speaker,mood,language,text,site,close,advance,label,silen
      if(!['Escape','Space','Enter'].includes(e.code))return;
      e.preventDefault();e.stopImmediatePropagation();
      if(e.repeat)return;
-     if(e.code==='Escape'||e.code==='Enter'&&document.activeElement===button.current?.previousElementSibling)close();
+     if(e.code==='Escape'){if(!mandatory)close()}
+     else if(e.code==='Enter'&&document.activeElement===button.current?.previousElementSibling)close();
      else next();
    };
    window.addEventListener('keydown',key,true);
    return ()=>window.removeEventListener('keydown',key,true);
  });
- return <div className="vc-phone"><article className={speaker} role="dialog" aria-modal="true" aria-label={name}>
+ return <div className="vc-phone"><article className={speaker+(mandatory?' boarding':'')} role="dialog" aria-modal="true" aria-label={name}>
  {cell?<div className="vc-expression" style={{
     backgroundImage:`url("${import.meta.env.BASE_URL}art/reboot/${cell.name}.png")`,
     backgroundSize:`${51200/cell.size}% auto`,
     backgroundPosition:`${100*cell.x/(512-cell.size)}% ${100*cell.y/(512-cell.size)}%`,
  }} />:speaker==='hero'?<div className="vc-hero-face"/>:<img alt="" src={import.meta.env.BASE_URL+'art/reboot/dialogue-'+(speaker==='solis'?'inspectora':speaker)+'.png'}/>}
- <div><header>{name}<small>{site||t('phone.active')}</small></header>
+ <div><header>{name}<small>{site||t(outgoing?'phone.outgoing':'phone.active')}</small></header>
  <p aria-label={text} onClick={()=>setCount(text.length)}><span aria-hidden>{text.slice(0,count)}<span style={{visibility:'hidden'}}>{text.slice(count)}</span></span></p>
- <footer><button className="quiet" onClick={close}>{site?t('arrival.cancel'):t('phone.hang')}</button>
+ <footer>{!mandatory&&<button className="quiet" onClick={close}>{site?t('arrival.cancel'):t('phone.hang')}</button>}
  <button ref={button} disabled={done&&disabled} onClick={next}>{!done?t('phone.reveal'):label||t('phone.next')}</button></footer></div></article></div>
 }

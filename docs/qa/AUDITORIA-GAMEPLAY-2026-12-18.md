@@ -1,5 +1,7 @@
 # Villa Cuenca · Auditoría jugable del 18 de diciembre de 2026
 
+**Actualización del 19 de diciembre:** [Parcelas, PR y cierre del nivel 1](CIERRE-VILLA-CUENCA-2026-12-19.md) sustituye los informes de cierre y la recarga después de llegar a cero. Se conserva a continuación el diagnóstico y los resultados originales del día 18 como historial, no como instrucciones de juego actuales.
+
 **Conclusión.** La ruta de diez rangos funciona, pero la información que recibe el jugador no siempre coincidía con la simulación. Los riesgos principales eran el final sin dinero, las señales contradictorias de la libreta y la pérdida de eficacia del personal ya contratado. Los cambios se aplican al juego de desarrollo de main (base 1bbb4fd), no a la demo de Windows.
 
 ## Qué conservar

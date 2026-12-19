@@ -6,7 +6,7 @@ import {advance,course,FARE,flight,goals,journalTasks,limits,recordActiveTime,re
   RIVER,sites,stageList,workerShare} from '../src/game/entry';
 import {riverLabel,savedRiverPct} from '../src/game/riverBudget';
 import {queueCalls} from '../src/game/phone';
-import {reportJob,touchesFare,workOnReport} from '../src/game/closeout';
+import {acceptSale,closeRiver,completeSale,touchesFare,RunClock,activeSeconds,clockText} from '../src/game/closeout';
 
 function stage(level:number,built=1) {
   const s={...createInitialState(),course:{...course(),level}};
@@ -83,43 +83,51 @@ test('La libreta distingue cada mata, ordena prerrequisitos y conserva la identi
   assert.notEqual(first.text,second.text);
 });
 
-test('Cierre: no hay dinero por esperar, recargar, ir al sitio equivocado o repetir el informe',()=>{
-  const s=stage(10,3);
-  assert.equal(reportJob(s),undefined);
-  s.course.dry=true;
-  s.money=95200;
-  assert.equal(workOnReport(s,null,10),s);
-  assert.equal(workOnReport(s,'plot_2',8),s);
-  const partial=workOnReport(s,'plot_1',2);
-  assert.equal(partial.money,s.money);
-  const saved=JSON.parse(JSON.stringify(partial));
-  saved.course=restoreCourse(saved.course);
-  const first=workOnReport(saved,'plot_1',3);
-  assert.equal(first.money,99200);
-  assert.equal(workOnReport(first,'plot_1',6),first);
-  const paid=workOnReport(first,'plot_2',5);
-  assert.equal(paid.money,FARE);
-  assert.equal(paid.liters,s.liters);
-  assert.deepEqual(paid.plots,s.plots);
-  assert.equal(reportJob(paid),undefined);
-  assert.ok(queueCalls(first,paid)?.phone?.includes('arrival'));
-  assert.equal(flight(paid).money,0);
-  assert.equal(reportJob(flight(paid)),undefined);
+test('Cierre: venta por el déficit real, sin recarga, ingresos ni doble abono al reanudar',()=>{
+  for(const money of [0,30000,50000,95200.25,99999.99,100000,105000]){
+    const s=stage(10,10);
+    s.course.dry=true;s.money=money;s.weather.kind='rain';
+    s.plots.plot_2.water=85;s.plots.plot_2.heat=0;
+    const dry=closeRiver(s,true);
+    assert.equal(dry.riverWaterPct,0);
+    assert.equal(dry.publicOpinion,-100);
+    assert.equal(dry.weather.kind,'clear');
+    assert.equal(computeDerivedStats(dry).effectiveMoneyPerSec,0);
+    assert.equal(journalTasks(dry,0)[0].lucas,true);
+    assert.deepEqual(dry.course?.phone,['empty']);
+    assert.equal(acceptSale(dry),dry);
+    dry.course!.phone=[];
+    assert.deepEqual(closeRiver(dry,false).course?.phone,[]);
+    assert.equal(flight(dry),dry);
+    const sale=acceptSale(dry);
+    assert.equal(sale.money,money);
+    assert.equal(sale.course?.closing,money<FARE?'selling':'boarding');
+    assert.equal(acceptSale(sale),sale);
+    const saved:GameState=JSON.parse(JSON.stringify(sale));
+    saved.course=restoreCourse(saved.course);
+    const paid=completeSale(saved);
+    assert.equal(paid.course?.sale?.amount??0,Math.max(FARE-money,0));
+    assert.equal(paid.money,Math.max(FARE,money));
+    assert.equal(paid.plots.plot_1.built,money>=FARE);
+    assert.equal(completeSale(paid),paid);
+    assert.equal(paid.liters,s.liters);
+    const end=flight(paid);
+    assert.equal(end.money,Math.max(0,money-FARE));
+    assert.equal(flight(end),end);
+    assert(end.course?.finished);
+  }
 });
 
-test('Sin dinero ni lluvia, S1 y la oficina bastan. No hay doble abono por quedarse quieto',()=>{
-  let s:GameState=stage(2);
-  s.riverWaterPct=0;
-  s.course!.dry=true;
-  s.publicOpinion=-100;
-  for(let i=0;i<25;i++){
-    const target=i%2?'office':'plot_1';
-    assert.equal(reportJob(s)?.site,target);
-    for(let j=0;j<300;j++)s=workOnReport(s,target,1/60);
-    assert.equal(s.money,(i+1)*4000);
-  }
-  assert.equal(reportJob(s),undefined);
-  assert(flight(s).course?.finished);
+test('El reloj total incluye diálogo visible y omite la pestaña oculta y la ausencia',()=>{
+  const clock=new RunClock();
+  clock.reset(3600,1000,true);
+  clock.visible(false,3000);
+  clock.visible(true,20000);
+  assert.equal(clockText(clock.read(24000)),'01:00:06');
+  const old=restoreCourse({...course(),secondsByLevel:[3.5,6.5]})!;
+  assert(old.partialClock);
+  assert.equal(activeSeconds(old),10);
+  assert.equal(old.totalSeconds,10);
 });
 
 test('La reserva solo pide confirmación al cruzar el umbral con un plan conocido',()=>{

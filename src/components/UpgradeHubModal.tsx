@@ -5,10 +5,11 @@ import { corporateAction, corporateRemaining, cooldownLabel } from '../game/prog
 import { Offer } from './Onda';
 import { translator, type Language } from '../game/i18n';
 import { startFrameLoop } from '../game/frameClock';
-import {flightReady,limits} from '../game/entry';
-import { visualPolish } from '../game/render/rasterSampling';
+import {limits} from '../game/entry';
+import { visualPolish,setRasterSampling } from '../game/render/rasterSampling';
 import { approvedPanelArt } from '../game/interfacePilot';
-import { serverSpriteName } from '../game/render/ConceptArt';
+import {dressPlot,subsidyPulse,modules} from '../game/render/plotModules';
+import { ConceptArt, serverSpriteName } from '../game/render/ConceptArt';
 import { useEffect, useRef } from 'react';
 import {
   Droplets,
@@ -87,6 +88,7 @@ interface OrbitalNodeCardProps {
   onAction: () => void;
   hotkey?: string;
   art?: string;
+  part?: keyof typeof modules;
   artGrid?: [number, number, number?, number?];
 }
 
@@ -104,10 +106,13 @@ function OrbitalNodeCard({
   onAction,
   hotkey,
   art,
+  part,
   artGrid,
 }: OrbitalNodeCardProps) {
+  const [x,y,w,h]=part?modules[part]:[0,0,0,0];
   return (
     <div
+      data-ready={affordable&&!maxed&&unlocked||undefined}
       data-status={maxed ? "max" : !unlocked ? "locked" : affordable ? "ready" : "funds"}
       className={`hub-card border p-3 flex flex-col justify-between gap-2.5 transition-colors ${
         !unlocked
@@ -121,6 +126,10 @@ function OrbitalNodeCard({
       style={unlocked && !maxed && affordable ? { borderColor: accentColor } : undefined}
     >
       <div>
+        {approvedPanelArt&&part&&<div className="hub-module"><div style={{
+          aspectRatio:w+'/'+h,backgroundImage:'url('+import.meta.env.BASE_URL+'art/reboot/plot-modules.png)',
+          backgroundPosition:(x*100/(1254-w))+'% '+(y*100/(1254-h))+'%',backgroundSize:(1254/w*100)+'% auto'
+        }}/></div>}
         {approvedPanelArt && art && (artGrid ? <div className="hub-art-tray"><div className="hub-atlas-cell" style={{
           ...(visualPolish ? {width: art === 'hauler-lv1' ? 100 : art?.startsWith('hero-tools-') ? 96 : 100,
           height: art === 'hauler-lv1' ? 75 : 80,
@@ -197,7 +206,7 @@ export function UpgradeHubModal({
   latestRef.current = { context, gameState, stats };
 
   useEffect(() => {
-    if (context.mode === 'plot') return;
+    const art=new ConceptArt();
     const start = performance.now();
 
     const draw = (now: number) => {
@@ -206,6 +215,16 @@ export function UpgradeHubModal({
         const ctx = canvas.getContext('2d');
         if (ctx) {
           const cur = latestRef.current;
+          if(cur.context.mode==='plot'){
+            const p=cur.gameState.plots[cur.context.plotId],rate=cur.stats.plotStats[p.id].moneyPerSec;
+            const time=(now-start)/1000;
+            setRasterSampling(ctx,visualPolish);
+            ctx.setTransform(5,0,0,5,0,0);ctx.clearRect(0,0,76,64);
+            art.server(ctx,p.hardwareLevel,38,57,60,50,subsidyPulse(cur.gameState,rate)?time:undefined);
+            const sheet=art.plotModules();
+            if(sheet&&p.built)dressPlot(ctx,sheet,8,7,p,cur.gameState,time,rate);
+            return;
+          }
           renderDetailedPixelPortrait(
             ctx,
             cur.context,
@@ -232,6 +251,13 @@ export function UpgradeHubModal({
     tears:t('shop.475'),greenwash:t('shop.476'),subsidy:t('shop.477'),
     harvest:t('shop.478')
   };
+  const availableTabs=new Set(equipment[language].filter(def=>{
+    const id=def.id,level=gameState.upgrades[id];
+    if(course&&(id==='harvest'&&course.level===1||id==='scythe'&&!gameState.mission.step3PacoTour))return false;
+    return id!=='turbine'&&level<Math.min(def.maxLevel,cap?.global[id]??Infinity)&&
+      isUpgradeUnlocked(def,gameState.upgrades)&&!(corporateAction(id)&&corporateRemaining(gameState,id))&&
+      gameState.money>=getUpgradeCost(def,level);
+  }).map(def=>def.tab));
   const renderGlobalNode = (id: UpgradeId, accent: string, hotkey?: string) => {
     const def = equipment[language].find((u) => u.id === id);
     if (!def) return null;
@@ -263,6 +289,7 @@ export function UpgradeHubModal({
         maxed={maxed}
         affordable={affordable}
         onAction={() => onBuyUpgrade(id)}
+        part={id==='tears'?'tears':id==='greenwash'?'pot':id==='subsidy'?'safe':undefined}
         art={['boots','aura','gloves'].includes(id)?'gear-'+id:['scythe','pickaxe','axe'].includes(id) ? 'hero-tools-front' : undefined}
         artGrid={['scythe','pickaxe','axe'].includes(id) ? [4, 3, 2, ['scythe','pickaxe','axe'].indexOf(id)] : undefined}
         hotkey={hotkey}
@@ -286,7 +313,7 @@ export function UpgradeHubModal({
   const activeHaulerSpecs = activePlot ? getHaulerSpecs(activePlot.tankLevel,!!course,language) : null;
 
   const prestigePct = course?100-gameState.riverWaterPct:Math.min(100, (gameState.liters / PRESTIGE_LITERS_GOAL) * 100);
-  const canPrestige = course?flightReady(gameState):gameState.liters >= PRESTIGE_LITERS_GOAL;
+  const canPrestige = !course&&gameState.liters >= PRESTIGE_LITERS_GOAL;
 
   if(cap&&activePlotCfg&&activePlotCfg.index>cap.lots)return (
     <div className="fixed inset-0 z-50 bg-black/70 grid place-items-center" onClick={onClose}>
@@ -376,7 +403,7 @@ export function UpgradeHubModal({
             }`}
           >
             <User className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('shop.498')}</span>
+            <span>{t('shop.498')}</span>{availableTabs.has('operator')&&<b aria-hidden="true" className="vc-upgrade-flag">!</b>}
           </button>
 
           <button
@@ -389,7 +416,7 @@ export function UpgradeHubModal({
             }`}
           >
             <Droplets className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('shop.499')}</span>
+            <span>{t('shop.499')}</span>{availableTabs.has('extraction')&&<b aria-hidden="true" className="vc-upgrade-flag">!</b>}
           </button>
 
           <button
@@ -402,7 +429,7 @@ export function UpgradeHubModal({
             }`}
           >
             <Megaphone className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('shop.500')}</span>
+            <span>{t('shop.500')}</span>{availableTabs.has('greenwashing')&&<b aria-hidden="true" className="vc-upgrade-flag">!</b>}
           </button>
 
           <button
@@ -415,7 +442,7 @@ export function UpgradeHubModal({
             }`}
           >
             <Wrench className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('shop.501')}</span>
+            <span>{t('shop.501')}</span>{availableTabs.has('utilities')&&<b aria-hidden="true" className="vc-upgrade-flag">!</b>}
           </button>
         </div>
 
@@ -540,8 +567,8 @@ export function UpgradeHubModal({
                 <div className="relative p-2 border border-[#22d3ee]/45 bg-[#070c14]">
                   {context.mode==='operator'?<OperatorKit state={gameState}/>:activePlot ? (
                     <figure className="plot-plate">
-                      <img src={import.meta.env.BASE_URL + 'art/reboot/' + serverSpriteName(activePlot.hardwareLevel) + '.png'}
-                        alt={activePlot.built ? t('shop.526') : t('shop.527')} />
+                      <canvas ref={portraitCanvasRef} width={380} height={320} role="img"
+                        aria-label={activePlot.built ? t('shop.526') : t('shop.527')} />
                       <figcaption>{activePlot.built ? t('shop.528') : t('shop.529')}</figcaption>
                     </figure>
                   ) : context.mode === 'extraction' ? <figure className="plot-plate">
@@ -839,15 +866,15 @@ export function UpgradeHubModal({
                 </div>
               )}
 
-              {context.mode === 'corporate' && (!course||canPrestige) && (
+              {context.mode === 'corporate' && !course && (
                 <div className="md:col-span-3 order-4 border border-[#257179]/65 bg-[#0c1a28]/90 p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="flex-1 min-w-0 w-full">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-pixel-title text-[10px] text-[#73eff7]">
-                        {course?t('shop.599'):t('shop.600')}
+                        {t('shop.600')}
                       </span>
                       <span className="text-sm text-[#9fb0c7] tabular-nums">
-                        {course?(course.dry?t('shop.601'):t('shop.602')):fmt(gameState.liters)+' / '+fmt(PRESTIGE_LITERS_GOAL)+' L'}
+                        {fmt(gameState.liters)+' / '+fmt(PRESTIGE_LITERS_GOAL)+' L'}
                       </span>
                     </div>
                     <div className="w-full h-2.5 bg-[#070b11] border border-[#2d3a4b] mt-1.5 overflow-hidden">
@@ -877,7 +904,7 @@ export function UpgradeHubModal({
                       }`}
                     >
                       <Rocket className="w-4 h-4 shrink-0" />
-                      <span>{course?t('shop.605'):t('shop.606')+(gameState.prestigeCount+2)+'.0'}</span>
+                      <span>{t('shop.606')+(gameState.prestigeCount+2)+'.0'}</span>
                     </button>
                   </div>
                 </div>

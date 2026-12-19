@@ -3,6 +3,7 @@ import { applyMotion, pacoStride, pacoMotion } from './gait';
 import { heroCell, drawCarriedWater } from './heroCell';
 import { drawOnda } from '../ondaArt';
 import { manualStrokeFrame } from '../extractionVisual';
+import { goldenRim } from './plotModules';
 import { drawRaster, drawIsolatedRaster, snapArtCoordinate } from './rasterSampling';
 import { npcRect, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
 import { getHeroPose, type HeroPose } from '../heroVisual';
@@ -88,6 +89,7 @@ export class ConceptArt {
   // Start loading while the title runs, not on the first hit, turn or delivery.
   // Missing atlases still use the existing fallback; nothing blocks play.
   warmActions(){
+    this.get('plot-modules');
     this.get('paco-poses');
     this.get('paco-expresiones');
     for(const name of ['motion','advanced','pet','tools-front','tools-side','tools-back',
@@ -129,10 +131,13 @@ export class ConceptArt {
       219, 101, 39, 42);
   }
 
-  server(ctx: CanvasRenderingContext2D, level: number, x: number, baseY: number, width: number, height: number): boolean {
+  plotModules(){ return this.get('plot-modules'); }
+
+  server(ctx: CanvasRenderingContext2D, level: number, x: number, baseY: number, width: number, height: number, boostTime?:number): boolean {
     const image=this.get(serverSpriteName(level));
     if(!image)return false;
     ctx.save();ctx.imageSmoothingEnabled=false;
+    if(boostTime!==undefined)goldenRim(ctx,image,x,baseY,width,height,boostTime);
     drawRaster(ctx, image,Math.round(x-width/2),Math.round(baseY-height),width,height);
     ctx.restore();return true;
   }

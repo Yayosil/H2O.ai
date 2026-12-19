@@ -1,5 +1,7 @@
 # H2O.AI — Auditoría integral y candidato de pulido raster
 
+**Actualización del 19 de diciembre:** para el inventario de accesorios de parcelas, PR y venta consultar [Parcelas, PR y cierre del nivel 1](CIERRE-VILLA-CUENCA-2026-12-19.md). Este documento histórico se refiere al candidato raster de diciembre, no a las nuevas piezas.
+
 Fecha: 2026-12-06. Base: main e842b7dc468a5db4d42a33158627579b88927db2.
 Estado: propuesta técnica pendiente de aprobación visual. No fusionada a main ni activa por defecto. Comparación explícita con `?visual=suave` en el candidato; sin parámetro el modo anterior sigue activo. No se cambian PNG, hashes, diseños, historias, geometría, colisiones, economía ni partidas.
 

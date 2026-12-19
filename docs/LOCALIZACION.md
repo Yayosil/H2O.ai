@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**19 diciembre · [Parcelas, PR y cierre del nivel 1](qa/CIERRE-VILLA-CUENCA-2026-12-19.md) (base 0cf3f29).** Diálogos ES/EN: cuatro salientes, opinión negativa, máxima potencia y variantes de último caudal, gastos absurdos, venta, embarque y tiempos. Los guiones están en storyCalls.ts, con estados y expresiones independientes del texto. Las claves phone.*, close.*, goal.167 y goal.deficit se traducen en ambos catálogos. El marcador {cost} incluye moneda y separadores: $49.999,75 en ES y $49,999.75 en EN. No duplicar el signo. ESCAPAR YA / ESCAPE NOW solo se ofrece en la última frase. Formato de tiempos HH:MM:SS sin reinicio a las 24 h. Revisión de cierre en ES y EN, pendiente escucha en PC.
+
 **19 diciembre · Paseo, baile y HUD (base 449beb0).** paco.172–179 se conservan sin reescritura. Solo se añaden paco.reveal y paco.next al encabezado del paseo; la caja se calcula con el texto completo antes de revelar caracteres. En ajustes, settings.421 ahora indica transparencia y settings.hudTip explica cómo recuperar el HUD con Esc; se conserva la opacidad interna (100 menos el porcentaje mostrado).
 
 **19 diciembre · Incremental satírico y fluidez (base 866b322).** Se actualiza menu.simulator y se incorporan las claves inc.* para velocidad, alcance, potencia, carga, ingresos, calor, cobertura máxima y volumen del rango. Los recibos agrupan litros y prima con separador decimal de cada idioma. Mantener importes numéricos independientes del texto, sin analizar cadenas para detectar hitos.

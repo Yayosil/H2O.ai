@@ -1,5 +1,9 @@
 # H2O — Biblia visual maestra v1
 
+## 19 diciembre de 2026 · Extensión aprobada para el campus
+
+[Parcelas, PR y cierre del nivel 1](qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La lectura empieza por la silueta del edificio y continúa con accesorios a escala: cobre cálido para conductos, cristal cian para agua, follaje en macetas y oro para beneficio. Ventiladores con anclaje fijo; se mueve el rotor, no toda la caja. Utilizar las 16 piezas de plot-modules.png tanto en mapa como en ampliaciones, sin ampliar la huella ni el área de colisión. La luz temporal del subsidio no es el aura del operador. En el cierre, cada sello corresponde a un activo construido y los retratos conservan su identidad. Aprobación conceptual para desarrollo; no cambia el arte protegido, la cinemática ni la demo.
+
 ## Alcance vigente · fase 3
 
 La composición se evalúa en PC Windows con teclado y ratón. Priorizar siluetas legibles a escala de juego y continuidad entre el agua, los caminos y Villa Cuenca en pantallas de escritorio.

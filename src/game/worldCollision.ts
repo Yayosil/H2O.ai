@@ -1,8 +1,12 @@
-import { GameState, getActiveSolidRects, WORLD_H, WORLD_OBSTACLES, WORLD_W } from './types';
+import { GameState, getRemovedObstacleSet, getActiveSolidRects, WORLD_H, WORLD_OBSTACLES, WORLD_W } from './types';
 
 export function isBlocked(x: number, y: number, removedSet: Set<string>, plots: GameState['plots']): boolean {
+  return blockedAt(x,y,removedSet,getActiveSolidRects(plots));
+}
+
+function blockedAt(x:number,y:number,removedSet:Set<string>,solids:ReturnType<typeof getActiveSolidRects>){
   const r = 6;
-  for (const rect of getActiveSolidRects(plots)) {
+  for (const rect of solids) {
     if (
       x + r > rect.x &&
       x - r < rect.x + rect.w &&
@@ -52,4 +56,31 @@ export function detectTallGrassOverlap(x: number, y: number, removedSet: Set<str
     }
   }
   return false;
+}
+
+// A straight click from S10 can hit two solid server rows. Plan only on a
+// Lucas request, against the same collision boxes and avatar radius as walking.
+export function pathToLucas(start:{x:number;y:number},lucas:{x:number;y:number},state:GameState){
+  const removed=getRemovedObstacleSet(state),solids=getActiveSolidRects(state.plots);
+  const step=5,columns=Math.ceil(WORLD_W/step);
+  const points=[{x:start.x,y:start.y,parent:-1}];
+  const seen=new Set<number>();
+  for(let i=0;i<points.length;i++){
+    const p=points[i];
+    if(Math.hypot(p.x-lucas.x,p.y-lucas.y)<=25){
+      const path:{x:number;y:number}[]=[];
+      for(let j=i;j>0;j=points[j].parent){
+        const q=points[j],prev=points[q.parent];
+        if(!path.length||path[0].x!==prev.x&&path[0].y!==prev.y)path.unshift({x:q.x,y:q.y});
+      }
+      return path;
+    }
+    for(const [x,y] of [[p.x-step,p.y],[p.x+step,p.y],[p.x,p.y-step],[p.x,p.y+step]]){
+      const key=Math.floor(y/step)*columns+Math.floor(x/step);
+      if(x<20||x>WORLD_W-20||y<22||y>WORLD_H-20||seen.has(key))continue;
+      seen.add(key);
+      if(!blockedAt(x,y,removed,solids))points.push({x,y,parent:i});
+    }
+  }
+  return [];
 }

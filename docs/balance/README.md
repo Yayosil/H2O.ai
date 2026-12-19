@@ -1,6 +1,8 @@
 # Villa Cuenca · Auditoría y propuesta del nivel 1
 
-**Archivo de experimentos.** [Reglas y resultados actuales, 18 de diciembre](../qa/AUDITORIA-GAMEPLAY-2026-12-18.md). El simulador de esta carpeta NO representa el juego de main. Desde la raíz usar `node --import tsx scripts/audit-gameplay.ts` para contrastar la demanda. La demo Windows sigue congelada.
+**Vigente a 19 de diciembre:** [Parcelas, PR y cierre del nivel 1](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). El informe del día 18 sigue documentando la demanda; su mecanismo de cobro por informes queda sustituido. Se conserva el precio de $100.000: solo si falta caja, Lucas vende el campus por la diferencia. Los simuladores históricos no implementan este final.
+
+**Archivo de experimentos.** [Demanda y resultados históricos, 18 de diciembre](../qa/AUDITORIA-GAMEPLAY-2026-12-18.md). El simulador de esta carpeta NO representa el juego de main. Desde la raíz usar `node --import tsx scripts/audit-gameplay.ts` para contrastar la demanda. La demo Windows sigue congelada.
 
 **Revisión del acarreo.** [Propuesta C](protagonista.md) para priorizar al protagonista, revelar mejoras por nivel y ralentizar la automatización inicial. Banco de 20 casos estacionarios sobre 3365037. Se evalúa retirar la toma directa de la red. Sin eliminaciones ni cambios jugables autorizados. Validar reparto y duración antes de aplicar B o C.
 

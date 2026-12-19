@@ -5,6 +5,7 @@ export const RIVER=24000;
 // An old save may have no gauge. Rain allows total withdrawals to exceed
 // capacity. Keep at least one real litre until the last extraction is observed.
 export function savedRiverPct(s:Partial<GameState>,classicCapacity:number):number {
+  if(s.course?.dry)return 0;
   if(typeof s.riverWaterPct==='number' && Number.isFinite(s.riverWaterPct)){
     return Math.max(0,Math.min(100,s.riverWaterPct));
   }

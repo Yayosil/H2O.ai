@@ -31,7 +31,7 @@ test('El hito de agotamiento se detecta antes de la recarga de lluvia',()=>{
  assert(riverDepleted(remaining,.004));
  assert(!riverDepleted(remaining,.004,true));
  const s={...createInitialState(),course:{...course(),dry:true},money:100000,riverWaterPct:.05};
- s.weather.kind='rain';assert(flight(s).course?.finished);
+ s.weather.kind='rain';assert.equal(flight(s),s);s.course.closing='boarding';assert(flight(s).course?.finished);
 });
 test('Refrigeración de turbina retirada y reembolso del coste original',()=>{
  assert(!UPGRADES.some(u=>u.id==='turbine'));

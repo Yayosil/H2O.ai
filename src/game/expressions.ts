@@ -22,6 +22,7 @@ const calls: Record<Topic, Mood> = {
   rain:'shocked', heat:'worried', speed:'happy', cart:'skeptical',
   final:'worried', meltdown:'worried', escape:'worried', arrival:'worried',
   campaign:'skeptical', tears:'neutral', pots:'skeptical', subsidy:'happy', ready:'skeptical',
+  empty:'shocked', power:'happy', opinion:'worried', outCampaign:'happy', outGreenwash:'neutral', outTears:'worried', outSubsidy:'happy',
 };
 export function callMood(topic: Topic, page: number): Mood {
   if (topic === 'escape' && page === 1) return 'happy';

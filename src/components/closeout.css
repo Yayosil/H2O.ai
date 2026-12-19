@@ -1,0 +1,27 @@
+.vc-liquidation{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#061624aa;color:#ffedbe;font:700 20px 'Chakra Petch',sans-serif}
+.vc-liquidation section{width:min(780px,92vw,142vh);padding:clamp(12px,3vh,30px);text-align:center;border:3px solid #d7a653;background:linear-gradient(#193b40,#102536);box-shadow:0 4px #56301c,0 22px 80px #0b142a99}
+.vc-liquidation h2{font-size:clamp(19px,3.2vh,30px)}
+.vc-auction,.vc-takeoff{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2%;margin-top:2vh}
+.vc-auction>div{position:relative;width:18%;margin-bottom:1vh}
+.vc-auction img{width:100%;aspect-ratio:1.25;object-fit:contain}
+.vc-auction small{font:600 14px 'IBM Plex Mono'}
+.vc-auction .sold img{opacity:.52;filter:grayscale(.75)}
+.vc-auction strong{position:absolute;inset:30% 4% auto;background:#a9221b;color:#fff5e1;border:2px solid currentColor;box-shadow:0 2px 3px #201906;font-size:clamp(11px,2.2vh,19px);transform:rotate(-12deg);animation:vc-stamp .26s ease-out}
+.vc-auction i{position:absolute;left:50%;top:45%;width:20%;aspect-ratio:1;background:url('/art/reboot/hud-coin.png') center/contain no-repeat;animation:vc-cash .47s ease-out both}
+.vc-auction i+i{left:40%;animation-delay:.09s}
+.vc-takeoff b{font:clamp(17px,3.8vh,32px) 'Press Start 2P';color:#ffdd73;text-shadow:0 3px #833e13}
+.vc-takeoff img{width:17%;animation:vc-hover 1.5s ease-in-out alternate infinite}
+.vc-liquidation progress{width:82%;height:11px;appearance:none;background:#09232a;border:1px solid #67898b}
+.vc-liquidation progress::-webkit-progress-bar{background:#09232a}
+.vc-liquidation progress::-webkit-progress-value{background:linear-gradient(#fff59b,#ffb143)}
+.vc-liquidation progress::-moz-progress-bar{background:#ffd061}
+.vc-board-scene{position:fixed;inset:0;z-index:79;background:radial-gradient(ellipse at 50% 22%,#215662c9,#04131ef5 66%);text-align:center;pointer-events:none;padding-top:6vh}
+.vc-board-scene img{margin:0 auto 1vh;width:40vh;height:28vh;object-fit:contain;animation:vc-hover 1.5s ease-in-out alternate infinite}
+.vc-board-scene strong{color:#ffedaf;font:clamp(14px,2.4vh,26px) "Press Start 2P";text-shadow:0 3px #49231b}
+.vc-board-scene+.vc-phone{background:none}
+.vc-save-alert{position:fixed;inset:3vh 10% auto;z-index:101;color:#ffedaf;background:#692819;text-align:center;padding:8px}
+.vc-phone article.boarding button{background:#153d42;color:#ffdf89;border:2px solid #e7b858}
+@keyframes vc-stamp{from{opacity:0;transform:rotate(-25deg) scale(1.75)}}
+@keyframes vc-cash{to{transform:translate(28px,-65px) rotate(120deg);opacity:0}}
+@keyframes vc-hover{to{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.vc-liquidation *,.vc-board-scene img{animation:none!important}.vc-auction i{display:none}}

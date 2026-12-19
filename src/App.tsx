@@ -1,17 +1,19 @@
 import {IdleDance} from './game/stageMotion';
 import {HUD_SCALE,MAP_W,MAP_H,visibleDock} from './game/hudLayout';
 import {PacoTour} from './game/pacoTour';
-import {callMood,firstJobMoods,visitMoods,rainyVisitMoods,upgradeMood,type Mood} from './game/expressions';
+import {callLines} from './game/storyCalls';
+import {Closeout} from './components/Closeout';
+import {firstJobMoods,visitMoods,rainyVisitMoods,upgradeMood,type Mood} from './game/expressions';
 import {waterReceipt,deliveryMilestone,deliveryPercent,quantity} from './game/incremental';
 import {crossesFootfall} from './game/render/gait';
 import {Finale} from './components/Finale';
 import {exchange,remark,visitors,visitProgress} from './game/visits';
 import {Phone} from './components/Phone';
-import {queueCalls,isSolis,type Topic} from './game/phone';
+import {queueCalls,type Topic} from './game/phone';
 import { translator,type Language } from './game/i18n';
 import { FrameGate, setFrameLimit, startFrameLoop } from './game/frameClock';
 import {village,resizeTanks} from './game/types';
-import {recordActiveTime,restoreCourse,flightReady,readyForLucas,course,limits,allowed,advance,workerShare,stageList,flight,RIVER} from './game/entry';
+import {recordActiveTime,restoreCourse,readyForLucas,course,limits,allowed,advance,workerShare,stageList,flight,RIVER} from './game/entry';
 import {Journal,RewardView,cue,effect,warmEntry,type Reward} from './components/Entry';
 import { availableRiverWater, takeRiverWater, riverAfterStep } from './game/riverBudget';
 import { hudIconPath } from './game/hudArt';
@@ -19,7 +21,7 @@ import { resolveRasterViewport, visualPolish } from './game/render/rasterSamplin
 import { interfacePilot } from './game/interfacePilot';
 import { directionFromDelta } from './game/heroVisual';
 import { advanceHaulerDeliveryVisual, hasHaulerArt, markHaulerDelivery } from './game/haulerVisual';
-import { detectTallGrassOverlap, moveWithSlide } from './game/worldCollision';
+import { detectTallGrassOverlap, moveWithSlide, pathToLucas } from './game/worldCollision';
 import { CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -69,7 +71,7 @@ import {
 } from './components/NewsBulletinBar';
 import { corporateAction, corporateRemaining, corporateTick, CORPORATE_COOLDOWN, cooldownLabel, retiredTurbineRefund, courseWeatherDuration, courseRainLitres, riverDepleted } from './game/progressionBalance';
 import { Deck } from './components/Onda';
-import { touchesFare, workOnReport } from './game/closeout';
+import { touchesFare, closeRiver, acceptSale, completeSale, RunClock, activeSeconds } from './game/closeout';
 import { riverLabel,savedRiverPct } from './game/riverBudget';
 import { changeOnda,restoreOnda,type Action as OndaAction } from './game/onda';
 import { UpgradeHubModal } from './components/UpgradeHubModal';
@@ -365,7 +367,7 @@ function loadSavedState(): GameState {
             enteredMainMap: true,
           };
 
-    return resizeTanks({
+    return closeRiver(resizeTanks({
       ...fallback,
       ...parsed,
       onda:restoreOnda(parsed.onda),
@@ -391,7 +393,7 @@ function loadSavedState(): GameState {
         // El préstamo pertenece al paseo y sigue disponible en las parcelas posteriores.
         scythe: restoreMacheteLevel(savedUpgrades.scythe, mission.step3PacoTour),
       },
-    });
+    }),validWeatherKind==='rain');
   } catch {
     return fallback;
   }
@@ -516,10 +518,21 @@ export default function App() {
   );
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [saveFailed,setSaveFailed]=useState(false);
+  const runClock=useRef(new RunClock());
+  useEffect(()=>{
+    const onVisibility=()=>runClock.current.visible(!document.hidden,performance.now());
+    document.addEventListener('visibilitychange',onVisibility);
+    return ()=>document.removeEventListener('visibilitychange',onVisibility);
+  },[]);
+  const timed=useCallback((s:GameState)=>{
+    const c=s.course;
+    if(!c||c.finished)return s;
+    return {...s,course:{...c,totalSeconds:Math.max(activeSeconds(c),runClock.current.read(performance.now()))}};
+  },[]);
   // A failed write must not abort the simulation loop. Retry on autosave.
   const persist=useCallback((state:GameState)=>{
     try {
-      localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify({...state,lastSavedAt:Date.now()}));
+      localStorage.setItem(SAVE_STORAGE_KEY,JSON.stringify({...timed(state),lastSavedAt:Date.now()}));
       setSaveFailed(false);
       return true;
     } catch {
@@ -551,6 +564,12 @@ export default function App() {
   const comments=useRef<{text:string; mood:Mood}[]>([]);
   const [call,setCall]=useState<Topic|null>(null);
   const [page,setPage]=useState(0);
+  const [atLucas,setAtLucas]=useState(false);
+  const closing=atLucas||gameState.course?.closing==='selling'||gameState.course?.closing==='boarding';
+  const lucasNearby=useRef(false);
+  const lucasRoute=useRef<{x:number;y:number}[]>([]);
+  const conversation=call?callLines(call,gameState):[];
+  const currentLine=conversation[page];
   const dismissCall=()=>{
     setPage(0);
     const cur=stateRef.current;
@@ -565,11 +584,14 @@ export default function App() {
     setHubContext(null);
     pendingObstacleIdRef.current=null;
     visitLucas.current=true;
-    avatarRef.current.targetX=lucas.x-20;
-    avatarRef.current.targetY=lucas.y;
+    const route=pathToLucas(avatarRef.current,lucas,stateRef.current);
+    const goal=route.shift()??{x:lucas.x-20,y:lucas.y};
+    lucasRoute.current=route;
+    avatarRef.current.targetX=goal.x;
+    avatarRef.current.targetY=goal.y;
   },[lucas]);
   const simulationPaused = useRef(false);
-  simulationPaused.current = visit!==null || !!call || !!contract || showOptionsModal || showResetModal || !!reward || !!gameState.course?.finished;
+  simulationPaused.current = closing || visit!==null || !!call || !!contract || showOptionsModal || showResetModal || !!reward || !!gameState.course?.finished;
   const [optionsTab, setOptionsTab] = useState<'audio' | 'display' | 'hud'>('audio');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
@@ -621,8 +643,8 @@ export default function App() {
   const menuPreviewHaulersRef = useRef<HaulerEntity[]>([]);
   const menuPreviewClockRef = useRef<number>(0);
   const stateRef = useRef<GameState>(gameState);
-  const confirmExpense=(s:GameState,cost:number)=>!touchesFare(s,cost)||
-    window.confirm(translator(settingsRef.current.language)('action.252'));
+  const confirmExpense=(s:GameState,cost:number)=>!s.course?.dry&&(!touchesFare(s,cost)||
+    window.confirm(translator(settingsRef.current.language)('action.252')));
   const handleOnda=(action:OndaAction)=>{
     const next=changeOnda(stateRef.current,action);
     if(next===stateRef.current||!confirmExpense(stateRef.current,stateRef.current.money-next.money))return;
@@ -1063,6 +1085,7 @@ export default function App() {
       const comment=remark(settingsRef.current.language,id,newLevel);
       if(comment)comments.current.push({text:comment,mood:upgradeMood(id,newLevel)});
       updated.course=queueCalls(cur,updated);
+      if(cur.course&&corporateAction(id))setHubContext(null);
       stateRef.current = updated;
       setGameState(updated);
       persist(updated);
@@ -1203,10 +1226,12 @@ export default function App() {
         },
         lastSavedAt: Date.now(),
       };
+      updated.course=queueCalls(cur,updated);
       stateRef.current = updated;
       setGameState(updated);
       persist(updated);
 
+      if(updated.course?.powerCall&&!cur.course?.powerCall)setHubContext(null);
       if(cur.course){cue('mejora',settingsRef.current);burst.current={id:'mejora',x:cfg.stationX,y:cfg.y,start:performance.now()}}
       else if (interfacePilot) retroAudio.playPanelAction(kind); else retroAudio.playUpgradeFanfare();
       triggerWorldUpgradeFx(plotId, cfg.x + cfg.w / 2, cfg.y + cfg.h / 2, color, tag);
@@ -1217,7 +1242,7 @@ export default function App() {
   // Keyboard controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if(activeGift.current||call||visit!==null||stateRef.current.course?.finished)return;
+      if(closing||activeGift.current||call||visit!==null||stateRef.current.course?.finished)return;
       if(contract){
         if(e.key==='Escape')setContract(null);
         return;
@@ -1332,7 +1357,7 @@ export default function App() {
       window.removeEventListener('blur', onBlur);
     };
   }, [
-    visit,call,contract,handleBuyUpgrade,
+    closing,visit,call,contract,handleBuyUpgrade,
     handleBuildPlot,
     handleUpgradePlot,
     showResetModal,
@@ -1399,7 +1424,7 @@ export default function App() {
         // Sync and animate preview haulers along the infrastructure lanes (read-only visual)
         menuPreviewHaulersRef.current = menuPreviewHaulersRef.current.filter((h) => {
           const p = previewState.plots[h.plotId];
-          return Boolean(p?.built && p.tankLevel >= 1);
+          return Boolean(!previewState.course?.dry && p?.built && p.tankLevel >= 1);
         });
         for (const cfg of SERVER_PLOTS) {
           const p = previewState.plots[cfg.id];
@@ -1671,9 +1696,10 @@ export default function App() {
         const dx = av.targetX - av.x;
         const dy = av.targetY - av.y;
         const dist = Math.hypot(dx, dy);
-        if (dist <= 3) {
-          av.targetX = null;
-          av.targetY = null;
+        if (dist <= (visitLucas.current ? .5 : 3)) {
+          const waypoint=visitLucas.current?lucasRoute.current.shift():undefined;
+          av.targetX = waypoint?.x??null;
+          av.targetY = waypoint?.y??null;
           av.walking = false;
         } else {
           const prevX = av.x;
@@ -1705,14 +1731,19 @@ export default function App() {
       // A blocked/cancelled approach must not suppress subsequent calls and visits.
       if(av.targetX===null && Math.hypot(av.x-lucas.x,av.y-lucas.y)>32)visitLucas.current=false;
       let openingContract=false;
-      if(visitLucas.current && Math.hypot(av.x-lucas.x,av.y-lucas.y)<=32){
+      const nearLucas=Math.hypot(av.x-lucas.x,av.y-lucas.y)<=32;
+      if(!nearLucas)lucasNearby.current=false;
+      const ending=cur.course?.closing==='lucas'&&!cur.course.phone?.length;
+      if(nearLucas&&(visitLucas.current||ending&&!lucasNearby.current)){
         visitLucas.current=false;
         const site=readyForLucas(cur);
-        if(site){
+        if(site||ending){
           av.targetX=av.targetY=null;av.walking=false;
           keysRef.current={up:false,down:false,left:false,right:false,space:false};
           openingContract=true;playerSpeechRef.current=null;
-          setSpaceHeld(false);setContract({id:site.id,page:0});
+          setSpaceHeld(false);
+          if(ending){lucasNearby.current=true;setAtLucas(true)}
+          else if(site)setContract({id:site.id,page:0});
         }
       }
       if (inTallGrass && av.walking) {
@@ -1774,7 +1805,7 @@ export default function App() {
       av.working = false;
 
       // 3A. At River: scoop into carriedWater
-      if (zone === 'pump' && (!progress||cur.plots.plot_1.built) && cur===curAfterObstacle) {
+      if (!progress?.dry && zone === 'pump' && (!progress||cur.plots.plot_1.built) && cur===curAfterObstacle) {
         if (remainingRiverLiters <= 0 && nextCarried < stats.carryCapacity) {
           pumpPulseAccumRef.current = 0;
           fullNoticeAccumRef.current += dt;
@@ -1828,7 +1859,7 @@ export default function App() {
       }
 
       // 3B. At a Built Data Center Plot: deliver carriedWater specifically to THIS plot
-      if (zone === 'server' && plotAtFeet && cur.plots[plotAtFeet]?.built) {
+      if (!progress?.dry && zone === 'server' && plotAtFeet && cur.plots[plotAtFeet]?.built) {
         av.working = true;
         const targetPlot = cur.plots[plotAtFeet];
         const targetStats = stats.plotStats[plotAtFeet];
@@ -1897,11 +1928,11 @@ export default function App() {
       // 3C. Salaried Water Hauler NPCs per plot (`tankLevel` >= 1)
       haulersRef.current = haulersRef.current.filter((h) => {
         const p = cur.plots[h.plotId];
-        return Boolean(p?.built && p.tankLevel >= 1);
+        return Boolean(!progress?.dry && p?.built && p.tankLevel >= 1);
       });
       for (const cfg of SERVER_PLOTS) {
         const p = cur.plots[cfg.id];
-        if (!p?.built || p.tankLevel < 1) continue;
+        if (progress?.dry || !p?.built || p.tankLevel < 1) continue;
         if (!haulersRef.current.some((h) => h.plotId === cfg.id)) {
           haulersRef.current.push({
             plotId: cfg.id,
@@ -2008,7 +2039,7 @@ export default function App() {
       // 4. Protesters targeting currently BUILT plots
       const builtPlotConfigs = SERVER_PLOTS.filter((cfg) => cur.plots[cfg.id]?.built);
       const SHIRT_COLORS = ['#ef4444', '#f59e0b', '#fb7185', '#f97316'];
-      const devNoProtests=import.meta.env.DEV&&devRef.current.noProtests;
+      const devNoProtests=!progress?.dry&&import.meta.env.DEV&&devRef.current.noProtests;
       if(devNoProtests){protestersRef.current=[];protesterSpawnAccumRef.current=0;}
       const desiredProtesters =
         devNoProtests || cur.publicOpinion >= 0
@@ -2022,21 +2053,23 @@ export default function App() {
       const activeProtesters = protestersRef.current.filter((p) => !p.retreating);
       if (activeProtesters.length < desiredProtesters && builtPlotConfigs.length > 0) {
         protesterSpawnAccumRef.current += dt;
-        if (protesterSpawnAccumRef.current >= 1.8) {
+        if (progress?.dry || protesterSpawnAccumRef.current >= 1.8) {
           protesterSpawnAccumRef.current = 0;
           const idx = popupIdRef.current++;
+          for(let n=0;n<(progress?.dry?desiredProtesters-activeProtesters.length:1);n++) {
           protestersRef.current.push({
-            id: idx,
+            id: n?popupIdRef.current++:idx,
             x: 662 + (Math.random() * 24 - 12),
             y: 470 + (Math.random() * 10 - 5),
-            targetPlotIndex: idx % builtPlotConfigs.length,
+            targetPlotIndex: (idx+n) % builtPlotConfigs.length,
             attacking: false,
             retreating: false,
             attackTimer: 0.6,
             hitFlash: 0,
-            shirtColor: SHIRT_COLORS[idx % SHIRT_COLORS.length],
+            shirtColor: SHIRT_COLORS[(idx+n) % SHIRT_COLORS.length],
             phase: Math.random() * Math.PI * 2,
           });
+          }
         }
       } else {
         protesterSpawnAccumRef.current = 0;
@@ -2068,7 +2101,7 @@ export default function App() {
           continue;
         }
 
-        if (Math.hypot(av.x - pr.x, av.y - pr.y) <= disperseRadius) {
+        if (!progress?.dry && Math.hypot(av.x - pr.x, av.y - pr.y) <= disperseRadius) {
           pr.retreating = true;
           pr.attacking = false;
           pr.hitFlash = 0.25;
@@ -2122,7 +2155,7 @@ export default function App() {
         duration: cur.weather?.duration ?? WEATHER_PHASE_DURATION_SEC,
       };
       if(progress&&progress.level>=6){const duration=courseWeatherDuration(progress.level,nextWeather.kind);nextWeather={...nextWeather,duration,timer:Math.min(nextWeather.timer,duration)};}
-      if (nextWeather.timer <= 0) {
+      if (!progress?.dry && nextWeather.timer <= 0) {
         if (nextWeather.kind === 'clear') {
           nextWeather = {
             kind: 'cloudy',
@@ -2145,6 +2178,9 @@ export default function App() {
         }
       }
 
+      const depleted=!!progress&&(progress.dry||riverDepleted(remainingRiverLiters,stats.riverHealthPct,import.meta.env.DEV&&devRef.current.freezeRiver));
+      const lastRain=cur.weather.kind==='rain'||nextWeather.kind==='rain';
+      if(depleted)nextWeather={kind:'clear',timer:0,duration:240};
       const riverRainGainPct =
         nextWeather.kind === 'rain' ? (progress?100*courseRainLitres(progress.level)/RIVER:RAIN_RECHARGE_PCT_PER_SEC) * dt : 0;
       // Congelar solo el caudal, no la producción, ni el clima ni el reloj.
@@ -2260,7 +2296,7 @@ export default function App() {
       let nextState: GameState = {
         ...curAfterObstacle,
         corporateCooldowns:corporateTick(curAfterObstacle,dt),
-        course: progress&&!progress.dry&&riverDepleted(remainingRiverLiters,stats.riverHealthPct,import.meta.env.DEV&&devRef.current.freezeRiver)?{...progress,dry:true}:progress,
+        course: progress&&depleted&&!progress.dry?{...progress,dry:true}:progress,
         liters: curAfterObstacle.liters + totalLitersGained,
         totalLitersAllTime: curAfterObstacle.totalLitersAllTime + totalLitersGained,
         money: curAfterObstacle.money + moneyGained,
@@ -2275,13 +2311,12 @@ export default function App() {
         publicOpinion: nextOpinion,
         overheated: nextOverheated,
       };
-      if(progress?.dry && k.space && !hubContextRef.current && !openingContract && !av.walking){
-        const before=nextState;
-        nextState=workOnReport(before,zone==='office'?'office':zone==='server'?plotAtFeet:null,dt);
-        if(nextState.money>before.money){
-          spawnPopup(av.x-14,av.y-18,translator(settingsRef.current.language)('goal.paid',
-            {amount:Math.ceil(nextState.money-before.money)}),'#73eff7');
-          retroAudio.playPrChime();
+      if(depleted){
+        nextState=closeRiver(nextState,lastRain);
+        if(!cur.course?.closing){
+          setHubContext(null);setTodoOpen(true);
+          comments.current=[];playerSpeechRef.current=null;
+          pendingObstacleIdRef.current=null;visitLucas.current=false;
           missionChanged=true;
         }
         progress=nextState.course;
@@ -2357,7 +2392,7 @@ export default function App() {
       }
 
       const nearby=detectNearbyNpc(av.x,av.y,nextState,stats,settingsRef.current.language);
-      const npcDialog=openingContract||progress&&(!nextMission.step2River||nearby?.id==='lucas'&&readyForLucas(nextState))?null:nearby;
+      const npcDialog=openingContract||progress?.dry||progress&&(!nextMission.step2River||nearby?.id==='lucas'&&readyForLucas(nextState))?null:nearby;
 
       const insets = hudInsetsRef.current;
       const curSet = settingsRef.current;
@@ -2436,7 +2471,7 @@ export default function App() {
           const waiting=nextState.course?.phone?.[0];
           const free=!gift&&!pendingGift.current.length&&!openingContract&&!tour.active&&!hubContextRef.current&&!playerSpeechRef.current&&!visitLucas.current&&!nextState.course?.finished;
           if(free&&!waiting&&comments.current.length)playerSpeechRef.current={...comments.current.shift()!,timer:4.5};
-          if(free&&!waiting&&!playerSpeechRef.current&&progress&&(progress.due??0)>(progress.visited??0)&&renderer.visitReady){
+          if(free&&!waiting&&!playerSpeechRef.current&&progress&&!progress.dry&&(progress.due??0)>(progress.visited??0)&&renderer.visitReady){
             keysRef.current={up:false,down:false,left:false,right:false,space:false};
             setSpaceHeld(false);setVisit(0);setGameState(nextState);
           }
@@ -2570,7 +2605,7 @@ export default function App() {
     };
   };
 
-  const canClickLucas=(x:number,y:number)=>Math.abs(x-lucas.x)<=17&&y>=lucas.y-35&&y<=lucas.y+6&&!!readyForLucas(stateRef.current);
+  const canClickLucas=(x:number,y:number)=>Math.abs(x-lucas.x)<=17&&y>=lucas.y-35&&y<=lucas.y+6&&(!!readyForLucas(stateRef.current)||stateRef.current.course?.closing==='lucas');
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (screenRef.current !== 'PLAYING' || pacoTourRuntimeRef.current.active) return;
     const coords = toWorldCoords(e.clientX, e.clientY);
@@ -2599,6 +2634,10 @@ export default function App() {
     visitLucas.current=false;
     if(canClickLucas(worldX,worldY)){
       walkToLucas();return;
+    }
+    if(stateRef.current.course?.dry){
+      avatarRef.current.targetX=worldX;avatarRef.current.targetY=worldY;
+      return;
     }
     if(renderer.startPet(worldX,worldY,avatarRef.current,stateRef.current,computeDerivedStats(stateRef.current).riverHealthPct/100)){pendingObstacleIdRef.current=null;return;}
     renderer.cancelPet();
@@ -2712,7 +2751,7 @@ export default function App() {
 
   const handlePrCampaign = () => {
     const cur = stateRef.current;
-    if((cur.course&&cur.course.level<2)||corporateRemaining(cur,'campaign')>0)return;
+    if(cur.course?.dry||(cur.course&&cur.course.level<2)||corporateRemaining(cur,'campaign')>0)return;
     const derived = computeDerivedStats(cur);
     if (cur.money < derived.prCampaignCost) return;
 
@@ -2724,6 +2763,8 @@ export default function App() {
       publicOpinion: nextOp,
       corporateCooldowns:{...cur.corporateCooldowns,campaign:CORPORATE_COOLDOWN},
     };
+    updated.course=queueCalls(cur,updated);
+    if(cur.course)setHubContext(null);
     stateRef.current = updated;
     setGameState(updated);
 
@@ -2734,11 +2775,19 @@ export default function App() {
     spawnPopup(avatarRef.current.x - 16, avatarRef.current.y - 20, translator(settingsRef.current.language)('action.253', {v0:derived.prCampaignBoost}), '#34d399');
   };
 
+  const settleCloseout=()=>{
+    const cur=stateRef.current;
+    const updated=cur.course?.closing==='selling'?completeSale(cur):acceptSale(cur);
+    if(updated===cur)return;
+    stateRef.current=updated;setGameState(updated);setAtLucas(false);
+    persist(updated);retroAudio.playPrChime();
+  };
   const handlePrestige = () => {
     const cur = stateRef.current;
     if(cur.course){
-      const updated=flight(cur);
-      if(updated===cur||!window.confirm(translator(settingsRef.current.language)('action.254')))return;
+      const snapshot=timed(cur);
+      const updated=flight(snapshot);
+      if(updated===snapshot)return;
       if(!persist(updated)){setHubContext(null);return;}
       stateRef.current=updated;setGameState(updated);setHubContext(null);cue('nivel',settingsRef.current);
       return;
@@ -2804,6 +2853,8 @@ export default function App() {
 
   const resetSessionWorld = useCallback((nextState: GameState) => {
     devRef.current={...DEFAULT_DEV_CONTROLS};setDevControls({...DEFAULT_DEV_CONTROLS});
+    runClock.current.reset(nextState.course?.totalSeconds??0,performance.now(),!document.hidden);
+    setAtLucas(false);lucasNearby.current=false;lucasRoute.current=[];
     visitLucas.current=false;setContract(null);setPage(0);setCall(null);setVisit(null);comments.current=[];renderer.visitAge=0;
     activeGift.current=false;pendingGift.current=[];burst.current=null;setReward(null);
     stateRef.current = nextState;
@@ -2880,6 +2931,7 @@ export default function App() {
       },
       lastSavedAt: Date.now(),
     };
+    enteredState.course=timed(enteredState).course;
     resetSessionWorld(enteredState);
     avatarRef.current = {
       x: 252,
@@ -2908,10 +2960,10 @@ export default function App() {
     fresh.course=course();
     fresh.muted = settingsRef.current.muted;
     fresh.lastSavedAt = Date.now();
+    resetSessionWorld(fresh);
     persist(fresh);
     setShowNewGameConfirm(false);
     setSavedSummary(readSavedGameSummary());
-    resetSessionWorld(fresh);
     retroAudio.unlockOnGesture();
     setScreen('INTRO_COMIC');
   }, [resetSessionWorld]);
@@ -3000,7 +3052,7 @@ export default function App() {
     window.setTimeout(() => setSaveNotice(null), 3000);
   };
 
-  const canPrestige = gameState.course?flightReady(gameState):gameState.liters >= PRESTIGE_LITERS_GOAL;
+  const canPrestige = !gameState.course&&gameState.liters >= PRESTIGE_LITERS_GOAL;
   const iaVersionLabel = gameState.course?t('hud.272')+gameState.course.level:t('hud.273', {v0:gameState.prestigeCount + 1});
   const attackPenaltyMult = Math.max(0.35, 1 - attackingCount * 0.14);
   // A deposit's one-tick boost is not a sustained rate when just holding a bucket.
@@ -3208,7 +3260,7 @@ export default function App() {
         x={(avatarRef.current.x-renderer.camera.x)*renderer.renderScale/canvasRef.current.width}
         y={(avatarRef.current.y-renderer.camera.y)*renderer.renderScale/canvasRef.current.height}
         close={()=>{activeGift.current=false;setReward(null)}}/>}
-      {screen==='PLAYING'&&gameState.course?.finished&&<Finale settings={settings} exit={handleReturnToMenu}/>}
+      {screen==='PLAYING'&&gameState.course?.finished&&<Finale course={gameState.course} settings={settings} exit={handleReturnToMenu}/>}
       {/* Non-blocking Floating HUD Root (PLAYING only) */}
       {screen === 'PLAYING' && (
       <div className="play-hud fixed inset-0 pointer-events-none z-10" hidden={settings.hudOpacity===0}>
@@ -3524,7 +3576,7 @@ export default function App() {
               </div>
             )}
 
-            {!early && hasAlert && (
+            {!early && hasAlert && !gameState.course?.dry && (
               <div className="pointer-events-auto hud-glass border-[#ef4444]/60 bg-[#281118]/85 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 text-[#fca5a5] min-w-0">
                   <AlertTriangle className="w-4 h-4 shrink-0 text-[#ef4444]" />
@@ -3589,7 +3641,7 @@ export default function App() {
             {t('hud.365')}{manualToolShort}): {quantity(gameState.carriedWater,settings.language)} / {quantity(stats.carryCapacity,settings.language)} L
           </div>
 
-          <button type="button" hidden={early} disabled={!noticeId||tourActive}
+          <button type="button" hidden={early||gameState.course?.dry} disabled={!noticeId||tourActive}
             onClick={()=>{if(noticeId&&!tourActive)walkToPlotId(noticeId)}}
             title={noticeId?t('hud.366')+getPlotShortName(noticeId)+' · '+(noticeCondition==='hot'?t('hud.367'):noticeCondition==='dry'?t('hud.368'):t('hud.369')):t('hud.370')}
             className="pointer-events-auto text-left text-xs leading-tight font-medium tabular-nums disabled:cursor-default enabled:cursor-pointer enabled:hover:underline"
@@ -3643,16 +3695,18 @@ export default function App() {
         mood={(gameState.weather.kind==='rain'?rainyVisitMoods:visitMoods)[visitIndex][visit]}
         text={exchange(settings.language,visitIndex,gameState.weather.kind==='rain')[visit]} close={endVisit}
         advance={()=>visit===0?setVisit(1):endVisit()} label={t('arrival.next')}/>}
-      {call&&<Phone mood={callMood(call,page)} key={call+page} silent={page>0} speaker={page===1?'hero':isSolis(call)?'solis':'lucas'} language={settings.language}
-        text={page===1?t('story.order'):page===2?'O_O':call==='escape'&&gameState.riverWaterPct<19.5?t('story.late'):t(`phone.${call}`)} close={dismissCall}
-        advance={call==='escape'&&page<2?()=>setPage(page+1):dismissCall}/>}
+      {call&&currentLine&&<Phone mood={currentLine[1]} key={call+page} silent={page>0} outgoing={call.startsWith('out')}
+        speaker={currentLine[0]} language={settings.language} text={t(currentLine[2])} close={dismissCall}
+        advance={page+1<conversation.length?()=>setPage(page+1):dismissCall}/>}
+      {screen==='PLAYING'&&closing&&!gameState.course?.finished&&<Closeout key={gameState.course?.closing} state={gameState}
+        language={settings.language} saveFailed={saveFailed} cancel={()=>setAtLucas(false)} advance={settleCloseout} fly={handlePrestige}/>}
       {contract&&job&&<Phone mood={firstJob?firstJobMoods[contract.page]:'neutral'} key={job.id+contract.page} language={settings.language} site={job.shortLabel}
         speaker={firstJob&&contract.page%2===0?'hero':'lucas'} text={lines[contract.page]}
         close={()=>setContract(null)} disabled={contract.page===lines.length-1&&gameState.money<job.buildCost}
         advance={()=>contract.page<lines.length-1?setContract({...contract,page:contract.page+1}):handleBuildPlot(job.id)}
         label={contract.page<lines.length-1?t('arrival.next'):gameState.money<job.buildCost?t('arrival.short',{cost:Math.ceil(job.buildCost-gameState.money)}):firstJob?t('arrival.yes'):t('arrival.pay',{site:job.shortLabel,cost:job.buildCost})}/>}
       {/* Contextual Orbital Pixel-Art Upgrade Hub (opened by clicking plots, operator, river or tienda) */}
-      {screen === 'PLAYING' && !tourActive && hubContext && (
+      {screen === 'PLAYING' && !tourActive && !gameState.course?.dry && hubContext && (
         <UpgradeHubModal
           context={hubContext}
           gameState={gameState}

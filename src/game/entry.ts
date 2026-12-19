@@ -2,13 +2,13 @@ import {translator,type Language,type MessageKey} from './i18n';
 import {SERVER_PLOTS,getPlotNatureRemaining,isPlotBuyUnlocked} from './types';
 import type {GameState, PlotId,UpgradeId} from './types';
 
-import {FARE, reportJob, REPORT_SECONDS, type Report} from './closeout';
+import {FARE, fareText, activeSeconds, type Closeout} from './closeout';
 export {FARE};
 export {RIVER} from './riverBudget';
 export const goals=[6,100,300,700,1650,3400,5800,9000,12000];
 export const sites=[1,2,2,3,4,5,6,7,8];
 const supportByGrade=[0,.20,.42,.55,.65,.75,.80];
-export type Course={secondsByLevel?:number[];report?:Report;tankScale?:number;heatCall?:boolean;planCall?:boolean;deliveryCall?:boolean;visited?:number;due?:number;phone?:import('./phone').Topic[];rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
+export type Course=Closeout & {secondsByLevel?:number[];tankScale?:number;heatCall?:boolean;planCall?:boolean;deliveryCall?:boolean;visited?:number;due?:number;phone?:import('./phone').Topic[];rainSeen?:boolean; condensationSeen?:boolean; workerDelivered?:number; workerExtracted?:number; level:number; delivered:number; served:PlotId[]; dry:boolean; finished:boolean; cooled:boolean; campaign:boolean; assigned:Partial<Record<PlotId,number>>};
 export function course():Course{return {level:1,delivered:0,served:[],dry:false,finished:false,cooled:false,campaign:false,assigned:{}}}
 export function advance(old:Course,id:PlotId,litres:number,worker=false):Course {
  if(!Number.isFinite(litres)||litres<=0)return old;
@@ -38,7 +38,7 @@ export function allowed(s:GameState,id:UpgradeId) {
  return id!=='turbine'&&(!s.course||s.upgrades[id]<limits(s.course.level).global[id]);
 }
 export function flightReady(s:GameState){
- return !!s.course?.dry&&!s.course.finished&&s.money>=FARE;
+ return !!s.course?.dry&&!s.course.finished&&s.course.closing==='boarding'&&s.money>=FARE;
 }
 export function flight(s:GameState):GameState {
  if(!s.course||!flightReady(s))return s;
@@ -61,7 +61,7 @@ const enStages=makeStages(translator('en'));
 export const stageList=(language:Language)=>language==='en'?enStages:stages;
 
 export function readyForLucas(s:GameState){
- if(!s.course||s.course.finished||!s.mission.step3PacoTour)return;
+ if(!s.course||s.course.dry||s.course.finished||!s.mission.step3PacoTour)return;
  const max=limits(s.course.level).lots;
  return SERVER_PLOTS.find(p=>p.index<=max&&!s.plots[p.id].built&&isPlotBuyUnlocked(p.id,s.plots)&&!getPlotNatureRemaining(p.id,s).length);
 }
@@ -71,19 +71,16 @@ export function journalTasks(s:GameState,grass:number,language:Language='es'):Ta
  const t=translator(language);
  const c=s.course!,n=c.level,u=s.upgrades;
  const task=(key:MessageKey,hint?:MessageKey,vars?:Record<string,string|number>):Task=>({
-   id:key+':'+(vars?.site??''),text:t(key,vars),hint,lucas:key==='arrival.task'
+   id:key+':'+(vars?.site??''),text:t(key,vars),hint,lucas:key==='arrival.task'||key==='close.lucas'
  });
- if(!s.mission.step2River)return [task('goal.151','journal.111')];
- if(!s.mission.step3PacoTour)return [task('goal.152','journal.112')];
  if(c.dry){
    if(c.finished)return [task('goal.155')];
-   if(s.money>=FARE)return [task('goal.156')];
-   const job=reportJob(s);
-   const deficit=task('goal.deficit',undefined,{cost:Math.ceil(FARE-s.money)});
-   if(!job)return [task('goal.157'),deficit];
-   const site=job.site==='office'?t('goal.office'):job.site.replace('plot_','S');
-   return [task('goal.report',undefined,{site,seconds:Math.ceil(REPORT_SECONDS-job.seconds)}),deficit,task('goal.fee')];
+   if(c.closing==='boarding')return [task('close.escape')];
+   if(c.closing==='selling')return [task('close.selling')];
+   return [task('close.lucas'),...(s.money<FARE?[task('goal.deficit',undefined,{cost:fareText(FARE-s.money,language)})]:[])];
  }
+ if(!s.mission.step2River)return [task('goal.151','journal.111')];
+ if(!s.mission.step3PacoTour)return [task('goal.152','journal.112')];
  if(n===1){
    if(s.plots.plot_1.built)return [task('goal.154')];
    return [grass?task(grass===1?'goal.clearOne':'goal.153','journal.113'):task('arrival.task','arrival.find',{site:'S1'})];
@@ -143,7 +140,14 @@ export function restoreCourse(old?:Course):Course|undefined {
  restored.assigned=old.assigned??{};
  if(!Number.isFinite(old.delivered)||old.delivered<0)restored.delivered=0;
  if(!Array.isArray(old.secondsByLevel))delete restored.secondsByLevel;
- if(old.report && (!Number.isFinite(old.report.seconds)||old.report.seconds<0||old.report.seconds>=REPORT_SECONDS))delete restored.report;
+ // Legacy report progress never charged money; the sale replaces that task.
+ Reflect.deleteProperty(restored,'report');
+ if(!Number.isFinite(old.totalSeconds)||(old.totalSeconds??0)<0){
+   restored.totalSeconds=activeSeconds(restored);
+   restored.partialClock=true;
+ }
+ if(restored.closing==='selling'&&!Array.isArray(restored.sale?.sites) ||
+    restored.closing&&!['lucas','selling','boarding'].includes(restored.closing))delete restored.closing;
  return restored;
 }
 

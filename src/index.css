@@ -984,3 +984,11 @@
 [data-h2o-hud="reboot"] .play-hud > .main-metrics-hud{width:calc((100% - 36px) / var(--hud-scale))}
 .play-hud > .ground-status-hud{transform-origin:bottom left}
 .play-hud > .news-dock{transform-origin:bottom right}
+
+/* Modules use the same artwork on the campus and its workbench. */
+.plot-plate canvas{width:100%;height:auto;max-height:190px;object-fit:contain}
+.hub-module{height:78px;display:grid;place-items:center;margin-bottom:8px;background:#d8ccb0;border-bottom:1px solid #b2a27d}
+.hub-module div{height:70px;background-repeat:no-repeat}
+.vc-upgrade-flag,.hub-card[data-ready]::after{color:#201800;background:#ffda5c;border:1px solid #483315;border-radius:50%;width:15px;height:15px;line-height:13px;text-align:center;font-weight:900;font-size:13px}
+.hub-card[data-ready]{position:relative}
+.hub-card[data-ready]::after{content:'!';position:absolute;right:-5px;top:-5px;pointer-events:none}
