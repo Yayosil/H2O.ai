@@ -69,9 +69,22 @@ export function composeStride(ctx:CanvasRenderingContext2D, image:HTMLImageEleme
     ctx.drawImage(image,258,row*150+93,25,26,78,93,25,26);
     ctx.restore();
   }
-  if(half&&side&&atlas==='hero-motion'){
-    ctx.clearRect(0,95,180,35);
-    ctx.drawImage(image,col*180+60,245,60,26,90-legWidth/2,95,legWidth,26);
+  if(atlas==='hero-motion'&&phase!==undefined){
+    if(half&&side){
+      ctx.clearRect(0,68,180,56);
+      passingPose(ctx,image,col*180,150,180,68,94,124,phase%4===3);
+    }else if(!side){
+      // The rear sheet repeats the same leading boot; front column 0 is
+      // standing still, never a crossing step. Alternate just the trouser legs.
+      const passing=phase===2||phase===6;
+      const flip=phase===6||(row===2&&col===3);
+      const height=half?22:23;
+      ctx.clearRect(70,94,40,30);
+      ctx.save();
+      if(flip){ctx.translate(180,0);ctx.scale(-1,1)}
+      ctx.drawImage(image,(passing?2:col)*180+70,row*150+94,40,23,70,94,40,height);
+      ctx.restore();
+    }
   }
 }
 
@@ -93,7 +106,12 @@ export function applyMotion(ctx:CanvasRenderingContext2D,pose:HeroPose){
   if(pose.phase!==undefined){
     const lift=strideLift(pose);
     const lean=sample(swayPixels,pose);
-    ctx.transform(1,0,lean/85,1+lift/85,0,0);
+    const side=pose.row===1||pose.atlas.endsWith('side');
+    // Weight passes over the planted foot. In profile lean slightly into
+    // the direction of travel rather than rocking backwards on every step.
+    const shear=side?-.019+lean*.004:lean*.014;
+    const weight=pose.atlas==='hero-carry-cart' ? .28 : 1;
+    ctx.transform(1,0,shear*weight,1+lift*weight/85,0,0);
   }
   if(pose.actionTime===undefined)return;
   const t=pose.actionTime;
@@ -108,4 +126,40 @@ export function applyMotion(ctx:CanvasRenderingContext2D,pose:HeroPose){
     ctx.scale(1,1+(pose.col===0 ? .09 : .025)*(1-bend));
     if(pose.atlas.endsWith('side'))ctx.transform(1,0,-.045*bend,1,0,0);
   }
+}
+
+// Pull the swinging wrist and ankle back towards the body on passing poses.
+// Vary the horizontal reach down the limbs instead of shrinking a whole leg
+// (boots kept wide; hip stays joined). Generated once per phase, never blended.
+function passingPose(ctx:CanvasRenderingContext2D,img:HTMLImageElement,
+  sx:number,sy:number,w:number,shoulder:number,hip:number,sole:number,late:boolean){
+  ctx.imageSmoothingEnabled=false;
+  for(let y=shoulder;y<sole;y++){
+    const arm=Math.sin(Math.PI*Math.min(1,(y-shoulder)/(hip-shoulder)));
+    const shin=Math.min(1,Math.max(0,(y-hip+3)/(sole-hip-7)));
+    const reach=1-.14*arm-(late ? .32 : .4)*shin;
+    const inset=Math.round(w*(1-reach)*.5);
+    ctx.drawImage(img,sx,sy+y,w,1,inset+(late?1:-1)*Math.round(shin),y,w-inset*2,1);
+  }
+}
+
+const pacoFrames=new WeakMap<HTMLImageElement,HTMLCanvasElement[]>();
+export function pacoStride(img:HTMLImageElement,phase:number){
+  let cells=pacoFrames.get(img);
+  if(!cells){cells=[];pacoFrames.set(img,cells)}
+  if(cells[phase])return cells[phase];
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const ctx=c.getContext('2d')!;
+  const col=[0,0,1,2,2,2,3,0][phase];
+  if(phase%2){
+    ctx.drawImage(img,col*96,0,96,43,0,0,96,43);
+    passingPose(ctx,img,col*96,0,96,43,68,96,phase%4===3);
+  }else ctx.drawImage(img,col*96,0,96,96,0,0,96,96);
+  cells[phase]=c;return c;
+}
+
+export function pacoMotion(cycles:number){
+  const angle=cycles*Math.PI*2;
+  return {phase:Math.floor(cycles*8+.5)%8,
+    lift:1-Math.cos(2*angle),lean:.014*Math.sin(angle-.4)};
 }

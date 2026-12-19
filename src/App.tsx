@@ -1,3 +1,6 @@
+import {IdleDance} from './game/stageMotion';
+import {HUD_SCALE,MAP_W,MAP_H,visibleDock} from './game/hudLayout';
+import {PacoTour} from './game/pacoTour';
 import {callMood,firstJobMoods,visitMoods,rainyVisitMoods,upgradeMood,type Mood} from './game/expressions';
 import {waterReceipt,deliveryMilestone,deliveryPercent,quantity} from './game/incremental';
 import {crossesFootfall} from './game/render/gait';
@@ -110,7 +113,6 @@ import {
   MAX_PLOT_TANK,
   MinimapPosition,
   NPCS,
-  PacoTourGuideState,
   PlayerAvatarState,
   PLOT_CONFIG_MAP,
   PLOT_IDS,
@@ -144,143 +146,6 @@ import {
   WorldHoverTarget,
   WorldObstacleDef,
 } from './game/types';
-
-type PacoTourStep =
-  | {
-      kind: 'say';
-      durationSec: number;
-      text: string;
-      pacoFacing?: 'left' | 'right';
-      avatarFacing?: 'left' | 'right';
-    }
-  | {
-      kind: 'walk';
-      waypoints: Array<{ x: number; y: number }>;
-      speed: number;
-      pacoOnly?: boolean;
-    };
-
-const makePacoTour=(tr:ReturnType<typeof translator>): PacoTourStep[] => [
-  {
-    kind: 'say',
-    durationSec: 4.4,
-    text: tr('paco.172'),
-    pacoFacing: 'right',
-    avatarFacing: 'left',
-  },
-  {
-    kind: 'walk',
-    waypoints: [
-      { x: 204, y: 120 },
-      { x: 204, y: 164 },
-      { x: 204, y: 268 },
-    ],
-    speed: 108,
-  },
-  {
-    kind: 'say',
-    durationSec: 4.6,
-    text: tr('paco.173'),
-    pacoFacing: 'left',
-    avatarFacing: 'left',
-  },
-  {
-    kind: 'walk',
-    waypoints: [
-      { x: 204, y: 164 },
-      { x: 395, y: 164 },
-    ],
-    speed: 112,
-  },
-  {
-    kind: 'say',
-    durationSec: 6.4,
-    text: tr('paco.174'),
-    pacoFacing: 'right',
-    avatarFacing: 'right',
-  },
-  {
-    kind: 'walk',
-    waypoints: [{ x: 758, y: 164 }],
-    speed: 120,
-  },
-  {
-    kind: 'say',
-    durationSec: 6.2,
-    text: tr('paco.175'),
-    pacoFacing: 'right',
-    avatarFacing: 'left',
-  },
-  {
-    kind: 'walk',
-    waypoints: [
-      { x: 786, y: 164 },
-      { x: 786, y: 344 },
-      { x: 618, y: 344 },
-    ],
-    speed: 120,
-  },
-  {
-    kind: 'say',
-    durationSec: 6.4,
-    text: tr('paco.176'),
-    pacoFacing: 'left',
-    avatarFacing: 'left',
-  },
-  {
-    kind: 'walk',
-    waypoints: [
-      { x: 688, y: 344 },
-      { x: 688, y: 478 },
-      { x: 656, y: 478 },
-    ],
-    speed: 112,
-  },
-  {
-    kind: 'say',
-    durationSec: 5.0,
-    text: tr('paco.177'),
-    pacoFacing: 'left',
-    avatarFacing: 'right',
-  },
-  {
-    kind: 'walk',
-    waypoints: [
-      { x: 688, y: 478 },
-      { x: 688, y: 344 },
-      { x: 204, y: 344 },
-      { x: 204, y: 164 },
-      { x: 348, y: 164 },
-    ],
-    speed: 132,
-  },
-  {
-    kind: 'say',
-    durationSec: 6.5,
-    text: tr('paco.178'),
-    pacoFacing: 'right',
-    avatarFacing: 'left',
-  },
-  {
-    kind: 'say',
-    durationSec: 6.5,
-    text: tr('paco.179'),
-    pacoFacing: 'right',
-    avatarFacing: 'left',
-  },
-  {
-    kind: 'walk',
-    waypoints: [
-      { x: 204, y: 164 },
-      { x: 204, y: 152 },
-      { x: 184, y: 112 },
-    ],
-    speed: 124,
-    pacoOnly: true,
-  },
-];
-const tours={es:makePacoTour(translator('es')),en:makePacoTour(translator('en'))};
-
 
 function formatAmount(value:number,language:Language):string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
@@ -723,6 +588,19 @@ export default function App() {
   }));
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [tourActive, setTourActive] = useState(false);
+  const [idleDance]=useState(()=>new IdleDance());
+  const journalExpanded=useRef(false);
+  useEffect(()=>{
+    const reset=()=>idleDance.reset();
+    window.addEventListener('pointerdown',reset,true);
+    window.addEventListener('keydown',reset,true);
+    document.addEventListener('visibilitychange',reset);
+    return ()=>{
+      window.removeEventListener('pointerdown',reset,true);
+      window.removeEventListener('keydown',reset,true);
+      document.removeEventListener('visibilitychange',reset);
+    };
+  },[idleDance]);
   const [todoOpen, setTodoOpen] = useState<boolean>(() => !gameState.mission?.step3PacoTour);
   const [activeBulletin, setActiveBulletin] = useState<BulletinItem>(() => NEWS_BULLETINS[0]);
   const [bulletinCycleKey, setBulletinCycleKey] = useState(0);
@@ -790,31 +668,8 @@ export default function App() {
   const bulletinPhaseEndAtRef = useRef<number>(Date.now() + BULLETIN_VISIBLE_MS);
   const todoDoneTimerRef = useRef<number | null>(null);
   const playerSpeechRef = useRef<{ mood?: Mood; text: string; timer: number } | null>(null);
-  const pacoTourRuntimeRef = useRef<{
-    active: boolean;
-    stepIdx: number;
-    waypointIdx: number;
-    timer: number;
-    lastVoicedStep: number;
-    pacoX: number;
-    pacoY: number;
-    pacoFacing: 'left' | 'right';
-    pacoWalking: boolean;
-    walkTime: number;
-    speechText: string | null;
-  }>({
-    active: false,
-    stepIdx: 0,
-    waypointIdx: 0,
-    timer: 0,
-    lastVoicedStep: -1,
-    pacoX: 184,
-    pacoY: 112,
-    pacoFacing: 'left',
-    pacoWalking: false,
-    walkTime: 0,
-    speechText: null,
-  });
+  const [initialTour]=useState(()=>new PacoTour());
+  const pacoTourRuntimeRef=useRef(initialTour);
 
   const keysRef = useRef<{
     up: boolean;
@@ -883,12 +738,12 @@ export default function App() {
     }
     renderer.setViewportSize(viewW, viewH, renderScale, smooth);
 
-    const topRect = topHudRef.current?.getBoundingClientRect();
-    const bottomRect = bottomDockRef.current?.getBoundingClientRect();
-    const bulletinRect = bulletinDockRef.current?.getBoundingClientRect();
+    const topRect = visibleDock(topHudRef.current?.getBoundingClientRect());
+    const bottomRect = visibleDock(bottomDockRef.current?.getBoundingClientRect());
+    const bulletinRect = visibleDock(bulletinDockRef.current?.getBoundingClientRect());
 
-    const topPx = topRect ? topRect.bottom + 8 : 78;
-    const dockBottomPx = bottomRect ? Math.max(24, cssH - bottomRect.top + 8) : 96;
+    const topPx = topRect ? topRect.bottom + 8 : 12;
+    const dockBottomPx = bottomRect ? Math.max(24, cssH - bottomRect.top + 8) : 12;
     const bulletinBottomPx = bulletinRect ? Math.max(24, cssH - bulletinRect.top + 8) : 0;
     const bottomPx = Math.max(dockBottomPx, bulletinBottomPx);
     const toVirtX = viewW / cssW;
@@ -896,7 +751,8 @@ export default function App() {
 
     // Reservar espacio de conversación entre los HUD inferiores reales.
     // Los límites se recalculan con ResizeObserver, no por cada fotograma.
-    const mmWidth=92+Math.ceil(12*toVirtX);
+    const mapVisible=(stateRef.current.course?.level??10)>=2&&curSettings.hudOpacity>0;
+    const mmWidth=(mapVisible?MAP_W*HUD_SCALE:0)+Math.ceil(12*toVirtX);
     const leftDock=Math.max(12,bottomRect?.right??12)*toVirtX;
     const rightDock=(bulletinRect?.left??cssW-12)*toVirtX;
     const laneLeft=Math.ceil(Math.max(leftDock,curSettings.minimapPosition==='bottom_left'?mmWidth:0))+6;
@@ -910,8 +766,8 @@ export default function App() {
       edgePad: Math.ceil(12 * toVirtY),
     };
 
-    const mmCssW = Math.ceil(92 * (cssW / viewW));
-    const mmCssH = Math.ceil(54 * (cssH / viewH));
+    const mmCssW = Math.ceil(MAP_W*HUD_SCALE * (cssW / viewW));
+    const mmCssH = Math.ceil(MAP_H*HUD_SCALE * (cssH / viewH));
     setMinimapSizePx({
       w: mmCssW,
       h: mmCssH,
@@ -959,6 +815,7 @@ export default function App() {
     settings.resolutionPreset,
     settings.scaleMode,
     settings.hudStyle,
+    settings.hudOpacity===0,
     settings.minimapPosition,
     settings.showMapHints,
     gameState.plots.plot_1.built, gameState.mission.step3PacoTour,gameState.course?.level,
@@ -1366,7 +1223,8 @@ export default function App() {
       }
       const key = e.key.toLowerCase();
       if (screenRef.current === 'PLAYING' && pacoTourRuntimeRef.current.active) {
-        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'escape'].includes(key)) {
+        if (!e.repeat && (key===' '||key==='enter')) pacoTourRuntimeRef.current.click();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter', 'escape'].includes(key)) {
           e.preventDefault();
         }
         return;
@@ -1487,6 +1345,7 @@ export default function App() {
       return;
     }
 
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
     const renderGate = new FrameGate();
     let lastDraw = 0;
     let lastTime = performance.now();
@@ -1661,6 +1520,7 @@ export default function App() {
 
     const tick = (now: number) => {
       if (simulationPaused.current || activeGift.current || document.hidden) {
+        idleDance.reset();
         lastTime = now;
         return;
       }
@@ -1678,96 +1538,22 @@ export default function App() {
       const stats = computeDerivedStats(cur);
       const av = avatarRef.current;
       const k = keysRef.current;
-      const PACO_TOUR_STEPS=tours[settingsRef.current.language];
       const tour = pacoTourRuntimeRef.current;
 
       // 0. Automated Don Paco Guided Tour Cutscene (locks player input & freezes plot drain/heat)
       if (tour.active) {
+        idleDance.reset();av.danceMs=undefined;
         av.targetX = null;
         av.targetY = null;
         av.working = false;
         pendingObstacleIdRef.current = null;
         hoverTargetRef.current = null;
 
-        const step = PACO_TOUR_STEPS[tour.stepIdx];
-        if (step) {
-          if (step.kind === 'say') {
-            tour.pacoWalking = false;
-            av.walking = false;
-            if(tour.stepIdx===0){
-              const dx=207-av.x,dy=112-av.y,gap=Math.hypot(dx,dy);
-              if(gap>.1){
-                const travel=Math.min(gap,94*dt);
-                av.x+=dx/gap*travel;av.y+=dy/gap*travel;
-                av.walking=true;walk(travel);
-              }
-            }
-            tour.speechText = step.text;
-            if (step.pacoFacing) tour.pacoFacing = step.pacoFacing;
-            if (step.avatarFacing) av.visualFacing = av.facing = step.avatarFacing;
-            if (tour.lastVoicedStep !== tour.stepIdx) {
-              tour.lastVoicedStep = tour.stepIdx;
-              retroAudio.playComicVoice('paco');
-            }
-            tour.timer -= dt;
-            if (tour.timer <= 0) {
-              tour.stepIdx += 1;
-              tour.waypointIdx = 0;
-              const nextStep = PACO_TOUR_STEPS[tour.stepIdx];
-              tour.timer = nextStep?.kind === 'say' ? nextStep.durationSec : 0;
-            }
-          } else {
-            tour.speechText = null;
-            const wp = step.waypoints[tour.waypointIdx];
-            if (!wp) {
-              tour.stepIdx += 1;
-              tour.waypointIdx = 0;
-              const nextStep = PACO_TOUR_STEPS[tour.stepIdx];
-              tour.timer = nextStep?.kind === 'say' ? nextStep.durationSec : 0;
-            } else {
-              const dx = wp.x - tour.pacoX;
-              const dy = wp.y - tour.pacoY;
-              const dist = Math.hypot(dx, dy);
-              const moveAmt = step.speed * 1.2 * dt;
-              if (Math.abs(dx) > 0.3) tour.pacoFacing = dx >= 0 ? 'right' : 'left';
-              if (dist <= Math.max(1.5, moveAmt)) {
-                tour.pacoX = wp.x;
-                tour.pacoY = wp.y;
-                tour.waypointIdx += 1;
-                if (tour.waypointIdx >= step.waypoints.length) {
-                  tour.stepIdx += 1;
-                  tour.waypointIdx = 0;
-                  const nextStep = PACO_TOUR_STEPS[tour.stepIdx];
-                  tour.timer = nextStep?.kind === 'say' ? nextStep.durationSec : 0;
-                }
-              } else {
-                tour.pacoX += (dx / dist) * moveAmt;
-                tour.pacoY += (dy / dist) * moveAmt;
-                tour.pacoWalking = true;
-                tour.walkTime += 1.2*dt;
-              }
+        const {voice,typing}=tour.tick(dt,av,walk,reducedMotion.matches);
+        if(voice)retroAudio.playComicVoice('paco');
+        else if(typing)retroAudio.playComicTyping('paco');
 
-              if (!step.pacoOnly) {
-                // Keep separate lanes through vertical runs and reversals.
-                const dxHero=tour.pacoX+23-av.x,dyHero=tour.pacoY-av.y;
-                const gap=Math.hypot(dxHero,dyHero);
-                av.walking=gap>.05;
-                if(av.walking){
-                  const travel=Math.min(gap,moveAmt*1.25);
-                  av.x+=dxHero/gap*travel;av.y+=dyHero/gap*travel;
-                  av.visualFacing=directionFromDelta(dxHero,dyHero,av.visualFacing??av.facing);
-                  if(Math.abs(dxHero)>.3)av.facing=dxHero>0?'right':'left';
-                  walk(travel);
-                }
-              } else {
-                av.walking = false;
-              }
-            }
-          }
-        }
-
-        if (tour.stepIdx >= PACO_TOUR_STEPS.length) {
-          tour.active = false;
+        if (!tour.active) {
           tour.speechText = null;
           tour.pacoWalking = false;
           av.walking = false;
@@ -1813,17 +1599,7 @@ export default function App() {
           if (p.life >= p.maxLife) popupsRef.current.splice(i, 1);
         }
 
-        const pacoRenderState: PacoTourGuideState | null = tour.active
-          ? {
-              active: true,
-              pacoX: tour.pacoX,
-              pacoY: tour.pacoY,
-              pacoFacing: tour.pacoFacing,
-              pacoWalking: tour.pacoWalking,
-              walkTime: tour.walkTime,
-              speechText: tour.speechText,
-            }
-          : null;
+        const pacoRenderState=tour.active?tour:null;
 
         const insets = hudInsetsRef.current;
         const curSet = settingsRef.current;
@@ -1831,9 +1607,11 @@ export default function App() {
           language:curSet.language,showMapLabels: !cur.course&&curSet.showMapLabels,
           showMapHints: !cur.course&&curSet.showMapHints,
           minimapPosition: cur.course?'hidden':curSet.minimapPosition,
-        conceptualHud: conceptualHudEnabled,
+        conceptualHud: conceptualHudEnabled, hudAlpha:curSet.hudOpacity/100,
         };
-        renderer.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, undefined, true);
+        const weight=tour.active?tour.focus*.5:0;
+        const focus={x:av.x+(tour.pacoX-av.x)*weight,y:av.y+(tour.pacoY-av.y)*weight};
+        renderer.update(dt, stateRef.current, stats, av, false, insets, stateRef.current.weather, focus, true);
         const canvas = canvasRef.current;
         if (canvas && drawFrame) {
           const ctx = canvas.getContext('2d');
@@ -2536,20 +2314,7 @@ export default function App() {
 
       // Start Don Paco's Guided Tour when approaching him before Step 3 is completed
       if (!nextMission.step3PacoTour && (!progress||!playerSpeechRef.current) && byPaco) {
-        const firstStep = PACO_TOUR_STEPS[0];
-        pacoTourRuntimeRef.current = {
-          active: true,
-          stepIdx: 0,
-          waypointIdx: 0,
-          timer: firstStep.kind === 'say' ? firstStep.durationSec : 0,
-          lastVoicedStep: -1,
-          pacoX: 184,
-          pacoY: 112,
-          pacoFacing: 'right',
-          pacoWalking: false,
-          walkTime: 0,
-          speechText: firstStep.kind === 'say' ? firstStep.text : null,
-        };
+        pacoTourRuntimeRef.current=new PacoTour(av,settingsRef.current.language);
         av.targetX = null;
         av.targetY = null;
         av.walking = false;
@@ -2598,11 +2363,15 @@ export default function App() {
         language:curSet.language,showMapLabels: (!progress||nextMission.step3PacoTour)&&curSet.showMapLabels,
         showMapHints: (!progress||progress.level>=2)&&curSet.showMapHints,
         minimapPosition: progress&&progress.level<2?'hidden':curSet.minimapPosition,
-        conceptualHud: conceptualHudEnabled,
+        conceptualHud: conceptualHudEnabled, hudAlpha:curSet.hudOpacity/100,
       };
       const selectedPlotId =
         hubContextRef.current?.mode === 'plot' ? hubContextRef.current.plotId : null;
       const lockPacoIdle = !nextState.mission?.step3PacoTour;
+      // A save between discovering the river and the tour resumes by the
+      // pump. Bias gently north so Paco's head isn't cut off at the top.
+      const pierBias=lockPacoIdle&&nextMission.step2River
+        ? Math.min(40,Math.max(0,(av.y-112)*.25))*Math.max(0,1-Math.max(0,av.x-280)/95):0;
       const renderStats = {...stats, riverHealthPct: nextRiverPct, litersPerSec: dt>0 ? passiveLiters/dt : 0};
       renderer.update(
         dt,
@@ -2612,7 +2381,7 @@ export default function App() {
         manualPumping,
         insets,
         nextWeather,
-        undefined,
+        pierBias?{x:av.x,y:av.y-pierBias}:undefined,
         lockPacoIdle
       );
       let activePlayerSpeech: string | null = null;
@@ -2625,6 +2394,10 @@ export default function App() {
         }
       }
 
+      av.danceMs=idleDance.sample(now,!reducedMotion.matches&&!av.walking&&!av.working&&
+        av.targetX===null&&!mx&&!my&&!k.space&&!tour.active&&!renderer.busyAnimating&&
+        !openingContract&&!hubContextRef.current&&!(journalExpanded.current&&curSet.hudOpacity>0)&&
+        !activePlayerSpeech&&!npcDialog&&!pendingGift.current.length&&!visitLucas.current);
       const canvas = canvasRef.current;
       if (canvas && (drawFrame||openingContract)) {
         const ctx = canvas.getContext('2d');
@@ -2816,7 +2589,8 @@ export default function App() {
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (screenRef.current !== 'PLAYING' || pacoTourRuntimeRef.current.active) return;
+    if (screenRef.current !== 'PLAYING') return;
+    if(pacoTourRuntimeRef.current.active){pacoTourRuntimeRef.current.click();return;}
     const coords = toWorldCoords(e.clientX, e.clientY);
     if (!coords) return;
     const { worldX, worldY } = coords;
@@ -3036,6 +2810,7 @@ export default function App() {
     setShowResetModal(false);
     setShowOptionsModal(false);
     setShowNewGameConfirm(false);
+    idleDance.reset();journalExpanded.current=false;
     pacoTourRuntimeRef.current.active = false;
     pacoTourRuntimeRef.current.speechText = null;
     pacoTourRuntimeRef.current.pacoWalking = false;
@@ -3322,8 +3097,9 @@ export default function App() {
       todoDoneTimerRef.current = null;
     }
     retroAudio.playUiClick();
-    setTodoOpen((prev) => !prev);
-  }, [tourActive]);
+    journalExpanded.current=!todoOpen;
+    setTodoOpen(!todoOpen);
+  }, [tourActive,todoOpen]);
 
   const recommendedDevice = useMemo(
     () => detectRecommendedResolution(settings.language),
@@ -3335,6 +3111,7 @@ export default function App() {
   const hudDrought = Math.max(0,Math.min(1,(75-stats.riverHealthPct)/75));
   const hudMix = (a:number[],b:number[]) => 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*hudDrought)).join(',')+')';
   const hudCssVars = {
+    '--hud-scale': HUD_SCALE,
     '--hud-accent': hudMix([115,239,247],[234,172,106]),
     '--hud-frame': hudMix([56,115,133],[147,96,59]),
     '--hud-alpha': hudAlphaNum.toFixed(2),
@@ -3421,18 +3198,18 @@ export default function App() {
         onMouseLeave={handleCanvasMouseLeave}
         style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
         className={`pixel-canvas z-0 ${
-          tourActive ? 'cursor-default' : isHoverInteractive ? 'cursor-pointer' : 'cursor-crosshair'
+          tourActive ? 'cursor-pointer' : isHoverInteractive ? 'cursor-pointer' : 'cursor-crosshair'
         }`}
       />
 
-      {reward&&canvasRef.current&&<RewardView onda={gameState.onda?.equipped} gift={reward} scene={canvasRef.current} settings={settings}
+      {reward&&canvasRef.current&&<RewardView kit={gameState.upgrades} onda={gameState.onda?.equipped} gift={reward} scene={canvasRef.current} settings={settings}
         x={(avatarRef.current.x-renderer.camera.x)*renderer.renderScale/canvasRef.current.width}
         y={(avatarRef.current.y-renderer.camera.y)*renderer.renderScale/canvasRef.current.height}
         close={()=>{activeGift.current=false;setReward(null)}}/>}
       {screen==='PLAYING'&&gameState.course?.finished&&<Finale settings={settings} exit={handleReturnToMenu}/>}
       {/* Non-blocking Floating HUD Root (PLAYING only) */}
       {screen === 'PLAYING' && (
-      <div className="fixed inset-0 pointer-events-none z-10">
+      <div className="play-hud fixed inset-0 pointer-events-none z-10" hidden={settings.hudOpacity===0}>
         {/* 1. TOP HUD BAR */}
         <header
           ref={topHudRef} style={rank<2?{display:'none'}:undefined}
@@ -3844,7 +3621,7 @@ export default function App() {
               right: `${bulletinRightPx}px`,
               maxWidth: `${bulletinMaxW}px`,
             }}
-            className="pointer-events-none fixed z-20"
+            className="news-dock pointer-events-none fixed z-20"
           >
             <NewsBulletinBar language={settings.language}
               bulletin={activeBulletin}
@@ -4310,7 +4087,7 @@ export default function App() {
                         <label htmlFor="opt-hud-opacity" className="text-[#e6edf3]">
                           {t('settings.421')} </label>
                         <span className="font-pixel-title text-[10px] text-[#73eff7] tabular-nums">
-                          {settings.hudOpacity}%
+                          {100-settings.hudOpacity}%
                         </span>
                       </div>
                       <input
@@ -4318,10 +4095,12 @@ export default function App() {
                         type="range"
                         min={0}
                         max={100}
-                        value={settings.hudOpacity}
-                        onChange={(e) => updateSettings({ hudOpacity: Number(e.target.value) })}
+                        aria-describedby="hud-transparency-tip"
+                        value={100-settings.hudOpacity}
+                        onChange={(e) => updateSettings({ hudOpacity: 100-Number(e.target.value) })}
                         className="pixel-range w-full"
                       />
+                      <p id="hud-transparency-tip" className="text-sm text-[#9fb0c7]">{t('settings.hudTip')}</p>
                     </div>
 
                     <div>

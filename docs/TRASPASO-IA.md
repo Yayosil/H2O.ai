@@ -1,5 +1,7 @@
 # H2O.AI — Traspaso obligatorio de dirección y desarrollo
 
+**19 diciembre · Paseo, baile y HUD (base 449beb0).** src/game/pacoTour.ts conserva las ocho frases, pasos ×1,2 en crucero, pausas automáticas y fin en S1; App conserva el préstamo y el guardado. Mantener el muelle, la pescadería, la plaza y los carriles sin atravesar al otro personaje. Consultar tests/paco-motion.test.ts. El reloj de reposo y los saltos están en stageMotion.ts; la danza se comparte con las celebraciones y usa los atlas existentes. HUD_SCALE en hudLayout.ts gobierna Canvas y DOM. Probar en Windows con y sin carga; no sustituir Demo-Windows.
+
 **19 diciembre · Incremental satírico y fluidez (base 866b322).** La identidad incremental se expresa al recoger, entregar y reinvertir. Leer src/game/incremental.ts y tests/incremental.test.ts. Los avisos no pagan; conservar una sola contabilidad en App. Los precios, el volumen, los rangos, el operador, el arte aprobado y la demo de Windows no se rediseñan. Prioridad siguiente: probar el ritmo y la mezcla sonora en Windows, con y sin Onda 99.
 
 **18 diciembre · [Auditoría jugable y criterios de prueba](qa/AUDITORIA-GAMEPLAY-2026-12-18.md) (base 1bbb4fd).** Usar el juego de main, sin compilar ni sustituir la demo. Leer el diagnóstico antes de tocar economía. Verificar en PC los rangos 8–10, gasto tardío y frecuencia de informes. course.secondsByLevel solo registra simulación desde esta revisión. No comparar el piloto D con una partida actual.

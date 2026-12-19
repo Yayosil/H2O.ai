@@ -975,3 +975,12 @@
   .reboot-carry-meter i{transition:width 85ms ease-out}
   .reboot-social i{transition:left 130ms ease-out}
 }
+
+/* Retain the four screen anchors: scaling their common parent pulls the
+   right and bottom controls away from the edges. The map uses HUD_SCALE. */
+.play-hud{opacity:var(--hud-alpha)}
+.play-hud > .fixed{transform:scale(var(--hud-scale));transform-origin:top left}
+.play-hud > .main-metrics-hud{width:calc((100% - 24px) / var(--hud-scale))}
+[data-h2o-hud="reboot"] .play-hud > .main-metrics-hud{width:calc((100% - 36px) / var(--hud-scale))}
+.play-hud > .ground-status-hud{transform-origin:bottom left}
+.play-hud > .news-dock{transform-origin:bottom right}

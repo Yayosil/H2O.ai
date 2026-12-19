@@ -1,3 +1,6 @@
+import {dance} from './render/stage';
+import {danceMotion} from './stageMotion';
+import {HUD_SCALE, MAP_W, MAP_H} from './hudLayout';
 import type { Mood } from './expressions';
 import {roofAmount} from './incremental';
 import {riverQueue} from './haulerVisual';
@@ -69,6 +72,7 @@ export interface RenderDisplayOptions {
   showMapHints: boolean;
   minimapPosition: MinimapPosition;
   conceptualHud?: boolean;
+  hudAlpha?:number;
 }
 
 const DEFAULT_INSETS: HudInsets = { top: 0, right: 0, bottom: 0, left: 0, edgePad: 6 };
@@ -668,6 +672,7 @@ export class PixelSceneRenderer {
     return true;
   }
   public clearPetHover(){this.petHover=null;}
+  public get busyAnimating(){return !!(this.pet||this.toolFX||this.waterFX)}
   public cancelPet(){this.pet=null;this.petHover=null;}
   private updatePet(dt:number,avatar:PlayerAvatarState,river:number,heat:number){
     if(!this.pet)return;
@@ -1745,6 +1750,9 @@ export class PixelSceneRenderer {
       ctx.restore();
     }
 
+    // The reward reprojects this frame. Leave UI, text and the target ring
+    // out of its background instead of magnifying them behind the dancer.
+    if(this.hideCelebratingHero){ctx.restore();return}
     // Layer 6: Off-screen arrows & Minimap
     this.renderScreenHUDLayer(
       ctx,
@@ -1762,7 +1770,7 @@ export class PixelSceneRenderer {
 
     // La lluvia, la noche y las partículas no oscurecen los diálogos.
     if(pacoTour?.active&&pacoTour.speechText)
-      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets);
+      this.drawDialoguePanel(ctx,'paco','Don Paco',pacoTour.speechText,riverPct,insets,'neutral',pacoTour.visibleChars);
     else if(!pacoTour?.active&&this.pet&&this.pet.elapsed>=.65)
       this.drawDialoguePanel(ctx,'hero',this.tr('world.875'),this.tr('pet.971'),riverPct,insets,'happy');
     else if(!pacoTour?.active&&playerSpeech)
@@ -4172,7 +4180,7 @@ export class PixelSceneRenderer {
   private dialogueKey='';
   private dialogueOpenedAt=0;
   private drawDialoguePanel(ctx:CanvasRenderingContext2D, id:string, name:string,
-    text:string, riverPct:number, insets:HudInsets, expression: Mood = 'neutral'):void {
+    text:string, riverPct:number, insets:HudInsets, expression: Mood = 'neutral', visible?:number):void {
     // Usar la franja inferior entre minimapa, estado y noticiero si cabe.
     // En resoluciones estrechas se mantiene el área segura superior.
     const lane=insets.dialogueLane;
@@ -4246,9 +4254,22 @@ export class PixelSceneRenderer {
     ctx.save();ctx.beginPath();ctx.rect(tx,y+3,textWidth,height-6);ctx.clip();
     ctx.font='bold '+Math.min(10,font+1)+'px "Chakra Petch", "Segoe UI", sans-serif';
     ctx.fillStyle=accent;ctx.fillText(name,tx,y+11);
+    if(visible!==undefined && textWidth>120){
+      ctx.textAlign='right';ctx.font='bold '+(font-1)+'px '+fontFamily;
+      ctx.fillText(this.tr(visible<text.length?'paco.reveal':'paco.next'),tx+textWidth,y+11);
+      ctx.textAlign='left';
+    }
     ctx.font=font+'px '+fontFamily;
     ctx.fillStyle='#f0f4f5';
-    for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],tx,y+13+lineHeight*(i+1));
+    // Wrap the whole speech first. No resize, flickering or moving words as it types.
+    let offset=0;
+    for(let i=0;i<lines.length;i++){
+      const line=lines[i];
+      const at=Math.max(offset,text.indexOf(line,offset));
+      if(visible!==undefined&&at>=visible)break;
+      ctx.fillText(visible===undefined?line:line.slice(0,visible-at),tx,y+13+lineHeight*(i+1));
+      offset=at+line.length;
+    }
     ctx.restore();
     ctx.restore();
   }
@@ -4275,7 +4296,7 @@ export class PixelSceneRenderer {
     const riverPct = stats.riverHealthPct / 100;
 
     this.destination=updateDestination(this.destination,avatar.targetX,avatar.targetY,this.blinkTimer);
-    if(this.destination){
+    if(this.destination&&!this.hideCelebratingHero){
       const d=this.destination,age=this.blinkTimer-d.started;
       const fade=d.ended===undefined?1:Math.max(0,1-(this.blinkTimer-d.ended)/.22);
       const radius=5+Math.min(1,age/.35)*5;
@@ -4580,7 +4601,9 @@ export class PixelSceneRenderer {
       const py = Math.round(pacoTour.pacoY - 10 + bob);
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.fillRect(snapArtCoordinate(ctx,pacoTour.pacoX,'x')-3,snapArtCoordinate(ctx,pacoTour.pacoY+1,'y'),6,2);
+      ctx.beginPath();
+      ctx.ellipse(snapArtCoordinate(ctx,pacoTour.pacoX,'x'),snapArtCoordinate(ctx,pacoTour.pacoY+1,'y'),7,2.5,0,0,Math.PI*2);
+      ctx.fill();
       if (!this.conceptArt.paco(ctx, pacoTour.pacoX, pacoTour.pacoY + 1, pacoTour.pacoFacing,
         pacoTour.pacoWalking ? 'walk' : pacoTour.speechText ? 'talk' : 'idle',
         pacoTour.pacoWalking ? pacoTour.walkTime : this.blinkTimer)) {
@@ -4787,9 +4810,26 @@ export class PixelSceneRenderer {
     else if(water)direction=directionFromDelta(water.tx-avatar.x,water.ty-avatar.y,direction);
     const pet=this.pet;
     const waterAge=water ? .25*((water.life/water.period)%1) : 0;
-    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):getHeroPose(direction,avatar.walking,avatar.walkTime,hLvl,carryFrac,showTool,tool??undefined,water?.kind,waterAge);
+    const idle=avatar.danceMs;
+    const shuffle=idle!==undefined&&(hasWater||(hLvl>1&&showTool));
+    const pose=pet?petPose(pet.species,pet.elapsed,pet.animal.x-avatar.x,pet.animal.y-avatar.y):
+      getHeroPose(direction,avatar.walking||shuffle,shuffle ? .375+idle/1360:avatar.walkTime,
+        hLvl,carryFrac,showTool,tool??undefined,water?.kind,waterAge);
     if(manualPumping&&u.aura&&!pet&&!tool)rechargeAura(ctx,avatar.x,avatar.y,this.blinkTimer,u.aura);
-    const drawnPose=this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,state.onda?.equipped?this.blinkTimer:undefined,u);
+    const onda=state.onda?.equipped?this.blinkTimer:undefined;
+    const dancing=idle!==undefined&&pose.kind==='motion'&&!pet&&dance(ctx,footX,footY,1/3,idle,onda,u);
+    // With a load, do a knee dip and a little two-step instead of hiding
+    // the bucket, water or cart for the duration of the dance.
+    const loaded=idle!==undefined&&pose.kind==='water'&&!water;
+    if(loaded){
+      const {bend,sway,lift}=danceMotion(idle);
+      const amount=hLvl>=4 ? .5 : 1;
+      ctx.save();ctx.translate(footX,footY);
+      ctx.transform(1,0,sway*.09*amount,1+amount*(lift*.002-bend),0,0);
+      ctx.translate(-footX,-footY);
+    }
+    const drawnPose=dancing||this.conceptArt.heroPose(ctx,avatar.x,avatar.y,pose,onda,u);
+    if(loaded)ctx.restore();
     const illustratedHero = drawnPose || this.conceptArt.hero(ctx, avatar.x, avatar.y, avatar.facing, avatar.walking, avatar.walkTime, avatar.working);
     const bakedWater=drawnPose&&pose.kind==='water';
     const bakedTool=drawnPose&&pose.kind==='tool';
@@ -5199,7 +5239,7 @@ export class PixelSceneRenderer {
       const py = Math.round(aboard ? by - 7 : pt.pacoY - 10);
       const feetY = aboard ? by + 1 : pt.pacoY + 1;
       const pose = pt.phase === 'cast_net' ? 'cast' : pt.phase === 'haul_net' ? 'haul' : aboard ? 'boat' : 'walk';
-      const illustrated = this.conceptArt.paco(ctx, px, feetY, pt.pacoFacing, pose, pt.phaseTime);
+      const illustrated = this.conceptArt.paco(ctx, px, feetY, pt.pacoFacing, pose, pose==='walk'?pt.phaseTime*22/38:pt.phaseTime);
       if (!illustrated) {
         if (!aboard) {
           const stride = Math.round(Math.sin(this.blinkTimer * 10) * 1);
@@ -5227,6 +5267,7 @@ export class PixelSceneRenderer {
     }
   }
 
+  private mapLayer?:HTMLCanvasElement;
   private renderScreenHUDLayer(
     ctx: CanvasRenderingContext2D,
     state: GameState,
@@ -5252,8 +5293,9 @@ export class PixelSceneRenderer {
     const cy = topBound + safeH / 2;
 
     // Pre-calculate collision-free Minimap coordinates from displayOpts.minimapPosition
-    const mmW = 92;
-    const mmH = 54;
+    const alpha=displayOpts.hudAlpha??1;
+    const mmW = MAP_W*HUD_SCALE;
+    const mmH = MAP_H*HUD_SCALE;
     const showMinimap =
       displayOpts.minimapPosition !== 'hidden' &&
       this.viewW >= mmW + pad * 2 + 24 &&
@@ -5304,6 +5346,8 @@ export class PixelSceneRenderer {
     };
 
     // 1. Off-screen directional indicators (when showMapHints enabled)
+    ctx.save();
+    ctx.globalAlpha*=alpha;
     ctx.font = 'bold 7px "IBM Plex Mono", Consolas, monospace';
     for (const st of displayOpts.showMapHints ? STATIONS : []) {
       if (st.plotId) {
@@ -5360,6 +5404,7 @@ export class PixelSceneRenderer {
       const rawBy = Math.max(topBound + 8, Math.min(bottomBound - 2, iy));
       const { bx, by } = nudgeAroundMinimap(rawBx, rawBy, labelW, 9);
 
+      ctx.save();ctx.translate(bx,by);ctx.scale(HUD_SCALE,HUD_SCALE);ctx.translate(-bx,-by);
       ctx.fillStyle = interfacePilot ? '#203a3b' : 'rgba(13, 17, 23, 0.9)';
       ctx.fillRect(bx, by - 7, labelW, 9);
       ctx.fillStyle = badgeColor;
@@ -5371,6 +5416,7 @@ export class PixelSceneRenderer {
       const ay = Math.max(topBound, Math.min(bottomBound - 3, by + Math.sign(dy) * 3));
       ctx.fillStyle = badgeColor;
       ctx.fillRect(ax - 1, ay - 1, 3, 3);
+      ctx.restore();
     }
 
     // 2. Off-screen Upgrade Flash Indicator
@@ -5401,13 +5447,16 @@ export class PixelSceneRenderer {
       const rawBy = Math.max(topBound + 9, Math.min(bottomBound - 2, iy));
       const { bx, by } = nudgeAroundMinimap(rawBx, rawBy, lw, 10);
 
+      ctx.save();ctx.translate(bx,by);ctx.scale(HUD_SCALE,HUD_SCALE);ctx.translate(-bx,-by);
       ctx.fillStyle = interfacePilot ? '#203a3b' : 'rgba(10, 14, 19, 0.94)';
       ctx.fillRect(bx, by - 8, lw, 10);
       ctx.fillStyle = flashCol;
       ctx.fillRect(bx, by - 8, lw, 1);
       ctx.fillRect(bx, by + 1, lw, 1);
       ctx.fillText(text, bx + 4, by - 1);
+      ctx.restore();
     }
+    ctx.restore();
 
     // 2.5 Animated Río Churupitono Waterfall Plaque Popup
     if (this.waterfallSignTimer > 0) {
@@ -5415,8 +5464,26 @@ export class PixelSceneRenderer {
     }
 
     // 3. Compact Top-Down Minimap placed in selected non-overlapping HUD corner
-    if (!showMinimap) return;
+    if (!showMinimap||!alpha) return;
+    // Fade the finished map as one layer, not every overlapping roof and road.
+    const map=this.mapLayer??=document.createElement('canvas');
+    const w=Math.round(mmW*this.renderScale),h=Math.round(mmH*this.renderScale);
+    if(map.width!==w||map.height!==h){map.width=w;map.height=h;}
+    const layer=map.getContext('2d');
+    if(!layer)return;
+    layer.setTransform(w/MAP_W,0,0,h/MAP_H,0,0);
+    layer.clearRect(0,0,MAP_W,MAP_H);
+    this.paintMap(layer,state,stats,upgradeEffects,protesters,avatar,inspectedPlotId,camX,camY,displayOpts);
+    ctx.save();
+    ctx.globalAlpha*=alpha;
+    ctx.drawImage(map,snapArtCoordinate(ctx,mmX,'x'),snapArtCoordinate(ctx,mmY,'y'),mmW,mmH);
+    ctx.restore();
+  }
 
+  private paintMap(ctx:CanvasRenderingContext2D,state:GameState,stats:DerivedStats,
+    upgradeEffects:UpgradeEffect[],protesters:ProtesterEntity[],avatar:PlayerAvatarState,
+    inspectedPlotId:PlotId|null,camX:number,camY:number,displayOpts:RenderDisplayOptions){
+    const mmW=MAP_W,mmH=MAP_H,mmX=0,mmY=0;
     const sx = mmW / WORLD_W;
     const sy = mmH / WORLD_H;
 

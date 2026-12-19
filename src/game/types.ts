@@ -114,6 +114,7 @@ export interface PacoTourGuideState {
   pacoWalking: boolean;
   walkTime: number;
   speechText: string | null;
+  visibleChars: number;
 }
 
 export interface GameState {
@@ -227,6 +228,7 @@ export interface UpgradeEffect {
 export type ActiveZone = 'none' | 'pump' | 'server' | 'office';
 
 export interface PlayerAvatarState {
+  danceMs?:number;
   visualFacing?: import('./heroVisual').HeroDirection;
   x: number;
   y: number;

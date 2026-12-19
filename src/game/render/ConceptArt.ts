@@ -1,5 +1,5 @@
 import { portraitCell, type Mood } from '../expressions';
-import { applyMotion } from './gait';
+import { applyMotion, pacoStride, pacoMotion } from './gait';
 import { heroCell, drawCarriedWater } from './heroCell';
 import { drawOnda } from '../ondaArt';
 import { manualStrokeFrame } from '../extractionVisual';
@@ -88,6 +88,8 @@ export class ConceptArt {
   // Start loading while the title runs, not on the first hit, turn or delivery.
   // Missing atlases still use the existing fallback; nothing blocks play.
   warmActions(){
+    this.get('paco-poses');
+    this.get('paco-expresiones');
     for(const name of ['motion','advanced','pet','tools-front','tools-side','tools-back',
         'water-front','water-side','water-back','carry-bucket','carry-double','carry-cart']){
       this.get('hero-'+name);
@@ -973,7 +975,6 @@ export class ConceptArt {
     if (atlas) {
       const row = seated ? 2 : pose === 'walk' ? 0 : 1;
       let frame = Math.floor(time * 0.85) % 2;
-      if (pose === 'walk') frame = Math.floor(time * 8) % 4;
       if (pose === 'talk') frame = [0, 2, 2, 0, 3, 3][Math.floor(time * 2) % 6];
       if (pose === 'cast') frame = time < 0.35 ? 1 : 2;
       if (pose === 'haul') frame = Math.floor(time * 2) % 2 ? 1 : 3;
@@ -982,7 +983,13 @@ export class ConceptArt {
       ctx.imageSmoothingEnabled = false;
       ctx.translate(snapArtCoordinate(ctx,x,'x'), snapArtCoordinate(ctx,feetY,'y'));
       if (facing === 'left') ctx.scale(-1, 1);
-      drawIsolatedRaster(ctx, atlas, frame * 96, row * 96, 96, 96, -size / 2, -92 * size / 96, size, size);
+      if(pose==='walk'){
+        const {phase,lift,lean}=pacoMotion(time);
+        ctx.transform(1,0,lean,1+lift/84,0,0);
+        drawRaster(ctx,pacoStride(atlas,phase),-size/2,-92*size/96,size,size);
+      }else{
+        drawIsolatedRaster(ctx, atlas, frame * 96, row * 96, 96, 96, -size / 2, -92 * size / 96, size, size);
+      }
       ctx.restore();
       return true;
     }
