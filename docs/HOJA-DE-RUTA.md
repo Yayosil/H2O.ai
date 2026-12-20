@@ -2,6 +2,8 @@
 
 **20 de diciembre de 2026 · main · base d8bc840.** El creador da por cerrado Villa Cuenca y abre la planificación y el desarrollo del segundo escenario. La numeración de la campaña es independiente de los rangos de personaje y las mejoras. El [historial de Villa Cuenca](HISTORIAL-RUTA-VILLA.md) no es la cola de trabajo actual.
 
+**Corte actual:** P0 documentado en 204ef08. P1 ejecutado: [147 recorridos](lago/RESULTADOS.md), 185 pruebas correctas, mediana activa 129,5 min. Es un dominio sin interfaz, no un nivel accesible desde el menú. P2 requiere aprobación del encuadre inicial antes de integrar arte o HUD. La siguiente prueba de P3 es el tramo hasta los primeros 3.000 L. No confundir una aprobación de composición con otra de nuevos sprites o cinemáticas.
+
 ## Cinco escenarios, una historia
 
 | Nivel | Pregunta que resuelve el jugador | Alcance |

@@ -1,0 +1,151 @@
+// Isolated pilot: no UI, storage, audio, wall clock or dependency on Villa.
+// Water and cash share an integer scale: a millilitre earns a millicredit.
+export const UNIT = 1000;
+export const HZ = 20;
+export const LAKE = 320_000_000_000 * UNIT;
+export const marks = [
+  3_000, 65_000, 1_500_000, 20_000_000, 260_000_000,
+  1_600_000_000, 9_000_000_000, 42_000_000_000, 140_000_000_000, LAKE/UNIT,
+].map(n=>n*UNIT);
+export const fleet = [
+  {id:'crew',     price:12,            rate:0.3},
+  {id:'skiff',    price:95,            rate:1.15},
+  {id:'treadle',  price:840,           rate:5},
+  {id:'crank',    price:5_200,         rate:22},
+  {id:'diesel',   price:37_800,        rate:125},
+  {id:'drone',    price:310_000,       rate:840},
+  {id:'tug',      price:2_500_000,     rate:6200},
+  {id:'pontoon',  price:20_000_000,    rate:46000},
+  {id:'reactor',  price:160_000_000,   rate:340000},
+  {id:'vortex',   price:1_280_000_000, rate:2500000},
+] as const;
+export const milestones = [5,10,20,30,45,60,80,110,145,180];
+const LIMIT = 250;
+const growth = 1.125;
+const cost = fleet.map(def=>Array.from({length:LIMIT},(_,n)=>
+  Math.min(LAKE,Math.ceil(def.price*growth**n)*UNIT)));
+const power = fleet.map(def=>Array.from({length:LIMIT+1},(_,n)=>
+  Math.round(UNIT*def.rate*n*1.45**milestones.filter(m=>n>=m).length)));
+
+// Lucas reuses old components as a parallel intake. Compute the investment
+// from the price table, never from repeated buy events or the player's cash.
+const salvage=cost.map(prices=>{
+  let spent=0;
+  const table=[0];
+  for(const price of prices){
+    spent=Math.min(LAKE,spent+price);
+    table.push(Math.floor(spent/1_150));
+  }
+  return table;
+});
+
+export interface Lake {
+  manual:number;
+  automatic:number;
+  cash:number;
+  count:number[];
+  tick:number;
+  remainder:number;
+  pressure:number;
+  lastClick:number;
+  frenzyEnd:number;
+  seed:number;
+}
+
+export function embark(seed=1):Lake {
+  return {manual:0,automatic:0,cash:0,count:fleet.map(()=>0),tick:0,
+    remainder:0,pressure:0,lastClick:-1,frenzyEnd:0,seed:seed>>>0};
+}
+
+export const extracted=(s:Lake)=>s.manual+s.automatic;
+export const remaining=(s:Lake)=>LAKE-extracted(s);
+export function depth(s:Lake){
+  const total=extracted(s);
+  let i=0;
+  while(i<marks.length&&total>=marks[i])i++;
+  return i;
+}
+
+export function intake(s:Lake){
+  const i=depth(s);
+  if(i===marks.length)return null;
+  const start=marks[i-1]??0;
+  return {index:i,water:marks[i]-extracted(s),capacity:marks[i]-start};
+}
+export const unlocked=(s:Lake,i:number)=>Number.isInteger(i)&&!!fleet[i] && (i===0||extracted(s)>=fleet[i].price*UNIT/2);
+
+// Each later family gives a nonrecursive boost to the previous one.
+export function flow(count:readonly number[]){
+  let sum=0;
+  for(let i=0;i<fleet.length;i++){
+    const output=power[i][count[i]]*(100+Math.min(100,count[i+1]??0));
+    sum+=Math.max(output,Math.round(output*0.25)+100*salvage[i][count[i]]);
+  }
+  return Math.round(sum/100);
+}
+
+export type Lot=1|10|25|100|'max';
+export function quote(s:Lake,i:number,lot:Lot){
+  if(remaining(s)<=0||!unlocked(s,i))return;
+  const max=lot==='max';
+  const available=LIMIT-s.count[i];
+  const units=max?available:lot;
+  if(!Number.isInteger(units)||units<=0||units>available)return;
+  const possible=s.cash+remaining(s);
+  let price=0,n=0;
+  while(n<units){
+    const next=cost[i][s.count[i]+n];
+    if(max&&price+next>s.cash)break;
+    if(price+next>possible)return;
+    price+=next;
+    n++;
+  }
+  if(!n)return;
+  const after=s.count.slice();
+  after[i]+=n;
+  return {units:n,price,gain:flow(after)-flow(s.count),affordable:price<=s.cash};
+}
+
+// Commands affect just this session. Reprice on purchase, never trust a preview.
+export function buy(s:Lake,i:number,lot:Lot){
+  const order=quote(s,i,lot);
+  if(!order?.affordable)return false;
+  s.cash-=order.price;
+  s.count[i]+=order.units;
+  return true;
+}
+
+function debit(s:Lake,source:'manual'|'automatic',requested:number){
+  const amount=Math.min(remaining(s),requested);
+  s[source]+=amount;
+  s.cash+=amount;
+  return amount;
+}
+
+// Call after a pointer/key edge or one controlled repeat. Critical rolls only
+// begin once the first helper works, so the tutorial really takes twelve litres.
+export function pump(s:Lake){
+  if(!remaining(s))return 0;
+  s.lastClick=s.tick;
+  const rate=flow(s.count);
+  s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;
+  const critical=rate>0&&s.seed<.05*2**32;
+  if(s.tick>=s.frenzyEnd&&rate>0){
+    s.pressure++;
+    if(s.pressure===100){s.frenzyEnd=s.tick+12*HZ;s.pressure=0}
+  }
+  const bonus=s.tick<s.frenzyEnd ? 2.5 :
+    s.pressure>=50 ? 1.5 : s.pressure>=25 ? 1.35 : s.pressure>=10 ? 1.2 : 1;
+  return debit(s,'manual',Math.round((UNIT+.04*rate)*bonus*(critical?3:1)));
+}
+
+// Fixed 50 ms simulation steps, independent from display refresh rate. No
+// catch-up on resume. Within one tick inputs precede the automatic withdrawal.
+export function step(s:Lake){
+  if(!remaining(s))return 0;
+  s.tick++;
+  if(s.pressure&&s.tick-s.lastClick>3*HZ&&s.tick%5===0)s.pressure--;
+  const budget=flow(s.count)+s.remainder;
+  s.remainder=budget%HZ;
+  return debit(s,'automatic',Math.floor(budget/HZ));
+}
