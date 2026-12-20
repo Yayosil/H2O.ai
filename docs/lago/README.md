@@ -1,6 +1,6 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.3 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.4 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
 **Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
 
@@ -8,13 +8,16 @@
 
 En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar dependencias y **npm.cmd run dev**. Abrir [lago.html](http://localhost:3000/lago.html) en el puerto indicado por Vite, no la raíz. Usar siempre el mismo origen para recuperar la partida. No hay enlace aún desde el menú ni desde el vuelo. El piloto no entra en la distribución.
 
-1. Pulsar la palanca o Espacio. Mantener para repetir dos veces por segundo. Reunir $12 y contratar junto a Lucas. No hace falta esperar ni ganar un crítico.
-2. Abrir el taller, comparar el aumento de caudal y el precio hasta el próximo hito. Cinco pescadoras dan la primera mejora. El sifón aparece a los 30 s incluso sin comprar. El contador de producción **ya incluye** su caudal.
-3. A 3.000 L mirar la boya. Continúa el mismo saldo en la toma siguiente. Esc cierra primero el taller y después pausa. La pausa muestra el total exacto y permite reiniciar únicamente esta prueba con confirmación. Al recargar se retoma el último guardado, incluso a cero.
+1. Acciona la palanca con el ratón o Espacio. Mantén para dos impulsos/s. Solís explica el trato con Anselmo y Lucas la bomba. El primer encargo de IA sale del equipo de navegación; esa caja **controla** la red, no consume por sí sola el caudal de diez servidores.
+2. Reúne $12. En **Taller** contrata a la pescadora. Observa la cubeta: entra en el lago, sube llena y se vuelca en el embudo. La descarga enciende su manguera y muestra el volumen entregado.
+3. **Pulsa la balsa** y compara el lote, la ganancia total en L/s y el coste del siguiente hito. Cambiar de lote no compra. Pulsa la oferta para confirmar. Cinco pescadoras dan el primer hito. Cada familia nueva aparece en el Taller una sola vez, al tener la anterior y alcanzar su umbral de extracción. El aviso «!» requiere saldo. El sifón se ceba a los 30 s sin compra.
+4. Para repasar, pulsa a **Lucas** o **Solís**. Cada clic en el personaje cambia de tema entre los ya disponibles. La caja abre la explicación del circuito. Clic en el texto para completarlo y otro para pasar. La × cierra ese tema. No hay que leer para desbloquear ni esperar a que termine la conversación.
+5. Sigue los tubos hasta la central del muelle. El resto del recorrido se explica en el diálogo: centros de datos en tierra y acueducto hacia otro valle. Observa la marca blanca, la escala de la pared y los pilotes. Cada toma usa su propia escala; en pausa se consulta la reserva total exacta.
+6. Esc cierra la ficha o el Taller y después pausa. El reinicio con confirmación solo afecta a esta prueba. Al recargar se recuperan saldo, puestos, tomas y temas vistos. La partida anterior no necesita reinicio. Al llegar a cero no hay más bombeo.
 
-**Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son litros extraídos, no litros por segundo. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. El taller compara el lote seleccionado. El sifón de Lucas no se compra.
+**Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son litros extraídos, no litros por segundo. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. La ficha del puesto compara el lote seleccionado. El sifón de Lucas no se compra.
 
-**Alcance:** primer descenso, trío, dos trabajadores locales, diez familias animadas y sifón, diez tomas económicas hasta el cierre de prueba con tiempo y litros. El resto del paisaje, los nuevos cascos, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
+**Alcance:** descenso continuo por diez tomas, pared, campanario, vías, refuerzos del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas y sifón, diez tomas económicas hasta el cierre de prueba con tiempo y litros. El vecindario, las transformaciones completas del casco, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
@@ -27,30 +30,32 @@ El jugador pulsa la palanca de un pesquero encallado en problemas. Lucas consigu
 | Acción o descubrimiento | Qué se ve y oye | Lo que todavía no aparece |
 |---|---|---|
 | Llegada | Cuerda, rotor sin fuerza, golpe en cubierta. Plano limpio con una única nota: «Acciona la bomba». | Tienda, PR, contratos, minimapa y pestañas bloqueadas. |
-| Primer impulso | La mano baja con la palanca, sube el agua por el cristal, el servidor rescatado enciende una luz y suena el cobro. +1 L y $1. | Sin explicación modal ni barra vacía de presión. |
+| Primer impulso | La mano baja con la palanca, sube el agua por el cristal, la caja de control enciende una luz y suena el cobro. +1 L y $1. | Sin explicación modal ni barra vacía de presión. |
 | Segundo impulso | La nota enseña «Clic o mantén pulsado». También Espacio con la cubierta enfocada. | Sin obligación de pulsar rápido. |
-| Primera compra posible | Una oferta al lado de Lucas. Comparar coste y L/s que se ganan. Compra manual explícita. | Nada de abrir una tienda completa al llegar. |
-| Primer segundo sin interacción | La pescadora vierte agua en el barril. Lucas mira al jefe; el caudal continúa. La nota se tacha al comprobar producción. | Sin necesidad de soltar el mando para que el tutorial avance. |
+| Primera compra posible | Una única oferta en el Taller. Comparar coste y L/s que se ganan. Compra manual explícita. | Nada de abrir una tienda completa al llegar. |
+| Primer segundo sin interacción | La pescadora recoge agua desde la balsa y la vierte en el embudo. Lucas mira al jefe; el caudal continúa. La nota se tacha al comprobar producción. | Sin necesidad de soltar el mando para que el tutorial avance. |
 | Primera especialidad | Previsualizar el efecto de llegar al primer lote y el coste acumulado. Una sola sugerencia, descartable. | Sin enseñar filas futuras ni tapar la bomba. |
-| Primer descenso | La boya queda apoyada en el barro. Al lado de los litros aparece la escala de la zona actual. | Sin reiniciar contadores, caja ni combo. |
+| Primer descenso | Se descubre la pared por debajo de la raya blanca. Al lado de los litros aparece la escala de la zona actual. | Sin reiniciar contadores, caja ni combo. |
 
 ## Lo que mantiene vivo el clic
 
 1. **Comprar una unidad o ahorrar para otra familia.** Mostrar el coste real del lote, su incremento de L/s y el siguiente hito. La opción MÁX indica cuántas unidades compra antes de confirmar. No gastar dinero con un cambio de selector.
 2. **Comprar en profundidad o diversificar.** Una colección de bombas antiguas aprovecha los motores nuevos y viceversa. No borrar instalaciones al cambiar el casco. La pescadora y el remero son del lago. Lucas dirige al equipo.
-3. **Accionar o dejar trabajar.** El caudal estable sostiene el negocio sin pulsación constante; una parte mejora el impulso manual. La presión se conserva durante la lectura y cae gradualmente al dejar de actuar. Cadencias razonables, sin forzar al jugador a castigar el ratón.
+3. **Accionar o dejar trabajar.** El caudal estable sostiene el negocio sin pulsación constante; una parte mejora el impulso manual. La lectura en cubierta no pausa el reloj: tras tres segundos sin bombear, la presión cae gradualmente. Cadencias razonables, sin forzar al jugador a castigar el ratón.
 4. **Aprovechar una oportunidad o seguir con la inversión.** Una gota especial cae fuera del blanco principal. Recogerla da un beneficio visible, nunca el único acceso a contenido. El premio no se cobra al abrir una ventana. Limitar productos de bonificaciones; probar el extremo antes de fijar probabilidades.
 5. **Mirar qué ha cambiado.** Al descender el agua, un objeto asoma antes de estar disponible. La reacción de la tripulación aporta humor; el objeto no exige leer una explicación para continuar.
 
 ## Un lago con profundidad, no una barra inmóvil
 
-La producción exponencial puede dejar un contador mundial al 100 % durante casi toda la partida. Propuesta: una única reserva física con diez tomas sucesivas a mayor profundidad. La escala corta dice **qué queda en la toma**, no qué porcentaje del lago se vació. El registro conserva litros reales acumulados y remanentes. Cada marca corresponde a un lugar que emerge; las profundidades no tienen el mismo volumen. Sin bloquear la extracción ni regalar litros al pasar de una toma a otra. La pierna económica del barco y la retirada del agua comparten hitos de volumen; no se descuenta dos veces el mismo recurso.
+La producción exponencial puede dejar un contador mundial al 100 % durante casi toda la partida. El piloto usa una única reserva física con diez tomas sucesivas a mayor profundidad. La escala corta dice **qué queda en la toma**, no qué porcentaje del lago se vació. El registro conserva litros reales acumulados y remanentes. Cada marca corresponde a un lugar que emerge; las profundidades no tienen el mismo volumen. Sin bloquear la extracción ni regalar litros al pasar de una toma a otra. La economía del barco y la retirada del agua comparten hitos de volumen; no se descuenta dos veces el mismo recurso.
+
+**Objetivos de producción por toma, no inventario del piloto.** Para el contenido integrado ver [arte](ARTE.md).
 
 | Toma | Lo que aparece al retirarse el agua | Cambio de cubierta y oportunidad |
 |---|---|---|
 | 1 · Muelle viejo | Argolla oxidada y boya de la llegada | Pesquero remendado. Aprender el gesto, contratar ayuda. |
 | 2 · Playa del hotel | Escalera de piscina que ahora acaba en arena | Segundo pistón y motor. Primeras compras por lote. |
-| 3 · Club náutico | Canoas sobre pilotes | Servidores bajo toldo. Primer encargo de IA. |
+| 3 · Club náutico | Canoas sobre pilotes | Servidores bajo toldo. Ampliación del primer encargo de IA. |
 | 4 · Banco de piedra | Cartel «No hacer pie» a la altura de los tobillos | Grúa y cobre. Llamada de Solís, prensa y PR. |
 | 5 · Paso de las islas | Antiguo camino de pescadores | Cubierta adicional, flotilla; reencuentro con Paco. |
 | 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Grúas y taller. Marina reconoce el plano del embalse. |

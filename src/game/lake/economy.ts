@@ -74,7 +74,8 @@ export function intake(s:Lake){
   const start=marks[i-1]??0;
   return {index:i,water:marks[i]-extracted(s),capacity:marks[i]-start};
 }
-export const unlocked=(s:Lake,i:number)=>Number.isInteger(i)&&!!fleet[i] && (i===0||extracted(s)>=fleet[i].price*UNIT/2);
+export const unlockVolume=(i:number)=>i===0?0:fleet[i].price*UNIT/2;
+export const unlocked=(s:Lake,i:number)=>Number.isInteger(i)&&!!fleet[i] &&extracted(s)>=unlockVolume(i);
 
 // Attribute the bonus to the machine that actually pumps the water. Keep
 // the original hundredths until the fleet has been summed (no change to
@@ -151,11 +152,39 @@ export function nextUpgrade(s:Lake,i:number){
 
 // Commands affect just this session. Reprice on purchase, never trust a preview.
 export function buy(s:Lake,i:number,lot:Lot){
-  const order=quote(s,i,lot);
+  return pay(s,i,quote(s,i,lot));
+}
+function pay(s:Lake,i:number,order:ReturnType<typeof quote>){
   if(!order?.affordable)return false;
   s.cash-=order.price;
   s.count[i]+=order.units;
   return true;
+}
+
+// Workshop orders install one new station. Only the station itself can
+// expand it. Keep this boundary out of the simulation's bulk-buy primitive.
+export type Counter='workshop'|'station';
+export const onDisplay=(s:Lake,i:number)=>unlocked(s,i)&&s.count[i]===0&&
+  (i===0||s.count[i-1]>0);
+export function sale(s:Lake,counter:Counter,i:number,lot:Lot=1){
+  if(!unlocked(s,i)||!remaining(s))return;
+  const owned=s.count[i];
+  if(counter==='workshop' ? !onDisplay(s,i)||lot!==1 : !owned)return;
+  const offer=quote(s,i,lot);
+  return offer&&{...offer,counter,i,owned,lot};
+}
+
+export type Sale=NonNullable<ReturnType<typeof sale>>;
+export function confirmSale(s:Lake,preview:Sale){
+  const {i,counter,lot,owned,units,price}=preview;
+  if(!preview.affordable||s.count[i]!==owned)return false;
+  const current=sale(s,counter,i,lot);
+  if(!current?.affordable||current.units<units)return false;
+  // With automatic income MAX may have grown since the last UI snapshot.
+  // Honour only the quantity and price that the player actually saw.
+  const exact=evaluate(s,i,units);
+  if(exact?.price!==price||(lot!=='max'&&current.units!==units))return false;
+  return pay(s,i,exact);
 }
 
 function debit(s:Lake,source:'manual'|'automatic',requested:number){

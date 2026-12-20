@@ -4,11 +4,13 @@
 
 ## Atribución por puesto · 20/12/2026
 
-La sinergia se atribuye a quien bombea. Se restan subtotales redondeados consecutivos para que la suma de los diez puestos más el sifón coincida con la producción en mL/s. La ganancia prevista de una compra compara el total antes y después, incluidos los cambios en otros puestos. No volver a sumar ese incremento a la producción ni a la caja. El impulso manual se contabiliza por separado. Misma curva 0.2.
+La sinergia se atribuye a quien bombea. Se restan subtotales redondeados consecutivos para que la suma de los diez puestos más el sifón coincida con la producción en mL/s. La ganancia prevista de una compra compara el total antes y después, incluidos los cambios en otros puestos. No volver a sumar ese incremento a la producción ni a la caja. El impulso manual se contabiliza por separado. Misma curva 0.2. La balsa reúne el caudal ya acreditado y lo muestra al verter; el efecto visual no retrasa el abono.
+
+**Compra en dos contextos.** Taller instala una unidad de una familia sin poseer. La ficha de un puesto ya instalado vende ×1/10/25/100 o Máx. Se comprueban contexto, cantidad previa, saldo y precio. Si la automatización ha elevado el máximo desde la previsualización, nunca se compran unidades adicionales sin permiso. El simulador usa las mismas ofertas y confirmaciones. Los resultados publicados no cambian.
 
 ## Hipótesis a medir
 
-- Diez familias acumulables, precios crecientes y hitos de cantidad. Los desbloqueos dependen de lo extraído, no de gastar en un orden exacto. Los empleados trabajan desde su contratación.
+- Diez familias acumulables, precios crecientes y hitos de cantidad. Para descubrir una familia nueva se requiere el volumen y la familia precedente; las mejoras de los puestos propios son independientes, incluso en partidas antiguas con huecos. Los empleados trabajan desde su contratación.
 - Cada litro aceptado por refrigeración paga $1 en la economía base. Clipping común de ambas fuentes en la última toma. No hay dinero por volumen solicitado que nunca salió del lago.
 - El impulso parte de 1 L. Cuando hay maquinaria, un porcentaje del caudal por segundo eleva también el rendimiento manual. La bomba mantiene un mínimo útil, incluso si se agotó la caja.
 - Ciclo de diez tomas sin reinicio: situar las marcas según litros observados en estrategias de referencia. Reloj de juego, no tiempo de la máquina. No hay esperas impuestas para alargar el nivel.
@@ -38,7 +40,7 @@ La lectura local sigue siendo necesaria: a los 30 min el activo mediano ha retir
 
 | ID | Nombre de trabajo | Primera unidad ($) | L/s por unidad base | Señal en el barco |
 |---|---|---:|---:|---|
-| crew | Pescadora de achique | 12 | 0,30 | Cubeta y barril |
+| crew | Pescadora de achique | 12 | 0,30 | Balsa, cubeta y embudo |
 | skiff | Remero del lago | 95 | 1,15 | Remada y salpicadura |
 | treadle | Bomba de pedal | 840 | 5 | Pedales y volante |
 | crank | Brazo de manivela | 5.200 | 22 | Biela sobre cubierta |
@@ -50,7 +52,7 @@ La lectura local sigue siendo necesaria: a los 30 min el activo mediano ha retir
 | vortex | Garganta infinita | 1.280.000.000 | 2.500.000 | Vórtice de la fosa |
 
 - **Agua y caja.** 320.000.000.000 L iniciales. Litros y créditos en milésimas enteras. La producción automática se reparte a 20 pasos/s reteniendo la fracción. En cada paso, aplicar la entrada antes del motor. Retirar como máximo el remanente y pagar solo lo retirado. En cero no pasan más acciones económicas, ni avanza la semilla. La vista no paga.
-- **Coste.** La unidad siguiente vale techo(precio base × 1,125 elevado a las unidades poseídas). Sumar precios unitarios ya redondeados. Lotes ×1, ×10, ×25 y ×100 atómicos; MÁX solo compra unidades completas. No ofertar lotes que ni la caja más todo el lago podrían pagar. El límite de tabla de 250 es técnico, no una meta. La primera familia está disponible; las demás se revelan al extraer en litros la mitad de su precio inicial. La nota introductoria puede esperar hasta que sea posible la primera compra.
+- **Coste.** La unidad siguiente vale techo(precio base × 1,125 elevado a las unidades poseídas). Sumar precios unitarios ya redondeados. Lotes ×1, ×10, ×25 y ×100 atómicos; MÁX solo compra unidades completas. No ofertar lotes que ni la caja más todo el lago podrían pagar. El límite de tabla de 250 es técnico, no una meta. La primera familia está disponible; las demás se revelan al tener la familia anterior y extraer en litros al menos la mitad de su precio inicial. La nota introductoria puede esperar hasta que sea posible la primera compra.
 - **Cantidad.** Hitos en 5/10/20/30/45/60/80/110/145/180 unidades. Cada hito alcanzado multiplica la base de su familia por 1,45. Solo mostrar hitos alcanzables; los últimos no son objetivos obligatorios de todas las familias. Cada unidad de la familia siguiente añade un 1 % a la anterior, hasta doblarla. Se calcula con cantidades, sin realimentación circular.
 - **Reutilización.** Si R es el caudal de una familia tras hitos y sinergia e I su inversión acumulada, Lucas elige el mayor entre R y 0,25 × R + I / 1.150. El segundo término representa piezas conectadas a la toma auxiliar. No suma ambos modos ni devuelve dinero. Los precios son fijos; si se introducen descuentos reales, guardar el coste efectivamente pagado antes de usarlo para este cálculo. El taller debe previsualizar la diferencia total, incluida la sinergia.
 - **Impulso.** Un litro + el equivalente al 4 % de un segundo de producción automática. Tras la primera contratación: probabilidad nominal de crítico del 5 %, ×3. Presión: a 10/25/50 impulsos, ×1,2/1,35/1,5. Al llegar a 100 se sustituye el multiplicador por ×2,5 durante 12 s, sin generar otra racha a la vez. Tras 3 s de inactividad se pierden cuatro puntos por segundo. No es un multiplicador permanente.
@@ -58,7 +60,7 @@ La lectura local sigue siendo necesaria: a los 30 min el activo mediano ha retir
 
 ## Qué hicieron exactamente los jugadores simulados
 
-| Política | Impulsos/s | Ciclo de actividad | Visita al taller | Ahorro que contempla |
+| Política | Impulsos/s | Ciclo de actividad | Decisión de compra | Ahorro que contempla |
 |---|---:|---|---:|---:|
 | Casual | 1 | 8 s sí, 12 s no | 15 s | 12 s |
 | Mantener | 2 | Continuo, repetición accesible | 8 s | 12 s |

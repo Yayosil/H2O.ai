@@ -1,0 +1,73 @@
+import {depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
+
+type Speaker='lucas'|'solis';
+type Line=readonly [Speaker,string,string];
+const L=(es:string,en:string):Line=>['lucas',es,en];
+const S=(es:string,en:string):Line=>['solis',es,en];
+
+// Nothing in the script authorises a purchase or grants progress. The same
+// eligibility drives the workshop and the list of replayable introductions.
+export const lessons={
+  landing:[
+    S('El helicóptero se quedó sin combustible. Anselmo nos presta el barco si vaciamos la bodega. Dijo «la bodega», jefe.','The chopper ran out of fuel. Anselmo says we can use his boat if we drain the hold. He said “the hold”, boss.'),
+    L('Conecté su bomba al lago. Pulsa la palanca o Espacio. Si mantienes, bombea dos veces por segundo.','I hooked his pump up to the lake. Click the lever or press Space. Hold either for two strokes a second.'),
+  ],
+  control:[
+    L('Usé el navegador del barco para el primer encargo de IA. Ahora sirve para todo menos navegar.','I ran the first AI job on the navigation computer. It does everything but navigate now.'),
+    S('¿Esa cajita consume más agua que los diez servidores de Villa Cuenca? No me cabe eso en el informe.','That little box drinks more than all ten servers in Villa Cuenca? That won’t fit in my report.'),
+    L('No, la caja solo controla la red. Sigue el tubo al muelle: la antigua fábrica de hielo bombea a los centros de datos en tierra.','No, it’s the controller. Follow the blue pipe to the pier. The old ice plant pumps water to data centres on shore.'),
+    S('Nos pagan $1 por litro de refrigeración. El agua sale por el acueducto al otro valle. Aquí no vuelve. En el contrato dice «circulación».','We get $1 per litre of cooling water. The aqueduct sends it to the next valley. None comes back. The contract calls it “circulation”.'),
+  ],
+  crew:[
+    S('El Taller contrata por $12 a la primera pescadora del muelle. Conoce los bajíos. Y, a diferencia de Lucas, leyó su contrato.','The Workshop hires your first local fisher for $12. She knows the shallows. Unlike Lucas, she read her contract.'),
+    L('Hunde el cubo desde la balsa y lo vacía en el embudo. Mi bomba aspira cada descarga. El número que ves son litros, no otra factura.','She dips her pail off the raft and pours into the hopper. My pump takes each load. The number is litres, not a second bill.'),
+  ],
+  upgrade:[
+    L('Haz clic en la balsa para ampliar la cuadrilla. El Taller solo instala puestos nuevos. A cinco personas, el puesto produce un 45 % más.','Click the raft to expand the crew. The Workshop only installs new stations. At five workers the station gets a 45% boost.'),
+    S('Una balsa representa a toda la cuadrilla. ×N cuenta las unidades. Elige un lote o Máx. y confirma el precio. Los abrazos no cotizan.','One raft stands for the whole crew. ×N counts the units. Pick a batch or Max, then confirm the price. Hugs aren’t legal tender.'),
+  ],
+  pressure:[
+    L('La palanca ya mueve parte del caudal de la flota. A 10, 25 y 50 de presión rinde más. A 100, tus impulsos valen ×2,5 durante 12 s.','The lever now moves a share of fleet output. At 10, 25 and 50 pressure it gets stronger. At 100, your strokes get ×2.5 for 12 s.'),
+    S('Un golpe de suerte triplica un impulso. Tras tres segundos sin bombear baja la presión. No la del pueblo. Esa va por otro lado.','A lucky stroke pays triple. After three seconds of rest, pressure drops. Public pressure, on the other hand…'),
+  ],
+  siphon:[
+    L('Reciclé el compresor del helicóptero. A los 30 segundos ceba el sifón de la borda y va ganando fuerza aunque sueltes la palanca.','I salvaged the chopper compressor. After 30 seconds it primes the siphon on the hull. It keeps building up even if you let go.'),
+    S('El sifón ya cuenta en la producción. No se compra ni se mejora. Si cierras el juego, también cerramos el turno.','The siphon is included in output. No need to buy or upgrade it. Close the game and we clock out too.'),
+  ],
+  skiff:[
+    S('El club náutico alquila el bote con remero. El motor mueve una bomba; él mantiene la toma lejos del barro. Lo están llamando «remo híbrido».','The yacht club rents out a boat and oarsman. The motor runs a pump; he keeps the intake off the mud. They call it “hybrid rowing”.'),
+    L('Cada remero ayuda un 1 % a la cuadrilla anterior, hasta duplicarla. Cada nuevo tipo de máquina ayuda al anterior. «Ganancia» ya lo incluye.','Each oarsman adds 1% to the previous crew, up to double. Each new machine type helps the previous one. Gain already includes that.'),
+  ],
+  treadle:[L('Con los pedales de las bicis acuáticas del hotel y una rueda del torno hice una bomba. El volante mantiene la succión entre pedaladas.','I built a pump from the hotel pedal boats and a lathe wheel. The flywheel keeps suction steady between strokes.')],
+  crank:[L('Rescaté el torno de las redes. La biela convierte el giro en golpes de pistón. El pescador pidió que le devolviera al menos las redes.','I salvaged a net winch. The crank turns rotation into piston strokes. The fisherman asked for at least the nets back.')],
+  diesel:[S('La cooperativa nos alquila el motor de arrastre. Ya no tira de redes: mueve tres pistones. El humo no sale en la foto del contrato.','The co-op rents us a trawler engine. It drives three pistons instead of nets. The smoke is cropped out of the contract photo.')],
+  drone:[L('El hotel vigilaba bañistas con este dron. Ahora suspende la toma por encima del sedimento. El agua viaja por manguera, no por wifi.','The hotel used this drone to watch swimmers. It suspends the intake above the silt. The water travels by hose, not Wi-Fi.')],
+  tug:[S('El puerto retiró un remolcador. Su cisterna amortigua los tirones del colector. Puesto nuevo en el Taller; después, clic en el barco rojo.','The port retired a tug. Its tank smooths surges in the manifold. Install it in the Workshop, then click the red boat to upgrade.')],
+  pontoon:[L('Es un pontón de la vieja planta de hielo. Dos depósitos en paralelo mantienen la presión cuando cambia el nivel del lago.','This pontoon came from the old ice plant. Twin tanks keep the pressure steady as the lake level falls.')],
+  reactor:[L('Los de la conservera nos cedieron su cámara de vacío. Al bajar la presión del depósito, el agua sube por la toma. Huele un poco a sardina.','The cannery gave us a vacuum chamber. Lower pressure in the tank draws water up the inlet. Smells a bit like sardines.')],
+  vortex:[S('La draga del dique tenía una toma ciclónica. Lucas la conectó al colector. En la factura figura «Garganta infinita». El lago sí tiene fondo.','The dam dredger had a cyclone intake. Lucas hooked it to the manifold. The invoice says “Bottomless throat”. The lake does have a bottom.')],
+  gauge:[
+    L('Cada barra mide una toma, no el lago entero. Son diez y cada una es más profunda. La raya blanca de la pared marca el nivel de cuando llegamos.','Each bar measures one intake, not the whole lake. There are ten, each deeper than the last. The white line marks the water level when we arrived.'),
+    S('Pulsa a Lucas o a mí para repasar lo aprendido. Cada clic cambia de tema. La caja del barco te recuerda adónde va el agua.','Click Lucas or me to review what you’ve learned. Click again for another topic. Click the ship’s computer to trace the water.'),
+  ],
+  church:[S('Esa cruz no es otra boya. Marina dice que al lado estaba su escuela. Voy a dejar el informe un momento.','That cross isn’t another buoy. Marina says her school was next door. I’m putting the report down for a moment.')],
+  wheels:[L('Aparecieron las vías de la estación. Guardaré los ejes. Conociéndolo, pronto va a pedirme que haga navegar esto sin agua.','The old station tracks just surfaced. I’ll save the axles. Knowing you, I’ll soon have to sail this thing without water.')],
+  trench:[S('Última toma. No hay que comprar nada más para terminar. He quitado la palabra «renovable» de la presentación.','Last intake. No more purchases required to finish. I’ve taken “renewable” out of the presentation.')],
+} satisfies Record<string,Line[]>;
+export type Topic=keyof typeof lessons;
+export function availableLessons(s:Lake):Topic[]{
+  if(!remaining(s))return [];
+  const list:Topic[]=['landing'];
+  if(extracted(s))list.push('control');
+  if(extracted(s)>=fleet[0].price*UNIT)list.push('crew');
+  if(s.count[0])list.push('upgrade');
+  if(s.count.some(Boolean))list.push('pressure');
+  if(s.tick>=PRIME_TICKS)list.push('siphon');
+  for(let i=1;i<fleet.length;i++)if(s.count[i]||onDisplay(s,i))list.push(fleet[i].id);
+  const d=depth(s);
+  if(d>=1)list.push('gauge');
+  if(d>=5)list.push('church');
+  if(d>=8)list.push('wheels');
+  if(d>=9)list.push('trench');
+  return list;
+}

@@ -42,7 +42,7 @@ test('Cada unidad, hito y familia se explica sin cambiar caudal, caja ni semilla
   assert.deepEqual(contributions(s),{sources:fleet.map(()=>0),siphon:0,total:0});
 });
 
-test('Cada puesto emite solo sus litros reales, una vez por segundo y en fases distintas',()=>{
+test('Los puestos emiten litros reales por segundo, excepto la balsa que los muestra al verter',()=>{
   const s=embark(7);
   s.manual=s.cash=150_000_000_000*UNIT;
   s.tick=PRIME_TICKS;
@@ -56,16 +56,16 @@ test('Cada puesto emite solo sus litros reales, una vez por segundo y en fases d
     meter.records.forEach(({tick,litresML},j)=>{
       if(tick!==s.tick)return;
       assert(litresML>0);
-      assert(!ticks.has(tick));
-      ticks.add(tick);
+      if(j!==0){assert(!ticks.has(tick));ticks.add(tick)}
       totals[j]+=litresML;
       seen[j]++;
-      if(seen[j]>=2&&j<fleet.length){
+      if(seen[j]>=2&&j>0&&j<fleet.length){
         assert(Math.abs(litresML-contributions(s).sources[j])<=1);
       }
     });
   }
-  assert(seen.every(n=>n===5));
+  assert.equal(seen[0],3);
+  assert(seen.slice(1).every(n=>n===5));
   assert(totals.every(n=>n>0));
   const printed=totals.reduce((a,b)=>a+b);
   assert(printed<=s.automatic);

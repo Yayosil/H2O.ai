@@ -1,5 +1,7 @@
 import {embark,extracted,HZ,Lake,pump,remaining,step,validLake} from './economy';
 
+import {availableLessons} from './lessons';
+
 export const PILOT_KEY='h2o_ai_lake_pilot_v1';
 export type Slot=Pick<Storage,'getItem'|'setItem'>;
 
@@ -9,11 +11,20 @@ export function openPilot(storage:()=>Slot,seed:number) {
   let previous:string|null=null;
   let locked=false;
   let lake=embark(seed);
+  const read=new Set<string>();
   try {
     previous=storage().getItem(PILOT_KEY);
     if(previous!==null){
       const data=JSON.parse(previous);
-      if(data?.version===1&&validLake(data.lake))lake=data.lake;
+      if(data?.version===1&&validLake(data.lake)){
+        lake=data.lake;
+        // Pre-tutorial pilots keep progress. Explain the new water circuit
+        // and controls, without dumping ten old unlocks on the player.
+        const legacy=!Array.isArray(data.read);
+        for(const id of availableLessons(lake)){
+          if(legacy?!['control','upgrade'].includes(id):data.read.includes(id))read.add(id);
+        }
+      }
       else locked=true;
     }
   } catch { locked=true }
@@ -22,13 +33,13 @@ export function openPilot(storage:()=>Slot,seed:number) {
     try {
       const slot=storage();
       if(slot.getItem(PILOT_KEY)!==previous||!validLake(lake)){locked=true;return false}
-      const data=JSON.stringify({version:1,lake});
+      const data=JSON.stringify({version:1,lake,read:[...read]});
       if(data!==previous)slot.setItem(PILOT_KEY,data);
       previous=data;
     } catch { locked=true }
     return !locked;
   }
-  return {lake,save,get locked(){return locked}};
+  return {lake,read,save,get locked(){return locked}};
 }
 
 // Single input owner. A keyboard repeat, second pointer or compatibility

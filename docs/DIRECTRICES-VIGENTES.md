@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes
 
+**20 diciembre · tras 363e7c9.** El creador aprobó para desarrollo la [orilla corregida y el circuito de La Bañera](lago/ARTE.md). Mantener el pueblo arriba y mostrar la cota anterior, regla y pilotes. La caja controla la red, no es el destino de todos los litros. Balsa y tuberías con origen y destino; cero implica cese de trabajo. El Taller solo instala, el escenario amplía. Lucas y Solís presentan la procedencia y la utilidad del equipo por etapas, sin exigir lectura para avanzar.
+
 **20 diciembre · tras 1c5f1f9.** Aprobados los módulos de flota y, en revisión separada, el jefe tropical y los dos empleados locales de N2. Cada compra debe notarse en su puesto y cada aportante mostrar sus propios litros. Conservar el desglose en ES/EN. No confundir cantidad, caudal y ganancia prevista.
 
 **20 diciembre · revisión posterior a 1686de3.** Aprobado el encuadre A del pesquero. Duración máxima de la extracción del nivel 2: **1 h 20 min activos**, desde el primer impulso y sin exigir compras. No contar pausa, pestaña oculta ni tiempo cerrado. [Prueba independiente](lago/README.md). Las ampliaciones visuales y el enlace de campaña no forman parte del visto bueno A.

@@ -1,6 +1,12 @@
 # La última gota de combustible · Guion de trabajo
 
-[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). Los planos y las llamadas siguen en guion. En la prueba se han integrado únicamente avisos de Lucas en [ES/EN](../../src/game/lake/copy.ts): sifón a los 30 s, boya al vaciar la primera toma y remate provisional del freno de mano en cero. No pausan el clic ni sustituyen al cierre de campaña.
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 19 temas y 29 intervenciones. No sustituye al desenlace.
+
+## Guía integrada · lo que aprende el jugador
+
+- **Llegada y primer impulso.** Solís aclara que Anselmo quería vaciar la bodega, no el lago. Lucas enseña la palanca. El ordenador de navegación resuelve el primer encargo y pasa a controlar el caudal. El tubo llega a la antigua fábrica de hielo del muelle, que abastece varios centros de datos en tierra; el agua sale por un acueducto hacia otro valle. Solís justifica el dólar por litro: «En el contrato dice “circulación”». El jugador puede consultar de nuevo la ruta pulsando la caja.
+- **Personal y expansión.** A $12, pescadora del muelle. Con la balsa, contratación por lotes y primer hito. Con el primer puesto, presión y críticos. A los 30 s, compresor del helicóptero que ceba el sifón. Con cada alta disponible, la procedencia y función del equipo: club de remo, pedales de hotel, torno de redes, motor de la cooperativa, dron de vigilancia, remolcador del puerto, pontón de la fábrica, cámara de la conservera y draga del dique.
+- **Descenso.** Al terminar la primera toma Lucas explica la escala. Al entrar en las tomas 6, 9 y 10, la cruz, las vías y la última extracción motivan comentarios. Al llegar a cero prevalece el resumen con el chiste del freno de mano. Las intervenciones de abajo son propuestas, no una segunda cola de llamadas en el piloto.
 
 ## Continuidad que no admite atajos
 
@@ -8,7 +14,7 @@
 - La viñeta de vuelo ya muestra al jefe dentro y a Lucas y Solís en la cuerda. No repetir compra, venta, explosiones ni llamada al 20 %. Respetar el remate de los abrazos. Empezar del otro lado de las nubes.
 - Con venta o sin ella, lo que se agota es el combustible que **hay a bordo**. No afirmar que el jugador acabó sin dinero. El historial de Villa sigue mostrando su saldo; los contratos del barco abren una caja de proyecto independiente.
 - El pesquero está fuera de servicio. El capitán autoriza el trabajo a cambio de que saquen el agua de la bodega. Cuando por fin entiende el malentendido, pasa a discutir el contrato, no a olvidar lo que hizo el jefe.
-- Lucas adapta el ordenador de navegación a un pequeño servidor y conecta un pedido de IA que ya estaba en cola. Así hay algo que refrigerar desde el primer litro. Las piezas del helicóptero y el barco sustituyen al capital inicial. No resucitar los servidores vendidos.
+- Lucas conecta el ordenador de navegación a un pedido de IA. Controla el suministro a tierra: no atribuir toda la demanda a esa caja. Las piezas del helicóptero y el barco sustituyen al capital inicial. No resucitar los servidores vendidos.
 
 ## Entrada · guion técnico corto
 
@@ -23,11 +29,11 @@
 
 Saltar la secuencia o verla entera desemboca en el mismo estado: barco con bomba conectada al lago, sin contrataciones, cero ingresos. Una sola instrucción. El objetivo no es vaciar primero un volumen ficticio de bodega.
 
-## Intervenciones en cubierta
+## Otras intervenciones en cubierta · propuestas
 
 | Disparador único | Acción y diálogo | Función |
 |---|---|---|
-| Primera compra | Lucas acopla una manivela secundaria. «¿Me va a pagar por hora?» — «Por supuesto. Cada hora le digo cuánto lo aprecio». | Ver que la segunda palanca trabaja sola. |
+| Primera compra | Lucas conecta el embudo de la balsa. «¿Me va a pagar por hora?» — «Por supuesto. Cada hora le digo cuánto lo aprecio». | Ver que la cuadrilla trabaja sola. |
 | Primer contrato | «Nos piden una imagen de un lago sin contaminación». — «Rápido, Lucas. Antes de que tengamos que generarla de memoria». | Explicar cómo se cobra el procesamiento. |
 | PR | Solís encuadra una planta. «¿Y las chimeneas?» — «Fuera del encuadre, jefe. Ya somos carbono neutral en vertical». | Presentar al jugador una opción, no comprarla por él. |
 | Paso de las islas | Don Paco aparca su bote junto a la cubierta. Mira la manguera, mira al jefe. «¿Otra vez tú?» / “You again?” Da media vuelta. | Guiño nuevo, no modificar sus ocho frases de Villa. |

@@ -3,7 +3,8 @@ import parts from './art/parts.png';
 import operator from './art/operator.png';
 import locals from './art/locals.png';
 import effects from './art/vfx.png';
-import {Lake,remaining,siphon} from './economy';
+import {Lake,remaining,PRIME_TICKS} from './economy';
+import {plumbing,strainer} from './pipes';
 import {fore,rear,stations,tier} from './fleetMotion';
 
 export const sheets=[machines,parts,operator,locals,effects];
@@ -74,6 +75,8 @@ export function pumpActor(c:Pen,img:HTMLImageElement,phase:number,time:number){
 // Continuous axle, duct, rotor and water motion over fixed illustrated bases.
 // Phase accumulates rather than jumping when a quantity or tier changes.
 export class FleetPainter {
+  private bucket=0;
+  private dry=false;
   private phase=stations.map(()=>0);
   private prior:number[]=[];
   private age=stations.map(()=>10);
@@ -102,17 +105,47 @@ export class FleetPainter {
     sprite(c,this.locals,[f%4*314,Math.floor(f/4)*314,312,312],0,0,size);
     c.restore();
   }
-  private hose(x:number,y:number,u:number,v:number,sag:number){
+  private raft(p:number,dry:boolean){
     const c=this.c;
-    c.save();c.lineCap='round';
-    c.beginPath();c.moveTo(x,y);
-    c.bezierCurveTo(x+(u-x)*.4,y+sag,x+(u-x)*.66,v+sag,u,v);
-    for(const [w,color] of [[15,'#34212a'],[11,'#b24a17'],[5,'#ffac3d']] as const){
-      c.lineWidth=w;c.strokeStyle=color;c.stroke();
+    // The knees stay on the boards; the pail hangs beyond the front lip.
+    shadow(c,-7,48,82,13,dry?'#4a2c2199':'#073145aa');
+    sprite(c,this.bodies,bodies[11],-9,35,149,43);
+    const frame=dry?0:p<.1?0:p<.28?1:p<.39?2:p<.48?3:p<.57?4:p<.71?5:p<.81?6:p<.92?7:0;
+    const scoop=frame===1||frame===0&&!dry;
+    const dip=dry?0:p<.28?Math.min(1,p/.16):Math.max(0,1-(p-.28)/.07);
+    // The empty bucket actually crosses the waterline before the full
+    // cel rises. A matching surface and splash occlude the submerged rim.
+    const pool=-19;
+    if(!dry)shadow(c,pool,51,27,6,'#087f91');
+    c.save();
+    if(frame===5||frame===6){
+      c.beginPath();c.rect(-110,-122,222,164);c.clip();
     }
-    c.setLineDash([2,6]);c.lineWidth=8;c.strokeStyle='#672e22aa';c.stroke();
-    c.setLineDash([5,34]);c.lineDashOffset=-this.phase[0]*48;
-    c.lineWidth=2.2;c.strokeStyle='#ffda7b';c.stroke();
+    if(dip>0){
+      // Lower the reaching side without sliding the knee off the raft.
+      const sx=frame*314,scale=133/312;
+      for(let u=0;u<312;u+=6){
+        const bend=Math.max(0,Math.min(1,(u-90)/69));
+        c.drawImage(this.locals,sx+u,0,6,312,-93.5+u*scale,-12-66.5+dip*(2+18*bend),6*scale+.3,133);
+      }
+    }else this.local(frame,-27,-12,133);
+    c.restore();
+    if(!dry&&scoop){
+      const level=dip*10;
+      shadow(c,pool,53,23,5,'#0e929f');
+      if(dip>.8)shadow(c,pool,29+dip*20,13,4,'#45c8dc');
+      if(dip>.55)this.flash(0,p*3.4,pool,53,45+level,22);
+    }
+    if(!dry&&frame===2)this.flash(0,(p-.28)*8,pool,47,45,27);
+    // Copper hopper on the right of the raft. Its near rim overlaps the
+    // last pixels of the stream; the tube exits from beneath it.
+    c.save();c.translate(31,42);
+    c.fillStyle='#331815';c.beginPath();c.moveTo(-22,0);c.lineTo(22,0);c.lineTo(9,20);c.lineTo(9,30);c.lineTo(-9,30);c.lineTo(-9,20);c.closePath();c.fill();
+    c.fillStyle='#c66719';c.beginPath();c.moveTo(-18,0);c.lineTo(18,0);c.lineTo(6,19);c.lineTo(-6,19);c.closePath();c.fill();
+    c.fillStyle='#ffbc4a';c.fillRect(-6,19,12,8);
+    shadow(c,0,0,23,9,'#361707');shadow(c,0,-1,21,7,'#fbb347');
+    shadow(c,0,-1,17,5,!dry&&p>=.6&&p<.83?'#38e2f1':'#743911');
+    if(frame===5||frame===6)this.flash(0,p*3,0,-3,44,21);
     c.restore();
   }
   private bubbles(x:number,y:number,w:number,h:number,t:number){
@@ -139,16 +172,9 @@ export class FleetPainter {
   private hardware(i:number,n:number,t:number){
     const c=this.c;
     switch(i){
-      case 0:{
-        // Mirror into the barrel: restore the front lip after the pour.
-        const frame=[0,1,2,3,4,5,5,6,7,0][Math.floor(t%1*10)];
-        shadow(c,2,46,56,9);
-        this.local(frame,-21,-6,129,true);
-        if(frame===5||frame===6)this.flash(0,t*3,-80,34,41);
-        break;
-      }
+      case 0:this.raft(this.bucket,this.dry);break;
       case 1:{
-        const phase=t%1;
+        const phase=this.dry?0:t%1;
         const frame=[8,9,10,11,12,13,14,15][Math.floor(phase*8)];
         if(frame===8||frame===15){
           // The recovery cels show a shortened shaft; continue it behind the seat.
@@ -214,21 +240,24 @@ export class FleetPainter {
         break;
       }
     }
+  }
+  private fittings(i:number,n:number,t:number){
     const rank=tier(n);
     if(rank){
       const {w,h}=stations[i];
-      const x=w*.41,y=h*.29;
+      const x=i===0?-70:w*.41,y=i===0?17:h*.29;
       // Each milestone installs another visible part, including late tiers.
       const fitting=[8,7,9,10,12,3,15,11,14,13][rank-1];
       this.part(fitting,x,y,rank>=8?42:34,fitting===3?t:0);
       if(rank>=3&&i!==0)this.part(rank===4?8:10,-x,y,31);
       if(rank>=6&&i!==0&&i!==5)this.part(11,-x,y-36,25);
     }
-    if(this.age[i]<.8)this.flash(3,this.age[i]/.8,0,-stations[i].h*.27,104);
+    if(!this.dry&&this.age[i]<.8)this.flash(3,this.age[i]/.8,0,-stations[i].h*.27,104);
   }
-  draw(lake:Lake,dt:number,time:number){
+  draw(lake:Lake,dt:number,time:number,bucket:number,age:number,focus:number,d:number){
+    this.bucket=bucket;this.dry=!remaining(lake);
     const c=this.c;
-    const counts=[...lake.count,siphon(lake)>0?1:0];
+    const counts=[...lake.count,lake.tick>=PRIME_TICKS?1:0];
     for(let i=0;i<counts.length;i++){
       const n=counts[i];
       if(this.prior.length&&n>this.prior[i])this.age[i]=0;
@@ -237,47 +266,52 @@ export class FleetPainter {
     }
     this.prior=counts;
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
-    for(const row of [rear,fore]){
-      row.forEach((i,j)=>{
-        if(!counts[i])return;
-        const s=stations[i],prev=stations[row[j-1]];
-        if(prev&&counts[row[j-1]]){
-          const y=row===rear?215:778;
-          this.hose(prev.x+prev.w*.36,y,s.x-s.w*.4,y,row===rear?-34:32);
-        }
-        if(row===rear){
-          this.hose(s.x-35,235,s.x-35,301,0);
-          this.part(8,s.x-35,294,22);
-        }
-      });
-    }
+    plumbing(c,lake,time,bucket,age,focus,d);
     for(const i of [2,3,4,7,5,0,10,1,6,8,9]){
       const n=counts[i];if(!n)continue;
       const {x,y,w,h}=stations[i],t=this.phase[i];
       const floating=i===1||i===6;
       c.save();c.translate(x,y);
       const age=this.age[i];
-      if(age<.47)c.translate(0,Math.cos(age*16)*Math.exp(-age*7)*-17);
+      if(!this.dry&&age<.47)c.translate(0,Math.cos(age*16)*Math.exp(-age*7)*-17);
       if(rear.includes(i)){
         shadow(c,0,258-y,120,17,'#082d36b3');
         sprite(c,this.bodies,bodies[11],0,240-y,239,78);
       }
       if(fore.includes(i)){
         shadow(c,0,h*.47,w*.58,20,'#00313fa8');
-        for(const side of [-1,1])this.flash(0,t+.5+side*.2,side*w*.42,h*.48,76,26);
-        c.translate(0,3*Math.sin(time*2.7+i));
-        if(floating)c.rotate(.027*Math.sin(time*2.2+i));
-        else sprite(c,this.bodies,bodies[11],0,60,204,64);
+        if(!this.dry)for(const side of [-1,1])this.flash(0,t+.5+side*.2,side*w*.42,h*.48,76,26);
+        if(!this.dry)c.translate(0,3*Math.sin(time*2.7+i));
+        if(floating&&!this.dry)c.rotate(.027*Math.sin(time*2.2+i));
+        if(!floating)sprite(c,this.bodies,bodies[11],0,60,204,64);
       }
-      if(i===5)c.translate(33*Math.sin(time*1.3),6*Math.sin(time*3.3));
-      if(i===4)c.translate(1.2*Math.sin(t*57),1.5*Math.sin(t*48));
+      if(i===5){
+        if(this.dry)c.translate(0,counts[3]?30:160);
+        else c.translate(33*Math.sin(time*1.3),6*Math.sin(time*3.3));
+      }
+      if(i===4&&!this.dry)c.translate(1.2*Math.sin(t*57),1.5*Math.sin(t*48));
       if(i===10){
-        this.hose(-35,42,-35,77,-2);
-        this.hose(35,42,35,67,0);
-        this.flash(0,t,-35,76,46,24);
+        c.fillStyle='#603112';c.fillRect(-42,39,14,42);
+        c.fillStyle=this.dry?'#514432':'#45cdda';c.fillRect(-39,39,7,42);
+        strainer(c,-35,81,time,!this.dry);
       }
       if(i!==0)sprite(c,this.bodies,bodies[i],0,0,w,h);
-      this.hardware(i,n,t);
+      if(!this.dry||i===0||i===1)this.hardware(i,n,t);
+      else if(i===8||i===9){
+        // A stationary shutter replaces the painted whirlpool at zero.
+        const y=i===8?15:-10,h=i===8?44:34;
+        shadow(c,0,y,47,h,'#252328');
+        this.part(3,0,y,88,0,h*2);
+      }
+      this.fittings(i,n,t);
+      if(i===1||i===6||i===8||i===9){
+        const x=i===1?55:i===6?58:-55;
+        const y=i===1?95:86;
+        c.fillStyle='#552d1b';c.fillRect(x-7,y-38,14,36);
+        c.fillStyle='#d68c46';c.fillRect(x-5,y-38,10,36);
+        c.fillStyle=this.dry?'#544938':'#39cada';c.fillRect(x-2,y-34,5,29);
+        strainer(c,x,y,t,!this.dry);
+      }
       c.restore();
     }
     c.restore();

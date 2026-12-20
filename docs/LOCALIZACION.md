@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**20 diciembre · circuito y tutorial del lago.** [19 temas, 29 líneas bilingües](../src/game/lake/lessons.ts) asociados a locutor e ID, nunca al texto traducido. Los temas conocidos se pueden volver a consultar. El [catálogo de interfaz](../src/game/lake/copy.ts) separa contratar/instalar de mejorar; indica litros que faltan para revelar el siguiente equipo sin mencionar su nombre. Conservar el doble sentido de «circulación» y el encargo de achicar la bodega, no el lago.
+
 **20 diciembre · flota.** En el lago, crew y skiff designan ahora a la pescadora de achique y al remero del lago. Son los mismos IDs. supplies, each, nextUnit y link separan aporte actual, media, mejora marginal y sinergia. Recibos en L; caudales y ganancias en L/s.
 
 **20 diciembre · primera cubierta jugable.** [Catálogo ES/EN del piloto](../src/game/lake/copy.ts) con claves por acción, familias por ID y nombres de toma por orden. La página usa el idioma de las preferencias al entrar. Miles y decimales regionales, k y M, «mil M» en español y «B» en inglés; consultar los totales exactos al pausar. La Bañera es un nombre propio en el casco. Las claves propuestas más abajo no son una segunda implementación.

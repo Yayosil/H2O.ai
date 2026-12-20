@@ -2,25 +2,29 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [78 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
-## Producción del piloto · 20/12/2026 · tras 1c5f1f9
+## Producción del piloto · 20/12/2026 · tras 363e7c9
 
 El creador aprobó primero la composición A, luego la flota y los números en cada puesto, y por separado el nuevo vestuario del jefe y los dos trabajadores del lago. Son aprobaciones para este escenario: no modificar la ropa ni los atlas de Villa. El [barco de 1672 × 941](../../src/game/lake/cubierta.png) conserva la bomba y el punto de interacción. Lucas y Solís usan poses de producción. Las capas del [renderizador de flota](../../src/game/lake/fleetArt.ts) incorporan 68 elementos en cinco hojas:
 
 | Hoja | Uso en desarrollo |
 |---|---|
 | [Operador](../../src/game/lake/art/operator.png) | 8 poses de impulso y retorno. Se mantienen gafas, pelo, corbata y mochila; camisa tropical y pantalón corto para el lago. Anclaje de pies y puño por pose. |
-| [Personal local](../../src/game/lake/art/locals.png) | 8 poses de la pescadora con sombrero, flor y cubeta que vierte en el barril; 8 del remero de pañuelo rojo en su bote. Borde del barril delante del agua y salpicadura según la remada. |
+| [Personal local](../../src/game/lake/art/locals.png) | 8 poses de la pescadora con sombrero, flor y cubeta que vierte en el embudo; 8 del remero de pañuelo rojo en su bote. Borde del embudo delante del agua y salpicadura según la remada. |
 | [Módulos](../../src/game/lake/art/machines.png) | 12 piezas para puestos, sifón y soporte. Una instalación por familia contratada, no una entidad por unidad. |
 | [Mecanismos](../../src/game/lake/art/parts.png) | 16 piezas articuladas y accesorios. Volante, biela, pistones, hélices, luces, válvulas y anillo del reactor. El accesorio cambia en cada hito. |
 | [Efectos](../../src/game/lake/art/vfx.png) | 4 secuencias de 4 celdas: salpicaduras, remolino, escape y destellos. |
 
 La cubierta empieza despejada. Cada compra cambia el contador, provoca un destello y modifica la cadencia. Cada hito añade o cambia una pieza y el indicador de grado. No mover la palanca, las zonas de consulta ni el HUD con el vaivén de las máquinas. Los litros se leen en el origen y se alternan en el tiempo.
 
-B y los módulos de C están integrados en el piloto. Quedan por presentar los cambios de casco, las orillas más allá de la boya y los paquetes narrativos. El visto bueno de la flota no incluye los diseños futuros de C–F. Ver [revisión técnica](../CONTINUIDAD.md); pendiente evaluación del creador en PC.
+**Corrección de lectura aprobada.** El creador rechazó la primera orilla plana. En el encuadre corregido, [lecho](../../src/game/lake/art/basin.png) y [agua](../../src/game/lake/art/water.png) son placas independientes de 1672 × 941, no nuevas celdas de personaje. Al retirarse el agua, la pared muestra la marca clara inicial, la regla, la escalera y el desnivel del muelle sobre pilotes. Aparecen la cruz, el campanario, los raíles y el suelo agrietado. El pueblo no baja junto con el pesquero.
+
+**Acción y destino.** Aprobados e integrados la balsa, el circuito, los refuerzos y la ficha del puesto. La cubeta cruza la superficie antes de mostrar agua, la rodilla se apoya en la madera, el chorro acaba tras el borde del embudo. Las familias instaladas conectan con los colectores. Los reflejos se desplazan hacia la caja y suben al muelle. La cámara termina allí: los centros de datos y el acueducto están fuera de plano. La palanca no depende del vaivén instantáneo; su blanco acompaña el descenso largo del casco.
+
+Quedan por presentar las transformaciones completas del casco, vecinos y secuencias narrativas que no figuran en la muestra. Ver [revisión técnica](../CONTINUIDAD.md); pendiente aceptación jugable en PC.
 
 ## El primer encuadre
 
-Pesquero de madera de popa a proa en horizontal, con la proa a la derecha. Cámara cenital de RPG 2D como Villa; no horizonte ni diagonales isométricas. El protagonista acciona una bomba de cobre situada a la izquierda del centro. El tubo sale por la borda y se ve la boca sumergida. Un tramo de cristal comunica visualmente la bomba con el servidor de navegación. Lucas trabaja junto al aparato y Solís hace inventario a distancia. La cuerda cae sobre la red y el helicóptero averiado explica la llegada. Espacio tranquilo alrededor del objetivo. Una boya al fondo anticipa la bajada. La mirada debe pasar de nota a palanca y de palanca a agua sin buscar un botón lateral.
+Pesquero de madera de popa a proa en horizontal, con la proa a la derecha. Cámara cenital de RPG 2D como Villa; no horizonte ni diagonales isométricas. El protagonista acciona una bomba de cobre situada a la izquierda del centro. El tubo sale por la borda y se ve la boca sumergida. Un tramo de cristal comunica visualmente la bomba con el control de navegación. Lucas trabaja junto al aparato y Solís hace inventario a distancia. La cuerda cae sobre la red y el helicóptero averiado explica la llegada. Espacio tranquilo alrededor del objetivo. Una boya al fondo anticipa la bajada. La mirada debe pasar de nota a palanca y de palanca a agua sin buscar un botón lateral.
 
 Cubierta por defecto a 640 × 360 unidades de referencia, comprobación final 1920 × 1080 y 1280 × 720. Reservar el borde superior izquierdo para la libreta y el derecho para el futuro taller. No dibujar columnas vacías. En la primera expansión, abrir taller a la derecha sin desplazar la palanca bajo el cursor; si no cabe, recoger paneles secundarios. El blanco lógico engloba la base inmóvil, no depende del fotograma del pistón ni del vaivén del casco.
 

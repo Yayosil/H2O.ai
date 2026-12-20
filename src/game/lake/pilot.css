@@ -31,10 +31,9 @@
 .lake .pixel-btn:disabled{cursor:default;opacity:1;color:#d5ccb4;background:#29373a;border-color:#526164}
 .lake .pixel-btn:disabled strong{color:#c7bfae}
 .lake .pixel-btn svg{width:1.56cqw;height:1.56cqw}
-.lake-pause,.lake-open,.lake-hire,.lake-shop,.lake-news,.lake footer,.lake-receipt,.lake [role="alert"]{position:absolute}
+.lake-pause,.lake-open,.lake-shop,.lake-news,.lake footer,.lake-receipt,.lake [role="alert"]{position:absolute}
 .lake-pause{top:2.6%;right:1.4%}
 .lake-open,.lake-shop{top:2.6%;right:5.6%}
-.lake-hire{left:66%;top:59%;text-align:left}
 .lake em{font-style:normal;color:#8bfaff;display:block}
 .lake footer{left:50%;bottom:1.6%;transform:translateX(-50%);display:flex;gap:.6cqw;white-space:nowrap}
 .lake .lake-shop{width:27cqw;max-height:77%;padding:.75cqw;display:flex;flex-direction:column;background:#132625f7;
@@ -55,6 +54,7 @@
   pointer-events:none;animation:lake-credit .76s ease-out both}
 @keyframes lake-credit{0%{transform:translateY(0)}62%{opacity:1}100%{transform:translateY(-4.1cqw);opacity:0}}
 .lake-modal{display:grid;place-items:center;background:#07192088}
+.lake-modal[data-dry=true]{background:#07192034}
 .lake-modal section{font-size:1.38cqw;padding:2.2cqw;max-width:44cqw;text-align:center;background:#11282af7;border:3px solid #a58551}
 .lake-modal button{display:inline-flex;align-items:center;gap:.5cqw;margin:.7cqw .3cqw 0}
 .lake-modal h1{font-size:2cqw;color:#ffda86}
@@ -75,13 +75,13 @@
 .lake footer strong{color:#ffcd75}
 .lake footer em{display:inline}
 .lake footer [data-rush=true]{color:#ffcd75}
-.lake-shop,.lake-hire,.lake-open,.lake-pause{z-index:5}
+.lake-shop,.lake-open,.lake-pause{z-index:5}
 .lake .lake-shop{width:29cqw;max-height:84%}
 .lake .lake-deal em{grid-column:2/-1}
 .lake .lake-deal span:nth-of-type(2){text-align:left;font-size:.95cqw}
 .station-thumb{animation:station-snap .38s ease-out;width:2.7cqw;grid-row:1/4;place-self:center;background-repeat:no-repeat}
 .station{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
-.station-target{position:absolute;inset:0;pointer-events:auto;cursor:help!important}
+.station-target{position:absolute;inset:0;pointer-events:auto;cursor:pointer!important}
 .station-target:focus-visible{outline:2px dashed #ffcd75!important;border-radius:.3cqw}
 .station-qty,.station-litres,.station-info{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
 .station-qty{top:88%;font-size:1.07cqw;padding:.06cqw .45cqw;animation:mount-part .37s ease-out}
@@ -93,8 +93,7 @@
 }
 .station[data-machine=drone] .station-litres{bottom:38%;left:177%}
 .station[data-machine=drone] .station-qty{top:22%;left:-15%}
-.station[data-machine=crew] .station-qty{top:104%;left:81%}
-.station[data-machine=crew] .station-target{left:41%;width:62%}
+.station[data-machine=crew] .station-qty{top:93%}
 .station[data-machine=crew] .station-litres{bottom:86%}
 .station[data-machine=skiff] .station-qty,.station[data-machine=tug] .station-qty,
 .station[data-machine=vortex] .station-qty,.station[data-machine=reactor] .station-qty{top:94%}
@@ -116,3 +115,28 @@
 }
 @keyframes mount-part{from{transform:translate(-50%,0) scale(1.3);background:#d47f15}}
 @keyframes station-snap{from{transform:scale(.78);filter:brightness(1.55)}60%{transform:scale(1.12)}}
+.lake-vessel{position:absolute;pointer-events:none}
+.lake-vessel button{pointer-events:auto}
+.lake-orders p{color:#ffefcf;font-size:1.25cqw;margin:.6cqw}
+.lake-orders{margin-top:.55cqw}
+.station-target[aria-expanded=true]{outline:.16cqw solid #ffca63;border-radius:.58cqw}
+.lake .lake-shop[data-panel=station]{width:25cqw;top:12%;right:1.6%}
+.lake .lake-shop[data-panel=station] .lake-deal strong{background:#ffc160;color:#3a1f0d;padding:.13cqw .4cqw}
+.lake-shop .lake-deal:disabled strong{filter:grayscale(.88)}
+.lake .lake-deal .station-thumb{width:2.78cqw}
+.lake-vessel .station[data-machine=crew] .station-litres{bottom:89%}
+.lake .lake-coach{position:absolute;z-index:3;left:1.3%;width:29.5%;top:36%;border:.17cqw solid #e9bb65;
+  box-shadow:.2cqw .25cqw #1a150bcc,inset 0 0 0 .18cqw #132428;background:#102b2ff5;
+  border-radius:.86cqw;color:#fff3da;text-align:left}
+.lake-coach .lake-talk{display:flex;align-items:center;gap:.64cqw;text-align:left;width:100%;min-height:9cqw;
+  font:600 1.19cqw/1.26 'Chakra Petch',sans-serif;padding: .68cqw .7cqw .72cqw .17cqw}
+.lake-talk b{display:block;color:#ffd987;font-size:1.34cqw;margin-bottom:.23cqw}
+.lake-talk img{width:6.4cqw;align-self:flex-end;margin-bottom:-.7cqw}
+.lake-talk i{font-style:normal;color:#6ce4ec}
+.lake-coach .coach-close{position:absolute;right:.24cqw;top:.2cqw;font-size:1.5cqw;padding:.13cqw .58cqw}
+.lake-contact{position:absolute;top:34%;width:7%;height:21%;border-radius:40%}
+.lake-contact.lucas{left:66.2%;width:6%;top:37%;height:17%}
+.lake-contact.solis{left:74.7%;top:31%}
+.lake-contact.rack{left:61%;width:5.3%;top:40%;height:17%;border-radius:5%}
+.lake-contact:hover{outline:2px solid #ffd571cc;background:#ffe87a17}
+.lake-news{left:2%;top:57%;max-width:26%}

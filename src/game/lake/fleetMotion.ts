@@ -1,10 +1,11 @@
 import {contributions,fleet,HZ,Lake,milestones,remaining} from './economy';
+import {BucketCycle} from './hydraulics';
 
 // Logical boxes, independent of moving blades, waves and tooltips.
 // x/y are centers on the same 1672 x 941 plane as the hull.
 export const stations=[
-  {x:873, y:381,w:143,h:128}, // barrel
-  {x:349, y:743,w:230,h:182}, // skiff
+  {x:528, y:764,w:167,h:145}, // raft
+  {x:314, y:743,w:230,h:182}, // skiff
   {x:466, y:175,w:165,h:142}, // treadle
   {x:700, y:185,w:182,h:121}, // crank
   {x:935, y:174,w:165,h:144}, // diesel
@@ -50,6 +51,7 @@ export class PumpMotion {
 // rate. Preserve each outlet's sub-mL credit and the global carry. No writes
 // to the simulation, no synthetic receipts during a pause or on reload.
 export class FleetMeter {
+  readonly bucket=new BucketCycle();
   private fractions=stations.map(()=>0);
   private amounts=stations.map(()=>0);
   readonly records=stations.map(()=>({litresML:0,tick:-HZ}));
@@ -60,6 +62,7 @@ export class FleetMeter {
   sample(s:Lake,delivered:number){
     if(!remaining(s))return; // final payment is shown only in the summary
     const read=contributions(s);
+    const pour=this.bucket.advance(s);
     let left=delivered;
     for(let i=0;i<stations.length;i++){
       const rate=read.sources[i]??read.siphon;
@@ -77,7 +80,7 @@ export class FleetMeter {
       left--;
     }
     for(let i=0;i<stations.length;i++){
-      if((s.tick+i*7)%HZ!==0||!this.amounts[i])continue;
+      if((i===0?!pour:(s.tick+i*7)%HZ!==0)||!this.amounts[i])continue;
       this.records[i]={tick:s.tick,litresML:this.amounts[i]};
       this.amounts[i]=0;
     }

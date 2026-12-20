@@ -1,6 +1,6 @@
 // Run from the repository root: node --import tsx scripts/audit-lake.ts
 // Markdown on stdout. No changes to saves, game code, assets or demo.
-import {embark,production,quote,buy,pump,step,remaining,extracted,fleet,marks,
+import {embark,production,sale,confirmSale,pump,step,remaining,extracted,fleet,marks,
   HZ,UNIT,LAKE,MAX_TICKS,type Lake} from '../src/game/lake/economy';
 
 const profiles=[
@@ -20,7 +20,7 @@ function choose(s:Lake,save:number){
   let best=-1,score=0;
   const budget=s.cash+production(s)*save;
   for(let i=0;i<fleet.length;i++){
-    const q=quote(s,i,1);
+    const q=sale(s,s.count[i]?'station':'workshop',i,1);
     if(!q||q.price>budget)continue;
     const value=q.gain/q.price;
     if(value>score){best=i;score=value}
@@ -43,7 +43,9 @@ function simulate(p:Strategy,seed:number){
     if((!first&&s.cash>=fleet[0].price*UNIT)||tick%(p.shop*HZ)===0){
       for(let n=0;n<25;n++){
         const i=choose(s,p.save);
-        if(i<0||!buy(s,i,1))break;
+        if(i<0)break;
+        const offer=sale(s,s.count[i]?'station':'workshop',i,1);
+        if(!offer||!confirmSale(s,offer))break;
         purchases++;
         if(!first)first=sec;
         if(!lastFamily&&i===fleet.length-1)lastFamily=sec;
