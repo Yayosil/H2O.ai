@@ -1,9 +1,11 @@
+import {FleetPainter,pumpActor,sheets} from './fleetArt';
+import {PumpMotion} from './fleetMotion';
 import plate from './cubierta.png';
 import {depth,extracted,HZ,Lake,production,remaining} from './economy';
 
 export const W=1672,H=941;
-const sources=[plate,...['hero-pet','npc-lucas-poses','npc-inspectora-poses','river-mud','rock-dry']
-  .map(id=>'/art/reboot/'+id+'.png')];
+const sources=[plate,...['npc-lucas-poses','npc-inspectora-poses','river-mud','rock-dry']
+  .map(id=>'/art/reboot/'+id+'.png'),...sheets];
 
 export function loadDeck(){
   return Promise.all(sources.map(async url=>{
@@ -61,53 +63,12 @@ function crew(c:Pen,img:HTMLImageElement,x:number,y:number,pose:number,scale:num
   c.restore();
 }
 
-// Production side pose, frame (2,2). Transform the sleeve from its seam;
-// hand and grip use the same transform, both feet stay on deck.
-function operator(c:Pen,img:HTMLImageElement,k:number,t:number){
-  const breath=Math.sin(t*2.7)*.8;
-  const pivotX=722,pivotY=323;
-  const angle=-.40+.81*k;
-  const lean=.24*k;
-  const scale=1.89;
-  oval(c,583,489,40,10,'#50240695');
-  c.save();
-  c.translate(581,489);
-  c.transform(scale,0,-lean*scale,scale-.10*k+breath/85,0,0);
-  c.translate(-90,-117);
-  const joint=c.getTransform().translate(102,74).rotate(angle*180/Math.PI).translate(-102,-74);
-  const wrist=joint.transformPoint({x:120,y:74});
-  c.restore();
-
-  // Bent brass handle. Draw the grip underneath the hand, not over it.
-  c.save();
-  const end=c.getTransform().inverse().transformPoint(wrist);
-  c.lineCap='round';
-  c.beginPath();c.moveTo(pivotX,pivotY);
-  c.bezierCurveTo(687,299,704+12*k,381+24*k,end.x,end.y);
-  for(const [width,color] of [[18,'#341910'],[14,'#9a4517'],[9,'#d57529'],[3,'#ffd67a']] as const){
-    c.strokeStyle=color;c.lineWidth=width;c.stroke();c.translate(-.5,-1);
-  }
-  c.restore();
-  oval(c,pivotX,pivotY,10,10,'#522107');oval(c,pivotX,pivotY,7,7,'#df8a38');
-  oval(c,pivotX-2,pivotY-2,3,3,'#fff5b0');
-  c.save();
-  c.translate(581,489);
-  c.transform(scale,0,-lean*scale,scale-.10*k+breath/85,0,0);
-  c.translate(-90,-117);
-  c.drawImage(img,360,300,180,67,0,0,180,67);
-  c.drawImage(img,360,367,104,16,0,67,104,16);
-  c.drawImage(img,360,383,180,67,0,83,180,67);
-  c.setTransform(joint);
-  c.drawImage(img,462,367,27,16,102,67,27,16);
-  c.restore();
-}
-
 function intakeFlow(c:Pen,t:number,age:number,rate:number){
   if(age>.64&&!rate)return;
   const pulse=Math.max(0,1-age/.64);
-  const speed=1+Math.min(2,Math.log10(1+rate/1000)/4);
+
   for(let i=0;i<6;i++){
-    const f=(t*speed+i*.17)%1;
+    const f=(t+i*.17)%1;
     const x=870+85*f,y=458+Math.sin(i*8+t*5)*5;
     oval(c,x,y,3.6,3.6,'#49e7f4be');oval(c,x-1,y-1,1.8,1.8,'#edffff');
   }
@@ -122,8 +83,10 @@ function intakeFlow(c:Pen,t:number,age:number,rate:number){
 
 export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[]){
   const c=canvas.getContext('2d',{alpha:false})!;
-  const [bg,hero,lucas,solis,mud,rock]=assets;
-  let time=0,stroke=-1,level=-1,emerge=0,kick=0,grip=0;
+  const [bg,lucas,solis,mud,rock,...art]=assets;
+  const painter=new FleetPainter(c,art);
+  let motion:PumpMotion|undefined;
+  let time=0,flowPhase=0,level=-1,emerge=0;
   c.imageSmoothingQuality='low';
   return (lake:Lake,dt:number)=>{
     const dry=!remaining(lake);
@@ -133,13 +96,8 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[])
     if(d)emerge=Math.min(1,emerge+dt*.72);
     if(!dry)time+=dt;
     const age=lake.lastClick<0?100:(lake.tick-lake.lastClick)/HZ;
-    if(lake.lastClick!==stroke){
-      stroke=lake.lastClick;kick=1;
-    }
-    // Low-pass impulse: frequent presses sustain pressure rather than
-    // snapping the arm back to rest every time an input arrives.
-    grip+=(kick-grip)*(1-Math.exp(-dt*24));
-    kick=Math.max(0,kick-dt*3.7);
+    motion??=new PumpMotion(lake.lastClick);
+    const phase=motion.update(lake.lastClick,dt);
     c.drawImage(bg,0,0,W,H);
     for(let y=665;y<=756;y+=4){
       const shift=2.4*Math.sin(y*.31+time*2.6);
@@ -157,10 +115,28 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[])
     c.lineTo(555,660);c.lineTo(46,660);c.closePath();c.clip();
     c.drawImage(bg,0,0,W,H);c.restore();
     c.imageSmoothingEnabled=false;
-    operator(c,hero,Math.min(1,grip*1.5),time);
-    crew(c,lucas,1159,508,emerge>0&&emerge<1?2:time%8>5?1:0,-2.32,time);
-    crew(c,solis,1304,478,time%10>8?0:1,2.35,time+2);
-    if(!dry&&extracted(lake))intakeFlow(c,time,age,production(lake));
+    painter.draw(lake,dt,time);
+    c.imageSmoothingEnabled=true;
+    pumpActor(c,art[2],phase,time);
+    c.imageSmoothingEnabled=false;
+    crew(c,lucas,1159,508,painter.installing||(emerge>0&&emerge<1)?2:time%8>5?1:0,-2.32,time);
+    crew(c,solis,1304,478,painter.briefing?2:time%10>8?0:1,2.35,time+2);
+    if(lake.count[0]){
+      // Keep the bucket and its stream behind the near edge of the barrel.
+      c.drawImage(bg,761,427,59,40,761,427,59,40);
+    }
+    if(!dry&&extracted(lake)){
+      const rate=production(lake);
+      flowPhase+=dt*(1+Math.min(2,Math.log10(1+rate/1000)/4));
+      intakeFlow(c,flowPhase,age,rate);
+      if(lake.tick<lake.frenzyEnd){
+        c.save();c.globalCompositeOperation='lighter';
+        const p=flowPhase*4%1;
+        c.globalAlpha=.62;
+        c.drawImage(art[4],Math.floor(p*4)*313,939,313,313,681,282,82,82);
+        c.restore();
+      }
+    }
     if(!extracted(lake)){
       c.translate(701,272+5*Math.sin(5*time));c.lineJoin='round';
       c.beginPath();c.moveTo(-19,-8);c.lineTo(0,10);c.lineTo(19,-8);

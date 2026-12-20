@@ -1,6 +1,6 @@
 # H2O.AI — Contrato de coherencia visual
 
-**20 diciembre · composición A aprobada por el creador.** [La Bañera](lago/ARTE.md) en el piloto de desarrollo: cubierta, bomba, trío y primera nota. Comprobación técnica separada del visto bueno de la muestra. Reutilizar poses y materiales de Villa sin reemplazar originales; el resto de paquetes sigue pendiente.
+**20 diciembre · composición A, módulos y tripulación aprobados por el creador.** [La Bañera](lago/ARTE.md) en el piloto de desarrollo: cubierta, bomba, trío y primera nota. Comprobación técnica separada del visto bueno de la muestra. La versión tropical del jefe, la pescadora y el remero viven solo en el lago. No reemplazar originales. Las ampliaciones del casco y el paisaje siguen pendientes.
 
 **20 diciembre de 2026 · Lago Abundancia (base d8bc840).** La biblia no cambia. Para el pesquero ver [plan artístico de Lago Abundancia](lago/ARTE.md). Usar referencias de producción, no el diseño de otro juego. Aprobación de cada conjunto nuevo, revisión técnica y prueba jugable se anotan por separado. La última muestra de Villa no aprueba automáticamente el segundo escenario.
 

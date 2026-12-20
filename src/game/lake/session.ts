@@ -37,7 +37,8 @@ export class PilotClock {
   private carry=0;
   private held:string|null=null;
   private next=0;
-  constructor(readonly lake:Lake,private receipt:(amount:number)=>void){}
+  constructor(readonly lake:Lake,private receipt:(amount:number)=>void,
+    private onFlow?:(lake:Lake,amount:number)=>void){}
   private stroke(){
     const amount=pump(this.lake);
     if(amount)this.receipt(amount);
@@ -56,7 +57,8 @@ export class PilotClock {
     this.carry+=ms*HZ;
     while(this.carry>=1000&&remaining(this.lake)){
       this.carry-=1000;
-      step(this.lake);
+      const paid=step(this.lake);
+      this.onFlow?.(this.lake,paid);
       if(this.held!==null&&this.lake.tick>=this.next){
         this.next+=HZ/2;
         this.stroke();

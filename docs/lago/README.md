@@ -1,6 +1,6 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.2 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.3 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
 **Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
 
@@ -9,10 +9,12 @@
 En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar dependencias y **npm.cmd run dev**. Abrir [lago.html](http://localhost:3000/lago.html) en el puerto indicado por Vite, no la raíz. Usar siempre el mismo origen para recuperar la partida. No hay enlace aún desde el menú ni desde el vuelo. El piloto no entra en la distribución.
 
 1. Pulsar la palanca o Espacio. Mantener para repetir dos veces por segundo. Reunir $12 y contratar junto a Lucas. No hace falta esperar ni ganar un crítico.
-2. Abrir el taller, comparar el aumento de caudal y el precio hasta el próximo hito. Cinco ayudantes dan la primera mejora. El sifón aparece a los 30 s incluso sin comprar. El contador de producción **ya incluye** su caudal.
+2. Abrir el taller, comparar el aumento de caudal y el precio hasta el próximo hito. Cinco pescadoras dan la primera mejora. El sifón aparece a los 30 s incluso sin comprar. El contador de producción **ya incluye** su caudal.
 3. A 3.000 L mirar la boya. Continúa el mismo saldo en la toma siguiente. Esc cierra primero el taller y después pausa. La pausa muestra el total exacto y permite reiniciar únicamente esta prueba con confirmación. Al recargar se retoma el último guardado, incluso a cero.
 
-**Alcance:** primer plano autorizado y primer descenso jugables; diez tomas económicas hasta el cierre de prueba con tiempo y litros. El resto del paisaje, los cascos, las animaciones dedicadas, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
+**Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son litros extraídos, no litros por segundo. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. El taller compara el lote seleccionado. El sifón de Lucas no se compra.
+
+**Alcance:** primer descenso, trío, dos trabajadores locales, diez familias animadas y sifón, diez tomas económicas hasta el cierre de prueba con tiempo y litros. El resto del paisaje, los nuevos cascos, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
@@ -28,14 +30,14 @@ El jugador pulsa la palanca de un pesquero encallado en problemas. Lucas consigu
 | Primer impulso | La mano baja con la palanca, sube el agua por el cristal, el servidor rescatado enciende una luz y suena el cobro. +1 L y $1. | Sin explicación modal ni barra vacía de presión. |
 | Segundo impulso | La nota enseña «Clic o mantén pulsado». También Espacio con la cubierta enfocada. | Sin obligación de pulsar rápido. |
 | Primera compra posible | Una oferta al lado de Lucas. Comparar coste y L/s que se ganan. Compra manual explícita. | Nada de abrir una tienda completa al llegar. |
-| Primer segundo sin interacción | La segunda palanca trabaja sola. Lucas mira al jefe; el caudal continúa. La nota se tacha al comprobar producción. | Sin necesidad de soltar el mando para que el tutorial avance. |
+| Primer segundo sin interacción | La pescadora vierte agua en el barril. Lucas mira al jefe; el caudal continúa. La nota se tacha al comprobar producción. | Sin necesidad de soltar el mando para que el tutorial avance. |
 | Primera especialidad | Previsualizar el efecto de llegar al primer lote y el coste acumulado. Una sola sugerencia, descartable. | Sin enseñar filas futuras ni tapar la bomba. |
 | Primer descenso | La boya queda apoyada en el barro. Al lado de los litros aparece la escala de la zona actual. | Sin reiniciar contadores, caja ni combo. |
 
 ## Lo que mantiene vivo el clic
 
 1. **Comprar una unidad o ahorrar para otra familia.** Mostrar el coste real del lote, su incremento de L/s y el siguiente hito. La opción MÁX indica cuántas unidades compra antes de confirmar. No gastar dinero con un cambio de selector.
-2. **Comprar en profundidad o diversificar.** Una colección de bombas antiguas aprovecha los motores nuevos y viceversa. No borrar instalaciones al cambiar el casco. Los primeros ayudantes no son clones de Lucas: él enseña y dirige al equipo.
+2. **Comprar en profundidad o diversificar.** Una colección de bombas antiguas aprovecha los motores nuevos y viceversa. No borrar instalaciones al cambiar el casco. La pescadora y el remero son del lago. Lucas dirige al equipo.
 3. **Accionar o dejar trabajar.** El caudal estable sostiene el negocio sin pulsación constante; una parte mejora el impulso manual. La presión se conserva durante la lectura y cae gradualmente al dejar de actuar. Cadencias razonables, sin forzar al jugador a castigar el ratón.
 4. **Aprovechar una oportunidad o seguir con la inversión.** Una gota especial cae fuera del blanco principal. Recogerla da un beneficio visible, nunca el único acceso a contenido. El premio no se cobra al abrir una ventana. Limitar productos de bonificaciones; probar el extremo antes de fijar probabilidades.
 5. **Mirar qué ha cambiado.** Al descender el agua, un objeto asoma antes de estar disponible. La reacción de la tripulación aporta humor; el objeto no exige leer una explicación para continuar.

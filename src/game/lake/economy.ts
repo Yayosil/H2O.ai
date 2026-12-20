@@ -76,14 +76,32 @@ export function intake(s:Lake){
 }
 export const unlocked=(s:Lake,i:number)=>Number.isInteger(i)&&!!fleet[i] && (i===0||extracted(s)>=fleet[i].price*UNIT/2);
 
-// Each later family gives a nonrecursive boost to the previous one.
+// Attribute the bonus to the machine that actually pumps the water. Keep
+// the original hundredths until the fleet has been summed (no change to
+// prices, throughput or saved games).
+function line(count:readonly number[],i:number){
+  const output=power[i][count[i]]*(100+Math.min(100,count[i+1]??0));
+  return Math.max(output,Math.round(output*.25)+100*salvage[i][count[i]]);
+}
+const effective=(sum:number)=>Math.round(sum*EFFICIENCY/100);
 export function flow(count:readonly number[]){
   let sum=0;
-  for(let i=0;i<fleet.length;i++){
-    const output=power[i][count[i]]*(100+Math.min(100,count[i+1]??0));
-    sum+=Math.max(output,Math.round(output*0.25)+100*salvage[i][count[i]]);
-  }
-  return Math.round(sum*EFFICIENCY/100);
+  for(let i=0;i<fleet.length;i++)sum+=line(count,i);
+  return effective(sum);
+}
+
+// Differences of rounded running subtotals conserve even the final mL/s.
+// No arbitrary split of a synergy into two separate source payments.
+export function contributions(s:Lake){
+  const active=remaining(s)>0;
+  let subtotal=0,paid=0;
+  const sources=fleet.map((_,i)=>{
+    subtotal+=active?line(s.count,i):0;
+    const current=effective(subtotal),part=current-paid;
+    paid=current;
+    return part;
+  });
+  return {sources,siphon:siphon(s),total:paid+siphon(s)};
 }
 
 // Lucas primes a gravity siphon after the operator starts pumping. The

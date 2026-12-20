@@ -7,10 +7,12 @@ import './pilot.css';
 import {retroAudio as audio} from '../audio';
 import {startFrameLoop} from '../frameClock';
 import {loadGameSettings} from '../types';
-import {buy,depth,extracted,fleet,HZ,intake,Lake,Lot,marks,milestones,nextUpgrade,
+import {buy,contributions,depth,extracted,fleet,HZ,intake,Lake,Lot,marks,milestones,nextUpgrade,
   PRIME_TICKS,production,quote,remaining,siphon,UNIT,unlocked} from './economy';
 import {copy} from './copy';
 import {deckRenderer,loadDeck,W,H} from './deck';
+import {bodies,sheets} from './fleetArt';
+import {FleetMeter,siphonIndex,stations,tier} from './fleetMotion';
 import {openPilot,PilotClock,PILOT_KEY} from './session';
 
 const settings=loadGameSettings();
@@ -27,10 +29,59 @@ function fmt(n:number){
   const suffix=scale===1e9?(lang==='es'?' mil M':' B'):scale===1e6?' M':' k';
   return short.format(n/UNIT/scale)+suffix;
 }
+// Condense only the moving labels. Hover and shop retain the full rate.
+const receiptText=(amount:number)=>amount>=1e6&&amount<1e8
+  ?short.format(amount/UNIT):fmt(amount);
 const time=(ticks:number)=>[Math.floor(ticks/HZ/60),Math.floor(ticks/HZ)%60]
   .map(x=>String(x).padStart(2,'0')).join(':');
 
+function FleetReadout({lake,meter}:{lake:Lake;meter:FleetMeter}){
+  const [hover,inspect]=useState<number|null>(null);
+  const read=contributions(lake);
+  return <>{stations.map(({x,y,w,h},i)=>{
+    const passive=i===siphonIndex;
+    const n=passive?Number(read.siphon>0):lake.count[i];
+    if(!n)return null;
+    const now=read.sources[i]??read.siphon;
+    const name=passive?t.siphon:t.items[fleet[i].id];
+    const next=passive?undefined:quote(lake,i,1);
+    const label=name+(passive?'':' ×'+n);
+    const rec=meter.records[i];
+    const rank=tier(n);
+    const value=t.supplies+' '+display(now)+' L/s';
+    const gain=next?t.nextUnit+' +'+display(next.gain)+' L/s':'';
+    return <div className="station" key={i} data-tier={rank} data-machine={fleet[i]?.id??'siphon'}
+      style={{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'}}>
+      <button type="button" className="station-target" aria-label={[label,value,gain].join(' ')}
+        onMouseEnter={()=>inspect(i)} onMouseLeave={()=>inspect(null)}
+        onFocus={()=>inspect(i)} onBlur={()=>inspect(null)}
+        onClick={()=>inspect(i)}/>
+      {!passive&&<span key={n} className="station-qty">×{n}
+        {rank>0&&<span className="station-grade">{rank>3?'◆'+rank:'◆'.repeat(rank)}</span>}
+      </span>}
+      {rec.litresML>0&&lake.tick-rec.tick<HZ&&hover!==i&&
+        <span className="station-litres" key={'L'+rec.tick}>+{receiptText(rec.litresML)} L</span>}
+      {hover===i&&<div className="station-info" role="tooltip">
+        <b>{label}</b>
+        <em>{value}</em>
+        {n>1&&<span>{t.each} · {display(now/n)} L/s</span>}
+        {next&&<strong>{gain}</strong>}
+        {next&&i>0&&lake.count[i-1]>0&&n<100&&<small>{t.link}</small>}
+        {passive&&<small>{t.idle}</small>}
+      </div>}
+    </div>;
+  })}</>;
+}
+
+function MachineIcon({index}:{index:number}){
+  const [x,y,w,h]=bodies[index];
+  return <i className="station-thumb" aria-hidden style={{backgroundImage:'url('+sheets[0]+')',
+    aspectRatio:w+'/'+h,backgroundSize:1536/w*100+'% '+1024/h*100+'%',
+    backgroundPosition:x/(1536-w)*100+'% '+y/(1024-h)*100+'%'}}/>;
+}
+
 function Workshop({lake,order,close}:{lake:Lake;order:(i:number,lot:Lot)=>void;close:()=>void}){
+  const {sources}=contributions(lake);
   const [lot,select]=useState<Lot>(1);
   return <aside className="lake-shop hud-glass">
     <header><strong>{t.shop}</strong><span>${fmt(lake.cash)}</span>
@@ -43,10 +94,12 @@ function Workshop({lake,order,close}:{lake:Lake;order:(i:number,lot:Lot)=>void;c
       const n=lake.count[i],offer=quote(lake,i,lot);
       const upgrade=nextUpgrade(lake,i);
       return <button key={id} className="pixel-btn lake-deal" disabled={!offer?.affordable}
-        title={offer?t.nextPrice+': $'+display(offer.price)+' · '+t.gain+': +'+display(offer.gain)+' L/s':''}
+        title={offer?t.nextPrice+': $'+display(offer.price)+' · '+t.gain+': +'+display(offer.gain)+' L/s'+(i>0&&n<100&&lake.count[i-1]?' · '+t.link:''):''}
         onClick={()=>order(i,lot)}>
-        <b>{t.items[id]}</b><span aria-label={t.held}>{n}</span>
-        <em>{offer?'+'+fmt(offer.gain)+' L/s':'—'}</em>
+        <MachineIcon key={n} index={i}/>
+        <b>{t.items[id]}</b><span aria-label={t.held}>×{n}</span>
+        <em>{t.supplies} · {display(sources[i])} L/s</em>
+        <span>{offer?t.gain+' +'+fmt(offer.gain)+' L/s':'—'}</span>
         <strong>{offer?'×'+offer.units+' · $'+fmt(offer.price):'—'}</strong>
         {upgrade&&<small>{t.next} · {upgrade.goal} (×{exact.format(1.45)}) · ${fmt(upgrade.price)}</small>}
       </button>;
@@ -71,6 +124,7 @@ function Pilot(){
   const lastSound=useRef(-10);
   const save=()=>{if(!slot.save())lock(true)};
   const publish=()=>project({...s,count:s.count.slice()});
+  const [meter]=useState(()=>new FleetMeter(s));
   const [clock]=useState(()=>new PilotClock(s,amount=>{
     if(!s.tick||!remaining(s))save();
     if(s.tick-lastSound.current>=3){
@@ -80,7 +134,7 @@ function Pilot(){
     }
     setReceipt(prev=>({amount,id:prev.id+1}));
     publish();
-  }));
+  },(lake,paid)=>meter.sample(lake,paid)));
   const [notice,announce]=useState('');
   const until=useRef(0);
   function say(line:string){announce(line);until.current=s.tick+HZ*5}
@@ -195,21 +249,15 @@ function Pilot(){
       </section>
       {started&&<>
         <button className="pixel-btn lake-pause" aria-label={t.pause} title={t.pause+' · Esc'} onClick={toggle}><Pause/></button>
+        <FleetReadout lake={lake} meter={meter}/>
         <footer>
-          <div className="reboot-resource" title={'$'+display(lake.cash)}>
-            <img className="reboot-pixel-icon" alt="" src="/art/reboot/hud-coin.png"/>
-            <div><small>{t.cash}</small><strong>${fmt(lake.cash)}</strong></div>
-          </div>
-          {!!production(lake)&&<div className="reboot-field">
-            <div className="reboot-dial" title={t.idle+' · '+display(production(lake))+' L/s'}><div>
-              <small>{t.rate}</small><strong>{fmt(production(lake))} L/s</strong>
-              {!!siphon(lake)&&<span>{t.siphon} · {fmt(siphon(lake))} L/s</span>}
-            </div></div>
-            {hired&&<div className="reboot-dial"><div>
-              <small>{rushing?t.rush:t.pressure}</small>
-              <strong>{rushing?'×'+exact.format(2.5)+' · '+Math.ceil((lake.frenzyEnd-lake.tick)/HZ)+' s':lake.pressure+'%'}</strong>
-            </div></div>}
-          </div>}
+          <span title={'$'+display(lake.cash)}>{t.cash} <strong>{"$"}{fmt(lake.cash)}</strong></span>
+          {!!production(lake)&&<span title={t.rate+': '+display(production(lake))+' L/s · '+t.siphon+': '+display(siphon(lake))+' L/s'}>
+            {t.rate} <em>{fmt(production(lake))} L/s</em>
+          </span>}
+          {hired&&<span data-rush={rushing}>{rushing?t.rush:t.pressure} <strong>
+            {rushing?'×'+exact.format(2.5)+' · '+Math.ceil((lake.frenzyEnd-lake.tick)/HZ)+' s':lake.pressure+'%'}</strong>
+          </span>}
         </footer>
         {!hired&&canHire&&<button className="pixel-btn lake-hire" onClick={()=>order(0,1)}>
           {t.items.crew} · $12 <em>+{fmt(offer.gain)} L/s</em>

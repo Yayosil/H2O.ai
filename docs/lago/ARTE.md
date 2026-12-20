@@ -2,11 +2,21 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [78 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
-## Estado del paquete A · 20/12/2026
+## Producción del piloto · 20/12/2026 · tras 1c5f1f9
 
-Aprobación expresa de la **composición A**. La [placa de cubierta](../../src/game/lake/cubierta.png) deriva de esa composición, sin nota ni actores incrustados. El [render del piloto](../../src/game/lake/deck.ts) usa la pose lateral de [hero-pet](../../public/art/reboot/hero-pet.png), las poses de producción de Lucas y Solís y los materiales existentes de barro y roca. Antebrazo y extremo de la palanca comparten transformación; la interacción no depende de esa articulación. Se reutilizan la libreta, los instrumentos y los controles de Villa, con texto real. El primer descenso revela suelo alrededor de la boya; se enmascaran boya y cable. No modificar las huellas protegidas.
+El creador aprobó primero la composición A, luego la flota y los números en cada puesto, y por separado el nuevo vestuario del jefe y los dos trabajadores del lago. Son aprobaciones para este escenario: no modificar la ropa ni los atlas de Villa. El [barco de 1672 × 941](../../src/game/lake/cubierta.png) conserva la bomba y el punto de interacción. Lucas y Solís usan poses de producción. Las capas del [renderizador de flota](../../src/game/lake/fleetArt.ts) incorporan 68 elementos en cinco hojas:
 
-Es una adaptación temporal, no la hoja específica de ocho poses ni el diseño final del taller. La placa de 1672 × 941 incluye agua y barco: la oscilación y la refracción son locales. No representa las diez fases secas. Pendientes B–F: propuesta y aprobación independiente antes de sustituir piezas, ampliar la cubierta o incorporar cinemáticas.
+| Hoja | Uso en desarrollo |
+|---|---|
+| [Operador](../../src/game/lake/art/operator.png) | 8 poses de impulso y retorno. Se mantienen gafas, pelo, corbata y mochila; camisa tropical y pantalón corto para el lago. Anclaje de pies y puño por pose. |
+| [Personal local](../../src/game/lake/art/locals.png) | 8 poses de la pescadora con sombrero, flor y cubeta que vierte en el barril; 8 del remero de pañuelo rojo en su bote. Borde del barril delante del agua y salpicadura según la remada. |
+| [Módulos](../../src/game/lake/art/machines.png) | 12 piezas para puestos, sifón y soporte. Una instalación por familia contratada, no una entidad por unidad. |
+| [Mecanismos](../../src/game/lake/art/parts.png) | 16 piezas articuladas y accesorios. Volante, biela, pistones, hélices, luces, válvulas y anillo del reactor. El accesorio cambia en cada hito. |
+| [Efectos](../../src/game/lake/art/vfx.png) | 4 secuencias de 4 celdas: salpicaduras, remolino, escape y destellos. |
+
+La cubierta empieza despejada. Cada compra cambia el contador, provoca un destello y modifica la cadencia. Cada hito añade o cambia una pieza y el indicador de grado. No mover la palanca, las zonas de consulta ni el HUD con el vaivén de las máquinas. Los litros se leen en el origen y se alternan en el tiempo.
+
+B y los módulos de C están integrados en el piloto. Quedan por presentar los cambios de casco, las orillas más allá de la boya y los paquetes narrativos. El visto bueno de la flota no incluye los diseños futuros de C–F. Ver [revisión técnica](../CONTINUIDAD.md); pendiente evaluación del creador en PC.
 
 ## El primer encuadre
 
@@ -18,13 +28,13 @@ Cubierta por defecto a 640 × 360 unidades de referencia, comprobación final 19
 
 | Referencia bajo public/art/reboot | Uso y prueba de rechazo |
 |---|---|
-| [hero-motion.png](../../public/art/reboot/hero-motion.png) | Celdas 180 × 150, pies (90,117), escala 1:3, altura visible ≈29. Chaqueta completa y pantalón marino, puños blancos, corbata roja, marrón de mochila y zapatos, pelo castaño puntiagudo y gafas azul/dorado encima. Nada de atuendo marinero. |
+| [hero-motion.png](../../public/art/reboot/hero-motion.png) | Celdas 180 × 150, pies (90,117), escala 1:3, altura visible ≈29. Chaqueta completa y pantalón marino, puños blancos, corbata roja, marrón de mochila y zapatos, pelo castaño puntiagudo y gafas azul/dorado encima. Referencia original de Villa. La variante tropical aprobada arriba se limita al lago. |
 | [npc-lucas-poses.png](../../public/art/reboot/npc-lucas-poses.png) y [npc-inspectora-poses.png](../../public/art/reboot/npc-inspectora-poses.png) | Lucas: camisa lila, gafas y credencial. Solís: recogido, gafas, chaqueta verde petróleo y carpeta. Altura de referencia ≈27. No clonar al becario para simular empleados. |
 | [extraction-manual.png](../../public/art/reboot/extraction-manual.png) y [server-starter.png](../../public/art/reboot/server-starter.png) | Hierro, latón envejecido, reflejos cortos, zonas de sombra reales. La primera máquina debe leerse incluso sin flecha. |
 | [corporate-helicopter.png](../../public/art/reboot/corporate-helicopter.png) y [vuelo](../../public/finale/vuelo.webp) | Verde, dorado y cúpula azul del aparato, cuerda y un solo asiento. Nunca introducir un helicóptero nuevo. |
 | [river-shallow.png](../../public/art/reboot/river-shallow.png), [villa-tavern-lush.png](../../public/art/reboot/villa-tavern-lush.png) y [hud-coin.png](../../public/art/reboot/hud-coin.png) | Continuidad de orillas, madera, caústicas e iconos. Alternar superficies tranquilas y destellos, evitar ruido uniforme. |
 
-## Entregas a aprobar por separado
+## Plan por paquetes · ver estado de producción arriba
 
 | Paquete | Contenido y movimiento previstos | Condición de aceptación |
 |---|---|---|

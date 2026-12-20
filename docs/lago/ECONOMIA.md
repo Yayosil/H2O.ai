@@ -2,6 +2,10 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Atribución por puesto · 20/12/2026
+
+La sinergia se atribuye a quien bombea. Se restan subtotales redondeados consecutivos para que la suma de los diez puestos más el sifón coincida con la producción en mL/s. La ganancia prevista de una compra compara el total antes y después, incluidos los cambios en otros puestos. No volver a sumar ese incremento a la producción ni a la caja. El impulso manual se contabiliza por separado. Misma curva 0.2.
+
 ## Hipótesis a medir
 
 - Diez familias acumulables, precios crecientes y hitos de cantidad. Los desbloqueos dependen de lo extraído, no de gastar en un orden exacto. Los empleados trabajan desde su contratación.
@@ -34,14 +38,14 @@ La lectura local sigue siendo necesaria: a los 30 min el activo mediano ha retir
 
 | ID | Nombre de trabajo | Primera unidad ($) | L/s por unidad base | Señal en el barco |
 |---|---|---:|---:|---|
-| crew | Ayudante de achique | 12 | 0,30 | Lucas enseña la palanca auxiliar |
-| skiff | Pescador reconvertido | 95 | 1,15 | Bote amarrado y manguera |
+| crew | Pescadora de achique | 12 | 0,30 | Cubeta y barril |
+| skiff | Remero del lago | 95 | 1,15 | Remada y salpicadura |
 | treadle | Bomba de pedal | 840 | 5 | Pedales y volante |
 | crank | Brazo de manivela | 5.200 | 22 | Biela sobre cubierta |
 | diesel | Motor de arrastre | 37.800 | 125 | Escape vibrando |
-| drone | Dron de succión | 310.000 | 840 | Vuelo corto y remolino |
-| tug | Remolcador cisterna | 2.500.000 | 6.200 | Segunda estela |
-| pontoon | Pontón de bombeo | 20.000.000 | 46.000 | Extensión de cubierta |
+| drone | Dron de succión | 310.000 | 840 | Vuelo, hélices y gotas |
+| tug | Remolcador cisterna | 2.500.000 | 6.200 | Estela, luz y escape |
+| pontoon | Pontón de bombeo | 20.000.000 | 46.000 | Depósitos y válvula |
 | reactor | Reactor de vacío | 160.000.000 | 340.000 | Anillo de condensación |
 | vortex | Garganta infinita | 1.280.000.000 | 2.500.000 | Vórtice de la fosa |
 

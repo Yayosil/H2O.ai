@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes
 
+**20 diciembre · tras 1c5f1f9.** Aprobados los módulos de flota y, en revisión separada, el jefe tropical y los dos empleados locales de N2. Cada compra debe notarse en su puesto y cada aportante mostrar sus propios litros. Conservar el desglose en ES/EN. No confundir cantidad, caudal y ganancia prevista.
+
 **20 diciembre · revisión posterior a 1686de3.** Aprobado el encuadre A del pesquero. Duración máxima de la extracción del nivel 2: **1 h 20 min activos**, desde el primer impulso y sin exigir compras. No contar pausa, pestaña oculta ni tiempo cerrado. [Prueba independiente](lago/README.md). Las ampliaciones visuales y el enlace de campaña no forman parte del visto bueno A.
 
 **20 diciembre de 2026 · Lago Abundancia (base d8bc840).** La [campaña](HOJA-DE-RUTA.md) tendrá cinco escenarios. N1 cerrado. N2 es un clicker finito, original, sobre un pesquero, con clic manual y automatización acumulable. Cero litros implica final alcanzable independientemente del saldo. No prestigio, reinicio rentable ni repetición obligatoria. N3: fábrica y cadenas de producción en la Cordillera Nevada. N4 y N5 siguen abiertos a diseño. Conservar juramento de Robo-Amigo, sátira, ES/EN, 30/60 FPS, menú y guardados de Villa. La biblia artística se mantiene; [aplicación al barco](lago/ARTE.md). Ningún plano nuevo se integra por haber sido propuesto. Distribución y demo congeladas.

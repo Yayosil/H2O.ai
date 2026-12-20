@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**20 diciembre · flota.** En el lago, crew y skiff designan ahora a la pescadora de achique y al remero del lago. Son los mismos IDs. supplies, each, nextUnit y link separan aporte actual, media, mejora marginal y sinergia. Recibos en L; caudales y ganancias en L/s.
+
 **20 diciembre · primera cubierta jugable.** [Catálogo ES/EN del piloto](../src/game/lake/copy.ts) con claves por acción, familias por ID y nombres de toma por orden. La página usa el idioma de las preferencias al entrar. Miles y decimales regionales, k y M, «mil M» en español y «B» en inglés; consultar los totales exactos al pausar. La Bañera es un nombre propio en el casco. Las claves propuestas más abajo no son una segunda implementación.
 
 **20 diciembre de 2026 · Lago Abundancia (base d8bc840).** Lago Abundancia requiere claves estables por acción e interlocutor en ambos catálogos desde el primer tramo. [Guion de trabajo](lago/GUION.md). Ejemplos previstos: lake.task.pump «Acciona la bomba» / “Work the pump”; lake.action.hold «Clic o mantén pulsado» / “Click or hold”; lake.intake «Toma {n} de {total}» / “Intake {n} of {total}”; lake.exit «Zarpar por tierra» / “Set sail on land”. Separar litros reales, caudal, caja, coste por lote y reserva local. Evitar «billón» como traducción de billion; localizar la escala y ofrecer cifras completas. Validar desbordamientos con números grandes, no solo las frases iniciales. No son aún cadenas de producción.
