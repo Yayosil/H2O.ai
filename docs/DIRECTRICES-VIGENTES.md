@@ -1,5 +1,9 @@
 # H2O.AI — Directrices vigentes
 
+**20 diciembre de 2026 · Lago Abundancia (base d8bc840).** La [campaña](HOJA-DE-RUTA.md) tendrá cinco escenarios. N1 cerrado. N2 es un clicker finito, original, sobre un pesquero, con clic manual y automatización acumulable. Cero litros implica final alcanzable independientemente del saldo. No prestigio, reinicio rentable ni repetición obligatoria. N3: fábrica y cadenas de producción en la Cordillera Nevada. N4 y N5 siguen abiertos a diseño. Conservar juramento de Robo-Amigo, sátira, ES/EN, 30/60 FPS, menú y guardados de Villa. La biblia artística se mantiene; [aplicación al barco](lago/ARTE.md). Ningún plano nuevo se integra por haber sido propuesto. Distribución y demo congeladas.
+
+## Antecedentes de Villa Cuenca · no sustituyen el alcance del 20 de diciembre
+
 **19 diciembre · [Parcelas, PR y cierre del nivel 1](qa/CIERRE-VILLA-CUENCA-2026-12-19.md) (base 0cf3f29). Solo desarrollo.** Prevalece sobre los cierres y avisos anteriores. Mantener el ritmo y los $100.000. Primer cero real antes de recarga: sin lluvia ni producción, aprobación −100 y protestas máximas. Lucas, venta solo por el déficit, embarque y ESCAPAR YA. Sin informes, espera ni compra anticipada. Registrar tiempos activo y total visible. La llamada de Solís no activa PR automáticamente. El «!» indica mejoras accesibles y pagables, el aura señala producción bajo subsidio. Se aprobó el concepto visual de esta tanda, no una actualización de la demo. Demo-Windows queda en 0cf3f29.
 
 **19 diciembre · Cierre del prólogo y demo (base 4d43d2a).** El creador pidió expresamente pulir los píxeles de la cinemática inicial y actualizar la demo con todos los cambios actuales. Esta entrega sustituye la congelación previa únicamente para este corte de Windows. Mantener los PNG y las siete escenas aprobadas, sin diseñar planos nuevos. No sincronizar la demo automáticamente con cambios futuros de desarrollo.

@@ -1,5 +1,9 @@
 # H2O.AI — Guía de continuidad para desarrolladores e IA
 
+**20 diciembre de 2026 · Lago Abundancia (base d8bc840).** El creador cierra Villa Cuenca y autoriza abrir la planificación del clicker sin prestigio. [Nueva ruta de cinco escenarios](HOJA-DE-RUTA.md); [ruta anterior](HISTORIAL-RUTA-VILLA.md) archivada. Se revisaron el juramento, el vuelo, el guardado y las dos ramas del saldo. El canje de la venganza por una misión ecológica no es canon. Se propone caja del barco independiente con el excedente anterior registrado, no confiscado. La demo conserva el corte 0cf3f29.
+
+## Antecedentes de Villa Cuenca · no sustituyen el alcance del 20 de diciembre
+
 **19 diciembre · [Parcelas, PR y cierre del nivel 1](qa/CIERRE-VILLA-CUENCA-2026-12-19.md) (base 0cf3f29).** Tras una buena progresión el creador se atascó sin agua ni caja suficiente en lluvia. Aprobó la propuesta visual para desarrollo. Incorporados 16 accesorios en un atlas, animación de parcela y PR, «!», halo de subsidio, cuatro llamadas salientes, crisis de opinión y potencia máxima. El cero corta recarga y facturación, fija −100 y lleva al encuentro con Lucas. Venta opcional según caja, vuelo, tiempos y migración del antiguo informe. Se conserva el balance; no se recompiló ni cambió la demo.
 
 Comprobado: instalación limpia, 176/176 pruebas, lint y build normal (aviso de tamaño JS). Chromium: partida nueva hasta la libreta, guardados con mejoras, cada activación de PR, última extracción con lluvia y cierre ES a 1080p ($50.000,25 + $49.999,75, recarga en plena venta). EN a 720p sin venta ($105.000 → $5.000). Al volver a cargar el final no hay segundo cobro. Pendientes partida completa, percepción del arte y escucha en Windows. La entrada siguiente sobre la actualización de Windows documenta el corte anterior, no una autorización vigente.

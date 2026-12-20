@@ -1,5 +1,7 @@
 # Villa Cuenca · Auditoría y propuesta del nivel 1
 
+**20 diciembre de 2026 · Lago Abundancia (base d8bc840).** La [economía del lago](../lago/ECONOMIA.md) corresponde al escenario 2. Los pilotos de Villa Cuenca son antecedentes: ni sus precios, ni los rangos 1–10, ni sus tiempos se heredan en el barco.
+
 **Vigente a 19 de diciembre:** [Parcelas, PR y cierre del nivel 1](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). El informe del día 18 sigue documentando la demanda; su mecanismo de cobro por informes queda sustituido. Se conserva el precio de $100.000: solo si falta caja, Lucas vende el campus por la diferencia. Los simuladores históricos no implementan este final.
 
 **Archivo de experimentos.** [Demanda y resultados históricos, 18 de diciembre](../qa/AUDITORIA-GAMEPLAY-2026-12-18.md). El simulador de esta carpeta NO representa el juego de main. Desde la raíz usar `node --import tsx scripts/audit-gameplay.ts` para contrastar la demanda. La demo Windows sigue congelada.

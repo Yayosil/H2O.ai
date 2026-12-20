@@ -1,0 +1,58 @@
+# La última gota de combustible · Guion de trabajo
+
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). Texto para lectura y presupuesto de planos, no diálogos integrados.
+
+## Continuidad que no admite atajos
+
+- El capítulo del juramento (clave comic.21) dice «¡JURO SECAR TODA EL AGUA DE LA EXISTENCIA!». El adulto considera los centros de datos un medio; no convertirle en alguien que siempre quiso solucionar la sequía. La publicidad puede afirmar lo contrario.
+- La viñeta de vuelo ya muestra al jefe dentro y a Lucas y Solís en la cuerda. No repetir compra, venta, explosiones ni llamada al 20 %. Respetar el remate de los abrazos. Empezar del otro lado de las nubes.
+- Con venta o sin ella, lo que se agota es el combustible que **hay a bordo**. No afirmar que el jugador acabó sin dinero. El historial de Villa sigue mostrando su saldo; los contratos del barco abren una caja de proyecto independiente.
+- El pesquero está fuera de servicio. El capitán autoriza el trabajo a cambio de que saquen el agua de la bodega. Cuando por fin entiende el malentendido, pasa a discutir el contrato, no a olvidar lo que hizo el jefe.
+- Lucas adapta el ordenador de navegación a un pequeño servidor y conecta un pedido de IA que ya estaba en cola. Así hay algo que refrigerar desde el primer litro. Las piezas del helicóptero y el barco sustituyen al capital inicial. No resucitar los servidores vendidos.
+
+## Entrada · guion técnico corto
+
+| Plano | Puesta en escena y sonido | Texto ES / adaptación EN |
+|---|---|---|
+| A · El tirón | La última nota de metal se funde con el rotor. El jefe tira de la cuerda con una mano. Abajo se oye a Solís. | **Solís:** «Jefe, los abrazos eran para después de aterrizar». / “Boss, the hugs were supposed to come AFTER we landed.” |
+| B · Reserva | El indicador de combustible toca el tope inferior. Lucas sube por la cuerda, lee la letra pequeña del recibo. | **Lucas:** «Jefe, los cien mil incluían el helicóptero». **Jefe:** «¿Y el combustible?» **Lucas:** «Eso era un DLC». / “Boss, the hundred grand covered the helicopter.” “What about fuel?” “That was DLC.” |
+| C · El reflejo | El rotor se salta un golpe. Un lago inmenso se refleja en las gafas del protagonista. No cambia de vestuario. | **Jefe:** «Lucas, ¿ves lo que yo veo?» **Lucas:** «¿Un sitio donde caer?» **Jefe:** «¡AGUA!» / “Lucas, do you see what I see?” “Somewhere to crash?” “WATER!” |
+| D · La cubierta | Corte al impacto, no a una tragedia: ambos aterrizan en las redes, el patín queda trabado en la borda. Una boya suena dos veces. El mismo golpe suena también bajo el agua. | **Solís:** «¿Pongo “aterrizaje” o “primer contacto con el mercado local”?» / “Should I put ‘landing’ or ‘first contact with the local market’?” |
+| E · El encargo | Anselmo grita desde el muelle. Lucas abre el equipo de navegación. Entra el sonido de arranque de S1. | **Anselmo:** «Les presto la bomba. ¡Sáquenme el agua de la bodega!» **Jefe:** «¿Ha oído, Lucas? Tenemos permiso». / “Borrow my pump. Get the water out of the hold!” “Hear that, Lucas? We have a permit.” |
+| F · La toma | Lucas pasa la manguera de la bodega a la borda. La cámara termina exactamente donde empieza el primer clic. | **Lucas:** «Jefe, la manguera está en el lago». **Jefe:** «Hay que atacar el problema de raíz». / “Boss, the hose is in the lake.” “Go straight to the source.” |
+
+Saltar la secuencia o verla entera desemboca en el mismo estado: barco con bomba conectada al lago, sin contrataciones, cero ingresos. Una sola instrucción. El objetivo no es vaciar primero un volumen ficticio de bodega.
+
+## Intervenciones en cubierta
+
+| Disparador único | Acción y diálogo | Función |
+|---|---|---|
+| Primera compra | Lucas acopla una manivela secundaria. «¿Me va a pagar por hora?» — «Por supuesto. Cada hora le digo cuánto lo aprecio». | Ver que la segunda palanca trabaja sola. |
+| Primer contrato | «Nos piden una imagen de un lago sin contaminación». — «Rápido, Lucas. Antes de que tengamos que generarla de memoria». | Explicar cómo se cobra el procesamiento. |
+| PR | Solís encuadra una planta. «¿Y las chimeneas?» — «Fuera del encuadre, jefe. Ya somos carbono neutral en vertical». | Presentar al jugador una opción, no comprarla por él. |
+| Paso de las islas | Don Paco aparca su bote junto a la cubierta. Mira la manguera, mira al jefe. «¿Otra vez tú?» / “You again?” Da media vuelta. | Guiño nuevo, no modificar sus ocho frases de Villa. |
+| Campanario | Suena de nuevo la boya, esta vez sin boya. Marina señala la antigua escuela. «Mi abuela me hablaba del recreo. Nunca me dijo que quedaba tan cerca». Silencio breve. | Dar dimensión humana antes del siguiente chiste. |
+| Plaza | «¿Incluimos la plaza en el informe?» — «Por supuesto, Solís. Recuperamos espacio público». | El blanco de la sátira es la empresa. |
+| Estación | Lucas sube dos ejes al barco. «¿Por qué guarda todo, Lucas?» — «Porque usted siempre pide algo que no existe». | Preparar el final. No pedir dinero ni una recogida manual. |
+
+El alcalde y los contratos de influencers son posibles ampliaciones; no son dependencias del primer tramo. Las líneas de esta tabla son borradores ES, no un catálogo EN terminado. El comentario de cubierta cede al cobro y al sonido de la bomba; respetar silencios. Con una racha activa, guardar conversaciones largas para el siguiente descanso. Si nunca hay descanso, mostrar una pestaña discreta para leer luego. No apilar modales.
+
+## Cero litros · «Por tierra»
+
+El cristal de la bomba se queda vacío. Un pistón se mueve por inercia y se para. Silencio; cruje el casco. El contador ya está cerrado.
+
+- **Jefe:** «¡Capitán, al siguiente destino!» / “Captain, on to our next destination!”
+- **Anselmo:** «¿Y por dónde piensa navegar?» / “And what exactly are we sailing on?”
+- **Jefe:** «Lucas…» / “Lucas…”
+- **Lucas:** «No». / “No.”
+- **Jefe:** «Todavía no he dicho nada». / “I haven’t said anything yet.”
+- **Lucas:** «Le puse las ruedas ayer». / “I put the wheels on yesterday.”
+
+Se descorren dos lonas. Un eje encaja, otro protesta, la bocina del barco despierta a una gaviota. Acción gratuita: **«ZARPAR POR TIERRA» / “SET SAIL ON LAND”**. Los ejes proceden de la estación. Si faltara la viñeta de su recogida, mostrarla antes del remate, nunca bloquear el botón por dinero.
+
+La cámara baja al nivel de las ruedas y sube hacia los picos blancos. El héroe abre la boca.
+
+- **Jefe:** «Lucas, ¿sabe de qué está hecha la nieve?» / “Lucas, do you know what snow is made of?”
+- **Lucas:** «Voy a necesitar una cinta transportadora». / “I’m going to need a conveyor belt.”
+
+Fin del nivel 2. Resumen: tiempo activo y visible, litros manuales y automáticos, mayor racha y secretos encontrados. Si aún no existe el nivel 3, volver al menú con el final registrado. No cargar una escena vacía ni cerrar la partida con una venta forzosa.

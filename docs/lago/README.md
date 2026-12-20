@@ -1,0 +1,64 @@
+# Lago Abundancia · Diseño de nivel 2
+
+**Versión de trabajo 0.1 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+
+**Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, tiempos, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
+
+## La promesa
+
+El jugador pulsa la palanca de un pesquero encallado en problemas. Lucas consigue que esa palanca funcione sola. Dos horas después, el jugador mira una factoría de varias cubiertas y distingue en el fondo las calles de un pueblo que no sabía que existía. Solo queda un problema: el barco ha perdido el agua sobre la que flotaba.
+
+**El gesto nunca cambia de sitio.** La bomba real en cubierta es el blanco de interacción; el jugador no pulsa un icono abstracto sobre el lago. La maquinaria crece alrededor. El motor cobra cada litro admitido por el sistema de refrigeración. La caja compra producción. Los números de pantalla, los efectos y los logros son recibos, no fuentes adicionales de dinero.
+
+## Primeros 15 minutos: objetivos de prueba, no esperas
+
+| Acción o descubrimiento | Qué se ve y oye | Lo que todavía no aparece |
+|---|---|---|
+| Llegada | Cuerda, rotor sin fuerza, golpe en cubierta. Plano limpio con una única nota: «Acciona la bomba». | Tienda, PR, contratos, minimapa y pestañas bloqueadas. |
+| Primer impulso | La mano baja con la palanca, sube el agua por el cristal, el servidor rescatado enciende una luz y suena el cobro. +1 L y $1. | Sin explicación modal ni barra vacía de presión. |
+| Segundo impulso | La nota enseña «Clic o mantén pulsado». También Espacio con la cubierta enfocada. | Sin obligación de pulsar rápido. |
+| Primera compra posible | Una oferta al lado de Lucas. Comparar coste y L/s que se ganan. Compra manual explícita. | Nada de abrir una tienda completa al llegar. |
+| Primer segundo sin interacción | La segunda palanca trabaja sola. Lucas mira al jefe; el caudal continúa. La nota se tacha al comprobar producción. | Sin necesidad de soltar el mando para que el tutorial avance. |
+| Primera especialidad | Previsualizar el efecto de llegar al primer lote y el coste acumulado. Una sola sugerencia, descartable. | Sin enseñar filas futuras ni tapar la bomba. |
+| Primer descenso | La boya queda apoyada en el barro. Al lado de los litros aparece la escala de la zona actual. | Sin reiniciar contadores, caja ni combo. |
+
+## Lo que mantiene vivo el clic
+
+1. **Comprar una unidad o ahorrar para otra familia.** Mostrar el coste real del lote, su incremento de L/s y el siguiente hito. La opción MÁX indica cuántas unidades compra antes de confirmar. No gastar dinero con un cambio de selector.
+2. **Comprar en profundidad o diversificar.** Una colección de bombas antiguas aprovecha los motores nuevos y viceversa. No borrar instalaciones al cambiar el casco. Los primeros ayudantes no son clones de Lucas: él enseña y dirige al equipo.
+3. **Accionar o dejar trabajar.** El caudal estable sostiene el negocio sin pulsación constante; una parte mejora el impulso manual. La presión se conserva durante la lectura y cae gradualmente al dejar de actuar. Cadencias razonables, sin forzar al jugador a castigar el ratón.
+4. **Aprovechar una oportunidad o seguir con la inversión.** Una gota especial cae fuera del blanco principal. Recogerla da un beneficio visible, nunca el único acceso a contenido. El premio no se cobra al abrir una ventana. Limitar productos de bonificaciones; probar el extremo antes de fijar probabilidades.
+5. **Mirar qué ha cambiado.** Al descender el agua, un objeto asoma antes de estar disponible. La reacción de la tripulación aporta humor; el objeto no exige leer una explicación para continuar.
+
+## Un lago con profundidad, no una barra inmóvil
+
+La producción exponencial puede dejar un contador mundial al 100 % durante casi toda la partida. Propuesta: una única reserva física con diez tomas sucesivas a mayor profundidad. La escala corta dice **qué queda en la toma**, no qué porcentaje del lago se vació. El registro conserva litros reales acumulados y remanentes. Cada marca corresponde a un lugar que emerge; las profundidades no tienen el mismo volumen. Sin bloquear la extracción ni regalar litros al pasar de una toma a otra. La pierna económica del barco y la retirada del agua comparten hitos de volumen; no se descuenta dos veces el mismo recurso.
+
+| Toma | Lo que aparece al retirarse el agua | Cambio de cubierta y oportunidad |
+|---|---|---|
+| 1 · Muelle viejo | Argolla oxidada y boya de la llegada | Pesquero remendado. Aprender el gesto, contratar ayuda. |
+| 2 · Playa del hotel | Escalera de piscina que ahora acaba en arena | Segundo pistón y motor. Primeras compras por lote. |
+| 3 · Club náutico | Canoas sobre pilotes | Servidores bajo toldo. Primer encargo de IA. |
+| 4 · Banco de piedra | Cartel «No hacer pie» a la altura de los tobillos | Grúa y cobre. Llamada de Solís, prensa y PR. |
+| 5 · Paso de las islas | Antiguo camino de pescadores | Cubierta adicional, flotilla; reencuentro con Paco. |
+| 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Grúas y taller. Marina reconoce el plano del embalse. |
+| 7 · Plaza sumergida | Tejados y trazado de una calle | Plataforma anexa. Recuperar una placa del viejo pueblo. |
+| 8 · Estación | Vías y ejes de una locomotora | Central de bombeo. Lucas guarda las ruedas, sin coste. |
+| 9 · Dique | Una marca que señala la antigua altura del lago | Fábrica completa. Las protestas ya llegan a pie. |
+| 10 · Fosa central | Último charco bajo la toma, casco asentado | El contador se clava en cero, todo se detiene. «Ponerle ruedas». |
+
+## Sistemas secundarios, por orden de valor
+
+| Sistema | Ejemplo de decisión | Límite |
+|---|---|---|
+| Contratos | Procesar anuncios de sostenibilidad ahora o esperar un contrato de ahorro de agua. | Un contrato opcional a la vez, pide litros futuros ya contabilizados; paga dinero, no otra extracción. |
+| PR | Solís puede encuadrar una única maceta para ocultar la chimenea o conseguir una entrevista. | Consecuencias visibles y llamadas breves; nada de multas que bloqueen la bomba. |
+| Eventos | Temporal con ventajas eléctricas, fuga reparable, visita de una lancha. | No rellenar el lago al llover. Nunca más de una urgencia. Sin pérdidas por no atenderla. |
+| Logros | «Mi primer litro», «Yo antes era pescador», «Otra vez tú», «No era una boya», «Barco de secano». | Registro por partida, sin multiplicadores heredados ni obligación de completarlo. |
+| Secretos | Pato de goma, botella, placa del pueblo anegado. | No convertirlos en llaves para el final. La placa y las ruedas son cosas distintas. |
+
+Aplazar PR y contratos si interfieren con el gesto básico. No hay reinicio disfrazado de reestructuración, moneda de prestigio, progreso sin el juego abierto, ni exigencia de comprar todas las mejoras. El evento de las ruedas se garantiza incluso si la última descarga cruza varias marcas o el jugador no recogió nada.
+
+## Qué probar antes de ampliar
+
+¿Se reconoce el punto de clic sin ayuda? ¿Se entiende que Lucas genera agua sin tocarlo? ¿Hay una elección interesante entre la compra de ahora y la de dentro de medio minuto? ¿Se sigue viendo el mundo al abrir la tienda? ¿Se aprecia el descenso sin mirar números? La meta preliminar de 120–150 minutos es para el recorrido habitual, no un mínimo artificial. Medirla desde el primer impulso hasta cero, excluyendo pausas, además de registrar tiempo visible y tiempo hasta el primer gasto.
