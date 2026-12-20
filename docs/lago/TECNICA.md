@@ -1,6 +1,13 @@
 # Arquitectura de campaña y plan de pruebas
 
-[Hoja de ruta](../HOJA-DE-RUTA.md) · [Diseño](README.md). Diseño propuesto, no migración ya ejecutada.
+[Hoja de ruta](../HOJA-DE-RUTA.md) · [Diseño](README.md). Piloto aislado, sin migración de campaña.
+
+## Implementado en desarrollo · 20/12/2026
+
+- [Entrada independiente](../../lago.html) → [piloto](../../src/game/lake/pilot.tsx). Vite en desarrollo; el build normal conserva la entrada de Villa. La imagen de cubierta vive junto al código del piloto, no en public ni en src/assets. Se reutilizan los atlas existentes y estilos de Villa. Sin escritura en las preferencias: se leen idioma, audio, HUD y límite de FPS al cargar. Sin reproductor Onda ni audio de ambiente en esta fase.
+- [Sesión](../../src/game/lake/session.ts): un propietario de la pulsación, primer impulso inmediato, repetición cada diez pasos, pérdida de captura y desenfoque liberan la palanca. FrameGate 30/60, [economía](../../src/game/lake/economy.ts) 20 Hz y proyección periódica de contadores. El estado se detiene en cero. El dibujo y los recibos no cobran.
+- **h2o_ai_lake_pilot_v1**, versión 1. Validar enteros, capacidad, reloj, presión y factura de las diez familias. Guardar en primer impulso, compra, cambio de toma, pausa, pérdida de foco, ocultación, salida y cada tres segundos activos. Evitar sobrescribir una versión desconocida, un dato inválido o un cambio detectado de otra pestaña. Si falla el almacenamiento, avisar y continuar solo en memoria. No usar esta ranura de ensayo como partida de campaña. Al cerrar abruptamente sin eventos pueden perderse hasta tres segundos. [Pruebas de sesión](../../tests/lake-session.test.ts).
+- **Límites:** el final técnico registra cero, caja, volumen y tiempo, no simula el viaje a la nieve. No hay cobro, desbloqueo ni carga de partida de Villa para entrar. El siguiente contrato sigue pendiente.
 
 ## Auditoría de la base d8bc840
 

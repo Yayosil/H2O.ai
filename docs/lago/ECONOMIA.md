@@ -1,6 +1,6 @@
 # Modelo piloto · Lago Abundancia
 
-[Diseño](README.md). Objetivo de prueba: llegar a cero en 120–150 min activos en el recorrido habitual. Simular antes de montar la escena; no diseñar en función de un autoclic ideal.
+[Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
 ## Hipótesis a medir
 
@@ -10,22 +10,27 @@
 - Ciclo de diez tomas sin reinicio: situar las marcas según litros observados en estrategias de referencia. Reloj de juego, no tiempo de la máquina. No hay esperas impuestas para alargar el nivel.
 - Comparar casual, mantener, habitual activo, rápido, automático y estratega. Informar del perfil más lento y rápido, huecos entre decisiones, tiempo al primer ayudante y participación del jugador. Corregir cuellos de botella antes de añadir contenido multiplicativo.
 
-## Primer ensayo · resultados del 20 de diciembre
+## Segundo ensayo · resultados del 20 de diciembre
 
-[Tabla completa: 147 recorridos](RESULTADOS.md) · [Reglas del dominio](../../src/game/lake/economy.ts) · [Simulador](../../scripts/audit-lake.ts) · [Pruebas](../../tests/lake.test.ts). Modelo aislado de la aplicación. Ejecutar desde la raíz con dependencias instaladas:
+[Tabla completa: 147 recorridos + caso límite](RESULTADOS.md) · [Reglas del dominio](../../src/game/lake/economy.ts) · [Simulador](../../scripts/audit-lake.ts) · [Pruebas](../../tests/lake.test.ts). El piloto y el simulador importan el mismo dominio. Ejecutar desde la raíz con dependencias instaladas:
 
 ```powershell
 node --import tsx scripts/audit-lake.ts
 ```
 
-La política activa termina en **129,5 min** de mediana y mantener pulsado en **134,8 min**. La diferencia de 5,3 min no es un experimento causal puro: también cambia la frecuencia de compra. Ninguna fila exige ganar una lotería. El intervalo objetivo es de diseño; no se han medido jugadores reales.
+La mediana activa baja de 129,5 a **61,6 min**. Mantener pulsado da **64,2 min** y comprar sin ahorrar **75,9 min** (máximo 76,0). Los perfiles varían también la inversión; la diferencia no mide por sí sola el efecto de hacer clic. No son tiempos de jugadores reales.
 
-**Dos hallazgos que afectan al diseño:**
+### Por qué existe un máximo
 
-1. A los 30 min, el perfil activo ha retirado solo el 0,00389 % del volumen total (unos 12,4 millones de litros). Un medidor global entero seguiría marcando 100 %. En lugar de falsear ese porcentaje, la toma 4 ya está en marcha y el jugador ve tres descubrimientos. La escala local se rotula «Toma 4 de 10» y se divide por la capacidad de esa toma, no por el volumen mundial. El total absoluto está disponible. El cambio de toma no roba excedentes ni pausa la extracción.
-2. En un tanteo inicial sin reutilización, gastar todo en cada visita llegó a consumir más de cinco horas simuladas. Aumentar todos los caudales comprimía demasiado la ruta del ahorrador. Se ensaya una solución de Lucas: conectar piezas antiguas en paralelo. Sigue siendo mejor planificar; comprar lo primero que cabe ya no deja la maquinaria obsoleta sin valor. La política de estrés queda en 163,5 min, fuera del objetivo habitual. No esconderlo: el taller debe mostrar la ganancia por inversión y ofrecer una compra objetivo sin obligar a seguirla.
+Antes, un jugador que no compraba un ayudante podía detenerse para siempre. Ahora el primer impulso pone en marcha el reloj. A partir de 30 s Lucas ceba un sifón independiente. En cada paso, para t segundos activos desde el inicio, aporta **techo((25.000 / 204) × exp((t − 30) / 204)) mL/s**. El valor inicial es 0,123 L/s. Comparte el acumulador de fracciones y la reserva con la producción comprada. La interfaz identifica el sifón como parte de la producción, no como un ingreso adicional. Cada familia mantiene sus precios; el caudal total de las instalaciones tras hitos, sinergia y reutilización se multiplica por 1,85. Así la primera unidad aporta 0,555 L/s.
 
-## Parámetros de la curva 0.1
+El recorrido mínimo en aportes extrae 1 L manual, no compra nada y deja trabajar solo al sifón. Termina en el paso **95.553 de 96.000** (79:37,65). Un clic o una compra no restan agua del contador extraído, no reducen el sifón ni retrasan su reloj. Todos los demás aportes son no negativos. Esa prueba es una cota, no solo la más lenta de 147 muestras. No depende de los FPS ni de la hora del PC. El tiempo antes de empezar, la pausa, la página oculta y el juego cerrado no cuentan. El taller no pausa.
+
+**Coste de diseño:** dejar el juego abierto y visible puede completar la extracción. Se eligió esta opción sobre borrar lo restante a plazo fijo o bloquear el último litro hasta otro clic. Validar con jugadores si el aporte creciente reduce el incentivo de comprar al final. No reducirlo ni añadir penalizaciones sin volver a demostrar el máximo.
+
+La lectura local sigue siendo necesaria: a los 30 min el activo mediano ha retirado el 0,15701 % del total y ya está en la sexta toma. La libreta muestra la reserva de esa toma; el total exacto se consulta al pausar. No se falsifica el porcentaje global ni se pierde el excedente al cruzar una marca.
+
+## Parámetros de la curva 0.2
 
 | ID | Nombre de trabajo | Primera unidad ($) | L/s por unidad base | Señal en el barco |
 |---|---|---:|---:|---|
@@ -45,7 +50,7 @@ La política activa termina en **129,5 min** de mediana y mantener pulsado en **
 - **Cantidad.** Hitos en 5/10/20/30/45/60/80/110/145/180 unidades. Cada hito alcanzado multiplica la base de su familia por 1,45. Solo mostrar hitos alcanzables; los últimos no son objetivos obligatorios de todas las familias. Cada unidad de la familia siguiente añade un 1 % a la anterior, hasta doblarla. Se calcula con cantidades, sin realimentación circular.
 - **Reutilización.** Si R es el caudal de una familia tras hitos y sinergia e I su inversión acumulada, Lucas elige el mayor entre R y 0,25 × R + I / 1.150. El segundo término representa piezas conectadas a la toma auxiliar. No suma ambos modos ni devuelve dinero. Los precios son fijos; si se introducen descuentos reales, guardar el coste efectivamente pagado antes de usarlo para este cálculo. El taller debe previsualizar la diferencia total, incluida la sinergia.
 - **Impulso.** Un litro + el equivalente al 4 % de un segundo de producción automática. Tras la primera contratación: probabilidad nominal de crítico del 5 %, ×3. Presión: a 10/25/50 impulsos, ×1,2/1,35/1,5. Al llegar a 100 se sustituye el multiplicador por ×2,5 durante 12 s, sin generar otra racha a la vez. Tras 3 s de inactividad se pierden cuatro puntos por segundo. No es un multiplicador permanente.
-- **Relojes.** El dominio no lee la hora de la máquina. La escena futura enviará impulsos individuales o repetición mantenida, no ambas a la vez. Conservar ticks, resto, semilla y estado de presión en reanudación. Separar pausa y animación de los 20 pasos económicos por segundo.
+- **Relojes.** El dominio no lee la hora de la máquina. La escena envía impulsos individuales o repetición mantenida, no ambas a la vez. Conservar ticks, resto, semilla y estado de presión en reanudación. Separar pausa y animación de los 20 pasos económicos por segundo.
 
 ## Qué hicieron exactamente los jugadores simulados
 
@@ -59,6 +64,6 @@ La política activa termina en **129,5 min** de mediana y mantener pulsado en **
 | Estratega | 4 | 20 s sí, 10 s no | 3 s | 45 s |
 | Gastar todo | 4 | Igual que activo; estrés de caja | 6 s | 0 s |
 
-La primera compra se intenta inmediatamente al alcanzar $12. En cada visita se comparan hasta 25 compras consecutivas de una unidad por rendimiento marginal (aumento real de caudal / precio). El ahorrador considera opciones que puede pagar dentro del horizonte indicado contando solo la producción automática; si gana una opción aún no pagable, espera a la próxima visita. No hay autobot de compras en el juego. La simulación falla si supera seis horas, queda deuda o falta cerrar alguna toma. Se varían los críticos mediante las semillas 32 a 52; los hábitos siguen siendo deterministas.
+La primera compra se intenta inmediatamente al alcanzar $12. En cada visita se comparan hasta 25 compras consecutivas de una unidad por rendimiento marginal (aumento real de caudal / precio). El ahorrador considera opciones que puede pagar dentro del horizonte indicado contando solo la producción automática; si gana una opción aún no pagable, espera a la próxima visita. No hay autobot de compras en el juego. La simulación falla si supera 80 minutos, queda deuda o falta cerrar alguna toma. Se varían los críticos mediante las semillas 32 a 52; los hábitos siguen siendo deterministas.
 
-**Lectura correcta:** impulsos no equivalen a pulsaciones físicas cuando se mantiene el control. Las 20.720 acciones del perfil activo serían una carga innecesaria si no hubiera repetición. El perfil automático no modela abandonar el juego. El estratega tiene hasta 93 s entre compras; ofrecer eventos de lectura opcional en esos huecos. No se simularon todavía gotas, encargos, PR, pausas, decisiones humanas, movimiento ni tiempos de lectura. Por eso los bonos espectaculares del brainstorming no son multiplicadores comprometidos. Antes de sumarlos, contrastar de nuevo todas las rutas y verificar que no se pierde el descubrimiento del pueblo.
+**Lectura correcta:** impulsos no equivalen a pulsaciones físicas cuando se mantiene el control. Las 9.860 acciones del perfil activo serían una carga innecesaria si no hubiera repetición. El perfil automático no modela abandonar el juego. El estratega tiene hasta 69 s entre compras; ofrecer eventos de lectura opcional en esos huecos. No se simularon todavía gotas, encargos, PR, pausas, decisiones humanas, movimiento ni tiempos de lectura. Por eso los bonos espectaculares del brainstorming no son multiplicadores comprometidos. Antes de sumarlos, contrastar de nuevo todas las rutas y verificar que no se pierde el descubrimiento del pueblo.

@@ -1,5 +1,7 @@
 # H2O.AI — Contrato de coherencia visual
 
+**20 diciembre · composición A aprobada por el creador.** [La Bañera](lago/ARTE.md) en el piloto de desarrollo: cubierta, bomba, trío y primera nota. Comprobación técnica separada del visto bueno de la muestra. Reutilizar poses y materiales de Villa sin reemplazar originales; el resto de paquetes sigue pendiente.
+
 **20 diciembre de 2026 · Lago Abundancia (base d8bc840).** La biblia no cambia. Para el pesquero ver [plan artístico de Lago Abundancia](lago/ARTE.md). Usar referencias de producción, no el diseño de otro juego. Aprobación de cada conjunto nuevo, revisión técnica y prueba jugable se anotan por separado. La última muestra de Villa no aprueba automáticamente el segundo escenario.
 
 **19 diciembre · [Parcelas, PR y cierre del nivel 1](qa/CIERRE-VILLA-CUENCA-2026-12-19.md) (base 0cf3f29).** Propuesta PNG aprobada para desarrollo; comprobación técnica separada en Chromium. Un único atlas RGBA plot-modules.png sustituye la utilería antigua de las mejoras y PR, con regiones aisladas. Mantener la perspectiva y los pies de los trabajadores; el mapa y la ficha comparten la carcasa y las piezas. No cubrir la puerta ni el contador del techo. El dorado pulsante se reserva a máquinas produciendo con subsidio; «!» no sustituye las alertas de calor. La venta sella los lotes reales y presenta el helicóptero aprobado antes del vuelo. Sin cambios a los PNG protegidos o al manifiesto de referencia. Pendiente juzgar movimiento y contraste en PC.

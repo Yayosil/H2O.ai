@@ -1,12 +1,22 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.1 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.2 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
-**Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, tiempos, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
+**Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
+
+## Cómo probar el corte de desarrollo
+
+En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar dependencias y **npm.cmd run dev**. Abrir [lago.html](http://localhost:3000/lago.html) en el puerto indicado por Vite, no la raíz. Usar siempre el mismo origen para recuperar la partida. No hay enlace aún desde el menú ni desde el vuelo. El piloto no entra en la distribución.
+
+1. Pulsar la palanca o Espacio. Mantener para repetir dos veces por segundo. Reunir $12 y contratar junto a Lucas. No hace falta esperar ni ganar un crítico.
+2. Abrir el taller, comparar el aumento de caudal y el precio hasta el próximo hito. Cinco ayudantes dan la primera mejora. El sifón aparece a los 30 s incluso sin comprar. El contador de producción **ya incluye** su caudal.
+3. A 3.000 L mirar la boya. Continúa el mismo saldo en la toma siguiente. Esc cierra primero el taller y después pausa. La pausa muestra el total exacto y permite reiniciar únicamente esta prueba con confirmación. Al recargar se retoma el último guardado, incluso a cero.
+
+**Alcance:** primer plano autorizado y primer descenso jugables; diez tomas económicas hasta el cierre de prueba con tiempo y litros. El resto del paisaje, los cascos, las animaciones dedicadas, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
-El jugador pulsa la palanca de un pesquero encallado en problemas. Lucas consigue que esa palanca funcione sola. Dos horas después, el jugador mira una factoría de varias cubiertas y distingue en el fondo las calles de un pueblo que no sabía que existía. Solo queda un problema: el barco ha perdido el agua sobre la que flotaba.
+El jugador pulsa la palanca de un pesquero encallado en problemas. Lucas consigue que esa palanca funcione sola. Antes de los 80 minutos activos, el jugador mira una factoría de varias cubiertas y distingue en el fondo las calles de un pueblo que no sabía que existía. Solo queda un problema: el barco ha perdido el agua sobre la que flotaba.
 
 **El gesto nunca cambia de sitio.** La bomba real en cubierta es el blanco de interacción; el jugador no pulsa un icono abstracto sobre el lago. La maquinaria crece alrededor. El motor cobra cada litro admitido por el sistema de refrigeración. La caja compra producción. Los números de pantalla, los efectos y los logros son recibos, no fuentes adicionales de dinero.
 
@@ -61,4 +71,4 @@ Aplazar PR y contratos si interfieren con el gesto básico. No hay reinicio disf
 
 ## Qué probar antes de ampliar
 
-¿Se reconoce el punto de clic sin ayuda? ¿Se entiende que Lucas genera agua sin tocarlo? ¿Hay una elección interesante entre la compra de ahora y la de dentro de medio minuto? ¿Se sigue viendo el mundo al abrir la tienda? ¿Se aprecia el descenso sin mirar números? La meta preliminar de 120–150 minutos es para el recorrido habitual, no un mínimo artificial. Medirla desde el primer impulso hasta cero, excluyendo pausas, además de registrar tiempo visible y tiempo hasta el primer gasto.
+¿Se reconoce el punto de clic sin ayuda? ¿Se entiende que Lucas genera agua sin tocarlo? ¿Hay una elección interesante entre la compra de ahora y la de dentro de medio minuto? ¿Se sigue viendo el mundo al abrir la tienda? ¿Se aprecia el descenso sin mirar números? El máximo es **80 minutos activos** desde la primera pulsación hasta el último litro, no una duración mínima. Registrar las pausas y el tiempo hasta el primer gasto por separado.

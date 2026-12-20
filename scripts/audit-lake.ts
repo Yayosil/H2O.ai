@@ -1,7 +1,7 @@
 // Run from the repository root: node --import tsx scripts/audit-lake.ts
 // Markdown on stdout. No changes to saves, game code, assets or demo.
-import {embark,flow,quote,buy,pump,step,remaining,extracted,fleet,marks,
-  HZ,UNIT,LAKE,type Lake} from '../src/game/lake/economy';
+import {embark,production,quote,buy,pump,step,remaining,extracted,fleet,marks,
+  HZ,UNIT,LAKE,MAX_TICKS,type Lake} from '../src/game/lake/economy';
 
 const profiles=[
   {name:'Casual',clicks:1,rest:12,period:20,shop:15,save:12},
@@ -18,7 +18,7 @@ type Strategy=typeof profiles[number];
 // If the winner needs saving, skip this shopping interval rather than spending.
 function choose(s:Lake,save:number){
   let best=-1,score=0;
-  const budget=s.cash+flow(s.count)*save;
+  const budget=s.cash+production(s)*save;
   for(let i=0;i<fleet.length;i++){
     const q=quote(s,i,1);
     if(!q||q.price>budget)continue;
@@ -32,12 +32,12 @@ function simulate(p:Strategy,seed:number){
   const s=embark(seed),times:number[]=[];
   let first=0,purchases=0,last=0,gap=0,attempts=0,lastFamily=0;
   const minute=60*HZ;
-  const limit=6*60*minute;
+  const limit=MAX_TICKS;
   let halfHour=0;
   while(remaining(s)>0&&s.tick<limit){
     const tick=s.tick,sec=tick/HZ;
     const click=sec%p.period<p.period-p.rest&&(!p.stop||!first);
-    if(click&&Math.floor((tick+1)*p.clicks/HZ)>Math.floor(tick*p.clicks/HZ)){
+    if(click&&(tick===0||Math.floor(tick*p.clicks/HZ)>Math.floor((tick-1)*p.clicks/HZ))){
       pump(s);attempts++;
     }
     if((!first&&s.cash>=fleet[0].price*UNIT)||tick%(p.shop*HZ)===0){
@@ -45,7 +45,7 @@ function simulate(p:Strategy,seed:number){
         const i=choose(s,p.save);
         if(i<0||!buy(s,i,1))break;
         purchases++;
-        if(!first)first=(tick+1)/HZ;
+        if(!first)first=sec;
         if(!lastFamily&&i===fleet.length-1)lastFamily=sec;
         gap=Math.max(gap,sec-last);last=sec;
       }
@@ -66,6 +66,12 @@ function median(values:number[]){
   return a[Math.floor(a.length/2)];
 }
 const num=(n:number,dec=1)=>n.toFixed(dec).replace('.',',');
+// Adversarial play: prime once and decline every offer. This lower bound
+// uses no multipliers, so every other legal playthrough is at least as fast.
+const alone=embark();
+pump(alone);
+for(let i=0;i<MAX_TICKS&&remaining(alone)>0;i++)step(alone);
+if(remaining(alone)!==0)throw Error('El sifón no ha vaciado el lago en 80 minutos');
 const rows=profiles.map(p=>{
   const runs=Array.from({length:21},(_,i)=>simulate(p,32+i));
   const durations=runs.map(r=>r.minutes);
@@ -91,3 +97,4 @@ marks.forEach((end,i)=>console.log('|'+[i+1,(end/UNIT).toLocaleString('es-AR'),.
 const active=rows.find(r=>r.p.name==='Activo')!;
 console.log('\nA los 30 minutos el perfil activo ha vaciado el '+num(active.med('halfHour'),5)+' % del lago. Es la razón de mostrar una escala local además del total.\n');
 console.log('No son tiempos humanos ni pruebas de render. La fila «Automático» sigue comprando después de soltar la palanca. «Gastar todo» es una prueba de estrés adicional.');
+console.log('\nPrueba adicional: un impulso, cero compras y ninguna otra entrada. Tiempo hasta la última gota: **'+Math.floor(alone.tick/(60*HZ))+' min '+num(alone.tick/HZ%60,2)+' s**. Tope: 80 minutos activos desde el primer impulso.');

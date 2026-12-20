@@ -1,6 +1,6 @@
 # La última gota de combustible · Guion de trabajo
 
-[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). Texto para lectura y presupuesto de planos, no diálogos integrados.
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). Los planos y las llamadas siguen en guion. En la prueba se han integrado únicamente avisos de Lucas en [ES/EN](../../src/game/lake/copy.ts): sifón a los 30 s, boya al vaciar la primera toma y remate provisional del freno de mano en cero. No pausan el clic ni sustituyen al cierre de campaña.
 
 ## Continuidad que no admite atajos
 

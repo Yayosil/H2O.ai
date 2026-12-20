@@ -22,6 +22,8 @@ export const fleet = [
 export const milestones = [5,10,20,30,45,60,80,110,145,180];
 const LIMIT = 250;
 const growth = 1.125;
+export const EFFICIENCY = 1.85;
+export const MAX_TICKS = 80*60*HZ;
 const cost = fleet.map(def=>Array.from({length:LIMIT},(_,n)=>
   Math.min(LAKE,Math.ceil(def.price*growth**n)*UNIT)));
 const power = fleet.map(def=>Array.from({length:LIMIT+1},(_,n)=>
@@ -81,11 +83,23 @@ export function flow(count:readonly number[]){
     const output=power[i][count[i]]*(100+Math.min(100,count[i+1]??0));
     sum+=Math.max(output,Math.round(output*0.25)+100*salvage[i][count[i]]);
   }
-  return Math.round(sum/100);
+  return Math.round(sum*EFFICIENCY/100);
+}
+
+// Lucas primes a gravity siphon after the operator starts pumping. The
+// compressor ramps only while the simulation runs. No offline catch-up.
+export const PRIME_TICKS=30*HZ;
+export function siphon(s:Lake){
+  if(!extracted(s)||s.tick<PRIME_TICKS||!remaining(s))return 0;
+  const seconds=(s.tick-PRIME_TICKS)/HZ;
+  return Math.ceil((25*UNIT/204)*Math.exp(seconds/204));
+}
+export function production(s:Lake,count=s.count){
+  return remaining(s)>0 ? flow(count)+siphon(s) : 0;
 }
 
 export type Lot=1|10|25|100|'max';
-export function quote(s:Lake,i:number,lot:Lot){
+function evaluate(s:Lake,i:number,lot:number|'max'){
   if(remaining(s)<=0||!unlocked(s,i))return;
   const max=lot==='max';
   const available=LIMIT-s.count[i];
@@ -103,7 +117,18 @@ export function quote(s:Lake,i:number,lot:Lot){
   if(!n)return;
   const after=s.count.slice();
   after[i]+=n;
-  return {units:n,price,gain:flow(after)-flow(s.count),affordable:price<=s.cash};
+  return {units:n,price,gain:production(s,after)-production(s),affordable:price<=s.cash};
+}
+
+export function quote(s:Lake,i:number,lot:Lot){
+  return evaluate(s,i,lot);
+}
+
+export function nextUpgrade(s:Lake,i:number){
+  const goal=milestones.find(m=>m>s.count[i]);
+  if(goal===undefined)return;
+  const offer=evaluate(s,i,goal-s.count[i]);
+  if(offer)return {goal,...offer};
 }
 
 // Commands affect just this session. Reprice on purchase, never trust a preview.
@@ -123,11 +148,11 @@ function debit(s:Lake,source:'manual'|'automatic',requested:number){
 }
 
 // Call after a pointer/key edge or one controlled repeat. Critical rolls only
-// begin once the first helper works, so the tutorial really takes twelve litres.
+// begin once the first helper works. The first twelve fast clicks are predictable.
 export function pump(s:Lake){
   if(!remaining(s))return 0;
   s.lastClick=s.tick;
-  const rate=flow(s.count);
+  const rate=s.count.some(Boolean)?production(s):0;
   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;
   const critical=rate>0&&s.seed<.05*2**32;
   if(s.tick>=s.frenzyEnd&&rate>0){
@@ -142,10 +167,32 @@ export function pump(s:Lake){
 // Fixed 50 ms simulation steps, independent from display refresh rate. No
 // catch-up on resume. Within one tick inputs precede the automatic withdrawal.
 export function step(s:Lake){
-  if(!remaining(s))return 0;
+  if(!remaining(s)||(!extracted(s)&&!s.count.some(Boolean)))return 0;
   s.tick++;
   if(s.pressure&&s.tick-s.lastClick>3*HZ&&s.tick%5===0)s.pressure--;
-  const budget=flow(s.count)+s.remainder;
+  const budget=production(s)+s.remainder;
   s.remainder=budget%HZ;
   return debit(s,'automatic',Math.floor(budget/HZ));
+}
+
+// Pilot saves have no discounts or other sinks. Rebuild the bill instead of
+// trusting a second balance or relying on translated names.
+export function validLake(value:unknown):value is Lake {
+  if(!value||typeof value!=='object')return false;
+  const s=value as Lake;
+  const within=(n:number,max:number,min=0)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+  if(!within(s.manual,LAKE)||!within(s.automatic,LAKE-s.manual)||
+     !within(s.cash,extracted(s))||!within(s.seed,0xffffffff)||
+     !within(s.tick,MAX_TICKS)||!within(s.remainder,HZ-1)||
+     !within(s.pressure,99)||!within(s.lastClick,s.tick,-1)||
+     !within(s.frenzyEnd,s.tick+12*HZ)||
+     !Array.isArray(s.count)||s.count.length!==fleet.length)return false;
+  if(s.manual<UNIT||s.lastClick<0)return false; // never save an unstarted lake
+  if(remaining(s)>0&&s.tick>=MAX_TICKS)return false;
+  let budget=extracted(s)-s.cash;
+  for(let i=0;i<fleet.length;i++){
+    if(!within(s.count[i],LIMIT))return false;
+    for(let j=0;j<s.count[i];j++)if((budget-=cost[i][j])<0)return false;
+  }
+  return budget===0;
 }

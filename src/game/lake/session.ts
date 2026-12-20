@@ -1,0 +1,66 @@
+import {embark,extracted,HZ,Lake,pump,remaining,step,validLake} from './economy';
+
+export const PILOT_KEY='h2o_ai_lake_pilot_v1';
+export type Slot=Pick<Storage,'getItem'|'setItem'>;
+
+// Keep an unreadable or newer save intact, even on pagehide. Also stop
+// writing if a different tab advanced the same pilot in the meantime.
+export function openPilot(storage:()=>Slot,seed:number) {
+  let previous:string|null=null;
+  let locked=false;
+  let lake=embark(seed);
+  try {
+    previous=storage().getItem(PILOT_KEY);
+    if(previous!==null){
+      const data=JSON.parse(previous);
+      if(data?.version===1&&validLake(data.lake))lake=data.lake;
+      else locked=true;
+    }
+  } catch { locked=true }
+  function save(){
+    if(locked||!extracted(lake))return !locked;
+    try {
+      const slot=storage();
+      if(slot.getItem(PILOT_KEY)!==previous||!validLake(lake)){locked=true;return false}
+      const data=JSON.stringify({version:1,lake});
+      if(data!==previous)slot.setItem(PILOT_KEY,data);
+      previous=data;
+    } catch { locked=true }
+    return !locked;
+  }
+  return {lake,save,get locked(){return locked}};
+}
+
+// Single input owner. A keyboard repeat, second pointer or compatibility
+// click must not pay again. A held impulse repeats after ten full steps.
+export class PilotClock {
+  private carry=0;
+  private held:string|null=null;
+  private next=0;
+  constructor(readonly lake:Lake,private receipt:(amount:number)=>void){}
+  private stroke(){
+    const amount=pump(this.lake);
+    if(amount)this.receipt(amount);
+  }
+  press(source:string){
+    if(this.held!==null||!remaining(this.lake))return;
+    this.held=source;
+    this.next=this.lake.tick+HZ/2;
+    this.stroke();
+  }
+  release(source?:string){
+    if(source===undefined||this.held===source)this.held=null;
+  }
+  advance(ms:number){
+    if(!extracted(this.lake)||!remaining(this.lake))return;
+    this.carry+=ms*HZ;
+    while(this.carry>=1000&&remaining(this.lake)){
+      this.carry-=1000;
+      step(this.lake);
+      if(this.held!==null&&this.lake.tick>=this.next){
+        this.next+=HZ/2;
+        this.stroke();
+      }
+    }
+  }
+}

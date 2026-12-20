@@ -2,6 +2,12 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [78 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Estado del paquete A · 20/12/2026
+
+Aprobación expresa de la **composición A**. La [placa de cubierta](../../src/game/lake/cubierta.png) deriva de esa composición, sin nota ni actores incrustados. El [render del piloto](../../src/game/lake/deck.ts) usa la pose lateral de [hero-pet](../../public/art/reboot/hero-pet.png), las poses de producción de Lucas y Solís y los materiales existentes de barro y roca. Antebrazo y extremo de la palanca comparten transformación; la interacción no depende de esa articulación. Se reutilizan la libreta, los instrumentos y los controles de Villa, con texto real. El primer descenso revela suelo alrededor de la boya; se enmascaran boya y cable. No modificar las huellas protegidas.
+
+Es una adaptación temporal, no la hoja específica de ocho poses ni el diseño final del taller. La placa de 1672 × 941 incluye agua y barco: la oscilación y la refracción son locales. No representa las diez fases secas. Pendientes B–F: propuesta y aprobación independiente antes de sustituir piezas, ampliar la cubierta o incorporar cinemáticas.
+
 ## El primer encuadre
 
 Pesquero de madera de popa a proa en horizontal, con la proa a la derecha. Cámara cenital de RPG 2D como Villa; no horizonte ni diagonales isométricas. El protagonista acciona una bomba de cobre situada a la izquierda del centro. El tubo sale por la borda y se ve la boca sumergida. Un tramo de cristal comunica visualmente la bomba con el servidor de navegación. Lucas trabaja junto al aparato y Solís hace inventario a distancia. La cuerda cae sobre la red y el helicóptero averiado explica la llegada. Espacio tranquilo alrededor del objetivo. Una boya al fondo anticipa la bajada. La mirada debe pasar de nota a palanca y de palanca a agua sin buscar un botón lateral.

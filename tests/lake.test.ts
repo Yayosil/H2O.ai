@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {embark,flow,depth,extracted,intake,remaining,quote,buy,pump,step,
-  unlocked,marks,LAKE,UNIT,HZ,fleet} from '../src/game/lake/economy';
+import {embark,flow,depth,extracted,intake,remaining,quote,nextUpgrade,buy,pump,step,
+  unlocked,marks,LAKE,UNIT,HZ,fleet,MAX_TICKS,PRIME_TICKS,siphon,production} from '../src/game/lake/economy';
 
-test('Lago · el primer contrato siempre cuesta doce impulsos y trabaja sin pulsar',()=>{
+test('Lago · el primer contrato cuesta doce impulsos antes del sifón y trabaja sin pulsar',()=>{
   for(const seed of [0,1,35,9827]){
     const s=embark(seed);
     assert(!unlocked(s,1));
@@ -16,7 +16,7 @@ test('Lago · el primer contrato siempre cuesta doce impulsos y trabaja sin puls
     assert(buy(s,0,1));
     assert.equal(s.cash,0);
     for(let i=0;i<HZ;i++)step(s);
-    assert.equal(s.automatic,300);
+    assert.equal(s.automatic,555);
     assert.equal(s.cash,s.automatic);
     assert.equal(s.manual,12*UNIT);
   }
@@ -69,13 +69,14 @@ test('Lago · el quinto ayudante mejora al conjunto y su vecino inmediato le da 
   s.manual=s.cash=1000*UNIT;
   for(let i=0;i<4;i++)buy(s,0,1);
   const prior=flow(s.count);
-  assert.equal(prior,1200);
+  assert.equal(prior,2220);
   assert(buy(s,0,1));
-  assert.equal(flow(s.count),2175);
+  const boosted=flow(s.count);
+  assert.equal(boosted,4024);
   const q=quote(s,1,1)!;
-  assert(q.gain>fleet[1].rate*UNIT);
+  assert(q.gain>Math.round(fleet[1].rate*UNIT*1.85));
   assert(buy(s,1,1));
-  assert.equal(flow(s.count),2175+q.gain);
+  assert.equal(flow(s.count),boosted+q.gain);
 });
 
 test('Lago · ninguna de las diez tomas reinicia la contabilidad',()=>{
@@ -148,4 +149,53 @@ test('Lago · misma secuencia temporal de entradas a 30 y 60 fotogramas',()=>{
   const at30=play(30);
   assert(at30.automatic>0);
   assert.deepEqual(at30,play(60));
+});
+
+test('Lago · un único impulso sin compras acaba antes de 80 minutos sin regalar el cierre',()=>{
+  const s=embark();
+  for(let n=0;n<1000;n++)step(s);
+  assert.deepEqual(s,embark());
+  pump(s);
+  while(s.tick<PRIME_TICKS-1)step(s);
+  assert.equal(siphon(s),0);
+  assert.equal(s.automatic,0);
+  step(s);
+  assert(siphon(s)>0);
+  while(remaining(s)>0&&s.tick<MAX_TICKS){
+    const amount=step(s);
+    assert(amount>0);
+    if(remaining(s))assert(amount<=Math.ceil(production(s)/HZ));
+  }
+  assert.equal(remaining(s),0);
+  assert(s.tick>79*60*HZ&&s.tick<=80*60*HZ);
+  assert.equal(s.manual,UNIT);
+  assert.equal(s.cash,LAKE);
+  assert.equal(s.automatic,LAKE-UNIT);
+  assert.equal(production(s),0);
+});
+
+test('Lago · el sifón no abarata, sustituye ni anula un lote del jugador',()=>{
+  const s=embark();
+  s.manual=s.cash=3000*UNIT;
+  const price=quote(s,0,10)!;
+  s.tick=70*60*HZ;
+  const before=production(s);
+  assert.deepEqual(quote(s,0,10),price);
+  assert(buy(s,0,10));
+  assert.equal(production(s),before+price.gain);
+});
+
+test('Lago · la previsión de mejora incluye los precios redondeados de todo el tramo',()=>{
+  const s=embark();
+  s.manual=s.cash=100*UNIT;
+  assert(buy(s,0,1));
+  const plan=nextUpgrade(s,0)!;
+  assert.equal(plan.goal,5);
+  assert.equal(plan.units,4);
+  const before=production(s),cash=s.cash;
+  for(let i=0;i<plan.units;i++)assert(buy(s,0,1));
+  assert.equal(s.cash,cash-plan.price);
+  assert.equal(production(s),before+plan.gain);
+  assert.equal(nextUpgrade(s,0)?.goal,10);
+  assert(!nextUpgrade(s,1+fleet.length));
 });

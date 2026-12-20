@@ -2,7 +2,9 @@
 
 **20 de diciembre de 2026 · main · base d8bc840.** El creador da por cerrado Villa Cuenca y abre la planificación y el desarrollo del segundo escenario. La numeración de la campaña es independiente de los rangos de personaje y las mejoras. El [historial de Villa Cuenca](HISTORIAL-RUTA-VILLA.md) no es la cola de trabajo actual.
 
-**Corte actual:** P0 documentado en 204ef08. P1 ejecutado: [147 recorridos](lago/RESULTADOS.md), 185 pruebas correctas, mediana activa 129,5 min. Es un dominio sin interfaz, no un nivel accesible desde el menú. P2 requiere aprobación del encuadre inicial antes de integrar arte o HUD. La siguiente prueba de P3 es el tramo hasta los primeros 3.000 L. No confundir una aprobación de composición con otra de nuevos sprites o cinemáticas.
+**Corte actual · base 1686de3.** P0 documentado. P1 reajustado a un máximo de **80 min activos** desde el primer impulso. [147 simulaciones y caso límite](lago/RESULTADOS.md): mediana activa 61,6 min, sin ayuda del jugador tras una pulsación 79:37,65. P2: composición A aprobada expresamente. P3: [prueba jugable aislada](lago/README.md) con boya a 3.000 L y un recorrido económico hasta cero. La campaña de Villa y la demo siguen intactas.
+
+**Siguiente decisión:** probar en PC el tacto de la bomba, el coste hasta cinco ayudantes y la visibilidad de la boya. Las diez familias son comprables, no hay diez transformaciones gráficas. Antes de P4, aprobar las poses específicas y una propuesta de expansión que no tape el punto de clic. No extender el visto bueno A al taller final, al barco industrial ni al desenlace.
 
 ## Cinco escenarios, una historia
 
