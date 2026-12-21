@@ -1,3 +1,5 @@
+import platform from './art/platform.png';
+import {drawPlatform,walkway,type PlatformPose} from './platform';
 import machines from './art/machines.png';
 import parts from './art/parts.png';
 import operator from './art/operator.png';
@@ -8,7 +10,7 @@ import {Lake,remaining,PRIME_TICKS} from './economy';
 import {plumbing,strainer} from './pipes';
 import {fore,rear,stations,tier} from './fleetMotion';
 
-export const sheets=[machines,parts,operator,locals,effects,tourism];
+export const sheets=[machines,parts,operator,locals,effects,tourism,platform];
 type Rect=readonly [number,number,number,number];
 type Pen=CanvasRenderingContext2D;
 const tau=Math.PI*2;
@@ -89,9 +91,10 @@ export class FleetPainter {
   private locals:HTMLImageElement;
   private fx:HTMLImageElement;
   private valves:HTMLImageElement;
+  private metal:HTMLImageElement;
   constructor(context:Pen,images:HTMLImageElement[]){
     this.c=context;
-    [this.bodies,this.parts,,this.locals,this.fx,this.valves]=images;
+    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal]=images;
   }
   private part(i:number,x:number,y:number,w:number,angle=0,h?:number){
     const c=this.c;c.save();c.translate(x,y);c.rotate(angle);
@@ -256,7 +259,7 @@ export class FleetPainter {
     }
     if(!this.dry&&this.age[i]<.8)this.flash(3,this.age[i]/.8,0,-stations[i].h*.27,104);
   }
-  draw(lake:Lake,dt:number,time:number,bucket:number,age:number,focus:number,d:number){
+  draw(lake:Lake,dt:number,time:number,bucket:number,age:number,focus:number,d:number,rig:PlatformPose|null){
     this.bucket=bucket;this.dry=!remaining(lake);
     const c=this.c;
     const counts=[...lake.count,lake.tick>=PRIME_TICKS?1:0];
@@ -268,6 +271,7 @@ export class FleetPainter {
     }
     this.prior=counts;
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
+    if(rig)drawPlatform(c,this.metal,rig,d);
     plumbing(c,lake,time,bucket,age,focus,d,this.valves);
     for(const i of [2,3,4,7,5,0,10,1,6,8,9]){
       const n=counts[i];if(!n)continue;
@@ -276,16 +280,26 @@ export class FleetPainter {
       c.save();c.translate(x,y);
       const age=this.age[i];
       if(!this.dry&&age<.47)c.translate(0,Math.cos(age*16)*Math.exp(-age*7)*-17);
-      if(rear.includes(i)){
+      if(rear.includes(i)&&(!rig||rig.track<1)){
+        // Keep the old supports until the leading edge of the catwalk arrives.
+        c.save();
+        if(rig){
+          const edge=walkway.x+walkway.w*(1-rig.track)-x;
+          c.beginPath();c.rect(-122,-100,Math.max(0,edge+122),300);c.clip();
+        }
         shadow(c,0,258-y,120,17,'#082d36b3');
         sprite(c,this.bodies,bodies[11],0,240-y,239,78);
+        c.restore();
       }
       if(fore.includes(i)){
         shadow(c,0,h*.47,w*.58,20,'#00313fa8');
         if(!this.dry)for(const side of [-1,1])this.flash(0,t+.5+side*.2,side*w*.42,h*.48,76,26);
         if(!this.dry)c.translate(0,3*Math.sin(time*2.7+i));
         if(floating&&!this.dry)c.rotate(.027*Math.sin(time*2.2+i));
-        if(!floating)sprite(c,this.bodies,bodies[11],0,60,204,64);
+        if(!floating){
+          if(rig)c.drawImage(this.metal,394,104,740,198,-103,38,206,56);
+          else sprite(c,this.bodies,bodies[11],0,60,204,64);
+        }
       }
       if(i===5){
         if(this.dry)c.translate(0,counts[3]?30:160);

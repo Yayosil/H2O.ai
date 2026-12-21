@@ -2,6 +2,24 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Cuándo cambia el barco · 21/12/2026 · tras 2570008
+
+La plataforma se instala con el primer pontón. Precio y caudal siguen siendo los del puesto, sin coste de obra, bonificación ni condición adicional. Tras tener el remolcador, la oferta se muestra a partir de 10 millones de litros extraídos y cuesta $20.000.000. No se exige comprarlo para terminar.
+
+Para reproducir: **node --import tsx scripts/audit-lake.ts --platform**. Siete perfiles × 21 semillas (32–52), encargos, Caudal y Gota a los dos segundos. Registrar la toma al confirmar la primera unidad, no cuando aparece la oferta. Tiempos en minutos activos, sin simular lectura ni puntería.
+
+|Estrategia|Taller de popa|Plataforma|Tomas al comprar el pontón|Lago vacío|
+|---|---:|---:|---|---:|
+|Casual|5,25|27,25|5|63,60|
+|Mantener|3,60|24,00|5|57,23|
+|Activo|3,20|22,60|5|54,28|
+|Rápido|1,90|15,80|5|38,78|
+|Automático|5,00|29,33|5|65,21|
+|Estratega|3,00|20,30|5|51,25|
+|Gastar todo|3,80|37,80|6|73,42|
+
+El perfil activo instala el pontón a los 22:36 de mediana. Seis perfiles llegan en la toma 5; el perfil de gasto continuo, en la 6. Son observaciones y no límites de diseño. Aplazar el montaje hasta la plaza (toma 7) dejaría a los depósitos sin apoyo visual durante varias tomas. Se conserva el rescate de la placa como propuesta independiente.
+
 ## Gota de presión · 21/12/2026 · tras e1d1bf0
 
 Al tener al menos un puesto y alcanzar la segunda toma se programa la primera gota a 35 s activos. Ventana de 15 s. Los avisos siguientes se espacian 90–130 s desde el inicio de la ventana anterior. El calendario no consume la semilla de críticos. No hay multa al ignorarla ni posibilidad de sumar dos efectos.

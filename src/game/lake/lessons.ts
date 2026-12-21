@@ -46,7 +46,10 @@ export const lessons={
   diesel:[S('La cooperativa nos alquila el motor de arrastre. Ya no tira de redes: mueve tres pistones. El humo no sale en la foto del contrato.','The co-op rents us a trawler engine. It drives three pistons instead of nets. The smoke is cropped out of the contract photo.')],
   drone:[L('El hotel vigilaba bañistas con este dron. Ahora suspende la toma por encima del sedimento. El agua viaja por manguera, no por wifi.','The hotel used this drone to watch swimmers. It suspends the intake above the silt. The water travels by hose, not Wi-Fi.')],
   tug:[S('El puerto retiró un remolcador. Su cisterna amortigua los tirones del colector. Puesto nuevo en el Taller; después, clic en el barco rojo.','The port retired a tug. Its tank smooths surges in the manifold. Install it in the Workshop, then click the red boat to upgrade.')],
-  pontoon:[L('Es un pontón de la vieja planta de hielo. Dos depósitos en paralelo mantienen la presión cuando cambia el nivel del lago.','This pontoon came from the old ice plant. Twin tanks keep the pressure steady as the lake level falls.')],
+  pontoon:[
+    L('Es un pontón de la vieja planta de hielo. Dos depósitos en paralelo mantienen la presión cuando cambia el nivel del lago.','This pontoon came from the old ice plant. Twin tanks keep the pressure steady as the lake level falls.'),
+    S('Con el primer pontón bajan dos flotadores para que el peso no nos vuelque. En el informe puse «apoyo bilateral».','The first pontoon lowers two floats to keep those tanks from tipping us over. I filed it under “bilateral support.”'),
+  ],
   reactor:[L('Los de la conservera nos cedieron su cámara de vacío. Al bajar la presión del depósito, el agua sube por la toma. Huele un poco a sardina.','The cannery gave us a vacuum chamber. Lower pressure in the tank draws water up the inlet. Smells a bit like sardines.')],
   vortex:[S('La draga del dique tenía una toma ciclónica. Lucas la conectó al colector. En la factura figura «Garganta infinita». El lago sí tiene fondo.','The dam dredger had a cyclone intake. Lucas hooked it to the manifold. The invoice says “Bottomless throat”. The lake does have a bottom.')],
   gauge:[

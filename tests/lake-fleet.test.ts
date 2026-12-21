@@ -98,8 +98,8 @@ test('Cada hito cambia de grado y la palanca completa su retorno pese a las ráf
   }
 });
 
-test('Los siete atlas mantienen las dimensiones y canal alfa de las celdas del lago',()=>{
-  const sizes={operator:[1774,887],locals:[1254,1254],machines:[1536,1024],parts:[1254,1254],vfx:[1254,1254],tourism:[1536,1024],pressure:[1254,1254]};
+test('Los ocho atlas mantienen las dimensiones y canal alfa de las celdas del lago',()=>{
+  const sizes={operator:[1774,887],locals:[1254,1254],machines:[1536,1024],parts:[1254,1254],vfx:[1254,1254],tourism:[1536,1024],pressure:[1254,1254],platform:[1536,1024]};
   for(const [name,[width,height]] of Object.entries(sizes)){
     const png=readFileSync(new URL('../src/game/lake/art/'+name+'.png',import.meta.url));
     assert.equal(png.toString('ascii',1,4),'PNG',name);

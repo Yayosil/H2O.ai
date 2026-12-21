@@ -2,13 +2,21 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Taller → plataforma · 21/12/2026 · tras 2570008
+
+**Aprobación.** El creador vio la propuesta de montaje y la cubierta con la flota completa. Aprobó la plataforma al instalar el primer Pontón de bombeo. Las muestras fueron previas a la integración; las comprobaciones posteriores en el piloto se registran en [continuidad](../CONTINUIDAD.md).
+
+- [Hoja de la plataforma](../../src/game/lake/art/platform.png): RGBA 1536 × 1024. Pasarela de acero, refuerzo de flotación, flotador con escalera, cilindro hidráulico y baliza. Referencias de escala y luz: [cubierta](../../src/game/lake/cubierta.png) y [máquinas](../../src/game/lake/art/machines.png). No se sustituye el casco base.
+- La pasarela avanza desde los depósitos hasta los pedales y retira las cuatro bases al pasar. Las mangueras y máquinas siguen por delante. Los dos refuerzos dejan libre la toma central. Si hay reactor y toma ciclónica, cada uno conserva su apoyo de acero sin unirlos por encima del agua.
+- Dos brazos por flotador. Los pistones se alargan entre anclajes, las balizas avisan durante el descenso y el contacto desplaza el agua. Al apoyar, se amortigua un 30 % el giro, no la subida de la marea. En seco, sombra de fondo sin espuma. Se separó el flotador izquierdo del área interactiva del remero sin desplazar la barca.
+
 ## Personajes compartidos y pesquero → taller · 21/12/2026 · tras 20be19f
 
 **Aprobación.** El creador pidió usar la nueva plancha del lago también en Villa Cuenca. Por separado aprobó la grúa y el banco con el primer Brazo de manivela después de revisar el detalle ampliado de la propuesta. Ninguna de las dos decisiones modifica la demo.
 
 - [Lucas y Solís](../../public/art/reboot/npc-lucas-solis-hd.png): PNG RGBA 1536 × 1024, Lucas arriba y Solís abajo. Reposo, consulta de tableta o carpeta, explicación. Dibujar a partir de los zapatos de cada celda, no del centro de la silueta. Altura visible 29 unidades en Villa y 154 en el plano del lago, con las anclas del corte anterior. Sin ampliar las figuras de 72 px. Se conservan los retratos de los diálogos.
 - En Villa, durante la sequía revisan el informe y señalan en situación crítica. Con lluvia se cancela esa señal y se usa el ritmo de lluvia. Las tres poses sustituyen las de calor de esos dos personajes; el resto conserva sus hojas. Flecha y puntos de conversación por encima del pelo; la flecha se aparta al costado si no cabe encima.
-- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma, la fábrica y el Titán siguen sin propuesta aprobada.
+- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma se aprobó después. La fábrica y el Titán siguen pendientes.
 
 ## Antecedente: Gota de presión y anclaje de la tripulación · tras e1d1bf0
 

@@ -4,6 +4,7 @@ import {drawBench,SternHoist} from './stern';
 import stern from './art/stern.png';
 import pressure from './art/pressure.png';
 import {relief} from './relief';
+import {PlatformMotion} from './platform';
 import {swell} from './tide';
 import {FleetPainter,pumpActor,sheets} from './fleetArt';
 import {PumpMotion,FleetMeter} from './fleetMotion';
@@ -60,7 +61,7 @@ function intakeFlow(c:Pen,t:number,age:number,rate:number){
 export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],meter:FleetMeter){
   const c=canvas.getContext('2d',{alpha:false})!;
   const [bg,duo,floor,water,drop,bench,...art]=assets;
-  const hoist=new SternHoist();
+  const hoist=new SternHoist(),platform=new PlatformMotion();
   const painter=new FleetPainter(c,art);
   let motion:PumpMotion|undefined;
   let time=0,flowPhase=0;
@@ -75,13 +76,16 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     const phase=motion.update(lake.lastClick,dt);
     landscape(c,floor,water,bg,d,time);
     const wave=swell(d,time,reduced.matches);
+    const rig=platform.update(lake,dt,reduced.matches);
+    // Floats resist roll, not the vertical rise and fall of the water.
+    const roll=wave.roll*(1-.30*(rig?.down??0));
     // Roll the whole boat about its keel. HUD, shore and targets don't roll.
     c.save();c.translate(x+wave.x,y+wave.y);c.scale(scale,scale);
-    c.translate(832,521);c.rotate(wave.roll);c.translate(-832,-521);
+    c.translate(832,521);c.rotate(roll);c.translate(-832,-521);
     c.imageSmoothingEnabled=true;
     drawBench(c,bench,hoist.update(lake,dt,reduced.matches));
     vessel(c,bg,dry);
-    painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d);
+    painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d,rig);
     c.imageSmoothingEnabled=true;
     pumpActor(c,art[2],dry?0:phase,time);
     const quiet=reduced.matches||dry;

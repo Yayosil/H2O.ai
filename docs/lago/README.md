@@ -1,6 +1,6 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.7 · 21/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.8 · 21/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
 **Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
 
@@ -20,9 +20,11 @@ En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar d
 
 **Taller de popa.** Instala el primer **Brazo de manivela** en el Taller. Encima del helicóptero se despliega un banco. Pulsa el banco para abrir el mismo Taller, no para comprar otra manivela: las siguientes se encargan en el puesto de la rueda roja. La grúa recoge y asienta un engranaje con la compra; no extrae agua. Las partidas que ya tenían manivela recuperan el banco montado sin pagar de nuevo.
 
+**Plataforma industrial.** Tras instalar el remolcador, busca el **Pontón de bombeo** en el Taller cuando esté disponible. Al comprar el primero ($20.000.000) se extiende una pasarela y bajan dos flotadores. No hay que esperar a una toma concreta ni pagar otra obra. Pulsa los depósitos del pontón para ampliarlo. Si ya lo tenías, la partida se abre con la plataforma montada.
+
 **Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son litros extraídos, no litros por segundo. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. La ficha del puesto compara el lote seleccionado. El sifón de Lucas no se compra.
 
-**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas y sifón, [válvulas y Turismo](ECONOMIA.md), [Gota de presión](GOTA.md), cierre de prueba con tiempo, litros y primas. El vecindario, las transformaciones completas del casco, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
+**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos, taller de popa, plataforma y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas y sifón, [válvulas y Turismo](ECONOMIA.md), [Gota de presión](GOTA.md), cierre de prueba con tiempo, litros y primas. El vecindario, la fábrica y el Titán, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
@@ -54,17 +56,17 @@ El jugador pulsa la palanca de un pesquero encallado en problemas. Lucas consigu
 
 La producción exponencial puede dejar un contador mundial al 100 % durante casi toda la partida. El piloto usa una única reserva física con diez tomas sucesivas a mayor profundidad. La escala corta dice **qué queda en la toma**, no qué porcentaje del lago se vació. El registro conserva litros reales acumulados y remanentes. Cada marca corresponde a un lugar que emerge; las profundidades no tienen el mismo volumen. Sin bloquear la extracción ni regalar litros al pasar de una toma a otra. La economía del barco y la retirada del agua comparten hitos de volumen; no se descuenta dos veces el mismo recurso.
 
-**Objetivos de producción por toma, no inventario del piloto.** Para el contenido integrado ver [arte](ARTE.md).
+**Objetivos de producción por toma, no inventario del piloto.** Para el contenido integrado ver [arte](ARTE.md). La manivela y el pontón cambian el barco al comprarlos, no al alcanzar una toma.
 
 | Toma | Lo que aparece al retirarse el agua | Cambio de cubierta y oportunidad |
 |---|---|---|
 | 1 · Muelle viejo | Argolla oxidada y boya de la llegada | Pesquero remendado. Aprender el gesto, contratar ayuda. |
 | 2 · Playa del hotel | Escalera de piscina que ahora acaba en arena | Segundo pistón y motor. Primeras compras por lote. |
 | 3 · Club náutico | Canoas sobre pilotes | Servidores bajo toldo. Ampliación del primer encargo de IA. |
-| 4 · Banco de piedra | Cartel «No hacer pie» a la altura de los tobillos | Grúa y cobre. Llamada de Solís, prensa y PR. |
-| 5 · Paso de las islas | Antiguo camino de pescadores | Cubierta adicional, flotilla; reencuentro con Paco. |
-| 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Grúas y taller. Marina reconoce el plano del embalse. |
-| 7 · Plaza sumergida | Tejados y trazado de una calle | Plataforma anexa. Recuperar una placa del viejo pueblo. |
+| 4 · Banco de piedra | Cartel «No hacer pie» a la altura de los tobillos | Cobre. Llamada de Solís, prensa y PR. |
+| 5 · Paso de las islas | Antiguo camino de pescadores | Flotilla y reencuentro con Paco. La plataforma suele montarse aquí en las simulaciones. |
+| 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Marina reconoce el plano del embalse. |
+| 7 · Plaza sumergida | Tejados y trazado de una calle | Recuperar una placa del viejo pueblo. |
 | 8 · Estación | Vías y ejes de una locomotora | Central de bombeo. Lucas guarda las ruedas, sin coste. |
 | 9 · Dique | Una marca que señala la antigua altura del lago | Fábrica completa. Las protestas ya llegan a pie. |
 | 10 · Fosa central | Último charco bajo la toma, casco asentado | El contador se clava en cero, todo se detiene. «Ponerle ruedas». |

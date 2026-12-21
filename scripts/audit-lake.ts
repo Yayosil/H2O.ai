@@ -1,6 +1,6 @@
 // Run from the repository root: node --import tsx scripts/audit-lake.ts
 // Markdown on stdout. No changes to saves, game code, assets or demo.
-import {embark,production,sale,confirmSale,pump,step,remaining,extracted,fleet,marks,
+import {embark,production,sale,confirmSale,pump,step,remaining,extracted,depth,fleet,marks,
   catchDrop,dropReady,DROP_WINDOW,HZ,UNIT,LAKE,MAX_TICKS,type Lake,type Valve,assignment,sign,completed,setValve,validLake} from '../src/game/lake/economy';
 
 const profiles=[
@@ -30,7 +30,7 @@ function choose(s:Lake,save:number){
 
 type Policy='base'|'tourism'|Valve;
 function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
-  let caught=0;
+  let caught=0,workshop=0,platform=0,platformIntake=0;
   const s=embark(seed),times:number[]=[];
   let first=0,purchases=0,last=0,gap=0,attempts=0,lastFamily=0;
   const minute=60*HZ;
@@ -53,6 +53,10 @@ function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
         const offer=sale(s,s.count[i]?'station':'workshop',i,1);
         if(!offer||!confirmSale(s,offer))break;
         purchases++;
+        if(s.count[i]===1){
+          if(fleet[i].id==='crank')workshop=tick/minute;
+          if(fleet[i].id==='pontoon'){platform=tick/minute;platformIntake=depth(s)+1}
+        }
         if(!first)first=sec;
         if(!lastFamily&&i===fleet.length-1)lastFamily=sec;
         gap=Math.max(gap,sec-last);last=sec;
@@ -72,7 +76,7 @@ function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
   if(!validLake(s)||remaining(s)!==0||s.cash<0||times.length!==marks.length){
     throw Error('Recorrido inválido: '+p.name+', semilla '+seed);
   }
-  return {caught,jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
+  return {workshop,platform,platformIntake,caught,jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
     gap:Math.max(gap,s.tick/HZ-last),lastFamily:lastFamily/60,manual:100*s.manual/LAKE,times};
 }
 
@@ -87,6 +91,19 @@ const alone=embark();
 pump(alone);
 for(let i=0;i<MAX_TICKS&&remaining(alone)>0;i++)step(alone);
 if(remaining(alone)!==0)throw Error('El sifón no ha vaciado el lago en 80 minutos');
+if(process.argv.includes('--platform')){
+  console.log('Minutos activos (medianas de semillas 32–52). Turismo, Caudal y Gota a los 2 s.\n');
+  console.log('|Estrategia|Taller de popa|Plataforma|Tomas al comprar el pontón|Lago vacío|');
+  console.log('|---|---:|---:|---|---:|');
+  for(const p of profiles){
+    const runs=Array.from({length:21},(_,i)=>simulate(p,32+i,'flow',2*HZ));
+    if(runs.some(r=>!r.platformIntake))throw Error('Perfil sin pontón: '+p.name);
+    const when=(key:'workshop'|'platform'|'minutes')=>num(median(runs.map(r=>r[key])),2);
+    const intakes=[...new Set(runs.map(r=>r.platformIntake))].sort((a,b)=>a-b);
+    console.log('|'+[p.name,when('workshop'),when('platform'),intakes.join(', '),when('minutes')].join('|')+'|');
+  }
+  process.exit(0);
+}
 if(process.argv.includes('--drops')){
   console.log('# Lago Abundancia · Gota de presión\n');
   console.log('Ejecutar `node --import tsx scripts/audit-lake.ts --drops`. Minutos activos hasta cero. Medianas de 21 semillas (32–52) por configuración. Con Turismo y todas las válvulas elegibles del mismo tipo.\n');

@@ -1,5 +1,7 @@
 # H2O.AI — Contrato de coherencia visual
 
+**21 de diciembre de 2026 · tras 2570008.** [Plataforma de La Bañera](lago/ARTE.md) aprobada con el primer pontón. La pasarela reemplaza las bases traseras sin mover las máquinas; los brazos conectan los flotadores al casco. Mantener visibles la boca de aspiración, los tubos y los números por puesto. No convertir los flotadores en botones. Hoja exclusiva del lago, sin cambios al catálogo compartido.
+
 **21 diciembre de 2026 · tras 20be19f.** Aprobadas las seis poses de Lucas y Solís para ambos mapas. Usar el [atlas compartido](../public/art/reboot/npc-lucas-solis-hd.png) y las [anclas por pose](../src/game/render/crewAtlas.ts). El catálogo suma una referencia, sin sustituir ninguna huella anterior. Los originales pequeños de Villa son respaldo, no una segunda apariencia de sequía. Banco de popa y grúa aprobados por separado: [integración, límites y prueba](lago/ARTE.md). No confundir con la futura plataforma industrial.
 
 **21 diciembre · tras e1d1bf0.** [Válvula de purga y tripulación](lago/ARTE.md). Gota aprobada. Respetar los pies dentro de la cubierta, sombras proporcionales y caras orientadas al operador, incluso con el barco inclinado. Los tres gestos de cada actor utilizan las hojas ya aprobadas, con muestreo local. La nueva plancha HD se mostró por separado; aprobación posterior en el corte de 20be19f.
