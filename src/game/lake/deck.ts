@@ -1,4 +1,7 @@
-import {berths,crew,crewSheet,crewPose,Speaker} from './crew';
+import {crewAtlas} from '../render/crewAtlas';
+import {crew,crewPose,Speaker} from './crew';
+import {drawBench,SternHoist} from './stern';
+import stern from './art/stern.png';
 import pressure from './art/pressure.png';
 import {relief} from './relief';
 import {swell} from './tide';
@@ -11,8 +14,7 @@ import plate from './cubierta.png';
 import {extracted,HZ,Lake,production,remaining} from './economy';
 
 export const W=1672,H=941;
-const sources=[plate,...['npc-lucas-poses','npc-inspectora-poses']
-  .map(id=>'/art/reboot/'+id+'.png'),bed,surface,pressure,...sheets];
+const sources=[plate,import.meta.env.BASE_URL+'art/reboot/'+crewAtlas+'.png',bed,surface,pressure,stern,...sheets];
 
 export function loadDeck(){
   return Promise.all(sources.map(async url=>{
@@ -57,8 +59,8 @@ function intakeFlow(c:Pen,t:number,age:number,rate:number){
 
 export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],meter:FleetMeter){
   const c=canvas.getContext('2d',{alpha:false})!;
-  const [bg,lucas,solis,floor,water,drop,...art]=assets;
-  const intern=crewSheet(lucas),inspector=crewSheet(solis);
+  const [bg,duo,floor,water,drop,bench,...art]=assets;
+  const hoist=new SternHoist();
   const painter=new FleetPainter(c,art);
   let motion:PumpMotion|undefined;
   let time=0,flowPhase=0;
@@ -77,14 +79,15 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     c.save();c.translate(x+wave.x,y+wave.y);c.scale(scale,scale);
     c.translate(832,521);c.rotate(wave.roll);c.translate(-832,-521);
     c.imageSmoothingEnabled=true;
+    drawBench(c,bench,hoist.update(lake,dt,reduced.matches));
     vessel(c,bg,dry);
     painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d);
     c.imageSmoothingEnabled=true;
     pumpActor(c,art[2],dry?0:phase,time);
     const quiet=reduced.matches||dry;
     const pose=crewPose(lake,time,speaker,painter.installing,painter.briefing,quiet);
-    crew(c,intern,berths.lucas,pose.lucas,quiet?0:time);
-    crew(c,inspector,berths.solis,pose.solis,quiet?0:time+2);
+    crew(c,duo,'lucas',pose.lucas,quiet?0:time);
+    crew(c,duo,'solis',pose.solis,quiet?0:time+2);
     if(!dry&&extracted(lake)){
       const rate=production(lake);
       flowPhase+=dt*(1+Math.min(2,Math.log10(1+rate/1000)/4));

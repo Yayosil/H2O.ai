@@ -1,3 +1,4 @@
+import {bench,hasBench} from './stern';
 import {port} from './relief';
 import {berths,Speaker} from './crew';
 import {useEffect,useRef,useState} from 'react';
@@ -356,6 +357,9 @@ function Pilot(){
         onLostPointerCapture={e=>clock.release('p'+e.pointerId)}
         onClick={e=>{if(e.detail===0){press('enter');clock.release('enter')}}}
         onContextMenu={e=>e.preventDefault()}/>
+      {hasBench(lake)&&<button className="lake-contact bench" aria-label={t.bench} title={t.bench}
+        style={{left:bench.x/W*100+'%',top:bench.y/H*100+'%',width:bench.w/W*100+'%',height:bench.h/H*100+'%'}}
+        aria-expanded={panel==='workshop'} onClick={()=>selectPanel(panel==='workshop'?null:'workshop')}/>}
       <button className="lake-contact lucas" style={crewTarget(berths.lucas)} aria-label={t.manual} title={t.manual} onClick={()=>consult('lucas')}/>
       <button className="lake-contact solis" style={crewTarget(berths.solis)} aria-label={t.review} title={t.review} onClick={()=>consult('solis')}/>
       <button className="lake-contact rack" aria-label={t.route} title={t.route} onClick={()=>consult('rack')}/>

@@ -8,6 +8,7 @@ import {translator as localize, type Language as Locale} from './i18n';
 import {rechargeAura} from './render/rechargeAura';
 import {corporateProps,dressPlot,plotUpgradeReady,subsidyPulse,upgradeMark} from './render/plotModules';
 import {flightReady} from './entry';
+import {crewBubbleHeight} from './npcScale';
 import {visitors} from './visits';
 import { limits } from './entry';
 import { extractionPressure, easeExtraction, pumpStrokeDuration, PUMP_STROKE_SECONDS } from './extractionVisual';
@@ -4248,7 +4249,8 @@ export class PixelSceneRenderer {
 
       } // original villager fallback
       if (!nearbyNpc || nearbyNpc.id !== npc.id) {
-        const bob = Math.round(Math.sin(this.blinkTimer * 4 + npc.y * 0.05) * 1) - (illustratedNpc ? 15 : 0);
+        const lift = npc.id === 'lucas' || npc.id === 'inspectora' ? crewBubbleHeight - 18 : 15;
+        const bob = Math.round(Math.sin(this.blinkTimer * 4 + npc.y * 0.05)) - (illustratedNpc ? lift : 0);
         ctx.fillStyle = 'rgba(13, 17, 23, 0.85)';
         ctx.fillRect(Math.round(npc.x - 4), ny - 8 + bob, 9, 6);
         ctx.fillStyle = '#ffcd75';

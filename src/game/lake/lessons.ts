@@ -39,7 +39,10 @@ export const lessons={
     L('Cada remero ayuda un 1 % a la cuadrilla anterior, hasta duplicarla. Cada nuevo tipo de máquina ayuda al anterior. «Ganancia» ya lo incluye.','Each oarsman adds 1% to the previous crew, up to double. Each new machine type helps the previous one. Gain already includes that.'),
   ],
   treadle:[L('Con los pedales de las bicis acuáticas del hotel y una rueda del torno hice una bomba. El volante mantiene la succión entre pedaladas.','I built a pump from the hotel pedal boats and a lathe wheel. The flywheel keeps suction steady between strokes.')],
-  crank:[L('Rescaté el torno de las redes. La biela convierte el giro en golpes de pistón. El pescador pidió que le devolviera al menos las redes.','I salvaged a net winch. The crank turns rotation into piston strokes. The fisherman asked for at least the nets back.')],
+  crank:[
+    L('Rescaté el torno de las redes. La biela convierte el giro en golpes de pistón. El pescador pidió que le devolviera al menos las redes.','I salvaged a net winch. The crank turns rotation into piston strokes. The fisherman asked for at least the nets back.'),
+    L('La primera manivela viene con taller de popa. Pulsa el banco para abrirlo. La grúa levanta piezas. Los sueldos, no.','The first crank comes with a stern workshop. Click the bench to open it. The crane lifts parts. Wages stay put.'),
+  ],
   diesel:[S('La cooperativa nos alquila el motor de arrastre. Ya no tira de redes: mueve tres pistones. El humo no sale en la foto del contrato.','The co-op rents us a trawler engine. It drives three pistons instead of nets. The smoke is cropped out of the contract photo.')],
   drone:[L('El hotel vigilaba bañistas con este dron. Ahora suspende la toma por encima del sedimento. El agua viaja por manguera, no por wifi.','The hotel used this drone to watch swimmers. It suspends the intake above the silt. The water travels by hose, not Wi-Fi.')],
   tug:[S('El puerto retiró un remolcador. Su cisterna amortigua los tirones del colector. Puesto nuevo en el Taller; después, clic en el barco rojo.','The port retired a tug. Its tank smooths surges in the manifold. Install it in the Workshop, then click the red boat to upgrade.')],

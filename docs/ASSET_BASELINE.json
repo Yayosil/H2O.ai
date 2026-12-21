@@ -548,6 +548,13 @@
       "width": 42,
       "height": 29,
       "sha256": "bd56e992e033cd229a28b607fbe22f9b212a55d2dc14d6a4f23e9bfe068552b5"
+    },
+    {
+      "group": "habitantes",
+      "path": "public/art/reboot/npc-lucas-solis-hd.png",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "49828b1ccf23b0dbd073bfb4b87ce3974477f353d551e9f790500f5f7fa1b3cc"
     }
   ]
 }

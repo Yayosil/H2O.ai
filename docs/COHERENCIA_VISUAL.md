@@ -1,6 +1,8 @@
 # H2O.AI — Contrato de coherencia visual
 
-**21 diciembre · tras e1d1bf0.** [Válvula de purga y tripulación](lago/ARTE.md). Gota aprobada. Respetar los pies dentro de la cubierta, sombras proporcionales y caras orientadas al operador, incluso con el barco inclinado. Los tres gestos de cada actor utilizan las hojas ya aprobadas, con muestreo local. La nueva plancha HD se mostró por separado y sigue pendiente.
+**21 diciembre de 2026 · tras 20be19f.** Aprobadas las seis poses de Lucas y Solís para ambos mapas. Usar el [atlas compartido](../public/art/reboot/npc-lucas-solis-hd.png) y las [anclas por pose](../src/game/render/crewAtlas.ts). El catálogo suma una referencia, sin sustituir ninguna huella anterior. Los originales pequeños de Villa son respaldo, no una segunda apariencia de sequía. Banco de popa y grúa aprobados por separado: [integración, límites y prueba](lago/ARTE.md). No confundir con la futura plataforma industrial.
+
+**21 diciembre · tras e1d1bf0.** [Válvula de purga y tripulación](lago/ARTE.md). Gota aprobada. Respetar los pies dentro de la cubierta, sombras proporcionales y caras orientadas al operador, incluso con el barco inclinado. Los tres gestos de cada actor utilizan las hojas ya aprobadas, con muestreo local. La nueva plancha HD se mostró por separado; aprobación posterior en el corte de 20be19f.
 
 **21 diciembre · tras 44938bf.** Luz verde a la propuesta de válvulas y Turismo. [Orilla y marea](lago/ARTE.md): distinguir espuma actual y marca de llegada. Transparencia sobre el lecho, contactos irregulares y vaivén del barco sin mover terreno, HUD ni extremo de tierra. Sin cambios a referencias protegidas. La muestra aprobada y la verificación en desarrollo son pasos distintos.
 

@@ -1,14 +1,22 @@
 # Del río al lago · Plan de producción visual y sonora
 
-Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [78 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
+Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
-## Gota de presión y anclaje de la tripulación · tras e1d1bf0
+## Personajes compartidos y pesquero → taller · 21/12/2026 · tras 20be19f
+
+**Aprobación.** El creador pidió usar la nueva plancha del lago también en Villa Cuenca. Por separado aprobó la grúa y el banco con el primer Brazo de manivela después de revisar el detalle ampliado de la propuesta. Ninguna de las dos decisiones modifica la demo.
+
+- [Lucas y Solís](../../public/art/reboot/npc-lucas-solis-hd.png): PNG RGBA 1536 × 1024, Lucas arriba y Solís abajo. Reposo, consulta de tableta o carpeta, explicación. Dibujar a partir de los zapatos de cada celda, no del centro de la silueta. Altura visible 29 unidades en Villa y 154 en el plano del lago, con las anclas del corte anterior. Sin ampliar las figuras de 72 px. Se conservan los retratos de los diálogos.
+- En Villa, durante la sequía revisan el informe y señalan en situación crítica. Con lluvia se cancela esa señal y se usa el ritmo de lluvia. Las tres poses sustituyen las de calor de esos dos personajes; el resto conserva sus hojas. Flecha y puntos de conversación por encima del pelo; la flecha se aparta al costado si no cabe encima.
+- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma, la fábrica y el Titán siguen sin propuesta aprobada.
+
+## Antecedente: Gota de presión y anclaje de la tripulación · tras e1d1bf0
 
 El creador aprobó la propuesta de la Gota. [pressure.png](../../src/game/lake/art/pressure.png) es la séptima hoja local: RGBA, 1254 × 1254, dos reflejos, válvula y corona de agua. [La boquilla](../../src/game/lake/relief.ts) queda unida al tubo de cristal, con una señal sonora al aparecer y otra al purgar. La corona sube desde la boca, los pulsos van al control y el reloj sobre el tubo muestra la duración. El blanco no gira al balancearse el casco. En seco queda la boquilla, sin efecto ni cobro.
 
 **Revisión del creador:** Lucas y Solís se veían borrosos y ajenos a la cubierta. Las figuras de las hojas de Villa tienen 72 px visibles, no los 96 px de la celda completa. [Corrección del dibujo](../../src/game/lake/crew.ts): muestreo aislado con contraste local en memoria, anclas en (1179,486) y (1304,467), altura visible de 154 px del plano y sombras de contacto ajustadas a los zapatos. El clic se deriva de las mismas posiciones. Los dos miran a la izquierda. Lucas señala el aviso y revisa su tableta durante la purga; al hablar, el gesto sigue al interlocutor. No se reescriben PNG de Villa ni el catálogo de huellas.
 
-**Propuesta aparte:** se mostró una plancha con seis poses de mayor resolución para el lago (reposo, revisión y explicación de cada uno). No se ha integrado. La aprobación de la Gota no cubre esa sustitución.
+**Propuesta aparte:** se mostró una plancha con seis poses de mayor resolución para el lago (reposo, revisión y explicación de cada uno). La aprobación de la Gota no cubría esa sustitución. Ver la aprobación posterior arriba.
 
 ## Orilla, marea y Turismo · 21/12/2026 · tras 44938bf
 
@@ -49,7 +57,7 @@ Cubierta por defecto a 640 × 360 unidades de referencia, comprobación final 19
 | Referencia bajo public/art/reboot | Uso y prueba de rechazo |
 |---|---|
 | [hero-motion.png](../../public/art/reboot/hero-motion.png) | Celdas 180 × 150, pies (90,117), escala 1:3, altura visible ≈29. Chaqueta completa y pantalón marino, puños blancos, corbata roja, marrón de mochila y zapatos, pelo castaño puntiagudo y gafas azul/dorado encima. Referencia original de Villa. La variante tropical aprobada arriba se limita al lago. |
-| [npc-lucas-poses.png](../../public/art/reboot/npc-lucas-poses.png) y [npc-inspectora-poses.png](../../public/art/reboot/npc-inspectora-poses.png) | Lucas: camisa lila, gafas y credencial. Solís: recogido, gafas, chaqueta verde petróleo y carpeta. Altura de referencia ≈27. No clonar al becario para simular empleados. |
+| [npc-lucas-poses.png](../../public/art/reboot/npc-lucas-poses.png) y [npc-inspectora-poses.png](../../public/art/reboot/npc-inspectora-poses.png) | Lucas: camisa lila, gafas y credencial. Solís: recogido, gafas, chaqueta verde petróleo y carpeta. Respaldo de Villa; para el dibujo actual usar la hoja HD compartida de arriba. No clonar al becario para simular empleados. |
 | [extraction-manual.png](../../public/art/reboot/extraction-manual.png) y [server-starter.png](../../public/art/reboot/server-starter.png) | Hierro, latón envejecido, reflejos cortos, zonas de sombra reales. La primera máquina debe leerse incluso sin flecha. |
 | [corporate-helicopter.png](../../public/art/reboot/corporate-helicopter.png) y [vuelo](../../public/finale/vuelo.webp) | Verde, dorado y cúpula azul del aparato, cuerda y un solo asiento. Nunca introducir un helicóptero nuevo. |
 | [river-shallow.png](../../public/art/reboot/river-shallow.png), [villa-tavern-lush.png](../../public/art/reboot/villa-tavern-lush.png) y [hud-coin.png](../../public/art/reboot/hud-coin.png) | Continuidad de orillas, madera, caústicas e iconos. Alternar superficies tranquilas y destellos, evitar ruido uniforme. |

@@ -1,3 +1,4 @@
+import {lucasGuide} from './game/npcScale';
 import {IdleDance} from './game/stageMotion';
 import {HUD_SCALE,MAP_W,MAP_H,visibleDock} from './game/hudLayout';
 import {PacoTour} from './game/pacoTour';
@@ -2483,9 +2484,12 @@ export default function App() {
             const needSecond=progress.level===2&&!progress.served.includes('plot_2')&&(nextPlots.plot_2.built||nextState.money>=PLOT_CONFIG_MAP.plot_2.buildCost);
             const target=needSecond?PLOT_CONFIG_MAP.plot_2:PLOT_CONFIG_MAP.plot_1;
             const request=readyForLucas(nextState);
-            const goal=request&&request.buildCost<=nextState.money?[lucas.x,lucas.y]:!nextMission.step3PacoTour?[184,108]:!nextPlots[target.id].built?[target.stationX,target.y+4]:nextCarried>0?[target.stationX,target.stationY-18]:[206,274];
+            const guideLucas=request&&request.buildCost<=nextState.money;
+            const goal=guideLucas?[lucas.x,lucas.y]:!nextMission.step3PacoTour?[184,108]:!nextPlots[target.id].built?[target.stationX,target.y+4]:nextCarried>0?[target.stationX,target.stationY-18]:[206,274];
             const scale=renderer.renderScale;
-            effect(ctx,'guia',Math.floor(now/85)%12,Math.max(20,Math.min(canvas.width-20,(goal[0]-renderer.camera.x)*scale)),Math.max(32,Math.min(canvas.height-32,(goal[1]-renderer.camera.y-20)*scale)),scale/2);
+            const x=(goal[0]-renderer.camera.x)*scale,y=(goal[1]-renderer.camera.y)*scale;
+            const [gx,gy]=guideLucas?lucasGuide(x,y,scale,canvas.width):[x,Math.max(32,y-20*scale)];
+            effect(ctx,'guia',Math.floor(now/85)%12,Math.max(20,Math.min(canvas.width-20,gx)),Math.min(canvas.height-32,gy),scale/2);
           }
           const fx=burst.current;
           if(fx){

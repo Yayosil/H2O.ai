@@ -5,9 +5,10 @@ import { drawOnda } from '../ondaArt';
 import { manualStrokeFrame } from '../extractionVisual';
 import { goldenRim } from './plotModules';
 import { drawRaster, drawIsolatedRaster, snapArtCoordinate } from './rasterSampling';
-import { npcRect, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
+import { npcRect, crewMapHeight, residentScale, haulerScale, coolingScale, protesterScale } from '../npcScale';
 import { getHeroPose, type HeroPose } from '../heroVisual';
 import { getProtesterVisual } from '../protesterVisual';
+import { crewAtlas, drawCrewPose } from './crewAtlas';
 import { getVillagerVisual } from '../villagerVisual';
 import { getHaulerJumpLift, getHaulerVisual, hasHaulerArt } from '../haulerVisual';
 import type { CoolingPose } from '../coolingVisual';
@@ -91,6 +92,7 @@ export class ConceptArt {
   warmActions(){
     this.get('plot-modules');
     this.get('paco-poses');
+    this.get(crewAtlas);
     this.get('paco-expresiones');
     for(const name of ['motion','advanced','pet','tools-front','tools-side','tools-back',
         'water-front','water-side','water-back','carry-bucket','carry-double','carry-cart']){
@@ -1159,10 +1161,13 @@ export class ConceptArt {
     if (id === 'paco') return this.paco(ctx, x, y + 1, 'left');
     const pose = getVillagerVisual(id, time, talking, playerX, x, riverPct, raining);
     if (!pose) return false;
-    const drought = pose.drought ? this.get('npc-drought') : undefined;
+    const actor = id === 'lucas' ? 'lucas' : id === 'inspectora' ? 'solis' : null;
+    const duo = actor && this.get(crewAtlas);
+    const hd = duo?.naturalWidth === 1536 && duo.naturalHeight === 1024;
+    const drought = !hd && pose.drought ? this.get('npc-drought') : undefined;
     const useDrought = !!(pose.drought && drought?.naturalWidth === 480 && drought.naturalHeight === 672);
-    const sheet = useDrought ? drought : this.get(pose.atlas);
-    if (!sheet || (!useDrought && (sheet.naturalWidth !== 360 || sheet.naturalHeight !== 96))) {
+    const sheet = hd ? duo : useDrought ? drought : this.get(pose.atlas);
+    if (!sheet || (!hd && !useDrought && (sheet.naturalWidth !== 360 || sheet.naturalHeight !== 96))) {
       return this.draw(ctx, 'npc-' + id, x, y + 1, 25, 27);
     }
     ctx.save();
@@ -1172,8 +1177,18 @@ export class ConceptArt {
     ctx.ellipse(0, 0, 5, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     if (!pose.facingRight) ctx.scale(-1, 1);
-    ctx.imageSmoothingEnabled = false;
-    drawRaster(ctx, sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120, useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, residentScale(useDrought) * (id==='lucas'||id==='inspectora'?29/27:1)));
+    if (hd && actor) {
+      // Keep the weather cadence without swapping outfits as the river falls.
+      // Check the report first, then point at the critical water level.
+      const dry = pose.drought?.frame;
+      const frame = talking || dry === undefined ? pose.frame : dry === 3 ? 2 : Math.min(1, dry);
+      drawCrewPose(ctx, sheet, actor, frame, crewMapHeight);
+    } else {
+      ctx.imageSmoothingEnabled = false;
+      const scale = residentScale(useDrought) * (actor ? crewMapHeight / 27 : 1);
+      drawRaster(ctx, sheet, (useDrought ? pose.drought!.frame : pose.frame) * 120,
+        useDrought ? pose.drought!.row * 96 : 0, 120, 96, ...npcRect(120, 96, scale));
+    }
     ctx.restore();
     return true;
   }

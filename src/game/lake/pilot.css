@@ -135,6 +135,7 @@
 .lake-talk i{font-style:normal;color:#6ce4ec}
 .lake-coach .coach-close{position:absolute;right:.24cqw;top:.2cqw;font-size:1.5cqw;padding:.13cqw .58cqw}
 .lake-contact{position:absolute;top:34%;width:7%;height:21%;border-radius:40%}
+.lake-contact.bench{border-radius:5%}
 .lake-contact.rack{left:61%;width:5.3%;top:40%;height:17%;border-radius:5%}
 .lake-contact:hover{outline:2px solid #ffd571cc;background:#ffe87a17}
 .lake-news{left:2%;top:57%;max-width:26%}

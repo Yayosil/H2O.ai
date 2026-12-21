@@ -1,6 +1,8 @@
 # H2O.AI — Directrices vigentes
 
-**21 diciembre · tras e1d1bf0.** Luz verde a la [Gota de presión](lago/ECONOMIA.md) y solicitud de corregir nitidez y encaje de Lucas y Solís en el barco. Mantener el vestuario y las referencias de Villa. La propuesta separada de seis poses de mayor resolución requiere aprobación propia. Sin cambios a Demo-Windows.
+**21 diciembre de 2026 · tras 20be19f.** El creador amplía el visto bueno de las [seis poses HD](lago/ARTE.md) del lago a Villa Cuenca. Excepción acotada a los dos personajes de mapa y al ajuste de sus indicadores; conservar los retratos, el resto de habitantes y la demo. Tras ver la muestra ampliada, aprueba el banco y la grúa con el primer **Brazo de manivela**. El banco abre el mismo Taller; las ampliaciones siguen en los puestos. No añadir ingresos por el izado.
+
+**21 diciembre · tras e1d1bf0.** Luz verde a la [Gota de presión](lago/ECONOMIA.md) y solicitud de corregir nitidez y encaje de Lucas y Solís en el barco. Mantener el vestuario y las referencias de Villa. En ese corte las poses HD estaban pendientes de aprobación. Sin cambios a Demo-Windows.
 
 **21 diciembre · tras 44938bf.** Integrar en desarrollo la propuesta aprobada de válvulas y Turismo. Corregir el corte agua–tierra y añadir un balanceo leve al pesquero. La bomba sigue siendo un blanco estable. [Reglas](lago/ECONOMIA.md): decisiones opcionales por puesto y tres encargos, sin bloquear el cero, sin añadir requisitos a la primera toma ni modificar la demo.
 

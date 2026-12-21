@@ -3,7 +3,7 @@ import type {fleet} from './economy';
 type Text = {
   pump:string; saveUp:string; hire:string; first:string; working:string;
   stage:string; cash:string; rate:string; siphon:string; pressure:string; rush:string;
-  pause:string; resume:string; water:string; shop:string; close:string; next:string;
+  pause:string; resume:string; water:string; shop:string; bench:string; close:string; next:string;
   total:string; time:string; restart:string; confirm:string; complete:string;
   warning:string; missing:string; idle:string; max:string; dry:string; hint:string;
   untilNext:string; nextPrice:string; gain:string; held:string;
@@ -20,7 +20,7 @@ export const copy:Record<'es'|'en',Text>={
     pump:'Acciona la bomba',saveUp:'Reúne $12',hire:'Abre el taller',
     first:'Balsa: reúne 5',working:'Haz clic en el puesto para mejorarlo.',stage:'Toma',cash:'Caja',
     rate:'Producción',siphon:'Sifón de Lucas',pressure:'Presión',rush:'¡A toda máquina!',
-    pause:'Pausa',resume:'Continuar',water:'Agua restante',shop:'Taller',close:'Cerrar',next:'Próxima mejora',
+    pause:'Pausa',resume:'Continuar',water:'Agua restante',shop:'Taller',bench:'Taller de popa',close:'Cerrar',next:'Próxima mejora',
     total:'Total extraído',time:'Tiempo activo',restart:'Reiniciar prueba',
     confirm:'¿Borrar solo la partida de prueba del lago y empezar de nuevo?',
     complete:'Lago Abundancia · 0 L',warning:'Sin guardado. Los datos anteriores se conservan.',
@@ -42,7 +42,7 @@ export const copy:Record<'es'|'en',Text>={
     pump:'Work the pump',saveUp:'Earn $12',hire:'Open the workshop',
     first:'Raft: hire 5',working:'Click the station to upgrade it.',stage:'Intake',cash:'Cash',
     rate:'Output',siphon:'Lucas’s siphon',pressure:'Pressure',rush:'Full steam ahead!',
-    pause:'Pause',resume:'Resume',water:'Water left',shop:'Workshop',close:'Close',next:'Next upgrade',
+    pause:'Pause',resume:'Resume',water:'Water left',shop:'Workshop',bench:'Stern workshop',close:'Close',next:'Next upgrade',
     total:'Total pumped',time:'Active time',restart:'Restart trial',
     confirm:'Erase this lake trial only and start over?',
     complete:'Lake Abundance · 0 L',warning:'Not saving. Previous data is safe.',
