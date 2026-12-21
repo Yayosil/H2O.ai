@@ -60,7 +60,7 @@ function outlet(i:number,t:number):Point{
     default:return [x+69,222];
   }
 }
-export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:number,d:number){
+export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:number,d:number,valves:HTMLImageElement){
   const {rates,total}=circuit(s);
   const dry=!remaining(s),active=!dry&&(total>0||age<.65);
   // Existing hardware stays bolted in place even in the final dry frame.
@@ -146,10 +146,27 @@ export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:nu
       c.restore();
     }
   }
+  // A station owns one diverter. Attach it to the outlet, not its animated
+  // rotor or crew. A spring compresses on the actual manual stroke only.
+  s.valves?.forEach((mode,i)=>{
+    if(!mode)return;
+    const upper=upperBank.some(slot=>slot===i);
+    const x=i===5?816:outlet(i,t)[0]+(i===0?26:0);
+    const y=upper?288:617;
+    const travel=dry?0:Math.sin(Math.min(1,age/.36)*Math.PI);
+    const h=mode==='stroke'?42-12*travel:42;
+    c.drawImage(valves,mode==='stroke'?512:0,0,512,512,x-21,y+15-h,42,h);
+    if(mode==='flow'&&running(i)){
+      c.fillStyle='#c0ffff';
+      c.fillRect(x+10,y+1+8*(t*2%1),2.6,3.5);
+    }
+  });
   if(extracted(s)){
-    const top=(194-(23+d*9))/.86;
-    tube(c,[[1096,392],[1096,303],[1318,303],[1318,268],[1385,268],[1385,top],[1408,top]],clock,active,17);
+    // Inverse projection keeps the dock coupling fixed as the hull rocks.
+    const dock=c.getTransform().inverse().transformPoint({x:1293,y:194});
+    const elbow=dock.x-23;
+    tube(c,[[1096,392],[1096,303],[1318,303],[1318,268],[elbow,268],[elbow,dock.y],[dock.x,dock.y]],clock,active,17);
     for(const x of [1142,1224,1298])coupling(c,x,303);
-    coupling(c,1385,top+23,true);
+    coupling(c,elbow,dock.y+23,true);
   }
 }

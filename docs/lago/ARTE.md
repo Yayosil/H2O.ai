@@ -2,6 +2,14 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [78 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Orilla, marea y Turismo · 21/12/2026 · tras 44938bf
+
+El creador dio luz verde a la propuesta de válvulas y postales, y pidió suavizar el corte agua–tierra y dar vida al pesquero. Conservar la cota blanca de llegada: es una marca fija en la pared, no la espuma actual.
+
+- **Orilla.** La roca impone el perfil y solo oscila el lavado del agua. Sobre la franja húmeda se transparenta la textura del lecho. El color cambia con la profundidad, la espuma se agrupa y se rompe. Los pilotes y el campanario tienen remates propios a la altura del agua. Ver [contorno](../../src/game/lake/tide.ts) y [composición](../../src/game/lake/basin.ts).
+- **Barco.** Casco, tripulación, bomba y equipos se mecen juntos alrededor de la quilla. Desplazamiento máximo de diseño: 1,6 px lateral, 4,08 px vertical y menos de 0,4° en el plano de 1672 × 941. El extremo del conducto en el muelle no se despega. El vaivén disminuye en la última toma y se anula en seco o si se prefiere reducir movimiento. Los blancos siguen el descenso, no las olas.
+- **Puestos y encargos.** Sexta hoja [tourism.png](../../src/game/lake/art/tourism.png), RGBA 1536 × 1024, seis celdas de 512 px: Caudal, Impulso, sobre y tres sellos que cuentan la retirada del lago. El selector cambia el desvío de la tubería y la insignia al lado de la cantidad. El sobre deja libre el acceso directo a Solís y aparece fuera del Taller. Sin modificar la tripulación, los fondos ni las referencias de Villa.
+
 ## Producción del piloto · 20/12/2026 · tras 363e7c9
 
 El creador aprobó primero la composición A, luego la flota y los números en cada puesto, y por separado el nuevo vestuario del jefe y los dos trabajadores del lago. Son aprobaciones para este escenario: no modificar la ropa ni los atlas de Villa. El [barco de 1672 × 941](../../src/game/lake/cubierta.png) conserva la bomba y el punto de interacción. Lucas y Solís usan poses de producción. Las capas del [renderizador de flota](../../src/game/lake/fleetArt.ts) incorporan 68 elementos en cinco hojas:

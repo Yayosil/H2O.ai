@@ -1,3 +1,4 @@
+import {shoreline} from './tide';
 import {Lake} from './economy';
 import {drawdown} from './hydraulics';
 
@@ -24,70 +25,97 @@ const bell=new Path2D('M1444 735L1463 680L1466 550L1447 537L1544 462L1544 441L15
 const dock=new Path2D('M1267 0H1672V227L1580 202L1555 226L1400 249L1271 208L1271 175L1291 170L1291 117L1326 78L1460 78L1495 0Z');
 const buoy=new Path2D('M1394 777L1404 755L1408 740L1427 733L1440 763L1441 781L1433 791L1407 791L1394 784Z');
 
-function shorePath(d:number){
-  const slope=clamp(d/9),shoal=clamp(d-9);
-  const x=3+118*slope+69*shoal;
-  const y=139+181*slope+276*shoal;
-  const end=1740-clamp((d-6.2)/3.6)*430;
-  const low=1036-144*slope-22*shoal;
+type Point=[number,number];
+function contour(points:Point[]){
   const path=new Path2D();
-  path.moveTo(x,low-140);
-  const gauge=248+slope*426+shoal*63;
-  path.bezierCurveTo(x-10,low-170,x-6,gauge+45,140+shoal*95,gauge);
-  path.bezierCurveTo(302,gauge-65-slope*168,556,y-12,1130,y);
-  path.bezierCurveTo(end-78,y+7,end+12,y+74,end,y+157);
-  path.quadraticCurveTo(end+35,low-68,end-121,low-34);
-  path.bezierCurveTo(1070,low+12,680,low-8,469,low+6);
-  path.quadraticCurveTo(x-30,low+31,x,low-140);
+  path.moveTo(...points[0]);
+  for(let i=1;i<points.length;i++)path.lineTo(...points[i]);
   path.closePath();
   return path;
 }
-function edge(c:Pen,path:Path2D,t:number){
-  c.strokeStyle='#12483a88';c.lineWidth=10;c.stroke(path);
-  c.strokeStyle='#a4f8de';c.lineWidth=3;c.stroke(path);
-  c.setLineDash([7,14,2,26,14,8]);c.lineDashOffset=t*12;
-  c.strokeStyle='#fffbdd';c.lineWidth=5;c.stroke(path);
-  c.setLineDash([]);
+
+function stroke(c:Pen,path:Path2D,width:number,ink:string|CanvasPattern){
+  c.strokeStyle=ink;c.lineWidth=width;c.stroke(path);
 }
+
+// Flecks of foam group around the incoming front, with quiet stretches of
+// water between them. No moving dotted line around the perimeter.
+function crests(c:Pen,rim:Point[],inner:Point[],t:number){
+  const curl=new Path2D(),light=new Path2D(),glints=new Path2D();
+  for(let i=1;i<rim.length;i++){
+    const [x,y]=rim[i], [u,v]=inner[i];
+    const tide=Math.sin(x*.047+y*.052+t*1.7)+.64*Math.sin(x*.127-y*.114-t*2);
+    if(tide>-.4){
+      curl.moveTo(...rim[i-1]);curl.lineTo(x,y);
+      if(tide>.48){
+        light.moveTo(...rim[i-1]);light.lineTo(x,y);
+        glints.rect(Math.round(u),Math.round(v),2+((i*37)%6),1.8);
+      }
+    }else if(tide<-.85){
+      glints.moveTo(...inner[i-1]);glints.lineTo(u,v);
+    }
+  }
+  stroke(c,curl,4,'#62e7d6af');
+  stroke(c,light,2,'#f7ffe1de');
+  stroke(c,glints,1.35,'#aff7debd');
+}
+
+// Irregular contact around the pilings and tower. The masks reveal the
+// structure from the top down, with the same swell as the adjoining water.
+function contact(c:Pen,bed:HTMLImageElement,shape:Path2D,x:number,w:number,level:number,t:number){
+  const rim:Point[]=[],inner:Point[]=[];
+  for(let j=x;j<=x+w;j+=4){
+    const h=level+2.6*Math.sin(j*.076+t*1.9)+1.5*Math.cos(j*.25-t*2.1);
+    rim.push([j,h]);inner.push([j,h+7+2*Math.sin(j*.083-t*2)]);
+  }
+  const edge=contour([...rim,[x+w,0],[x,0]]);
+  c.save();c.clip(shape);c.clip(edge);c.drawImage(bed,0,0);c.restore();
+  c.save();c.clip(shape);
+  stroke(c,edge,18,'#0329326b');stroke(c,edge,6,'#15b7ad75');
+  crests(c,rim,inner,t);
+  c.restore();
+}
+
+const supports=new Path2D('M1281 204L1552 198L1548 412L1522 414L1522 438L1498 445L1476 454L1468 480L1414 490L1410 515L1372 518L1369 490L1308 490L1316 456L1280 449Z');
+let texture:CanvasPattern|null=null;
 export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plate:HTMLImageElement,d:number,t:number){
   c.drawImage(bed,0,0);
   if(d>=10)return;
-  const path=shorePath(d);
-  // A shallow film over the mud recedes at the end, not a hard cut
-  // from a full-colour pool to cracked earth on the last millilitre.
+  const {rim,inner}=shoreline(d,t);
+  const path=contour(rim);
   const film=clamp((10-d)*7);
   c.save();
+  c.lineCap='round';c.lineJoin='round';
+  c.globalAlpha=film;
+  // Moist rock above the surface, then a dark contact shadow below it.
+  stroke(c,path,28,'#33263749');
+  stroke(c,path,12,'#1b2a2c68');
   c.clip(path);
-  c.globalAlpha=.2+.8*film;
+  c.globalAlpha=film;
   c.drawImage(water,0,0);
-  // A few travelling bands of reflected light, not a full-screen displacement.
   for(let j=0;j<34;j++){
     const y=165+(j*131)%772;
     c.drawImage(water,0,y,1672,5,Math.sin(y*.6+t*2)*3,y,1672,5);
   }
   c.fillStyle='rgba(111,78,26,'+clamp((d-6)*.081)+')';c.fillRect(0,0,1672,941);
-  edge(c,path,t);
+
+  // Show the real rock texture through shallow water, not a flat border.
+  texture??=c.createPattern(bed,'no-repeat');
+  if(texture){
+    c.globalAlpha=film*.14;stroke(c,path,58,texture);
+    c.globalAlpha=film*.22;stroke(c,path,30,texture);
+  }
+  c.globalAlpha=film;
+  stroke(c,path,42,'#24c9b226');
+  stroke(c,path,24,'#2ae5ca42');
+  stroke(c,path,12,'#0c4b5075');
+  crests(c,rim,inner,t);
+
   c.globalAlpha=1;
-  c.save();
-  c.clip(dock);c.drawImage(bed,0,0);c.restore();
-  // The stilts become visible from the planks down, not as a floating pier.
-  const line=Math.min(508,247+27*d+2*Math.sin(2*t));
-  c.save();c.beginPath();c.rect(1256,0,416,line);c.clip();
-  c.clip(new Path2D('M1279 191L1557 178V484L1440 507L1278 449Z'));
-  c.drawImage(bed,0,0);c.restore();
-  if(line<481){
-    c.fillStyle='#7feadaaa';c.fillRect(1277,line-4,281,6);
-    c.fillStyle='#f2ffcd99';c.fillRect(1290,line,45,2);c.fillRect(1420,line,67,2);
-    for(let j=0;j<16;j++)c.fillRect(1280+17*j,line+4*Math.sin(j*73+t),8,2);
-  }
+  c.save();c.clip(dock);c.drawImage(bed,0,0);c.restore();
+  contact(c,bed,supports,1276,288,247+28*d,t);
   const roof=clamp((d-4.85)/2.85);
-  if(roof){
-    const bottom=418+roof*406+2*Math.sin(t*2);
-    c.save();c.clip(bell);
-    c.drawImage(bed,1420,410,252,bottom-410,1420,410,252,bottom-410);
-    if(roof<1){c.fillStyle='#ccfffb';c.fillRect(1430,bottom-2,242,3)}
-    c.restore();
-  }
+  if(roof)contact(c,bed,bell,1428,248,418+roof*417,t);
   if(d<8.64){
     c.save();c.translate(-38,2*Math.sin(t*2));
     c.clip(buoy);c.drawImage(plate,0,0);c.restore();

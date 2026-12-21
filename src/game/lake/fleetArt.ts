@@ -2,12 +2,13 @@ import machines from './art/machines.png';
 import parts from './art/parts.png';
 import operator from './art/operator.png';
 import locals from './art/locals.png';
+import tourism from './art/tourism.png';
 import effects from './art/vfx.png';
 import {Lake,remaining,PRIME_TICKS} from './economy';
 import {plumbing,strainer} from './pipes';
 import {fore,rear,stations,tier} from './fleetMotion';
 
-export const sheets=[machines,parts,operator,locals,effects];
+export const sheets=[machines,parts,operator,locals,effects,tourism];
 type Rect=readonly [number,number,number,number];
 type Pen=CanvasRenderingContext2D;
 const tau=Math.PI*2;
@@ -87,9 +88,10 @@ export class FleetPainter {
   private parts:HTMLImageElement;
   private locals:HTMLImageElement;
   private fx:HTMLImageElement;
+  private valves:HTMLImageElement;
   constructor(context:Pen,images:HTMLImageElement[]){
     this.c=context;
-    [this.bodies,this.parts,,this.locals,this.fx]=images;
+    [this.bodies,this.parts,,this.locals,this.fx,this.valves]=images;
   }
   private part(i:number,x:number,y:number,w:number,angle=0,h?:number){
     const c=this.c;c.save();c.translate(x,y);c.rotate(angle);
@@ -266,7 +268,7 @@ export class FleetPainter {
     }
     this.prior=counts;
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
-    plumbing(c,lake,time,bucket,age,focus,d);
+    plumbing(c,lake,time,bucket,age,focus,d,this.valves);
     for(const i of [2,3,4,7,5,0,10,1,6,8,9]){
       const n=counts[i];if(!n)continue;
       const {x,y,w,h}=stations[i],t=this.phase[i];

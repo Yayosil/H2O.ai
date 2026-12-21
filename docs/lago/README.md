@@ -1,6 +1,6 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.4 · 20/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.5 · 21/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
 **Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
 
@@ -13,11 +13,13 @@ En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar d
 3. **Pulsa la balsa** y compara el lote, la ganancia total en L/s y el coste del siguiente hito. Cambiar de lote no compra. Pulsa la oferta para confirmar. Cinco pescadoras dan el primer hito. Cada familia nueva aparece en el Taller una sola vez, al tener la anterior y alcanzar su umbral de extracción. El aviso «!» requiere saldo. El sifón se ceba a los 30 s sin compra.
 4. Para repasar, pulsa a **Lucas** o **Solís**. Cada clic en el personaje cambia de tema entre los ya disponibles. La caja abre la explicación del circuito. Clic en el texto para completarlo y otro para pasar. La × cierra ese tema. No hay que leer para desbloquear ni esperar a que termine la conversación.
 5. Sigue los tubos hasta la central del muelle. El resto del recorrido se explica en el diálogo: centros de datos en tierra y acueducto hacia otro valle. Observa la marca blanca, la escala de la pared y los pilotes. Cada toma usa su propia escala; en pausa se consulta la reserva total exacta.
-6. Esc cierra la ficha o el Taller y después pausa. El reinicio con confirmación solo afecta a esta prueba. Al recargar se recuperan saldo, puestos, tomas y temas vistos. La partida anterior no necesita reinicio. Al llegar a cero no hay más bombeo.
+6. Al llegar a la **toma 2**, pulsa un puesto que tenga **cinco unidades**. Prueba **Caudal** para subir sus L/s o **Impulso** para añadir litros a cada pulsación de la palanca. Compara la cifra antes de elegir. Cambiar es gratis y cada puesto conserva su propio ajuste.
+7. En las **tomas 3, 6 y 9** busca un **sobre encima de Solís**. Cada encargo de Turismo es opcional y se ofrece en orden. Leer la postal no firma nada. Tras firmar, el sobre marca el progreso aunque cierres la ficha. Cuenta el agua extraída desde la firma, incluida la automática. Al cumplir el objetivo recibes una prima una sola vez.
+8. Esc cierra la ficha o el Taller y después pausa. El reinicio con confirmación solo afecta a esta prueba. Al recargar se recuperan saldo, puestos, tomas, temas vistos, válvulas y contratos. La partida anterior no necesita reinicio. Al llegar a cero no hay más bombeo.
 
 **Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son litros extraídos, no litros por segundo. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. La ficha del puesto compara el lote seleccionado. El sifón de Lucas no se compra.
 
-**Alcance:** descenso continuo por diez tomas, pared, campanario, vías, refuerzos del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas y sifón, diez tomas económicas hasta el cierre de prueba con tiempo y litros. El vecindario, las transformaciones completas del casco, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
+**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas y sifón, [válvulas y Turismo](ECONOMIA.md), cierre de prueba con tiempo, litros y primas. El vecindario, las transformaciones completas del casco, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
@@ -68,14 +70,14 @@ La producción exponencial puede dejar un contador mundial al 100 % durante casi
 
 | Sistema | Ejemplo de decisión | Límite |
 |---|---|---|
-| Contratos | Procesar anuncios de sostenibilidad ahora o esperar un contrato de ahorro de agua. | Un contrato opcional a la vez, pide litros futuros ya contabilizados; paga dinero, no otra extracción. |
+| Turismo (integrado) | Firmar el retoque de la foto del lago o dejar la oferta para más tarde. | Un contrato opcional a la vez, pide litros futuros ya contabilizados; paga dinero, no otra extracción. |
 | PR | Solís puede encuadrar una única maceta para ocultar la chimenea o conseguir una entrevista. | Consecuencias visibles y llamadas breves; nada de multas que bloqueen la bomba. |
 | Eventos | Temporal con ventajas eléctricas, fuga reparable, visita de una lancha. | No rellenar el lago al llover. Nunca más de una urgencia. Sin pérdidas por no atenderla. |
 | Logros | «Mi primer litro», «Yo antes era pescador», «Otra vez tú», «No era una boya», «Barco de secano». | Registro por partida, sin multiplicadores heredados ni obligación de completarlo. |
 | Secretos | Pato de goma, botella, placa del pueblo anegado. | No convertirlos en llaves para el final. La placa y las ruedas son cosas distintas. |
 
-Aplazar PR y contratos si interfieren con el gesto básico. No hay reinicio disfrazado de reestructuración, moneda de prestigio, progreso sin el juego abierto, ni exigencia de comprar todas las mejoras. El evento de las ruedas se garantiza incluso si la última descarga cruza varias marcas o el jugador no recogió nada.
+Aplazar PR si interfieren con el gesto básico. No hay reinicio disfrazado de reestructuración, moneda de prestigio, progreso sin el juego abierto, ni exigencia de comprar todas las mejoras. El evento de las ruedas se garantiza incluso si la última descarga cruza varias marcas o el jugador no recogió nada.
 
 ## Qué probar antes de ampliar
 
-¿Se reconoce el punto de clic sin ayuda? ¿Se entiende que Lucas genera agua sin tocarlo? ¿Hay una elección interesante entre la compra de ahora y la de dentro de medio minuto? ¿Se sigue viendo el mundo al abrir la tienda? ¿Se aprecia el descenso sin mirar números? El máximo es **80 minutos activos** desde la primera pulsación hasta el último litro, no una duración mínima. Registrar las pausas y el tiempo hasta el primer gasto por separado.
+¿Se reconoce el punto de clic sin ayuda? ¿Se entiende que el sifón de Lucas extrae agua sin hacer clic? ¿Hay una elección interesante entre la compra de ahora y la de dentro de medio minuto? ¿Se sigue viendo el mundo al abrir la tienda? ¿Se aprecia el descenso sin mirar números? El máximo es **80 minutos activos** desde la primera pulsación hasta el último litro, no una duración mínima. Registrar las pausas y el tiempo hasta el primer gasto por separado.

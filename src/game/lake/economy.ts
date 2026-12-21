@@ -52,6 +52,9 @@ export interface Lake {
   lastClick:number;
   frenzyEnd:number;
   seed:number;
+  // Absence preserves the original pilot economics and save format.
+  valves?:readonly (Valve|null)[];
+  signatures?:readonly number[];
 }
 
 export function embark(seed=1):Lake {
@@ -85,6 +88,36 @@ function line(count:readonly number[],i:number){
   return Math.max(output,Math.round(output*.25)+100*salvage[i][count[i]]);
 }
 const effective=(sum:number)=>Math.round(sum*EFFICIENCY/100);
+export type Valve='flow'|'stroke';
+export function eligibleValve(s:Lake,i:number){
+  return Number.isInteger(i)&&!!fleet[i]&&s.count[i]>=milestones[0]&&
+    extracted(s)>=marks[0]&&remaining(s)>0;
+}
+export function setValve(s:Lake,i:number,mode:Valve){
+  if(!eligibleValve(s,i)||(mode!=='flow'&&mode!=='stroke')||s.valves?.[i]===mode)return false;
+  const next=s.valves?.slice()??fleet.map(()=>null);
+  next[i]=mode;
+  s.valves=next;
+  return true;
+}
+
+// Price both alternatives against the same untreated branch, including its
+// own synergy. Never multiply the siphon, neighbouring bonuses or criticals.
+function boost(count:readonly number[],i:number,mode:Valve){
+  return Math.round(effective(line(count,i))*(mode==='flow' ? .08 : .04));
+}
+export function valvePreview(s:Lake,i:number){
+  if(!eligibleValve(s,i))return;
+  return {flow:boost(s.count,i,'flow'),stroke:boost(s.count,i,'stroke'),active:s.valves?.[i]??null};
+}
+function extra(s:Lake,count:readonly number[],mode:Valve){
+  if(!s.valves||!remaining(s))return 0;
+  let value=0;
+  for(let i=0;i<fleet.length;i++)if(s.valves[i]===mode)value+=boost(count,i,mode);
+  return value;
+}
+export const strokeBonus=(s:Lake)=>extra(s,s.count,'stroke');
+
 export function flow(count:readonly number[]){
   let sum=0;
   for(let i=0;i<fleet.length;i++)sum+=line(count,i);
@@ -95,14 +128,16 @@ export function flow(count:readonly number[]){
 // No arbitrary split of a synergy into two separate source payments.
 export function contributions(s:Lake){
   const active=remaining(s)>0;
-  let subtotal=0,paid=0;
+  let subtotal=0,paid=0,added=0;
   const sources=fleet.map((_,i)=>{
     subtotal+=active?line(s.count,i):0;
     const current=effective(subtotal),part=current-paid;
     paid=current;
-    return part;
+    const increment=active&&s.valves?.[i]==='flow'?boost(s.count,i,'flow'):0;
+    added+=increment;
+    return part+increment;
   });
-  return {sources,siphon:siphon(s),total:paid+siphon(s)};
+  return {sources,siphon:siphon(s),total:paid+added+siphon(s)};
 }
 
 // Lucas primes a gravity siphon after the operator starts pumping. The
@@ -114,7 +149,7 @@ export function siphon(s:Lake){
   return Math.ceil((25*UNIT/204)*Math.exp(seconds/204));
 }
 export function production(s:Lake,count=s.count){
-  return remaining(s)>0 ? flow(count)+siphon(s) : 0;
+  return remaining(s)>0 ? flow(count)+extra(s,count,'flow')+siphon(s) : 0;
 }
 
 export type Lot=1|10|25|100|'max';
@@ -136,7 +171,8 @@ function evaluate(s:Lake,i:number,lot:number|'max'){
   if(!n)return;
   const after=s.count.slice();
   after[i]+=n;
-  return {units:n,price,gain:production(s,after)-production(s),affordable:price<=s.cash};
+  const strokeGain=extra(s,after,'stroke')-strokeBonus(s);
+  return {units:n,price,gain:production(s,after)-production(s),strokeGain,affordable:price<=s.cash};
 }
 
 export function quote(s:Lake,i:number,lot:Lot){
@@ -183,14 +219,50 @@ export function confirmSale(s:Lake,preview:Sale){
   // With automatic income MAX may have grown since the last UI snapshot.
   // Honour only the quantity and price that the player actually saw.
   const exact=evaluate(s,i,units);
-  if(exact?.price!==price||(lot!=='max'&&current.units!==units))return false;
+  if(!exact||exact.gain!==preview.gain||exact.strokeGain!==preview.strokeGain)return false;
+  if(exact.price!==price||(lot!=='max'&&current.units!==units))return false;
   return pay(s,i,exact);
+}
+
+// Optional Tourism commissions. Signatures are cumulative mL; the latest
+// accepted brief is the only one that can still have work outstanding.
+export const commissions=[
+  {id:'postcard',from:marks[1],goal:100_000*UNIT,reward:25_000*UNIT},
+  {id:'retouch',from:marks[4],goal:300_000_000*UNIT,reward:75_000_000*UNIT},
+  {id:'archive',from:marks[7],goal:50_000_000_000*UNIT,reward:12_500_000_000*UNIT},
+] as const;
+export function completed(s:Lake){
+  const signed=s.signatures;
+  if(!signed?.length)return 0;
+  const last=signed.length-1;
+  return extracted(s)<signed[last]+commissions[last].goal?last:signed.length;
+}
+export function assignment(s:Lake){
+  const index=completed(s),job=commissions[index];
+  if(!job||!remaining(s)||extracted(s)<job.from)return;
+  const start=s.signatures?.[index];
+  if(start===undefined&&remaining(s)<job.goal)return;
+  return {index,...job,signed:start!==undefined,progress:start===undefined?0:extracted(s)-start};
+}
+export function sign(s:Lake,index:number){
+  const offer=assignment(s);
+  if(!offer||offer.index!==index||offer.signed)return false;
+  s.signatures=[...(s.signatures??[]),extracted(s)];
+  return true;
+}
+export function earnings(s:Lake){
+  let bonus=0;
+  for(let i=0,n=completed(s);i<n;i++)bonus+=commissions[i].reward;
+  return bonus;
 }
 
 function debit(s:Lake,source:'manual'|'automatic',requested:number){
   const amount=Math.min(remaining(s),requested);
+  const old=s.signatures?completed(s):0;
   s[source]+=amount;
   s.cash+=amount;
+  // Only the crossing pays. The bonus is cash, never a second withdrawal.
+  if(s.signatures&&completed(s)>old)s.cash+=commissions[old].reward;
   return amount;
 }
 
@@ -208,7 +280,7 @@ export function pump(s:Lake){
   }
   const bonus=s.tick<s.frenzyEnd ? 2.5 :
     s.pressure>=50 ? 1.5 : s.pressure>=25 ? 1.35 : s.pressure>=10 ? 1.2 : 1;
-  return debit(s,'manual',Math.round((UNIT+.04*rate)*bonus*(critical?3:1)));
+  return debit(s,'manual',Math.round((UNIT+.04*rate)*bonus*(critical?3:1))+strokeBonus(s));
 }
 
 // Fixed 50 ms simulation steps, independent from display refresh rate. No
@@ -222,21 +294,38 @@ export function step(s:Lake){
   return debit(s,'automatic',Math.floor(budget/HZ));
 }
 
-// Pilot saves have no discounts or other sinks. Rebuild the bill instead of
-// trusting a second balance or relying on translated names.
+// Check unlocks, non-overlapping orders and the exact bill including only
+// earned premiums. No untrusted amounts or translated names in the save.
 export function validLake(value:unknown):value is Lake {
   if(!value||typeof value!=='object')return false;
   const s=value as Lake;
   const within=(n:number,max:number,min=0)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
   if(!within(s.manual,LAKE)||!within(s.automatic,LAKE-s.manual)||
-     !within(s.cash,extracted(s))||!within(s.seed,0xffffffff)||
+     !within(s.seed,0xffffffff)||
      !within(s.tick,MAX_TICKS)||!within(s.remainder,HZ-1)||
      !within(s.pressure,99)||!within(s.lastClick,s.tick,-1)||
      !within(s.frenzyEnd,s.tick+12*HZ)||
      !Array.isArray(s.count)||s.count.length!==fleet.length)return false;
   if(s.manual<UNIT||s.lastClick<0)return false; // never save an unstarted lake
   if(remaining(s)>0&&s.tick>=MAX_TICKS)return false;
-  let budget=extracted(s)-s.cash;
+  if(s.valves!==undefined){
+    if(!Array.isArray(s.valves)||s.valves.length!==fleet.length)return false;
+    for(const [i,v] of s.valves.entries()){
+      if(v!==null&&((v!=='flow'&&v!=='stroke')||s.count[i]<milestones[0]||extracted(s)<marks[0]))return false;
+    }
+  }
+  if(s.signatures!==undefined){
+    if(!Array.isArray(s.signatures)||s.signatures.length>commissions.length)return false;
+    let end=0;
+    for(const [i,start] of s.signatures.entries()){
+      const job=commissions[i];
+      if(!within(start,Math.min(LAKE-job.goal,extracted(s)),Math.max(end,job.from)))return false;
+      end=start+job.goal;
+    }
+  }
+  const income=extracted(s)+earnings(s);
+  if(!within(s.cash,income))return false;
+  let budget=income-s.cash;
   for(let i=0;i<fleet.length;i++){
     if(!within(s.count[i],LIMIT))return false;
     for(let j=0;j<s.count[i];j++)if((budget-=cost[i][j])<0)return false;

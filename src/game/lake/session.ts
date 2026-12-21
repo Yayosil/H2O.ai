@@ -19,10 +19,10 @@ export function openPilot(storage:()=>Slot,seed:number) {
       if(data?.version===1&&validLake(data.lake)){
         lake=data.lake;
         // Pre-tutorial pilots keep progress. Explain the new water circuit
-        // and controls, without dumping ten old unlocks on the player.
+        // and controls plus new offers, without dumping ten old unlocks.
         const legacy=!Array.isArray(data.read);
         for(const id of availableLessons(lake)){
-          if(legacy?!['control','upgrade'].includes(id):data.read.includes(id))read.add(id);
+          if(legacy?!['control','upgrade','valve','postcard'].includes(id):data.read.includes(id))read.add(id);
         }
       }
       else locked=true;

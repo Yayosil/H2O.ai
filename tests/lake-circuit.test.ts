@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buy,confirmSale,embark,fleet,HZ,LAKE,marks,PRIME_TICKS,production,sale,step,UNIT,validLake} from '../src/game/lake/economy';
+import {earnings,buy,confirmSale,embark,fleet,HZ,LAKE,marks,PRIME_TICKS,production,sale,step,UNIT,validLake} from '../src/game/lake/economy';
 import {lowerBank,BucketCycle,circuit,drawdown,pourAt,upperBank} from '../src/game/lake/hydraulics';
 import {availableLessons,lessons} from '../src/game/lake/lessons';
 import {openPilot} from '../src/game/lake/session';
@@ -135,7 +135,12 @@ test('El taller y la guía avanzan juntos sin anticipar la siguiente familia',()
     assert(confirmSale(rich,sale(rich,'workshop',i)!));
   }
   rich.tick=PRIME_TICKS;
+  assert(buy(rich,0,10));
+  const spent=rich.manual-rich.cash;
+  rich.signatures=[marks[1],marks[4],marks[7]];
   rich.manual=LAKE-1;
+  rich.cash=rich.manual+earnings(rich)-spent;
+  assert(validLake(rich));
   assert.deepEqual(availableLessons(rich).sort(),Object.keys(lessons).sort());
   for(const topic of Object.values(lessons))for(const [,es,en] of topic)assert(es.trim()&&en.trim());
   rich.manual=LAKE;
@@ -150,7 +155,7 @@ test('Una partida sin tutorial conserva su caja y permite repasar sin repetir to
   const old=openPilot(store,1);
   assert(!old.locked);
   assert.deepEqual(old.lake,original);
-  assert.deepEqual(availableLessons(old.lake).filter(id=>!old.read.has(id)),['control','upgrade']);
+  assert.deepEqual(availableLessons(old.lake).filter(id=>!old.read.has(id)),['control','upgrade','postcard']);
   old.read.add('control');
   assert(old.save());
   const again=openPilot(store,2);

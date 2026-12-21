@@ -1,4 +1,4 @@
-import {depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
+import {assignment,commissions,eligibleValve,depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
 
 type Speaker='lucas'|'solis';
 type Line=readonly [Speaker,string,string];
@@ -50,6 +50,20 @@ export const lessons={
     L('Cada barra mide una toma, no el lago entero. Son diez y cada una es más profunda. La raya blanca de la pared marca el nivel de cuando llegamos.','Each bar measures one intake, not the whole lake. There are ten, each deeper than the last. The white line marks the water level when we arrived.'),
     S('Pulsa a Lucas o a mí para repasar lo aprendido. Cada clic cambia de tema. La caja del barco te recuerda adónde va el agua.','Click Lucas or me to review what you’ve learned. Click again for another topic. Click the ship’s computer to trace the water.'),
   ],
+  valve:[
+    L('Rescaté las válvulas de la piscina del hotel. Desde la segunda toma, pulsa un puesto con cinco unidades para ajustar la suya.','I borrowed the hotel pool valves. From the second intake on, click a station with five units to set its valve.'),
+    L('Caudal abre el paso automático. Impulso carga un resorte y saca más agua con cada golpe. Cambiar es gratis. La piscina ya no abre.','Flow opens the automatic line. Boost loads a spring for an extra pull on every stroke. Switching is free. The pool is closed.'),
+  ],
+  postcard:[
+    S('Turismo quiere una foto del lago sin contaminación. Jefe, mejor hacemos la foto hoy. Pulse el sobre para ver el contrato.','Tourism wants a shot of the lake without pollution. Boss, let’s take it today. Click the envelope to see the contract.'),
+    L('Los servidores en tierra procesan la foto. Solo cuentan los litros de refrigeración desde la firma. Al entregar, nos pagan una prima.','The servers on shore process the photo. Only cooling water pumped after signing counts. They pay a bonus on delivery.'),
+  ],
+  retouch:[
+    S('Quieren borrar el campanario de la foto. Sugerí volver a cubrirlo con agua. Dicen que sale más barato retocar el cielo.','They want the bell tower out of the photo. I suggested covering it with water again. Apparently sky is cheaper.'),
+  ],
+  archive:[
+    S('Turismo quiere el lago tal como estaba al llegar. Le pregunté a Lucas si podía devolver el agua. Me preguntó en qué formato.','Tourism wants the lake back the way we found it. I asked Lucas if he could restore the water. He asked what file format.'),
+  ],
   church:[S('Esa cruz no es otra boya. Marina dice que al lado estaba su escuela. Voy a dejar el informe un momento.','That cross isn’t another buoy. Marina says her school was next door. I’m putting the report down for a moment.')],
   wheels:[L('Aparecieron las vías de la estación. Guardaré los ejes. Conociéndolo, pronto va a pedirme que haga navegar esto sin agua.','The old station tracks just surfaced. I’ll save the axles. Knowing you, I’ll soon have to sail this thing without water.')],
   trench:[S('Última toma. No hay que comprar nada más para terminar. He quitado la palabra «renovable» de la presentación.','Last intake. No more purchases required to finish. I’ve taken “renewable” out of the presentation.')],
@@ -69,5 +83,10 @@ export function availableLessons(s:Lake):Topic[]{
   if(d>=5)list.push('church');
   if(d>=8)list.push('wheels');
   if(d>=9)list.push('trench');
+  if(s.count.some((_,i)=>eligibleValve(s,i)))list.push('valve');
+  const next=assignment(s);
+  commissions.forEach(({id},i)=>{
+    if(s.signatures?.[i]!==undefined||next?.index===i)list.push(id);
+  });
   return list;
 }

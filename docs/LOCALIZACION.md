@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**21 diciembre · válvulas y Turismo.** [23 temas y 35 líneas ES/EN](../src/game/lake/lessons.ts). [Catálogo de fichas y postales](../src/game/lake/tourism.ts): Caudal / Flow en L/s, Impulso / Boost en L/clic o L/click. Mantener importes localizados, leyenda de firma y progreso de cada contrato. El chiste de la última postal es restaurar la foto, no el agua. Los sellos no llevan texto.
+
 **20 diciembre · circuito y tutorial del lago.** [19 temas, 29 líneas bilingües](../src/game/lake/lessons.ts) asociados a locutor e ID, nunca al texto traducido. Los temas conocidos se pueden volver a consultar. El [catálogo de interfaz](../src/game/lake/copy.ts) separa contratar/instalar de mejorar; indica litros que faltan para revelar el siguiente equipo sin mencionar su nombre. Conservar el doble sentido de «circulación» y el encargo de achicar la bodega, no el lago.
 
 **20 diciembre · flota.** En el lago, crew y skiff designan ahora a la pescadora de achique y al remero del lago. Son los mismos IDs. supplies, each, nextUnit y link separan aporte actual, media, mejora marginal y sinergia. Recibos en L; caudales y ganancias en L/s.

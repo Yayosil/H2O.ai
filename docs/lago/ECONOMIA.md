@@ -2,6 +2,20 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Válvulas y encargos opcionales · 21/12/2026
+
+Desde la segunda toma (3.000 L extraídos), cada familia con cinco unidades o más permite elegir gratis un modo en su ficha. No se exige elegir y se puede cambiar sin perder unidades. La base es su caudal después de hitos, sinergia y reutilización, sin aplicar la propia válvula. **Caudal** suma un 8 % a ese puesto; **Impulso** suma por pulsación el 4 % de lo que daría en un segundo, fuera de los multiplicadores de presión y crítico. Redondeo en mL. Nunca se especializa el sifón. La oferta de un lote incluye el incremento automático y, si existe, la ganancia manual adicional.
+
+| Desde la toma | Postal de Turismo | Extraer tras firmar | Prima |
+|---|---|---:|---:|
+| 3 | Lago impecable | 100.000 L | $25.000 |
+| 6 | Fuera de cuadro | 300.000.000 L | $75.000.000 |
+| 9 | Como en la foto | 50.000.000.000 L | $12.500.000.000 |
+
+Un encargo en curso, en orden. Si ya no queda suficiente agua para cumplirlo, no se ofrece. El medidor toma el volumen real al firmar como origen. Se abona dinero al cruzar la meta, incluso en el último mL. La prima no se vuelve a extraer, no suma litros y no se repite al cargar.
+
+[Comparativa de 588 simulaciones](VALVULAS.md) · 7 estrategias × 21 semillas × 4 configuraciones. Perfil activo: mediana de 61,58 min sin extras frente a 56,15 con Turismo y Caudal o 56,16 con Turismo e Impulso. La estrategia rápida con Impulso baja a 36,99 min. Antes de sumar otro multiplicador, contrastar con juego humano. Sin acciones extra se conserva el máximo de 79:37,65.
+
 ## Atribución por puesto · 20/12/2026
 
 La sinergia se atribuye a quien bombea. Se restan subtotales redondeados consecutivos para que la suma de los diez puestos más el sifón coincida con la producción en mL/s. La ganancia prevista de una compra compara el total antes y después, incluidos los cambios en otros puestos. No volver a sumar ese incremento a la producción ni a la caja. El impulso manual se contabiliza por separado. Misma curva 0.2. La balsa reúne el caudal ya acreditado y lo muestra al verter; el efecto visual no retrasa el abono.

@@ -1,3 +1,4 @@
+import {swell} from './tide';
 import {FleetPainter,pumpActor,sheets} from './fleetArt';
 import {PumpMotion,FleetMeter} from './fleetMotion';
 import {mooring,vessel,landscape} from './basin';
@@ -64,6 +65,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
   const painter=new FleetPainter(c,art);
   let motion:PumpMotion|undefined;
   let time=0,flowPhase=0;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   c.imageSmoothingQuality='low';
   return (lake:Lake,dt:number,focus=-1)=>{
     const dry=!remaining(lake);
@@ -73,7 +75,11 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     motion??=new PumpMotion(lake.lastClick);
     const phase=motion.update(lake.lastClick,dt);
     landscape(c,floor,water,bg,d,time);
-    c.save();c.translate(x,y+(dry?0:Math.sin(time*1.65)*1.5));c.scale(scale,scale);
+    const wave=swell(d,time,reduced.matches);
+    // Roll the whole boat about its keel. HUD, shore and targets don't roll.
+    c.save();c.translate(x+wave.x,y+wave.y);c.scale(scale,scale);
+    c.translate(832,521);c.rotate(wave.roll);c.translate(-832,-521);
+    c.imageSmoothingEnabled=true;
     vessel(c,bg,dry);
     painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d);
     c.imageSmoothingEnabled=true;

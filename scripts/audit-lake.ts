@@ -1,7 +1,7 @@
 // Run from the repository root: node --import tsx scripts/audit-lake.ts
 // Markdown on stdout. No changes to saves, game code, assets or demo.
 import {embark,production,sale,confirmSale,pump,step,remaining,extracted,fleet,marks,
-  HZ,UNIT,LAKE,MAX_TICKS,type Lake} from '../src/game/lake/economy';
+  HZ,UNIT,LAKE,MAX_TICKS,type Lake,type Valve,assignment,sign,completed,setValve,validLake} from '../src/game/lake/economy';
 
 const profiles=[
   {name:'Casual',clicks:1,rest:12,period:20,shop:15,save:12},
@@ -28,7 +28,8 @@ function choose(s:Lake,save:number){
   return best;
 }
 
-function simulate(p:Strategy,seed:number){
+type Policy='base'|'tourism'|Valve;
+function simulate(p:Strategy,seed:number,policy:Policy='base'){
   const s=embark(seed),times:number[]=[];
   let first=0,purchases=0,last=0,gap=0,attempts=0,lastFamily=0;
   const minute=60*HZ;
@@ -52,14 +53,21 @@ function simulate(p:Strategy,seed:number){
         gap=Math.max(gap,sec-last);last=sec;
       }
     }
+    if(policy!=='base'&&tick%(p.shop*HZ)===0){
+      const job=assignment(s);
+      if(job&&!job.signed)sign(s,job.index);
+      if(policy!=='tourism'){
+        for(let i=0;i<fleet.length;i++)if(!s.valves?.[i])setValve(s,i,policy);
+      }
+    }
     step(s);
     while(times.length<marks.length&&extracted(s)>=marks[times.length])times.push(s.tick/minute);
     if(s.tick===30*minute)halfHour=100*extracted(s)/LAKE;
   }
-  if(remaining(s)!==0||s.cash<0||times.length!==marks.length){
+  if(!validLake(s)||remaining(s)!==0||s.cash<0||times.length!==marks.length){
     throw Error('Recorrido inválido: '+p.name+', semilla '+seed);
   }
-  return {minutes:s.tick/minute,first,purchases,attempts,halfHour,
+  return {jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
     gap:Math.max(gap,s.tick/HZ-last),lastFamily:lastFamily/60,manual:100*s.manual/LAKE,times};
 }
 
@@ -74,6 +82,29 @@ const alone=embark();
 pump(alone);
 for(let i=0;i<MAX_TICKS&&remaining(alone)>0;i++)step(alone);
 if(remaining(alone)!==0)throw Error('El sifón no ha vaciado el lago en 80 minutos');
+if(process.argv.includes('--contracts')){
+  const policies:Policy[]=['base','tourism','flow','stroke'];
+  console.log('# Lago Abundancia · Válvulas y Turismo\n');
+  console.log('Ejecutar `node --import tsx scripts/audit-lake.ts --contracts`. Minutos activos hasta cero, mediana de las semillas 32–52.\n');
+  console.log('|Estrategia|Sin extras|Solo Turismo|Turismo + Caudal|Turismo + Impulso|');
+  console.log('|---|---:|---:|---:|---:|');
+  let total=0,completedAll=0;
+  for(const p of profiles){
+    const columns=policies.map(policy=>{
+      const times=Array.from({length:21},(_,i)=>{
+        const run=simulate(p,32+i,policy);
+        total++;if(run.jobs===3)completedAll++;
+        return run.minutes;
+      });
+      return num(median(times),2);
+    });
+    console.log('|'+[p.name,...columns].join('|')+'|');
+  }
+  console.log('\n'+total+' simulaciones completas. En '+completedAll+' se terminaron los tres encargos. Las partidas base no aceptan ninguno.');
+  console.log('\nSe firma al revisar compras, sin cobrar por litros del pasado. Cada válvula elegible recibe el mismo modo al revisar. Se conserva la política de inversión por L/s, sin valorar el bono manual al ordenar compras ni descontar tiempo por pulsar menús. No son partidas humanas.');
+  console.log('\nControl sin compras ni firmas: '+alone.tick+' pasos de 50 ms. [Condiciones](ECONOMIA.md).');
+  process.exit(0);
+}
 const rows=profiles.map(p=>{
   const runs=Array.from({length:21},(_,i)=>simulate(p,32+i));
   const durations=runs.map(r=>r.minutes);
