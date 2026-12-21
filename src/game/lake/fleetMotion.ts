@@ -61,7 +61,9 @@ export class FleetMeter {
   }
   sample(s:Lake,delivered:number){
     if(!remaining(s))return; // final payment is shown only in the summary
-    const read=contributions(s);
+    // The last boosted interval just ended. Attribute its litres to
+    // the stations, even though their forward rate is normal again.
+    const read=contributions(s,s.tick-1);
     const pour=this.bucket.advance(s);
     let left=delivered;
     for(let i=0;i<stations.length;i++){

@@ -1,7 +1,7 @@
 // Run from the repository root: node --import tsx scripts/audit-lake.ts
 // Markdown on stdout. No changes to saves, game code, assets or demo.
 import {embark,production,sale,confirmSale,pump,step,remaining,extracted,fleet,marks,
-  HZ,UNIT,LAKE,MAX_TICKS,type Lake,type Valve,assignment,sign,completed,setValve,validLake} from '../src/game/lake/economy';
+  catchDrop,dropReady,DROP_WINDOW,HZ,UNIT,LAKE,MAX_TICKS,type Lake,type Valve,assignment,sign,completed,setValve,validLake} from '../src/game/lake/economy';
 
 const profiles=[
   {name:'Casual',clicks:1,rest:12,period:20,shop:15,save:12},
@@ -29,7 +29,8 @@ function choose(s:Lake,save:number){
 }
 
 type Policy='base'|'tourism'|Valve;
-function simulate(p:Strategy,seed:number,policy:Policy='base'){
+function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
+  let caught=0;
   const s=embark(seed),times:number[]=[];
   let first=0,purchases=0,last=0,gap=0,attempts=0,lastFamily=0;
   const minute=60*HZ;
@@ -37,6 +38,10 @@ function simulate(p:Strategy,seed:number,policy:Policy='base'){
   let halfHour=0;
   while(remaining(s)>0&&s.tick<limit){
     const tick=s.tick,sec=tick/HZ;
+    if(delay>=0&&s.drop&&tick===s.drop.due+delay&&dropReady(s)){
+      if(!catchDrop(s,s.drop.due))throw Error('Gota rechazada');
+      caught++;
+    }
     const click=sec%p.period<p.period-p.rest&&(!p.stop||!first);
     if(click&&(tick===0||Math.floor(tick*p.clicks/HZ)>Math.floor((tick-1)*p.clicks/HZ))){
       pump(s);attempts++;
@@ -67,7 +72,7 @@ function simulate(p:Strategy,seed:number,policy:Policy='base'){
   if(!validLake(s)||remaining(s)!==0||s.cash<0||times.length!==marks.length){
     throw Error('Recorrido inválido: '+p.name+', semilla '+seed);
   }
-  return {jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
+  return {caught,jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
     gap:Math.max(gap,s.tick/HZ-last),lastFamily:lastFamily/60,manual:100*s.manual/LAKE,times};
 }
 
@@ -82,6 +87,27 @@ const alone=embark();
 pump(alone);
 for(let i=0;i<MAX_TICKS&&remaining(alone)>0;i++)step(alone);
 if(remaining(alone)!==0)throw Error('El sifón no ha vaciado el lago en 80 minutos');
+if(process.argv.includes('--drops')){
+  console.log('# Lago Abundancia · Gota de presión\n');
+  console.log('Ejecutar `node --import tsx scripts/audit-lake.ts --drops`. Minutos activos hasta cero. Medianas de 21 semillas (32–52) por configuración. Con Turismo y todas las válvulas elegibles del mismo tipo.\n');
+  console.log('|Estrategia|Válvula|Ignorar|A los 2 s|Último paso|Recogidas a los 2 s|');
+  console.log('|---|---|---:|---:|---:|---:|');
+  let total=0,paid=0;
+  for(const p of profiles)for(const policy of ['flow','stroke'] as const){
+    let collected=0;
+    const columns=[-1,2*HZ,DROP_WINDOW-1].map(delay=>{
+      const runs=Array.from({length:21},(_,i)=>simulate(p,32+i,policy,delay));
+      total+=runs.length;
+      paid+=runs.filter(r=>r.jobs===3).length;
+      if(delay===2*HZ)collected=median(runs.map(r=>r.caught));
+      return num(median(runs.map(r=>r.minutes)),2);
+    });
+    console.log('|'+[p.name,policy==='flow'?'Caudal':'Impulso',...columns,collected].join('|')+'|');
+  }
+  console.log('\n'+total+' simulaciones completas, '+paid+' con los tres encargos pagados. Control de un impulso sin compras: '+alone.tick+' pasos de 50 ms.');
+  console.log('\nLas decisiones de inversión se mantienen; recoger no sustituye compras ni pulsaciones en la simulación. «Automático» deja la palanca tras contratar, pero sigue comprando. El último paso ocurre a los 14,95 s. Son pruebas de economía, no tiempos humanos.');
+  process.exit(0);
+}
 if(process.argv.includes('--contracts')){
   const policies:Policy[]=['base','tourism','flow','stroke'];
   console.log('# Lago Abundancia · Válvulas y Turismo\n');

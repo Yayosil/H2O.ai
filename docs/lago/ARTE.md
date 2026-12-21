@@ -2,6 +2,14 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [78 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Gota de presión y anclaje de la tripulación · tras e1d1bf0
+
+El creador aprobó la propuesta de la Gota. [pressure.png](../../src/game/lake/art/pressure.png) es la séptima hoja local: RGBA, 1254 × 1254, dos reflejos, válvula y corona de agua. [La boquilla](../../src/game/lake/relief.ts) queda unida al tubo de cristal, con una señal sonora al aparecer y otra al purgar. La corona sube desde la boca, los pulsos van al control y el reloj sobre el tubo muestra la duración. El blanco no gira al balancearse el casco. En seco queda la boquilla, sin efecto ni cobro.
+
+**Revisión del creador:** Lucas y Solís se veían borrosos y ajenos a la cubierta. Las figuras de las hojas de Villa tienen 72 px visibles, no los 96 px de la celda completa. [Corrección del dibujo](../../src/game/lake/crew.ts): muestreo aislado con contraste local en memoria, anclas en (1179,486) y (1304,467), altura visible de 154 px del plano y sombras de contacto ajustadas a los zapatos. El clic se deriva de las mismas posiciones. Los dos miran a la izquierda. Lucas señala el aviso y revisa su tableta durante la purga; al hablar, el gesto sigue al interlocutor. No se reescriben PNG de Villa ni el catálogo de huellas.
+
+**Propuesta aparte:** se mostró una plancha con seis poses de mayor resolución para el lago (reposo, revisión y explicación de cada uno). No se ha integrado. La aprobación de la Gota no cubre esa sustitución.
+
 ## Orilla, marea y Turismo · 21/12/2026 · tras 44938bf
 
 El creador dio luz verde a la propuesta de válvulas y postales, y pidió suavizar el corte agua–tierra y dar vida al pesquero. Conservar la cota blanca de llegada: es una marca fija en la pared, no la espuma actual.

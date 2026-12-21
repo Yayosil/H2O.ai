@@ -1,5 +1,7 @@
 # H2O.AI — Contrato de coherencia visual
 
+**21 diciembre · tras e1d1bf0.** [Válvula de purga y tripulación](lago/ARTE.md). Gota aprobada. Respetar los pies dentro de la cubierta, sombras proporcionales y caras orientadas al operador, incluso con el barco inclinado. Los tres gestos de cada actor utilizan las hojas ya aprobadas, con muestreo local. La nueva plancha HD se mostró por separado y sigue pendiente.
+
 **21 diciembre · tras 44938bf.** Luz verde a la propuesta de válvulas y Turismo. [Orilla y marea](lago/ARTE.md): distinguir espuma actual y marca de llegada. Transparencia sobre el lecho, contactos irregulares y vaivén del barco sin mover terreno, HUD ni extremo de tierra. Sin cambios a referencias protegidas. La muestra aprobada y la verificación en desarrollo son pasos distintos.
 
 **20 diciembre · revisión tras 363e7c9.** Aprobada la segunda propuesta de orilla, no la primera plana. [Lecho y agua de La Bañera](lago/ARTE.md): cota blanca de llegada, pared, regla, pilotes, descenso del pesquero y antigua población por debajo. Integradas la balsa, conexiones, ficha y refuerzos. La pescadora recoge fuera de borda y vierte en el embudo. El terreno queda fijo y el casco y sus zonas de clic comparten descenso. Se conserva la biblia y el catálogo de huellas de Villa. Revisión en PC pendiente.

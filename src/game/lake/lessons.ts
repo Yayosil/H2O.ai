@@ -54,6 +54,10 @@ export const lessons={
     L('Rescaté las válvulas de la piscina del hotel. Desde la segunda toma, pulsa un puesto con cinco unidades para ajustar la suya.','I borrowed the hotel pool valves. From the second intake on, click a station with five units to set its valve.'),
     L('Caudal abre el paso automático. Impulso carga un resorte y saca más agua con cada golpe. Cambiar es gratis. La piscina ya no abre.','Flow opens the automatic line. Boost loads a spring for an extra pull on every stroke. Switching is free. The pool is closed.'),
   ],
+  drop:[
+    L('Instalé una válvula en el tubo de cristal. Cuando salga la gota, tienes 15 segundos para purgar el aire. Haz clic en ella o pulsa G.','I fitted a valve on the glass pipe. When the drop appears, you have 15 seconds to vent the air. Click it or press G.'),
+    L('La flota bombea un 30 % extra de su caudal base durante 12 segundos. Era una medida de seguridad. Ahora tengo cuota de ventas.','The fleet gets 30% extra base flow for 12 seconds. It was a safety feature. Now I have a sales quota.'),
+  ],
   postcard:[
     S('Turismo quiere una foto del lago sin contaminación. Jefe, mejor hacemos la foto hoy. Pulse el sobre para ver el contrato.','Tourism wants a shot of the lake without pollution. Boss, let’s take it today. Click the envelope to see the contract.'),
     L('Los servidores en tierra procesan la foto. Solo cuentan los litros de refrigeración desde la firma. Al entregar, nos pagan una prima.','The servers on shore process the photo. Only cooling water pumped after signing counts. They pay a bonus on delivery.'),
@@ -84,6 +88,7 @@ export function availableLessons(s:Lake):Topic[]{
   if(d>=8)list.push('wheels');
   if(d>=9)list.push('trench');
   if(s.count.some((_,i)=>eligibleValve(s,i)))list.push('valve');
+  if(s.drop)list.push('drop');
   const next=assignment(s);
   commissions.forEach(({id},i)=>{
     if(s.signatures?.[i]!==undefined||next?.index===i)list.push(id);

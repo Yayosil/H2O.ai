@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes
 
+**21 diciembre · tras e1d1bf0.** Luz verde a la [Gota de presión](lago/ECONOMIA.md) y solicitud de corregir nitidez y encaje de Lucas y Solís en el barco. Mantener el vestuario y las referencias de Villa. La propuesta separada de seis poses de mayor resolución requiere aprobación propia. Sin cambios a Demo-Windows.
+
 **21 diciembre · tras 44938bf.** Integrar en desarrollo la propuesta aprobada de válvulas y Turismo. Corregir el corte agua–tierra y añadir un balanceo leve al pesquero. La bomba sigue siendo un blanco estable. [Reglas](lago/ECONOMIA.md): decisiones opcionales por puesto y tres encargos, sin bloquear el cero, sin añadir requisitos a la primera toma ni modificar la demo.
 
 **20 diciembre · tras 363e7c9.** El creador aprobó para desarrollo la [orilla corregida y el circuito de La Bañera](lago/ARTE.md). Mantener el pueblo arriba y mostrar la cota anterior, regla y pilotes. La caja controla la red, no es el destino de todos los litros. Balsa y tuberías con origen y destino; cero implica cese de trabajo. El Taller solo instala, el escenario amplía. Lucas y Solís presentan la procedencia y la utilidad del equipo por etapas, sin exigir lectura para avanzar.

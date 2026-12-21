@@ -135,15 +135,18 @@ test('El taller y la guía avanzan juntos sin anticipar la siguiente familia',()
     assert(confirmSale(rich,sale(rich,'workshop',i)!));
   }
   rich.tick=PRIME_TICKS;
+  assert(!availableLessons(rich).includes('drop'));
+  step(rich); // schedule the first relief window
+  assert(availableLessons(rich).includes('drop'));
   assert(buy(rich,0,10));
-  const spent=rich.manual-rich.cash;
+  const spent=rich.manual+rich.automatic-rich.cash;
   rich.signatures=[marks[1],marks[4],marks[7]];
-  rich.manual=LAKE-1;
-  rich.cash=rich.manual+earnings(rich)-spent;
+  rich.manual=LAKE-rich.automatic-1;
+  rich.cash=rich.manual+rich.automatic+earnings(rich)-spent;
   assert(validLake(rich));
   assert.deepEqual(availableLessons(rich).sort(),Object.keys(lessons).sort());
   for(const topic of Object.values(lessons))for(const [,es,en] of topic)assert(es.trim()&&en.trim());
-  rich.manual=LAKE;
+  rich.manual++;rich.cash++;
   assert.deepEqual(availableLessons(rich),[]);
 });
 

@@ -7,6 +7,7 @@ type Text = {
   total:string; time:string; restart:string; confirm:string; complete:string;
   warning:string; missing:string; idle:string; max:string; dry:string; hint:string;
   untilNext:string; nextPrice:string; gain:string; held:string;
+  collect:string; bonus:string;
   manual:string; review:string; route:string; roster:string;
   upgrade:string; install:string; noNew:string;
   supplies:string; nextUnit:string; link:string; each:string;
@@ -27,6 +28,7 @@ export const copy:Record<'es'|'en',Text>={
     max:'Máx.',dry:'Lucas: «Jefe, ya sabemos por qué los barcos no traen freno de mano».',
     hint:'Clic o Espacio · Mantén para repetir',untilNext:'Para el siguiente puesto faltan',
     nextPrice:'Coste',gain:'Ganancia',held:'Unidades',
+    collect:'Gota de presión · Clic o G',bonus:'Caudal base de la flota',
     manual:'Lucas · Repasar explicaciones',review:'Solís · Repasar explicaciones',route:'Seguir el agua',roster:'Contratar',
     upgrade:'Mejorar',install:'Instalar',noNew:'No hay equipos nuevos. Haz clic en un puesto para mejorarlo.',
     supplies:'Aporta',nextUnit:'Siguiente',link:'Incluye sinergia',each:'Media por unidad',
@@ -48,6 +50,7 @@ export const copy:Record<'es'|'en',Text>={
     max:'Max',dry:'Lucas: “Boss, I think we just found out why boats don’t have parking brakes.”',
     hint:'Click or Space · Hold to repeat',untilNext:'To unlock the next station, pump another',
     nextPrice:'Cost',gain:'Gain',held:'Owned',
+    collect:'Pressure drop · Click or G',bonus:'Base fleet output',
     manual:'Lucas · Review briefings',review:'Solís · Review briefings',route:'Trace the water',roster:'Hire',
     upgrade:'Upgrade',install:'Install',noNew:'No new equipment. Click a station to upgrade it.',
     supplies:'Output',nextUnit:'Next',link:'Includes synergy',each:'Average per unit',

@@ -1,3 +1,5 @@
+import {port} from './relief';
+import {berths,Speaker} from './crew';
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Pause,Play,X} from 'lucide-react';
@@ -8,8 +10,9 @@ import {retroAudio as audio} from '../audio';
 import {startFrameLoop} from '../frameClock';
 import {loadGameSettings} from '../types';
 import {confirmSale,sale,Sale,contributions,depth,extracted,fleet,HZ,intake,Lake,Lot,marks,milestones,nextUpgrade,
-  production,quote,remaining,siphon,UNIT,onDisplay,unlockVolume} from './economy';
-import {setValve,sign,Valve,valvePreview,assignment,completed,earnings,commissions} from './economy';
+  production,quote,remaining,siphon,UNIT,onDisplay,unlockVolume,
+  setValve,sign,Valve,valvePreview,assignment,completed,earnings,commissions,
+  catchDrop,dropReady,purging,purgeRate,DROP_DURATION,DROP_PERCENT} from './economy';
 import {tourism} from './tourism';
 import {Valves,ValveTag,Envelope,Contract} from './Equipment';
 import {Coach,Review} from './Coach';
@@ -40,6 +43,10 @@ const receiptText=(amount:number)=>amount>=1e6&&amount<1e8
   ?short.format(amount/UNIT):fmt(amount);
 const time=(ticks:number)=>[Math.floor(ticks/HZ/60),Math.floor(ticks/HZ)%60]
   .map(x=>String(x).padStart(2,'0')).join(':');
+
+function crewTarget({x,y,height}:typeof berths[keyof typeof berths]){
+  return {left:(x-54)/W*100+'%',top:(y-height-6)/H*100+'%',width:104/W*100+'%',height:(height+12)/H*100+'%'};
+}
 
 type Panel='workshop'|'tourism'|number|null;
 const extraStroke=(n:number,format=display)=>n?' · +'+format(n)+' '+brief.perStroke:'';
@@ -133,10 +140,28 @@ function Workshop({lake,panel,order,close,choose}:{
   </aside>;
 }
 
+function PressureDrop({lake,tap}:{lake:Lake;tap:(due:number)=>void}){
+  const d=lake.drop;
+  if(!d)return null;
+  const loc={left:port.x/W*100+'%',top:(port.y-92)/H*100+'%'};
+  const desc=t.bonus+' +'+DROP_PERCENT+'% · '+DROP_DURATION/HZ+' s';
+  if(dropReady(lake))return <button className="lake-drop" type="button" style={loc}
+    aria-label={t.collect+' · '+desc} title={t.collect+' · '+desc} aria-keyshortcuts="G"
+    onClick={()=>tap(d.due)}><kbd>G</kbd></button>;
+  if(!purging(lake))return null;
+  const ticks=d.hit!+DROP_DURATION-lake.tick;
+  const amount='+'+display(purgeRate(lake))+' L/s';
+  return <div className="lake-purge" style={loc} title={t.bonus+' · '+amount}>
+    <b>+{DROP_PERCENT}%</b> · {Math.ceil(ticks/HZ)} s
+    <i style={{width:ticks/DROP_DURATION*100+'%'}}/>
+  </div>;
+}
+
 function Pilot(){
   const [slot]=useState(()=>openPilot(()=>localStorage,crypto.getRandomValues(new Uint32Array(1))[0]));
   const s=slot.lake;
   const canvas=useRef<HTMLCanvasElement>(null);
+  const speaking=useRef<Speaker|null>(null);
   const activePanel=useRef<Panel>(null);
   const [lake,project]=useState(()=>({...s,count:s.count.slice()}));
   const [fault,error]=useState(false);
@@ -183,6 +208,12 @@ function Pilot(){
     audio.unlockOnGesture();audio.playPanelAction(mode==='flow'?'cooling':'hardware');
     save();publish();
   }
+  function tap(due:number){
+    if(pausedRef.current||document.hidden||!catchDrop(s,due))return;
+    audio.unlockOnGesture();audio.playPanelAction('cooling');
+    say(t.bonus+' · +'+fmt(purgeRate(s))+' L/s');
+    save();publish();
+  }
   function accept(index:number){
     if(pausedRef.current||activePanel.current!=='tourism'||!sign(s,index))return;
     audio.unlockOnGesture();audio.playPanelAction('purchase');
@@ -205,10 +236,14 @@ function Pilot(){
     loadDeck().then(assets=>{
       if(!disposed){render=deckRenderer(canvas.current!,assets,meter);render(s,0);loaded(true)}
     }).catch(()=>{if(!disposed)error(true)});
+    let visibleDrop=dropReady(s),boosted=purging(s);
     let previous=0,saved=s.tick,snapshot=s.tick,d=depth(s);
     const suspend=()=>{clock.release();previous=0;save()};
     const keyDown=(e:KeyboardEvent)=>{
       if(!render||e.ctrlKey||e.altKey||e.metaKey)return;
+      if(e.code==='KeyG'&&!e.repeat&&dropReady(s)){
+        e.preventDefault();tap(s.drop!.due);return;
+      }
       if(e.code==='Escape'&&!e.repeat){
         if(activePanel.current!==null&&!pausedRef.current)selectPanel(null);
         else toggle();
@@ -231,12 +266,18 @@ function Pilot(){
       if(d===marks.length)return;
       clock.advance(delta);
       const focus=activePanel.current;
-      render(s,Math.min(.1,delta/1000),typeof focus==='number'?focus:-1);
+      render(s,Math.min(.1,delta/1000),typeof focus==='number'?focus:-1,speaking.current);
       const changed=d!==depth(s);
 
       if(changed){
         d=depth(s);audio.playUpgradeFanfare();
         if(d<marks.length)say(t.places[d]);
+      }
+      const available=dropReady(s),active=purging(s);
+      if(available!==visibleDrop||active!==boosted){
+        if(available)audio.playPrChime();
+        visibleDrop=available;boosted=active;
+        save();publish();
       }
       const paid=completed(s);
       if(paid>settled.current){
@@ -282,6 +323,9 @@ function Pilot(){
   }
   const {x,y,scale}=mooring(lake);
   const area=intake(lake);
+  const output=production(lake);
+  const rateHint=t.rate+': '+display(output)+' L/s · '+t.siphon+': '+display(siphon(lake))+' L/s'+
+    (purging(lake)?' · '+t.bonus+' +'+display(purgeRate(lake))+' L/s':'');
   const job=assignment(lake);
   const started=!!extracted(lake);
   const hired=lake.count.some(Boolean);
@@ -294,7 +338,7 @@ function Pilot(){
     <canvas width={W} height={H} ref={canvas} onClick={()=>selectPanel(null)}/>
     {fault&&<p role="alert">{t.missing}</p>}
     {ready&&area&&<Coach key={review?.id??0} lake={lake} lang={lang} review={review}
-      read={slot.read} hidden={paused||(panel!==null&&panel!=='tourism')}/>}
+      read={slot.read} speaking={speaking} hidden={paused||(panel!==null&&panel!=='tourism')}/>}
     {ready&&area&&!paused&&<>
       <div className="lake-vessel" style={{left:x/W*100+'%',top:y/H*100+'%',width:100*scale+'%',height:100*scale+'%'}}>
       <button className="lake-pump" aria-label={t.pump} title={t.hint}
@@ -312,11 +356,12 @@ function Pilot(){
         onLostPointerCapture={e=>clock.release('p'+e.pointerId)}
         onClick={e=>{if(e.detail===0){press('enter');clock.release('enter')}}}
         onContextMenu={e=>e.preventDefault()}/>
-      <button className="lake-contact lucas" aria-label={t.manual} title={t.manual} onClick={()=>consult('lucas')}/>
-      <button className="lake-contact solis" aria-label={t.review} title={t.review} onClick={()=>consult('solis')}/>
+      <button className="lake-contact lucas" style={crewTarget(berths.lucas)} aria-label={t.manual} title={t.manual} onClick={()=>consult('lucas')}/>
+      <button className="lake-contact solis" style={crewTarget(berths.solis)} aria-label={t.review} title={t.review} onClick={()=>consult('solis')}/>
       <button className="lake-contact rack" aria-label={t.route} title={t.route} onClick={()=>consult('rack')}/>
       {panel!=='workshop'&&job&&<Envelope job={job} lang={lang} open={panel==='tourism'}
         toggle={()=>selectPanel(panel==='tourism'?null:'tourism')}/>}
+      <PressureDrop lake={lake} tap={tap}/>
       {started&&<FleetReadout lake={lake} meter={meter} select={selectPanel} panel={panel}/>}
       {receipt.id>0&&<div className="lake-receipt" key={receipt.id}>+{fmt(receipt.amount)} L</div>}
       </div>
@@ -331,8 +376,8 @@ function Pilot(){
 
         <footer>
           <span title={'$'+display(lake.cash)}>{t.cash} <strong>{"$"}{fmt(lake.cash)}</strong></span>
-          {!!production(lake)&&<span title={t.rate+': '+display(production(lake))+' L/s · '+t.siphon+': '+display(siphon(lake))+' L/s'}>
-            {t.rate} <em>{fmt(production(lake))} L/s</em>
+          {!!output&&<span title={rateHint}>
+            {t.rate} <em>{fmt(output)} L/s</em>
           </span>}
           {hired&&<span data-rush={rushing}>{rushing?t.rush:t.pressure} <strong>
             {rushing?'×'+exact.format(2.5)+' · '+Math.ceil((lake.frenzyEnd-lake.tick)/HZ)+' s':lake.pressure+'%'}</strong>

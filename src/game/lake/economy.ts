@@ -55,6 +55,7 @@ export interface Lake {
   // Absence preserves the original pilot economics and save format.
   valves?:readonly (Valve|null)[];
   signatures?:readonly number[];
+  drop?:{due:number;hit?:number};
 }
 
 export function embark(seed=1):Lake {
@@ -124,14 +125,49 @@ export function flow(count:readonly number[]){
   return effective(sum);
 }
 
+// A pressure relief port opens on the shared line, well after the first
+// valve lesson. Its schedule uses active ticks and never rolls the crit RNG.
+export const DROP_WAIT=35*HZ,DROP_WINDOW=15*HZ,DROP_DURATION=12*HZ,DROP_PERCENT=30;
+const gap=(due:number)=>(90+Math.floor(due/HZ)*17%41)*HZ;
+export function dropReady(s:Lake){
+  const d=s.drop;
+  return !!d&&d.hit===undefined&&s.tick>=d.due&&s.tick<d.due+DROP_WINDOW&&remaining(s)>0;
+}
+export function catchDrop(s:Lake,due:number){
+  if(!dropReady(s)||s.drop?.due!==due)return false;
+  s.drop={due,hit:s.tick};
+  return true;
+}
+// Payment ticks are hit+1 ... hit+DROP_DURATION, both inclusive.
+export function purging(s:Lake,tick=s.tick){
+  const hit=s.drop?.hit;
+  return hit!==undefined&&tick>=hit&&tick<hit+DROP_DURATION&&remaining(s)>0;
+}
+function cycleDrop(s:Lake){
+  const d=s.drop;
+  if(!d){
+    if(extracted(s)>=marks[0]&&s.count.some(Boolean))s.drop={due:s.tick+DROP_WAIT};
+    return;
+  }
+  if(d.hit===undefined?s.tick>=d.due+DROP_WINDOW:s.tick>d.hit+DROP_DURATION){
+    s.drop={due:d.due+gap(d.due)};
+  }
+}
+const purgeGain=(ml:number)=>Math.round(ml*DROP_PERCENT/100);
+export function purgeRate(s:Lake){
+  return purging(s)?purgeGain(flow(s.count)):0;
+}
+
 // Differences of rounded running subtotals conserve even the final mL/s.
 // No arbitrary split of a synergy into two separate source payments.
-export function contributions(s:Lake){
+export function contributions(s:Lake,intervalStart=s.tick){
   const active=remaining(s)>0;
+  const surge=purging(s,intervalStart);
   let subtotal=0,paid=0,added=0;
   const sources=fleet.map((_,i)=>{
     subtotal+=active?line(s.count,i):0;
-    const current=effective(subtotal),part=current-paid;
+    const base=effective(subtotal);
+    const current=base+(surge?purgeGain(base):0),part=current-paid;
     paid=current;
     const increment=active&&s.valves?.[i]==='flow'?boost(s.count,i,'flow'):0;
     added+=increment;
@@ -148,8 +184,15 @@ export function siphon(s:Lake){
   const seconds=(s.tick-PRIME_TICKS)/HZ;
   return Math.ceil((25*UNIT/204)*Math.exp(seconds/204));
 }
+// Quotes and the lever value permanent output only. Temporary pressure
+// never multiplies the siphon, valve bonuses, frenzy or crits.
+function continuous(s:Lake,count=s.count,surge=false){
+  if(!remaining(s))return 0;
+  const base=flow(count);
+  return base+extra(s,count,'flow')+siphon(s)+(surge?purgeGain(base):0);
+}
 export function production(s:Lake,count=s.count){
-  return remaining(s)>0 ? flow(count)+extra(s,count,'flow')+siphon(s) : 0;
+  return continuous(s,count,purging(s));
 }
 
 export type Lot=1|10|25|100|'max';
@@ -172,7 +215,7 @@ function evaluate(s:Lake,i:number,lot:number|'max'){
   const after=s.count.slice();
   after[i]+=n;
   const strokeGain=extra(s,after,'stroke')-strokeBonus(s);
-  return {units:n,price,gain:production(s,after)-production(s),strokeGain,affordable:price<=s.cash};
+  return {units:n,price,gain:continuous(s,after)-continuous(s),strokeGain,affordable:price<=s.cash};
 }
 
 export function quote(s:Lake,i:number,lot:Lot){
@@ -271,7 +314,7 @@ function debit(s:Lake,source:'manual'|'automatic',requested:number){
 export function pump(s:Lake){
   if(!remaining(s))return 0;
   s.lastClick=s.tick;
-  const rate=s.count.some(Boolean)?production(s):0;
+  const rate=s.count.some(Boolean)?continuous(s):0;
   s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;
   const critical=rate>0&&s.seed<.05*2**32;
   if(s.tick>=s.frenzyEnd&&rate>0){
@@ -287,9 +330,11 @@ export function pump(s:Lake){
 // catch-up on resume. Within one tick inputs precede the automatic withdrawal.
 export function step(s:Lake){
   if(!remaining(s)||(!extracted(s)&&!s.count.some(Boolean)))return 0;
+  const surge=purging(s);
   s.tick++;
   if(s.pressure&&s.tick-s.lastClick>3*HZ&&s.tick%5===0)s.pressure--;
-  const budget=production(s)+s.remainder;
+  cycleDrop(s);
+  const budget=continuous(s,s.count,surge)+s.remainder;
   s.remainder=budget%HZ;
   return debit(s,'automatic',Math.floor(budget/HZ));
 }
@@ -322,6 +367,14 @@ export function validLake(value:unknown):value is Lake {
       if(!within(start,Math.min(LAKE-job.goal,extracted(s)),Math.max(end,job.from)))return false;
       end=start+job.goal;
     }
+  }
+  if(s.drop!==undefined){
+    const d=s.drop;
+    if(!d||typeof d!=='object'||Array.isArray(d)||!s.count.some(Boolean)||extracted(s)<marks[0]||
+       !within(d.due,s.tick+130*HZ,DROP_WAIT))return false;
+    if(d.hit===undefined){
+      if(s.tick>=d.due+DROP_WINDOW)return false;
+    }else if(!within(d.hit,Math.min(d.due+DROP_WINDOW-1,s.tick),Math.max(d.due,s.tick-DROP_DURATION)))return false;
   }
   const income=extracted(s)+earnings(s);
   if(!within(s.cash,income))return false;

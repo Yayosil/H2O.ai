@@ -1,5 +1,7 @@
 # H2O.AI — Localización ES/EN
 
+**21 diciembre · Gota de presión / Pressure drop.** [24 temas y 37 líneas](../src/game/lake/lessons.ts). G corresponde al atajo, no a una moneda. Separar el caudal base de la flota del medidor de presión de la palanca. El tiempo, el aporte de la purga y el caudal se leen con los datos de la simulación. Conservar el chiste de la cuota de ventas.
+
 **21 diciembre · válvulas y Turismo.** [23 temas y 35 líneas ES/EN](../src/game/lake/lessons.ts). [Catálogo de fichas y postales](../src/game/lake/tourism.ts): Caudal / Flow en L/s, Impulso / Boost en L/clic o L/click. Mantener importes localizados, leyenda de firma y progreso de cada contrato. El chiste de la última postal es restaurar la foto, no el agua. Los sellos no llevan texto.
 
 **20 diciembre · circuito y tutorial del lago.** [19 temas, 29 líneas bilingües](../src/game/lake/lessons.ts) asociados a locutor e ID, nunca al texto traducido. Los temas conocidos se pueden volver a consultar. El [catálogo de interfaz](../src/game/lake/copy.ts) separa contratar/instalar de mejorar; indica litros que faltan para revelar el siguiente equipo sin mencionar su nombre. Conservar el doble sentido de «circulación» y el encargo de achicar la bodega, no el lago.

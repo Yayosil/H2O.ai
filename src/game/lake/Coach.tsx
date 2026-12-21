@@ -1,11 +1,13 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type RefObject} from 'react';
 import {availableLessons,lessons,Topic} from './lessons';
+import type {Speaker} from './crew';
 import {Lake} from './economy';
 import {retroAudio as audio} from '../audio';
 import {copy} from './copy';
 
 export type Review={topic:Topic;id:number;start:number};
-export function Coach({lake,lang,review,read,hidden}:{
+export function Coach({lake,lang,review,read,hidden,speaking}:{
+  speaking:RefObject<Speaker|null>;
   lake:Lake;lang:'es'|'en';review:Review|null;read:Set<string>;hidden:boolean;
 }){
   const options=availableLessons(lake);
@@ -35,6 +37,7 @@ export function Coach({lake,lang,review,read,hidden}:{
   useEffect(()=>{
     if(!topic||hidden||!actor)return;
     active.current=topic;
+    speaking.current=actor;
     let elapsed=0,previous=performance.now(),spoken=0;
     const id=window.setInterval(()=>{
       const now=performance.now(),ms=now-previous;
@@ -49,7 +52,7 @@ export function Coach({lake,lang,review,read,hidden}:{
       }
       if(!request&&elapsed>Math.max(6200,value.length*68))advance();
     },42);
-    return ()=>clearInterval(id);
+    return ()=>{clearInterval(id);speaking.current=null};
   },[topic,page,key,hidden,value]);
   if(!topic||hidden||!actor)return null;
   const name=actor==='lucas'?'Lucas':'Solís';

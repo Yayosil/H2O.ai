@@ -1,12 +1,13 @@
 # La última gota de combustible · Guion de trabajo
 
-[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 23 temas y 35 intervenciones. No sustituye al desenlace.
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 24 temas y 37 intervenciones. No sustituye al desenlace.
 
 ## Guía integrada · lo que aprende el jugador
 
 - **Llegada y primer impulso.** Solís aclara que Anselmo quería vaciar la bodega, no el lago. Lucas enseña la palanca. El ordenador de navegación resuelve el primer encargo y pasa a controlar el caudal. El tubo llega a la antigua fábrica de hielo del muelle, que abastece varios centros de datos en tierra; el agua sale por un acueducto hacia otro valle. Solís justifica el dólar por litro: «En el contrato dice “circulación”». El jugador puede consultar de nuevo la ruta pulsando la caja.
 - **Personal y expansión.** A $12, pescadora del muelle. Con la balsa, contratación por lotes y primer hito. Con el primer puesto, presión y críticos. A los 30 s, compresor del helicóptero que ceba el sifón. Con cada alta disponible, la procedencia y función del equipo: club de remo, pedales de hotel, torno de redes, motor de la cooperativa, dron de vigilancia, remolcador del puerto, pontón de la fábrica, cámara de la conservera y draga del dique.
 - **Especialización y Turismo.** Lucas presenta los dos ajustes cuando ya se pueden usar. Solís trae tres encargos que se pueden ignorar: promocionar un lago limpio, quitar el campanario del encuadre y recuperar el agua en la foto, no en el lago. Los [textos de la postal](../../src/game/lake/tourism.ts) y el diálogo se leen sin detener el bombeo. Pulsar el sobre no reemplaza el repaso al pulsar a Solís.
+- **Gota de presión.** Tras la primera toma y con la flota en marcha, Lucas explica que la válvula sirve para purgar aire, cómo recoger la gota y cuánto dura. La empresa ha convertido una medida de seguridad en su cuota de ventas. El jugador puede ignorar el aviso o repasar la instrucción hablando con Lucas.
 - **Descenso.** Al terminar la primera toma Lucas explica la escala. Al entrar en las tomas 6, 9 y 10, la cruz, las vías y la última extracción motivan comentarios. Al llegar a cero prevalece el resumen con el chiste del freno de mano. Las intervenciones de abajo son propuestas, no una segunda cola de llamadas en el piloto.
 
 ## Continuidad que no admite atajos

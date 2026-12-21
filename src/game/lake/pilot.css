@@ -135,8 +135,6 @@
 .lake-talk i{font-style:normal;color:#6ce4ec}
 .lake-coach .coach-close{position:absolute;right:.24cqw;top:.2cqw;font-size:1.5cqw;padding:.13cqw .58cqw}
 .lake-contact{position:absolute;top:34%;width:7%;height:21%;border-radius:40%}
-.lake-contact.lucas{left:66.2%;width:6%;top:37%;height:17%}
-.lake-contact.solis{left:74.7%;top:31%}
 .lake-contact.rack{left:61%;width:5.3%;top:40%;height:17%;border-radius:5%}
 .lake-contact:hover{outline:2px solid #ffd571cc;background:#ffe87a17}
 .lake-news{left:2%;top:57%;max-width:26%}
@@ -187,3 +185,15 @@
 .lake progress{accent-color:#16a5a5}
 @keyframes letter-in{0%,13%,100%{transform:none}3%,9%{transform:rotate(9deg)}6%{transform:rotate(-9deg)}}
 @media(prefers-reduced-motion:reduce){.lake-envelope[data-signed=false] .lake-icon{animation:none}}
+.lake-drop,.lake-purge{position:absolute;z-index:2;transform:translate(-50%,-50%)}
+.lake .lake-drop{width:7.1%;height:13%;border-radius:45%;background:transparent}
+.lake-drop kbd,.lake-purge{
+  font:600 1.21cqw/1.24 'IBM Plex Mono',monospace;color:#ffdf94;white-space:nowrap;
+  background:linear-gradient(#213844,#0d2029);border:.15cqw solid #fbbd56;border-radius:.37cqw;
+  box-shadow:0 .13cqw 0 .1cqw #201710,inset 0 0 0 .1cqw #0b171b;text-shadow:0 1px #031322
+}
+.lake-drop kbd{position:absolute;bottom:0;right:-.3cqw;padding:.06cqw .4cqw}
+.lake-drop:hover kbd,.lake-purge{border-color:#7fffee}
+.lake-purge{margin-top:-1.75cqw;overflow:hidden;padding:.18cqw .55cqw .28cqw;font-variant-numeric:tabular-nums;pointer-events:auto}
+.lake-purge b{color:#9affff}
+.lake-purge i{position:absolute;bottom:0;left:0;height:.18cqw;background:#fbc057}

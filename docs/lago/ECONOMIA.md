@@ -2,6 +2,14 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Gota de presión · 21/12/2026 · tras e1d1bf0
+
+Al tener al menos un puesto y alcanzar la segunda toma se programa la primera gota a 35 s activos. Ventana de 15 s. Los avisos siguientes se espacian 90–130 s desde el inicio de la ventana anterior. El calendario no consume la semilla de críticos. No hay multa al ignorarla ni posibilidad de sumar dos efectos.
+
+La purga suma durante 240 pasos de 50 ms un **30 % del caudal base de las instalaciones** después de hitos, sinergia y reutilización. El sifón, la prima de Caudal, la palanca, Impulso, presión y críticos se calculan sin ese aumento. Se redondea sobre los subtotales acumulados para que los puestos sumen exactamente el caudal real. Las compras muestran su ganancia permanente y los ingresos siguen correspondiendo al agua retirada. Turismo computa esos litros una sola vez.
+
+[882 simulaciones](GOTA.md) con las dos especializaciones, siete estrategias y tres respuestas. Con Caudal, el activo mediano pasa de 56,15 a 54,28 min si recoge a los dos segundos. El rápido con Impulso pasa de 36,99 a 35,93 min. El control de una pulsación sigue en 79:37,65. Ignorarlas reproduce las medianas de [válvulas y Turismo](VALVULAS.md). No sumar otro incentivo global antes de comprobar el ritmo en PC.
+
 ## Válvulas y encargos opcionales · 21/12/2026
 
 Desde la segunda toma (3.000 L extraídos), cada familia con cinco unidades o más permite elegir gratis un modo en su ficha. No se exige elegir y se puede cambiar sin perder unidades. La base es su caudal después de hitos, sinergia y reutilización, sin aplicar la propia válvula. **Caudal** suma un 8 % a ese puesto; **Impulso** suma por pulsación el 4 % de lo que daría en un segundo, fuera de los multiplicadores de presión y crítico. Redondeo en mL. Nunca se especializa el sifón. La oferta de un lote incluye el incremento automático y, si existe, la ganancia manual adicional.

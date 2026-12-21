@@ -1,3 +1,6 @@
+import {berths,crew,crewSheet,crewPose,Speaker} from './crew';
+import pressure from './art/pressure.png';
+import {relief} from './relief';
 import {swell} from './tide';
 import {FleetPainter,pumpActor,sheets} from './fleetArt';
 import {PumpMotion,FleetMeter} from './fleetMotion';
@@ -9,7 +12,7 @@ import {extracted,HZ,Lake,production,remaining} from './economy';
 
 export const W=1672,H=941;
 const sources=[plate,...['npc-lucas-poses','npc-inspectora-poses']
-  .map(id=>'/art/reboot/'+id+'.png'),bed,surface,...sheets];
+  .map(id=>'/art/reboot/'+id+'.png'),bed,surface,pressure,...sheets];
 
 export function loadDeck(){
   return Promise.all(sources.map(async url=>{
@@ -34,13 +37,6 @@ function ripple(c:Pen,x:number,y:number,r:number,phase:number){
   c.restore();
 }
 
-function crew(c:Pen,img:HTMLImageElement,x:number,y:number,pose:number,scale:number,t:number){
-  oval(c,x,y-2,50,12,'#51270985');
-  c.save();c.translate(x,y);c.scale(scale,Math.abs(scale)*(1+Math.sin(3*t)*.009));
-  c.drawImage(img,120*pose,0,120,96,-60,-93,120,96);
-  c.restore();
-}
-
 function intakeFlow(c:Pen,t:number,age:number,rate:number){
   if(age>.64&&!rate)return;
   const pulse=Math.max(0,1-age/.64);
@@ -61,13 +57,14 @@ function intakeFlow(c:Pen,t:number,age:number,rate:number){
 
 export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],meter:FleetMeter){
   const c=canvas.getContext('2d',{alpha:false})!;
-  const [bg,lucas,solis,floor,water,...art]=assets;
+  const [bg,lucas,solis,floor,water,drop,...art]=assets;
+  const intern=crewSheet(lucas),inspector=crewSheet(solis);
   const painter=new FleetPainter(c,art);
   let motion:PumpMotion|undefined;
   let time=0,flowPhase=0;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   c.imageSmoothingQuality='low';
-  return (lake:Lake,dt:number,focus=-1)=>{
+  return (lake:Lake,dt:number,focus=-1,speaker:Speaker|null=null)=>{
     const dry=!remaining(lake);
     const {x,y,scale,d}=mooring(lake);
     if(!dry)time+=dt;
@@ -84,9 +81,10 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d);
     c.imageSmoothingEnabled=true;
     pumpActor(c,art[2],dry?0:phase,time);
-    c.imageSmoothingEnabled=false;
-    crew(c,lucas,1159,508,painter.installing?2:time%8>5?1:0,-2.32,time);
-    crew(c,solis,1304,478,painter.briefing?2:time%10>8?0:1,2.35,time+2);
+    const quiet=reduced.matches||dry;
+    const pose=crewPose(lake,time,speaker,painter.installing,painter.briefing,quiet);
+    crew(c,intern,berths.lucas,pose.lucas,quiet?0:time);
+    crew(c,inspector,berths.solis,pose.solis,quiet?0:time+2);
     if(!dry&&extracted(lake)){
       const rate=production(lake);
       flowPhase+=dt*(1+Math.min(2,Math.log10(1+rate/1000)/4));
@@ -112,6 +110,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
       }
       c.restore();
     }
+    relief(c,drop,lake,time,reduced.matches);
     if(!extracted(lake)){
       c.translate(701,272+5*Math.sin(5*time));c.lineJoin='round';
       c.beginPath();c.moveTo(-19,-8);c.lineTo(0,10);c.lineTo(19,-8);
