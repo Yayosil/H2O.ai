@@ -2,6 +2,20 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Evolución local de los puestos · 21/12/2026 · tras 63538ef
+
+**Aprobación e integración.** Tras la comparativa y la maqueta con las diez familias, el creador valoró los modelos y pidió sus diálogos. Las muestras no son capturas de la versión integrada. Ver [pruebas posteriores](../CONTINUIDAD.md). Se conservan las piezas, las figuras y las coordenadas de la cubierta original.
+
+| Cantidad en un puesto | Hoja del modelo | Cómo se reconoce |
+|---|---|---|
+| 1 | [Original](../../src/game/lake/art/machines.png) | Equipo del puerto. La pescadora se arrodilla sobre la balsa sencilla. |
+| 2 | [Jade](../../src/game/lake/art/jade.png) | Refuerzos verdes, vela rayada, filtro de agua, piezas del club y del taller. |
+| 5 | [Rescate](../../src/game/lake/art/rescue.png) | Flotadores naranjas, defensas, pinzas de rescate, piñón y escapes. |
+| 10 | [Naval](../../src/game/lake/art/marine.png) | Equipo azul, hélices carenadas, segunda vela, cámaras y depósitos adicionales. |
+| 45 / 30 / 20 | [Perla](../../src/game/lake/art/pearl.png) | Carcasas claras, turbinas, casco de competición, patines y remates dorados. 45 para los dos trabajadores, 30 para las seis familias siguientes, 20 para las dos últimas. |
+
+Cada nueva hoja RGBA mide 1536 × 1024. Diez cuerpos, un volante para el pedal y otro para el brazo. Respetar los [recortes individuales](../../src/game/lake/refitAtlas.ts), no dividir en una cuadrícula regular. Los cuatro atlas pertenecen solo al lago. Las compras intermedias modifican el manguito o los refuerzos. Al subir de modelo, un barrido sincronizado de 0,46 s recorre el puesto sin fundir dos caras ni reiniciar el giro. La pala y el cubo conservan sus fotogramas. El número sale de la entrega del puesto, no del barrido. La ficha muestra el cuerpo actual, sin anticipar modelos bloqueados. El sifón no es una undécima compra.
+
 ## Taller → plataforma · 21/12/2026 · tras 2570008
 
 **Aprobación.** El creador vio la propuesta de montaje y la cubierta con la flota completa. Aprobó la plataforma al instalar el primer Pontón de bombeo. Las muestras fueron previas a la integración; las comprobaciones posteriores en el piloto se registran en [continuidad](../CONTINUIDAD.md).

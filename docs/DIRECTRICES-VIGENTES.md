@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes
 
+**21 de diciembre de 2026 · tras 63538ef.** El creador dio el visto bueno a los modelos y pidió justificar cada cambio con humor. Diez puestos, [cuatro reformas por puesto](lago/ARTE.md); personajes, precios, economía y controles se mantienen. El propósito de entrenar a la IA a lo largo de la campaña es [revivir a Súper Robo-Amigo](SUPER-ROBO-AMIGO.md). Conservar el juramento contra el agua. Sembrar pistas en el lago sin imponer compras. El diálogo exacto del final es una propuesta, no una cinemática autorizada. Solo desarrollo; no tocar Villa ni la demo.
+
 **21 de diciembre de 2026 · tras 2570008.** Plataforma aprobada para La Bañera al instalar el **primer Pontón de bombeo**. Es una transformación de la cubierta, no otra compra ni una bonificación. Mantener precios, producción, controles y demo. La aprobación no incluye la fábrica ni el Titán. [Referencia](lago/ARTE.md).
 
 **21 diciembre de 2026 · tras 20be19f.** El creador amplía el visto bueno de las [seis poses HD](lago/ARTE.md) del lago a Villa Cuenca. Excepción acotada a los dos personajes de mapa y al ajuste de sus indicadores; conservar los retratos, el resto de habitantes y la demo. Tras ver la muestra ampliada, aprueba el banco y la grúa con el primer **Brazo de manivela**. El banco abre el mismo Taller; las ampliaciones siguen en los puestos. No añadir ingresos por el izado.

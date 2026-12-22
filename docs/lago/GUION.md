@@ -1,6 +1,17 @@
 # La última gota de combustible · Guion de trabajo
 
-[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 24 temas y 39 intervenciones. No sustituye al desenlace.
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 67 temas y 125 intervenciones. No sustituye al desenlace.
+
+## El mando y las reformas · 21/12/2026
+
+**Dirección de campaña:** [Súper Robo-Amigo](../SUPER-ROBO-AMIGO.md). El jefe sabe qué se intenta reconstruir; Lucas identifica la señal y Solís sigue las facturas. Ninguno conoce todavía toda la historia. El humor cambia de ritmo al recuperar la última frase del juguete. No explicitar el nombre del proyecto en el HUD.
+
+- **Toma 4.** Lucas reconoce el mando conectado en Villa. El jefe lleva diez años pulsando volver.
+- **Toma 7.** Solís descubre que todos los encargos entrenan una sola IA: el beneficiario es R. A. 3000 (R. B. 3000 en inglés).
+- **Toma 10.** Lucas reproduce el fragmento de la pila AA. El jefe completa la frase. No eliminar las pausas.
+- **Al secarse.** Después del chiste del freno de mano, el mando contesta «¿Seguimos siendo invencibles?». Es un eco del capítulo de infancia, no la resurrección en pantalla. Las pistas no dependen de comprar, firmar, escuchar o activar una válvula.
+
+Los [40 intercambios](../../src/game/lake/refitTalk.ts) explican las cuatro modificaciones mayores de cada puesto. Son 80 líneas adicionales a las 39 originales y seis del mando. Varían la procedencia: la pescadora recicla el minibar, el remero trae una embarcación de competición, el hotel presta pedales, el torno aporta una biela, los ventiladores vuelven en una subasta, el dron inspeccionaba presas, el ferry aporta un motor, la cervecería un manómetro, la conservera una cámara y el aliviadero sus aletas. No narrar cada tornillo. Las compras rápidas no cortan una réplica en curso ni obligan a escuchar las reformas intermedias.
 
 ## Guía integrada · lo que aprende el jugador
 

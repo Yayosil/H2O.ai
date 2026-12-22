@@ -1,5 +1,7 @@
 # H2O.AI — Contrato de coherencia visual
 
+**21 de diciembre de 2026 · tras 63538ef.** [Reformas de los diez puestos](lago/ARTE.md) aceptadas tras la comparativa y la maqueta de cubierta. Jade, rescate, naval y perla son modelos independientes. El color no sustituye al cambio de cuerpo. Mantener los trabajadores locales, el apoyo de la rodilla, la pala, los ejes y las dos bocas del circuito. Usar al jefe con camisa tropical en la guía del lago. No hay nueva apariencia aprobada para Robo-Amigo. Sin cambios de huellas en el catálogo de Villa.
+
 **21 de diciembre de 2026 · tras 2570008.** [Plataforma de La Bañera](lago/ARTE.md) aprobada con el primer pontón. La pasarela reemplaza las bases traseras sin mover las máquinas; los brazos conectan los flotadores al casco. Mantener visibles la boca de aspiración, los tubos y los números por puesto. No convertir los flotadores en botones. Hoja exclusiva del lago, sin cambios al catálogo compartido.
 
 **21 diciembre de 2026 · tras 20be19f.** Aprobadas las seis poses de Lucas y Solís para ambos mapas. Usar el [atlas compartido](../public/art/reboot/npc-lucas-solis-hd.png) y las [anclas por pose](../src/game/render/crewAtlas.ts). El catálogo suma una referencia, sin sustituir ninguna huella anterior. Los originales pequeños de Villa son respaldo, no una segunda apariencia de sequía. Banco de popa y grúa aprobados por separado: [integración, límites y prueba](lago/ARTE.md). No confundir con la futura plataforma industrial.

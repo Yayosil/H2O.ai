@@ -1,9 +1,7 @@
 import {assignment,commissions,eligibleValve,depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
 
-type Speaker='lucas'|'solis';
-type Line=readonly [Speaker,string,string];
-const L=(es:string,en:string):Line=>['lucas',es,en];
-const S=(es:string,en:string):Line=>['solis',es,en];
+import {model,type Machine} from './refits';
+import {L,S,B,talk,type Line} from './refitTalk';
 
 // Nothing in the script authorises a purchase or grants progress. The same
 // eligibility drives the workshop and the list of replayable introductions.
@@ -74,14 +72,55 @@ export const lessons={
   archive:[
     S('Turismo quiere el lago tal como estaba al llegar. Le pregunté a Lucas si podía devolver el agua. Me preguntó en qué formato.','Tourism wants the lake back the way we found it. I asked Lucas if he could restore the water. He asked what file format.'),
   ],
+  remote:[
+    L('Jefe, ese mando viejo que enchufó en Villa… ¿por qué busca señal en todos nuestros servidores?',
+      'Boss, that old remote you plugged in back in Villa… Why is it polling every server we own?'),
+    B('Porque llevo diez años apretando el botón de volver. Algún día tiene que funcionar.',
+      'I’ve been pressing the return button for ten years. One day it’s bound to work.'),
+  ],
+  partner:[
+    S('Jefe, todos los encargos entrenan a la misma IA. ¿Por qué todas las facturas van a nombre de R. A. 3000?',
+      'Boss, every job trains the same AI. Why is every invoice addressed to R. B. 3000?'),
+    B('Mi primer socio. El único que me conoció antes del traje.',
+      'My first business partner. The only one who knew me before the suit.'),
+  ],
+  battery:[
+    L('La IA ha recuperado una voz de la memoria del mando. Dice: «Dile… a mi pila AA…».',
+      'The AI recovered a voice from the remote’s memory. It says, “Tell… my AA battery…”'),
+    B('«Que la amé». No le quites las pausas, Lucas. Él hablaba así.',
+      '“I loved her.” Leave the pauses in, Lucas. That’s how he talked.'),
+  ],
   church:[S('Esa cruz no es otra boya. Marina dice que al lado estaba su escuela. Voy a dejar el informe un momento.','That cross isn’t another buoy. Marina says her school was next door. I’m putting the report down for a moment.')],
   wheels:[L('Aparecieron las vías de la estación. Guardaré los ejes. Conociéndolo, pronto va a pedirme que haga navegar esto sin agua.','The old station tracks just surfaced. I’ll save the axles. Knowing you, I’ll soon have to sail this thing without water.')],
   trench:[S('Última toma. No hay que comprar nada más para terminar. He quitado la palabra «renovable» de la presentación.','Last intake. No more purchases required to finish. I’ve taken “renewable” out of the presentation.')],
 } satisfies Record<string,Line[]>;
-export type Topic=keyof typeof lessons;
-export function availableLessons(s:Lake):Topic[]{
+type Lesson=keyof typeof lessons;
+type RefitId=`refit.${Machine}.${number}`;
+export type Topic=Lesson|RefitId;
+
+const stages=fleet.map(({id})=>talk[id].map((lines,k)=>({
+  id:`refit.${id}.${k+1}` as RefitId,lines,
+})));
+const conversations=Object.fromEntries(stages.flat().map(row=>[row.id,row.lines]));
+export const script:Record<Topic,readonly Line[]>={...lessons,...conversations};
+
+// Only announce the body actually fitted. All unlocked variants remain in
+// the crew's review, including those skipped by a large batch.
+export function availableTopics(s:Lake,review=false):Topic[]{
+  const topics:Topic[]=availableLessons(s);
+  if(!remaining(s))return topics;
+  for(const [i,n] of s.count.entries()){
+    const stage=model(i,n);
+    for(let j=review?0:Math.max(0,stage-1);j<stage;j++)topics.push(stages[i][j].id);
+  }
+  return topics;
+}
+export function retroactive(id:Topic){
+  return id.startsWith('refit.')||id==='remote'||id==='partner'||id==='battery';
+}
+export function availableLessons(s:Lake):Lesson[]{
   if(!remaining(s))return [];
-  const list:Topic[]=['landing'];
+  const list:Lesson[]=['landing'];
   if(extracted(s))list.push('control');
   if(extracted(s)>=fleet[0].price*UNIT)list.push('crew');
   if(s.count[0])list.push('upgrade');
@@ -90,9 +129,11 @@ export function availableLessons(s:Lake):Topic[]{
   for(let i=1;i<fleet.length;i++)if(s.count[i]||onDisplay(s,i))list.push(fleet[i].id);
   const d=depth(s);
   if(d>=1)list.push('gauge');
+  if(d>=3)list.push('remote');
   if(d>=5)list.push('church');
+  if(d>=6)list.push('partner');
   if(d>=8)list.push('wheels');
-  if(d>=9)list.push('trench');
+  if(d>=9)list.push('trench','battery');
   if(s.count.some((_,i)=>eligibleValve(s,i)))list.push('valve');
   if(s.drop)list.push('drop');
   const next=assignment(s);

@@ -1,5 +1,11 @@
 import platform from './art/platform.png';
 import {drawPlatform,walkway,type PlatformPose} from './platform';
+import jade from './art/jade.png';
+import rescue from './art/rescue.png';
+import marine from './art/marine.png';
+import pearl from './art/pearl.png';
+import {model,coupling,RefitMotion} from './refits';
+import {refitCells,type Rect} from './refitAtlas';
 import machines from './art/machines.png';
 import parts from './art/parts.png';
 import operator from './art/operator.png';
@@ -10,8 +16,8 @@ import {Lake,remaining,PRIME_TICKS} from './economy';
 import {plumbing,strainer} from './pipes';
 import {fore,rear,stations,tier} from './fleetMotion';
 
-export const sheets=[machines,parts,operator,locals,effects,tourism,platform];
-type Rect=readonly [number,number,number,number];
+const refitSheets=[jade,rescue,marine,pearl];
+export const sheets=[machines,parts,operator,locals,effects,tourism,platform,...refitSheets];
 type Pen=CanvasRenderingContext2D;
 const tau=Math.PI*2;
 export const bodies:readonly Rect[]=[
@@ -19,6 +25,10 @@ export const bodies:readonly Rect[]=[
   [12,365,332,301],[365,424,385,198],[752,361,383,302],[1159,362,373,301],
   [18,693,322,304],[377,691,350,308],[775,697,283,297],[1093,767,441,201]
 ];
+export function stationArt(i:number,n:number){
+  const sheet=model(i,n)-1;
+  return sheet<0?{url:machines,cell:bodies[i]}:{url:refitSheets[sheet],cell:refitCells[sheet][i]};
+}
 export const pieces:readonly Rect[]=[
   [18,21,275,282],[330,21,278,283],[647,22,276,276],[950,12,293,292],
   [7,420,300,104],[396,327,147,290],[630,424,307,86],[986,334,218,273],
@@ -81,10 +91,10 @@ export class FleetPainter {
   private bucket=0;
   private dry=false;
   private phase=stations.map(()=>0);
-  private prior:number[]=[];
-  private age=stations.map(()=>10);
-  get installing(){return this.age.some(age=>age<1.1)}
-  get briefing(){return this.age.some(age=>age>=1.1&&age<2.4)}
+  private jobs=stations.map(()=>new RefitMotion());
+  get installing(){return this.jobs.some(job=>job.age<1.1)}
+  get briefing(){return this.jobs.some(job=>job.age>=1.1&&job.age<2.4)}
+  private upgrades:HTMLImageElement[];
   private c:Pen;
   private bodies:HTMLImageElement;
   private parts:HTMLImageElement;
@@ -94,7 +104,7 @@ export class FleetPainter {
   private metal:HTMLImageElement;
   constructor(context:Pen,images:HTMLImageElement[]){
     this.c=context;
-    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal]=images;
+    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal,...this.upgrades]=images;
   }
   private part(i:number,x:number,y:number,w:number,angle=0,h?:number){
     const c=this.c;c.save();c.translate(x,y);c.rotate(angle);
@@ -110,11 +120,15 @@ export class FleetPainter {
     sprite(c,this.locals,[f%4*314,Math.floor(f/4)*314,312,312],0,0,size);
     c.restore();
   }
-  private raft(p:number,dry:boolean){
+  private raft(p:number,dry:boolean,sheet:number,t:number){
     const c=this.c;
     // The knees stay on the boards; the pail hangs beyond the front lip.
     shadow(c,-7,48,82,13,dry?'#4a2c2199':'#073145aa');
-    sprite(c,this.bodies,bodies[11],-9,35,149,43);
+    if(sheet<0)sprite(c,this.bodies,bodies[11],-9,35,149,43);
+    else{
+      sprite(c,this.upgrades[sheet],refitCells[sheet][0],-3,1,165,112);
+      if(!dry&&sheet!==1)this.bubbles(52,-7,9,26,t);
+    }
     const frame=dry?0:p<.1?0:p<.28?1:p<.39?2:p<.48?3:p<.57?4:p<.71?5:p<.81?6:p<.92?7:0;
     const scoop=frame===1||frame===0&&!dry;
     const dip=dry?0:p<.28?Math.min(1,p/.16):Math.max(0,1-(p-.28)/.07);
@@ -167,17 +181,28 @@ export class FleetPainter {
     c.save();c.globalAlpha=.8*(1-p*p);
     this.flash(2,p,x+21*p,y-48*p,28+46*p);c.restore();
   }
-  private wheel(slot:number,x:number,y:number,w:number,t:number){
-    shadow(this.c,x,y,w*.49,w*.49,'#352718');
-    this.part(slot,x,y,w,t*tau);
-    const u=x+Math.cos(t*tau)*w*.32,v=y+Math.sin(t*tau)*w*.32;
-    const a=slot?x+w*.82:x+Math.sin(t*tau)*5,b=slot?y+w*.13:y+w*.62;
+  // Axles are measured per illustration. Keep the piston pin anchored when
+  // the next flywheel is fitted, and use the same phase on both sides of a wipe.
+  private wheel(i:number,sheet:number,t:number){
+    const pedal=i===2;
+    const [x,y,w]=(pedal
+      ?[[2,-9,98],[4,-4,98],[5,-9,108],[-13,4,97],[-3,-13,88]]
+      :[[-37,-1,97],[-38,-6,99],[-39,-7,95],[-41,-1,92],[-38,4,99]])[sheet+1];
+    shadow(this.c,x,y,w*.485,w*.485,'#352718');
+    if(sheet<0)this.part(i-2,x,y,w,t*tau);
+    else{
+      this.c.save();this.c.translate(x,y);this.c.rotate(t*tau);
+      sprite(this.c,this.upgrades[sheet],refitCells[sheet][8+i],0,0,w,w);
+      this.c.restore();
+    }
+    const u=x+Math.cos(t*tau)*w*.30,v=y+Math.sin(t*tau)*w*.30;
+    const a=pedal?x-7:26,b=pedal?48:y+13;
     this.part(4,(a+u)/2,(b+v)/2,Math.hypot(a-u,b-v)+12,Math.atan2(b-v,a-u),12);
   }
-  private hardware(i:number,n:number,t:number){
+  private hardware(i:number,sheet:number,t:number){
     const c=this.c;
     switch(i){
-      case 0:this.raft(this.bucket,this.dry);break;
+      case 0:this.raft(this.bucket,this.dry,sheet,t);break;
       case 1:{
         const phase=this.dry?0:t%1;
         const frame=[8,9,10,11,12,13,14,15][Math.floor(phase*8)];
@@ -190,47 +215,62 @@ export class FleetPainter {
           const dip=([0,0,56,46,23,52,0,0])[frame-8];
           this.flash(0,(phase-.24)*1.9,dip,64,55);
         }
-        this.part(6,96,55,28,t*tau*3);
+        if(sheet<1)this.part(6,96,55,28,t*tau*3);
+        else if(!this.dry)this.flash(0,t,100,58,41,22);
         break;
       }
-      case 2:this.wheel(0,2,-9,98,t);break;
-      case 3:this.wheel(1,-37,-1,97,t);break;
+      case 2:case 3:this.wheel(i,sheet,t);break;
       case 4:{
-        this.exhaust(t*.7,-62,-66);this.exhaust(t*.7+.5,-41,-66);
-        for(let j=0;j<3;j++)this.part(5,-39+16*j,17+6*Math.sin(t*tau+j*2.1),17);
-        this.part(2,43,10,44,t*tau*2);
+        // Piston bank, radiator centre and fan diameter. The last two
+        // engines have two separate rotors; only the rotors spin.
+        const [x,y,dx,fy,size]=[[-23,17,43,10,44],[-27,12,51,-25,23],[-19,8,45,0,54],
+          [-16,4,51,-14,29],[-16,3,34,-20,32]][sheet+1];
+        for(let j=-1;j<=1;j++)this.part(5,x+17*j,y+6*Math.sin(t*tau+j*2.1),17);
+        for(let j=0;j<(sheet>=2?2:1);j++){
+          if(sheet===3){
+            c.save();c.translate(dx,fy+j*36);c.rotate(t*tau*2);
+            sprite(c,this.upgrades[sheet],refitCells[sheet][10],0,0,size,size);c.restore();
+          }else this.part(2,dx,fy+j*36,size,t*tau*2);
+        }
+        this.exhaust(t*.7,-61,-65);
+        this.exhaust(t*.7+.5,sheet===1||sheet===3?61:-41,-65);
         break;
       }
       case 5:{
-        for(const [x,y] of [[-42,-30],[41,-31],[-50,0],[51,0]]){
-          this.part(6,x,y,64,0,4+12*Math.abs(Math.sin(t*23+x)));
+        const [dx,dy,span,sep]=[[42,-30,64,30],[43,-35,56,33],[49,-31,48,27],
+          [49,-31,45,34],[47,-31,41,34]][sheet+1];
+        for(const side of [-1,1])for(const row of [0,1]){
+          const x=side*(dx+row*(sheet<0?9:4));
+          this.part(6,x,dy+sep*row,span,0,3+9*Math.abs(Math.sin(t*24+x+row)));
         }
-        shadow(c,-1,10,6,6,'#a5fffc');
+        if(sheet<0)shadow(c,-1,10,6,6,'#a5fffc');
         for(let j=0;j<3;j++)shadow(c,-8+8*j,40+10*Math.sin(t*7+j),1.6,3,'#b0faff');
         break;
       }
       case 6:{
-        this.exhaust(t*.72,6,-67);
-        const pulse=Math.sin(t*tau);
-        shadow(c,-59,-31,6,6,pulse>.3?'#fff6a2':'#e68618');
-        this.part(12,-58,-33,19);
-        if(pulse>.25)this.flash(3,t,-58,-34,34);
+        const [sx,sy]=[[6,-67],[7,-57],[27,-66],[2,-62],[16,-64]][sheet+1];
+        this.exhaust(t*.72,sx,sy);
+        if(sheet>=2)this.bubbles(54,9,32,26,t);
+        if(sheet<0){
+          this.part(12,-58,-33,19);
+          if(Math.sin(t*tau)>.25)this.flash(3,t,-58,-34,34);
+        }
         this.flash(0,t,93,73,48);
         break;
       }
       case 7:{
-        for(const x of [-42,42])this.bubbles(x,-7,42,46,t+x*.01+1);
-        this.part(14,0,22,29,Math.sin(t*tau)*.33);
+        for(const x of sheet<2?[-42,42]:[-53,0,53])this.bubbles(x,-7,31,44,t+x*.01+1);
+        if(sheet<1||sheet===2)this.part(14,0,20,27,Math.sin(t*tau)*.33);
         break;
       }
       case 8:{
-        this.part(3,0,15,88,t*1.8);
-        this.flash(1,t*1.7,0,11,71,101);
-        for(let j=0;j<6;j++)shadow(c,44*Math.cos(j*tau/6+t*3),15+44*Math.sin(j*tau/6+t*3),3,3,'#a2ffff');
+        if(sheet<0)this.part(3,0,15,88,t*1.8);
+        this.flash(1,t*1.7,0,12,74,sheet<0?101:81);
+        for(let j=0;j<6;j++)shadow(c,42*Math.cos(j*tau/6+t*3),14+42*Math.sin(j*tau/6+t*3),3,3,'#a2ffff');
         break;
       }
       case 9:{
-        this.flash(1,t*2,-4,-11,105,84);
+        this.flash(1,t*2,-2,-11,105,76);
         for(let j=0;j<7;j++){
           const angle=t*6+j*tau/7;
           shadow(c,Math.cos(angle)*61-3,Math.sin(angle)*32-8,3,2,'#baffff');
@@ -247,29 +287,73 @@ export class FleetPainter {
     }
   }
   private fittings(i:number,n:number,t:number){
-    const rank=tier(n);
-    if(rank){
-      const {w,h}=stations[i];
-      const x=i===0?-70:w*.41,y=i===0?17:h*.29;
-      // Each milestone installs another visible part, including late tiers.
-      const fitting=[8,7,9,10,12,3,15,11,14,13][rank-1];
-      this.part(fitting,x,y,rank>=8?42:34,fitting===3?t:0);
-      if(rank>=3&&i!==0)this.part(rank===4?8:10,-x,y,31);
-      if(rank>=6&&i!==0&&i!==5)this.part(11,-x,y-36,25);
+    if(n<2)return;
+    const c=this.c,{grade,extension}=coupling(n);
+    const [x,y]=[[-65,14],[-81,31],[-70,18],[71,21],[-68,33],[-29,20],[78,29],[-69,23],[-64,42],[67,41]][i];
+    // Auxiliary line: a telescoping sleeve and a growing set of collars.
+    // Remain within the same footprint even for a max purchase.
+    const sign=x<0?1:-1;
+    const length=n>=20?6+extension*18:10+extension*24;
+    c.save();c.translate(x,y);c.scale(sign,1);
+    if(n>=20)c.translate(i===5?11:15,0);
+    c.fillStyle='#321e15';c.fillRect(0,-6,length+6,13);
+    c.fillStyle='#c67b36';c.fillRect(1,-5,length+4,10);
+    c.fillStyle=this.dry?'#5d5851':'#116976';c.fillRect(2,-3,length+2,6);
+    c.fillStyle=this.dry?'#978268':'#6ee4ed';c.fillRect(2,-3,length+2,2);
+    for(let j=0;j<=Math.floor(extension*4);j++){
+      c.fillStyle='#693215';c.fillRect(1+j*6,-7,5,14);
+      c.fillStyle='#ffcc64';c.fillRect(2+j*6,-6,2,11);
     }
-    if(!this.dry&&this.age[i]<.8)this.flash(3,this.age[i]/.8,0,-stations[i].h*.27,104);
+    c.restore();
+    if(n>=20){
+      const part=[8,10,9,15,10,8,9,10,7,7][i];
+      this.part(part,x,y,i===5?26:34);
+      if(n>=30&&i!==5)this.part(i<2?7:12,x,y-26,23);
+      if(n>=45){
+        const count=Math.min(grade-4,6);
+        for(let j=0;j<count;j++)this.part(5,x+sign*(21+j*8),y+4,9);
+        if(!this.dry&&i>1&&i!==5&&Math.sin(t*6)>.6)this.flash(3,t,x,y-26,25);
+      }
+    }
   }
-  draw(lake:Lake,dt:number,time:number,bucket:number,age:number,focus:number,d:number,rig:PlatformPose|null){
+  private assemble(i:number,n:number,t:number){
+    const c=this.c,sheet=model(i,n)-1,{w,h}=stations[i];
+    if(i!==0){
+      if(sheet<0)sprite(c,this.bodies,bodies[i],0,0,w,h);
+      else sprite(c,this.upgrades[sheet],refitCells[sheet][i],0,0,w,h);
+    }
+    if(!this.dry||i===0||i===1)this.hardware(i,sheet,t);
+    else if(i===8||i===9){
+      const y=i===8?15:-10,h=i===8?44:34;
+      shadow(c,0,y,47,h,'#252328');
+      this.part(3,0,y,88,0,h*2);
+    }
+    this.fittings(i,n,t);
+  }
+  private install(i:number,old:number,n:number,t:number){
+    const c=this.c,age=this.jobs[i].age,{w,h}=stations[i];
+    if(old===n||model(i,old)===model(i,n))this.assemble(i,n,t);
+    else{
+      const u=Math.min(1,age/.46);
+      const seam=Math.floor((u*u*(3-2*u)-.5)*(w+32));
+      // Sweep the new body across the old one with a shared clock.
+      // No cross-fade of the worker's face or extra pair of moving blades.
+      for(const [start,end,units] of [[-160,seam,n],[seam,160,old]]){
+        c.save();c.beginPath();c.rect(start,-180,end-start,340);c.clip();
+        this.assemble(i,units,t);c.restore();
+      }
+      this.flash(3,u*.99,seam,-h*.18,65);
+    }
+    if(age<.8)this.flash(3,age/.8,0,-h*.27,98);
+  }
+  draw(lake:Lake,dt:number,time:number,bucket:number,age:number,focus:number,d:number,rig:PlatformPose|null,reduced=false){
     this.bucket=bucket;this.dry=!remaining(lake);
     const c=this.c;
     const counts=[...lake.count,lake.tick>=PRIME_TICKS?1:0];
-    for(let i=0;i<counts.length;i++){
-      const n=counts[i];
-      if(this.prior.length&&n>this.prior[i])this.age[i]=0;
-      this.age[i]+=dt;
-      if(n&&remaining(lake))this.phase[i]+=dt*(.55+.061*Math.log2(n+1)+.034*tier(n));
-    }
-    this.prior=counts;
+    const old=counts.map((n,i)=>{
+      if(n&&!this.dry)this.phase[i]+=dt*(.55+.061*Math.log2(n+1)+.034*tier(n));
+      return this.jobs[i].update(n,dt,reduced||this.dry);
+    });
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
     if(rig)drawPlatform(c,this.metal,rig,d);
     plumbing(c,lake,time,bucket,age,focus,d,this.valves);
@@ -278,7 +362,7 @@ export class FleetPainter {
       const {x,y,w,h}=stations[i],t=this.phase[i];
       const floating=i===1||i===6;
       c.save();c.translate(x,y);
-      const age=this.age[i];
+      const age=this.jobs[i].age;
       if(!this.dry&&age<.47)c.translate(0,Math.cos(age*16)*Math.exp(-age*7)*-17);
       if(rear.includes(i)&&(!rig||rig.track<1)){
         // Keep the old supports until the leading edge of the catwalk arrives.
@@ -311,15 +395,7 @@ export class FleetPainter {
         c.fillStyle=this.dry?'#514432':'#45cdda';c.fillRect(-39,39,7,42);
         strainer(c,-35,81,time,!this.dry);
       }
-      if(i!==0)sprite(c,this.bodies,bodies[i],0,0,w,h);
-      if(!this.dry||i===0||i===1)this.hardware(i,n,t);
-      else if(i===8||i===9){
-        // A stationary shutter replaces the painted whirlpool at zero.
-        const y=i===8?15:-10,h=i===8?44:34;
-        shadow(c,0,y,47,h,'#252328');
-        this.part(3,0,y,88,0,h*2);
-      }
-      this.fittings(i,n,t);
+      this.install(i,old[i],n,t);
       if(i===1||i===6||i===8||i===9){
         const x=i===1?55:i===6?58:-55;
         const y=i===1?95:86;

@@ -5,7 +5,7 @@ type Text = {
   stage:string; cash:string; rate:string; siphon:string; pressure:string; rush:string;
   pause:string; resume:string; water:string; shop:string; bench:string; close:string; next:string;
   total:string; time:string; restart:string; confirm:string; complete:string;
-  warning:string; missing:string; idle:string; max:string; dry:string; hint:string;
+  warning:string; missing:string; idle:string; max:string; dry:string; echo:string; boss:string; hint:string;
   untilNext:string; nextPrice:string; gain:string; held:string;
   collect:string; bonus:string;
   manual:string; review:string; route:string; roster:string;
@@ -25,6 +25,7 @@ export const copy:Record<'es'|'en',Text>={
     confirm:'¿Borrar solo la partida de prueba del lago y empezar de nuevo?',
     complete:'Lago Abundancia · 0 L',warning:'Sin guardado. Los datos anteriores se conservan.',
     missing:'No se pudo cargar la cubierta. Recarga para reintentar.',idle:'El sifón trabaja mientras juegas, incluso sin pulsar.',
+    boss:'Jefe',echo:'Mando · BIP-BOP. «¿Seguimos siendo invencibles?»',
     max:'Máx.',dry:'Lucas: «Jefe, ya sabemos por qué los barcos no traen freno de mano».',
     hint:'Clic o Espacio · Mantén para repetir',untilNext:'Para el siguiente puesto faltan',
     nextPrice:'Coste',gain:'Ganancia',held:'Unidades',
@@ -47,6 +48,7 @@ export const copy:Record<'es'|'en',Text>={
     confirm:'Erase this lake trial only and start over?',
     complete:'Lake Abundance · 0 L',warning:'Not saving. Previous data is safe.',
     missing:'Could not load the deck. Reload to retry.',idle:'The siphon works while you play, even without clicking.',
+    boss:'Boss',echo:'Remote · BEEP BOOP. “Are we still invincible?”',
     max:'Max',dry:'Lucas: “Boss, I think we just found out why boats don’t have parking brakes.”',
     hint:'Click or Space · Hold to repeat',untilNext:'To unlock the next station, pump another',
     nextPrice:'Cost',gain:'Gain',held:'Owned',

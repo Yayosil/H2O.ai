@@ -85,7 +85,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     c.imageSmoothingEnabled=true;
     drawBench(c,bench,hoist.update(lake,dt,reduced.matches));
     vessel(c,bg,dry);
-    painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d,rig);
+    painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d,rig,reduced.matches);
     c.imageSmoothingEnabled=true;
     pumpActor(c,art[2],dry?0:phase,time);
     const quiet=reduced.matches||dry;

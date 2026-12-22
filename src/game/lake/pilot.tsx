@@ -17,11 +17,11 @@ import {confirmSale,sale,Sale,contributions,depth,extracted,fleet,HZ,intake,Lake
 import {tourism} from './tourism';
 import {Valves,ValveTag,Envelope,Contract} from './Equipment';
 import {Coach,Review} from './Coach';
-import {availableLessons,lessons} from './lessons';
+import {availableTopics,script} from './lessons';
 import {mooring} from './basin';
 import {copy} from './copy';
 import {deckRenderer,loadDeck,W,H} from './deck';
-import {bodies,sheets} from './fleetArt';
+import {stationArt} from './fleetArt';
 import {FleetMeter,siphonIndex,stations,tier} from './fleetMotion';
 import {openPilot,PilotClock,PILOT_KEY} from './session';
 
@@ -95,9 +95,9 @@ function FleetReadout({lake,meter,select,panel}:{lake:Lake;meter:FleetMeter;sele
   })}</>;
 }
 
-function MachineIcon({index}:{index:number}){
-  const [x,y,w,h]=bodies[index];
-  return <i className="station-thumb" aria-hidden style={{backgroundImage:'url('+sheets[0]+')',
+function MachineIcon({index,count}:{index:number;count:number}){
+  const {url,cell:[x,y,w,h]}=stationArt(index,count);
+  return <i className="station-thumb" aria-hidden style={{backgroundImage:'url('+url+')',
     aspectRatio:w+'/'+h,backgroundSize:1536/w*100+'% '+1024/h*100+'%',
     backgroundPosition:x/(1536-w)*100+'% '+y/(1024-h)*100+'%'}}/>;
 }
@@ -127,7 +127,7 @@ function Workshop({lake,panel,order,close,choose}:{
       return <button key={id} className="pixel-btn lake-deal" disabled={!offer?.affordable}
         title={offer?t.nextPrice+': $'+display(offer.price)+' · '+t.gain+': +'+display(offer.gain)+' L/s'+extraStroke(offer.strokeGain)+(i>0&&n<100&&lake.count[i-1]?' · '+t.link:''):''}
         onClick={()=>offer&&order(offer)}>
-        <MachineIcon key={n} index={i}/>
+        <MachineIcon key={n} index={i} count={n}/>
         <b>{t.items[id]}</b><span aria-label={t.held}>{install?(i<2?t.roster:t.install):'×'+n}</span>
         {!install&&<em>{t.supplies} · {display(sources[i])} L/s</em>}
         <span>{offer?t.gain+' +'+fmt(offer.gain)+' L/s':'—'}</span>
@@ -176,8 +176,8 @@ function Pilot(){
   const history=useRef({lucas:0,solis:0});
   function consult(person:'lucas'|'solis'|'rack'){
     selectPanel(null);audio.unlockOnGesture();
-    const known=availableLessons(s);
-    const list=known.filter(id=>lessons[id][0][0]===person).reverse();
+    const known=availableTopics(s,true);
+    const list=known.filter(id=>script[id][0][0]===person).reverse();
     const topic=person==='rack'?(extracted(s)?'control':'landing'):
       list.length?list[history.current[person]++%list.length]:'landing';
     setReview(prev=>({topic,start:person==='lucas'&&topic==='landing'?1:0,id:(prev?.id??0)+1}));
@@ -398,7 +398,7 @@ function Pilot(){
     {ready&&(paused||!area)&&<div className="lake-modal" data-dry={!area}>
       <section className="hud-glass">
         <h1>{area?t.pause:t.complete}</h1>
-        {!area&&<p>{t.dry}</p>}
+        {!area&&<><p>{t.dry}</p><p>{t.echo}</p></>}
         <p>{t.cash} · ${display(lake.cash)}</p>
         {completed(lake)>0&&<p>{brief.orders} · +${display(earnings(lake))}</p>}
         <p>{t.total} · {display(extracted(lake))} L</p>

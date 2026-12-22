@@ -132,6 +132,9 @@
   font:600 1.19cqw/1.26 'Chakra Petch',sans-serif;padding: .68cqw .7cqw .72cqw .17cqw}
 .lake-talk b{display:block;color:#ffd987;font-size:1.34cqw;margin-bottom:.23cqw}
 .lake-talk img{width:6.4cqw;align-self:flex-end;margin-bottom:-.7cqw}
+/* Crop the sixth approved tropical pose, not the suit from Villa. */
+.lake-talk .lake-boss{flex:0 0 6.4cqw;height:7.5cqw;align-self:flex-end;margin-bottom:-.7cqw;
+  background-size:924% auto;background-position:34.6% 76.4%;background-repeat:no-repeat}
 .lake-talk i{font-style:normal;color:#6ce4ec}
 .lake-coach .coach-close{position:absolute;right:.24cqw;top:.2cqw;font-size:1.5cqw;padding:.13cqw .58cqw}
 .lake-contact{position:absolute;top:34%;width:7%;height:21%;border-radius:40%}

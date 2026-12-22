@@ -2,6 +2,12 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Reformas locales · 21/12/2026
+
+Son visuales. El coste, la producción y los hitos ×1,45 no se recalculan con los [modelos](ARTE.md). El segundo ejemplar cambia la apariencia sin adelantar el primer hito de cinco unidades. Las cuatro reformas no condicionan el final ni la historia principal.
+
+**Criterio:** se midió el inventario final de los siete perfiles de la auditoría de plataforma (21 semillas cada uno, Turismo, Caudal y Gota a los dos segundos). Medianas por perfil en la pescadora: 56–155; en el último puesto: 14–28. Por eso el cuerpo avanzado llega a 45, 30 o 20 según familia. En las medianas, cuatro de siete perfiles alcanzan el último cuerpo de la Garganta; mostrarlo no es requisito para ganar. No son probabilidades de jugadores reales.
+
 ## Cuándo cambia el barco · 21/12/2026 · tras 2570008
 
 La plataforma se instala con el primer pontón. Precio y caudal siguen siendo los del puesto, sin coste de obra, bonificación ni condición adicional. Tras tener el remolcador, la oferta se muestra a partir de 10 millones de litros extraídos y cuesta $20.000.000. No se exige comprarlo para terminar.
