@@ -1,6 +1,6 @@
 import {embark,extracted,HZ,Lake,pump,remaining,step,validLake} from './economy';
 
-import {availableTopics,retroactive} from './lessons';
+import {availableTopics,introducedIn,scriptVersion} from './lessons';
 
 export const PILOT_KEY='h2o_ai_lake_pilot_v1';
 export type Slot=Pick<Storage,'getItem'|'setItem'>;
@@ -24,7 +24,7 @@ export function openPilot(storage:()=>Slot,seed:number) {
         for(const id of availableTopics(lake,true)){
           // Older pilots never had this dialogue. Keep it in review instead
           // of queuing a whole history when a veteran first opens the lake.
-          if(data.script!==2&&retroactive(id)){read.add(id);continue}
+          if((data.script??1)<introducedIn(id)){read.add(id);continue}
           if(legacy?!['control','upgrade','valve','postcard'].includes(id):data.read.includes(id))read.add(id);
         }
       }
@@ -36,7 +36,7 @@ export function openPilot(storage:()=>Slot,seed:number) {
     try {
       const slot=storage();
       if(slot.getItem(PILOT_KEY)!==previous||!validLake(lake)){locked=true;return false}
-      const data=JSON.stringify({version:1,lake,script:2,read:[...read]});
+      const data=JSON.stringify({version:1,lake,script:scriptVersion,read:[...read]});
       if(data!==previous)slot.setItem(PILOT_KEY,data);
       previous=data;
     } catch { locked=true }

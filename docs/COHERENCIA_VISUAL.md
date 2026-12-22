@@ -1,5 +1,7 @@
 # H2O.AI — Contrato de coherencia visual
 
+**22 de diciembre de 2026 · tras 9ceea80.** Aprobado el [módulo de refrigeración de La Bañera](lago/ARTE.md) tras el detalle antes/después, el plano completo y el montaje. Sobre el motor y el pontón: reloj entre los tubos, aspas con centro fijo y base rígida. Solo con fábrica, los litros del dron salen sobre las hélices. El sprite es exclusivo del lago; sin cambios al catálogo de Villa.
+
 **21 de diciembre de 2026 · tras 63538ef.** [Reformas de los diez puestos](lago/ARTE.md) aceptadas tras la comparativa y la maqueta de cubierta. Jade, rescate, naval y perla son modelos independientes. El color no sustituye al cambio de cuerpo. Mantener los trabajadores locales, el apoyo de la rodilla, la pala, los ejes y las dos bocas del circuito. Usar al jefe con camisa tropical en la guía del lago. No hay nueva apariencia aprobada para Robo-Amigo. Sin cambios de huellas en el catálogo de Villa.
 
 **21 de diciembre de 2026 · tras 2570008.** [Plataforma de La Bañera](lago/ARTE.md) aprobada con el primer pontón. La pasarela reemplaza las bases traseras sin mover las máquinas; los brazos conectan los flotadores al casco. Mantener visibles la boca de aspiración, los tubos y los números por puesto. No convertir los flotadores en botones. Hoja exclusiva del lago, sin cambios al catálogo compartido.

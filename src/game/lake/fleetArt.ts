@@ -1,5 +1,7 @@
 import platform from './art/platform.png';
 import {drawPlatform,walkway,type PlatformPose} from './platform';
+import factory from './art/factory.png';
+import {FactoryMotion,drawFactory} from './factory';
 import jade from './art/jade.png';
 import rescue from './art/rescue.png';
 import marine from './art/marine.png';
@@ -17,7 +19,7 @@ import {plumbing,strainer} from './pipes';
 import {fore,rear,stations,tier} from './fleetMotion';
 
 const refitSheets=[jade,rescue,marine,pearl];
-export const sheets=[machines,parts,operator,locals,effects,tourism,platform,...refitSheets];
+export const sheets=[machines,parts,operator,locals,effects,tourism,platform,factory,...refitSheets];
 type Pen=CanvasRenderingContext2D;
 const tau=Math.PI*2;
 export const bodies:readonly Rect[]=[
@@ -102,9 +104,11 @@ export class FleetPainter {
   private fx:HTMLImageElement;
   private valves:HTMLImageElement;
   private metal:HTMLImageElement;
+  private plant:HTMLImageElement;
+  private factory=new FactoryMotion();
   constructor(context:Pen,images:HTMLImageElement[]){
     this.c=context;
-    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal,...this.upgrades]=images;
+    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal,this.plant,...this.upgrades]=images;
   }
   private part(i:number,x:number,y:number,w:number,angle=0,h?:number){
     const c=this.c;c.save();c.translate(x,y);c.rotate(angle);
@@ -356,6 +360,8 @@ export class FleetPainter {
     });
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
     if(rig)drawPlatform(c,this.metal,rig,d);
+    const plant=this.factory.update(lake,dt,reduced,rig?.track===1);
+    if(plant)drawFactory(c,this.plant,plant);
     plumbing(c,lake,time,bucket,age,focus,d,this.valves);
     for(const i of [2,3,4,7,5,0,10,1,6,8,9]){
       const n=counts[i];if(!n)continue;

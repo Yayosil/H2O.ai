@@ -1,6 +1,6 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.9 · 21/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.10 · 22/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
 **Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
 
@@ -22,13 +22,15 @@ En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar d
 
 **Plataforma industrial.** Tras instalar el remolcador, busca el **Pontón de bombeo** en el Taller cuando esté disponible. Al comprar el primero ($20.000.000) se extiende una pasarela y bajan dos flotadores. No hay que esperar a una toma concreta ni pagar otra obra. Pulsa los depósitos del pontón para ampliarlo. Si ya lo tenías, la partida se abre con la plataforma montada.
 
+**Fábrica flotante.** Tras el pontón, compra en el Taller el primer **Reactor de vacío** ($160.000.000). La planta de frío sube por encima del motor y del pontón. No se paga aparte. Pulsa el reactor en el agua para ampliarlo, no el edificio. Los litros del dron aparecen ahora sobre sus hélices. Si ya tenías el reactor al actualizar, la fábrica estará montada: pulsa a Lucas para repasar su conversación con el jefe.
+
 **Reformas de los puestos.** Pulsa un puesto y compra su segunda unidad: cambia el cuerpo tanto en cubierta como en la ficha. A 5 y 10 hay otras dos reformas. La avanzada llega a 45 para pescadora y remero, 30 desde los pedales al pontón y 20 para reactor y Garganta. Las piezas intermedias se ven en los acoples. Los umbrales de aspecto no son multiplicadores nuevos. Un lote instala directamente el modelo que corresponde a la cantidad final.
 
 **Conversaciones.** Cierra la ficha para escuchar la explicación de Lucas o Solís y la respuesta del jefe. Si hay una instrucción en curso, termina primero. Puedes pasar el texto con clic, cerrar con × o repasar con quien empezó el diálogo. Los modelos saltados se pueden consultar sin interrumpir el bombeo. Observa también qué ocurre con el mando al bajar el agua, incluso si solo usas la palanca.
 
 **Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son litros extraídos, no litros por segundo. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. La ficha del puesto compara el lote seleccionado. El sifón de Lucas no se compra.
 
-**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos, taller de popa, plataforma y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas con cinco modelos cada una y un sifón sin mejoras, [válvulas y Turismo](ECONOMIA.md), [Gota de presión](GOTA.md), cierre de prueba con tiempo, litros y primas. El vecindario, la fábrica y el Titán, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
+**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos, taller de popa, plataforma, fábrica y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas con cinco modelos cada una y un sifón sin mejoras, [válvulas y Turismo](ECONOMIA.md), [Gota de presión](GOTA.md), cierre de prueba con tiempo, litros y primas. El vecindario, el Titán, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
@@ -72,7 +74,7 @@ La producción exponencial puede dejar un contador mundial al 100 % durante casi
 | 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Marina reconoce el plano del embalse. |
 | 7 · Plaza sumergida | Tejados y trazado de una calle | Recuperar una placa del viejo pueblo. |
 | 8 · Estación | Vías y ejes de una locomotora | Central de bombeo. Lucas guarda las ruedas, sin coste. |
-| 9 · Dique | Una marca que señala la antigua altura del lago | Fábrica completa. Las protestas ya llegan a pie. |
+| 9 · Dique | Una marca que señala la antigua altura del lago | Las protestas ya llegan a pie. La fábrica solo aparece si se compró el reactor. |
 | 10 · Fosa central | Último charco bajo la toma, casco asentado | El contador se clava en cero, todo se detiene. «Ponerle ruedas». |
 
 ## Sistemas secundarios, por orden de valor

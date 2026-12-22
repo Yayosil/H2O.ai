@@ -4,7 +4,7 @@
 
 ## Reactor frente al dique · 22/12/2026
 
-¿Qué ocurre si la fábrica se monta en el dique pero la primera Garganta ya da paso al Titán? La decisión invertiría las dos obras en **126 de los 147 recorridos**. Recomendación: ligar la fábrica al primer Reactor de vacío. La llegada al dique puede tener su propio suceso, incluso si no se compraron máquinas. No adelantar ninguna compra ni exigir la fábrica para ganar.
+¿Qué ocurre si la fábrica se monta en el dique pero la primera Garganta ya da paso al Titán? La decisión invertiría las dos obras en **126 de los 147 recorridos**. Decisión confirmada el 22/12: la fábrica se monta con el primer Reactor de vacío. No añade ninguna bomba, coste ni prima. La llegada al dique puede tener su propio suceso, incluso si no se compraron máquinas. No adelantar ninguna compra ni exigir la fábrica para ganar.
 
 Ejecutar `node --import tsx scripts/audit-lake.ts --factory`. Mismas condiciones que en la auditoría del pontón. Entre paréntesis, todas las tomas observadas para la primera unidad. El dique empieza al cerrar la toma 8. «Entre compras» es la mediana de los intervalos individuales reactor → Garganta, no la diferencia de dos medianas. No hay un mínimo artificial entre las dos órdenes.
 

@@ -2,6 +2,14 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Plataforma → fábrica flotante · 22/12/2026 · tras 9ceea80
+
+**Aprobación.** Tras ver la comparativa, la cubierta con diez puestos y el montaje externo, el creador pidió integrar la propuesta del primer Reactor de vacío. El [control posterior](../CONTINUIDAD.md) corresponde al piloto, no a la maqueta.
+
+- [Hoja exclusiva](../../src/game/lake/art/factory.png) RGBA de 1536 × 1024. Conserva la luz, el metal y el latón de la plataforma. Fachada rígida de 430 × 140 en (857, −57) en coordenadas del casco, no de pantalla. Se eleva tras el carril y deja libre el dron incluso en su extremo derecho.
+- Los soportes se apoyan en la pasarela; los dos tubos entre el motor y el pontón terminan en los ramales de aspiración (y=263) y descarga (y=280). Sobre ellos va el manómetro. No confundir con la central de tierra. Los brillos recorren ambos tubos en sentidos opuestos; los ventiladores tienen ejes fijos y solo giran una vez montados.
+- Al instalar la fábrica, subir el recibo del dron por encima de las hélices. Conservar el contador a la izquierda y los blancos de las diez familias. No convertir la planta en otro puesto.
+
 ## Evolución local de los puestos · 21/12/2026 · tras 63538ef
 
 **Aprobación e integración.** Tras la comparativa y la maqueta con las diez familias, el creador valoró los modelos y pidió sus diálogos. Las muestras no son capturas de la versión integrada. Ver [pruebas posteriores](../CONTINUIDAD.md). Se conservan las piezas, las figuras y las coordenadas de la cubierta original.
@@ -30,7 +38,7 @@ Cada nueva hoja RGBA mide 1536 × 1024. Diez cuerpos, un volante para el pedal y
 
 - [Lucas y Solís](../../public/art/reboot/npc-lucas-solis-hd.png): PNG RGBA 1536 × 1024, Lucas arriba y Solís abajo. Reposo, consulta de tableta o carpeta, explicación. Dibujar a partir de los zapatos de cada celda, no del centro de la silueta. Altura visible 29 unidades en Villa y 154 en el plano del lago, con las anclas del corte anterior. Sin ampliar las figuras de 72 px. Se conservan los retratos de los diálogos.
 - En Villa, durante la sequía revisan el informe y señalan en situación crítica. Con lluvia se cancela esa señal y se usa el ritmo de lluvia. Las tres poses sustituyen las de calor de esos dos personajes; el resto conserva sus hojas. Flecha y puntos de conversación por encima del pelo; la flecha se aparta al costado si no cabe encima.
-- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma se aprobó después. La fábrica y el Titán siguen pendientes.
+- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma se aprobó después. La fábrica se aprobó después. El Titán sigue pendiente.
 
 ## Antecedente: Gota de presión y anclaje de la tripulación · tras e1d1bf0
 

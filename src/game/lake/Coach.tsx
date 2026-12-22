@@ -51,7 +51,8 @@ export function Coach({lake,lang,review,read,hidden,speaking}:{
         spoken=pos;
         write(n=>Math.max(n,pos));
       }
-      if(!request&&elapsed>Math.max(6200,value.length*68))advance();
+      // A silent reaction is a comic beat, not a full page of reading.
+      if(!request&&elapsed>(value==='…'?1100:Math.max(6200,value.length*68)))advance();
     },42);
     return ()=>{clearInterval(id);speaking.current=null};
   },[topic,page,key,hidden,value]);

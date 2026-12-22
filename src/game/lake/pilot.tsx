@@ -1,4 +1,5 @@
 import {bench,hasBench} from './stern';
+import {hasFactory} from './factory';
 import {port} from './relief';
 import {berths,Speaker} from './crew';
 import {useEffect,useRef,useState} from 'react';
@@ -178,6 +179,10 @@ function Pilot(){
     selectPanel(null);audio.unlockOnGesture();
     const known=availableTopics(s,true);
     const list=known.filter(id=>script[id][0][0]===person).reverse();
+    // A veteran with a reactor can hear the new exchange on the first
+    // visit to Lucas instead of cycling through every old refit first.
+    const factory=list.indexOf('factory');
+    if(factory>0)list.unshift(...list.splice(factory,1));
     const topic=person==='rack'?(extracted(s)?'control':'landing'):
       list.length?list[history.current[person]++%list.length]:'landing';
     setReview(prev=>({topic,start:person==='lucas'&&topic==='landing'?1:0,id:(prev?.id??0)+1}));
@@ -313,6 +318,7 @@ function Pilot(){
     if(milestones.some(m=>n<m&&s.count[i]>=m))audio.playUpgradeFanfare();
     else audio.playPanelAction('purchase');
     if(!n){
+      if(fleet[i].id==='reactor')history.current.lucas=0;
       selectPanel(null);
       say(t.working);
     }
@@ -341,7 +347,7 @@ function Pilot(){
     {ready&&area&&<Coach key={review?.id??0} lake={lake} lang={lang} review={review}
       read={slot.read} speaking={speaking} hidden={paused||(panel!==null&&panel!=='tourism')}/>}
     {ready&&area&&!paused&&<>
-      <div className="lake-vessel" style={{left:x/W*100+'%',top:y/H*100+'%',width:100*scale+'%',height:100*scale+'%'}}>
+      <div className="lake-vessel" data-factory={hasFactory(lake)} style={{left:x/W*100+'%',top:y/H*100+'%',width:100*scale+'%',height:100*scale+'%'}}>
       <button className="lake-pump" aria-label={t.pump} title={t.hint}
         onPointerDown={e=>{
           if(e.button!==0||!e.isPrimary)return;

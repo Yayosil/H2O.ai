@@ -92,6 +92,7 @@
   animation:station-credit .68s ease-out both
 }
 .station[data-machine=drone] .station-litres{bottom:38%;left:177%}
+.lake-vessel[data-factory=true] .station[data-machine=drone] .station-litres{bottom:107%;left:50%}
 .station[data-machine=drone] .station-qty{top:22%;left:-15%}
 .station[data-machine=crew] .station-qty{top:93%}
 .station[data-machine=crew] .station-litres{bottom:86%}

@@ -1,6 +1,7 @@
 import {assignment,commissions,eligibleValve,depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
 
 import {model,type Machine} from './refits';
+import {hasFactory} from './factory';
 import {L,S,B,talk,type Line} from './refitTalk';
 
 // Nothing in the script authorises a purchase or grants progress. The same
@@ -48,7 +49,15 @@ export const lessons={
     L('Es un pontón de la vieja planta de hielo. Dos depósitos en paralelo mantienen la presión cuando cambia el nivel del lago.','This pontoon came from the old ice plant. Twin tanks keep the pressure steady as the lake level falls.'),
     S('Con el primer pontón bajan dos flotadores para que el peso no nos vuelque. En el informe puse «apoyo bilateral».','The first pontoon lowers two floats to keep those tanks from tipping us over. I filed it under “bilateral support.”'),
   ],
-  reactor:[L('Los de la conservera nos cedieron su cámara de vacío. Al bajar la presión del depósito, el agua sube por la toma. Huele un poco a sardina.','The cannery gave us a vacuum chamber. Lower pressure in the tank draws water up the inlet. Smells a bit like sardines.')],
+  reactor:[L('La cámara de vacío de la conservera baja la presión del depósito y el agua sube por la toma. Huele un poco a sardina.','The cannery’s vacuum chamber lowers the pressure in the tank to draw water up the inlet. Smells a bit like sardines.')],
+  factory:[
+    L('Jefe, los de la conservera nos prestaron una cámara de vacío.','Boss, the cannery lent us a vacuum chamber.'),
+    B('Lucas, ¿y por qué tenemos una fábrica entera encima del barco?','Lucas, why is there an entire factory on top of my boat?'),
+    L('El reactor necesita refrigeración. Me dijeron que me llevara todo lo que hiciera falta.','The reactor needs cooling. They told me to take whatever I needed.'),
+    B('¿Y teníamos permiso para desmontarla?','Did we have permission to take the place apart?'),
+    L('…','…'),
+    B('Excelente trabajo, Lucas.','Excellent work, Lucas.'),
+  ],
   vortex:[S('La draga del dique tenía una toma ciclónica. Lucas la conectó al colector. En la factura figura «Garganta infinita». El lago sí tiene fondo.','The dam dredger had a cyclone intake. Lucas hooked it to the manifold. The invoice says “Bottomless throat”. The lake does have a bottom.')],
   gauge:[
     L('Cada barra mide una toma, no el lago entero. Son diez y cada una es más profunda. La raya blanca de la pared marca el nivel de cuando llegamos.','Each bar measures one intake, not the whole lake. There are ten, each deeper than the last. The white line marks the water level when we arrived.'),
@@ -115,8 +124,10 @@ export function availableTopics(s:Lake,review=false):Topic[]{
   }
   return topics;
 }
-export function retroactive(id:Topic){
-  return id.startsWith('refit.')||id==='remote'||id==='partner'||id==='battery';
+export const scriptVersion=3;
+export function introducedIn(id:Topic){
+  if(id==='factory')return 3;
+  return id.startsWith('refit.')||id==='remote'||id==='partner'||id==='battery'?2:1;
 }
 export function availableLessons(s:Lake):Lesson[]{
   if(!remaining(s))return [];
@@ -126,7 +137,11 @@ export function availableLessons(s:Lake):Lesson[]{
   if(s.count[0])list.push('upgrade');
   if(s.count.some(Boolean))list.push('pressure');
   if(s.tick>=PRIME_TICKS)list.push('siphon');
-  for(let i=1;i<fleet.length;i++)if(s.count[i]||onDisplay(s,i))list.push(fleet[i].id);
+  for(let i=1;i<fleet.length;i++){
+    const {id}=fleet[i];
+    if(s.count[i]||onDisplay(s,i))list.push(id);
+    if(id==='reactor'&&hasFactory(s))list.push('factory');
+  }
   const d=depth(s);
   if(d>=1)list.push('gauge');
   if(d>=3)list.push('remote');
