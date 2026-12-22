@@ -18,6 +18,13 @@ export const stations=[
 ] as const;
 export const siphonIndex=fleet.length;
 export const tier=(n:number)=>milestones.filter(m=>n>=m).length;
+// The drone and both hose ends use the same mooring, even when the
+// lake dries up in a save without a crank to land on.
+export function droneOffset(t:number,dry:boolean,hasCrank:boolean){
+  if(dry)return {dx:0,dy:hasCrank?30:160};
+  return {dx:33*Math.sin(t*1.3),dy:6*Math.sin(t*3.3)};
+}
+
 export const rear=[2,3,4,7];
 export const fore=[1,6,8,9];
 

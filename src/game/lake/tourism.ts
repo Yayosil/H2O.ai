@@ -10,7 +10,7 @@ export const tourism:Record<'es'|'en',Copy>={
     name:'Turismo',target:'Objetivo',premium:'Prima',sign:'Firmar contrato',
     terms:'Solo cuentan los litros que extraigas después de firmar.',
     paid:'Prima cobrada',orders:'Primas de Turismo',open:'Ver contrato de Turismo',
-    valve:'Válvula del puesto',flow:'Caudal',stroke:'Impulso',perStroke:'L/clic',
+    valve:'Válvula del puesto',flow:'Caudal',stroke:'Impulso',perStroke:'/clic',
     switchMode:'Un modo por puesto. Puedes cambiar sin coste.',
     ads:{
       postcard:{title:'Lago impecable',brief:'Queremos una foto del lago sin contaminación.'},
@@ -22,7 +22,7 @@ export const tourism:Record<'es'|'en',Copy>={
     name:'Tourism',target:'Target',premium:'Bonus',sign:'Sign contract',
     terms:'Only water pumped after signing counts.',
     paid:'Bonus paid',orders:'Tourism bonuses',open:'View tourism contract',
-    valve:'Station valve',flow:'Flow',stroke:'Boost',perStroke:'L/click',
+    valve:'Station valve',flow:'Flow',stroke:'Boost',perStroke:'/click',
     switchMode:'One mode per station. Switch for free.',
     ads:{
       postcard:{title:'Pristine lake',brief:'We need a photo of the lake with no pollution.'},

@@ -83,7 +83,8 @@ export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plat
   if(d>=10)return;
   const {rim,inner}=shoreline(d,t);
   const path=contour(rim);
-  const film=clamp((10-d)*7);
+  // Keep a visible shallow pool beneath working strainers until shutdown.
+  const film=clamp((10-d)*140)**.25;
   c.save();
   c.lineCap='round';c.lineJoin='round';
   c.globalAlpha=film;
@@ -93,7 +94,7 @@ export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plat
   c.clip(path);
   c.globalAlpha=film;
   c.drawImage(water,0,0);
-  for(let j=0;j<34;j++){
+  if(film===1)for(let j=0;j<34;j++){
     const y=165+(j*131)%772;
     c.drawImage(water,0,y,1672,5,Math.sin(y*.6+t*2)*3,y,1672,5);
   }

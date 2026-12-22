@@ -1,5 +1,7 @@
 import platform from './art/platform.png';
 import {drawPlatform,walkway,type PlatformPose} from './platform';
+import ballast from './art/titan.png';
+import {TitanMotion,drawTitan} from './titan';
 import factory from './art/factory.png';
 import {FactoryMotion,drawFactory} from './factory';
 import jade from './art/jade.png';
@@ -16,10 +18,11 @@ import tourism from './art/tourism.png';
 import effects from './art/vfx.png';
 import {Lake,remaining,PRIME_TICKS} from './economy';
 import {plumbing,strainer} from './pipes';
-import {fore,rear,stations,tier} from './fleetMotion';
+import {bucketPose,visibleFlow} from './hydraulics';
+import {fore,rear,stations,tier,droneOffset} from './fleetMotion';
 
 const refitSheets=[jade,rescue,marine,pearl];
-export const sheets=[machines,parts,operator,locals,effects,tourism,platform,factory,...refitSheets];
+export const sheets=[machines,parts,operator,locals,effects,tourism,platform,factory,ballast,...refitSheets];
 type Pen=CanvasRenderingContext2D;
 const tau=Math.PI*2;
 export const bodies:readonly Rect[]=[
@@ -91,6 +94,8 @@ export function pumpActor(c:Pen,img:HTMLImageElement,phase:number,time:number){
 // Phase accumulates rather than jumping when a quantity or tier changes.
 export class FleetPainter {
   private bucket=0;
+  private flowClock=0;
+  private quiet=false;
   private dry=false;
   private phase=stations.map(()=>0);
   private jobs=stations.map(()=>new RefitMotion());
@@ -106,15 +111,18 @@ export class FleetPainter {
   private metal:HTMLImageElement;
   private plant:HTMLImageElement;
   private factory=new FactoryMotion();
+  private ballast:HTMLImageElement;
+  private titan=new TitanMotion();
   constructor(context:Pen,images:HTMLImageElement[]){
     this.c=context;
-    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal,this.plant,...this.upgrades]=images;
+    [this.bodies,this.parts,,this.locals,this.fx,this.valves,this.metal,this.plant,this.ballast,...this.upgrades]=images;
   }
   private part(i:number,x:number,y:number,w:number,angle=0,h?:number){
     const c=this.c;c.save();c.translate(x,y);c.rotate(angle);
     sprite(c,this.parts,pieces[i],0,0,w,h);c.restore();
   }
   private flash(row:number,p:number,x:number,y:number,size:number,h=size){
+    if(this.quiet)return;
     const frame=Math.floor((p%1)*4);
     sprite(this.c,this.fx,[frame*313,row*313,313,313],x,y,size,h);
   }
@@ -133,15 +141,14 @@ export class FleetPainter {
       sprite(c,this.upgrades[sheet],refitCells[sheet][0],-3,1,165,112);
       if(!dry&&sheet!==1)this.bubbles(52,-7,9,26,t);
     }
-    const frame=dry?0:p<.1?0:p<.28?1:p<.39?2:p<.48?3:p<.57?4:p<.71?5:p<.81?6:p<.92?7:0;
-    const scoop=frame===1||frame===0&&!dry;
-    const dip=dry?0:p<.28?Math.min(1,p/.16):Math.max(0,1-(p-.28)/.07);
+    const {frame,dip,stream,discharge}=bucketPose(p,dry);
+    const scoop=!dry&&(frame===1||frame===0);
     // The empty bucket actually crosses the waterline before the full
     // cel rises. A matching surface and splash occlude the submerged rim.
     const pool=-19;
     if(!dry)shadow(c,pool,51,27,6,'#087f91');
     c.save();
-    if(frame===5||frame===6){
+    if(stream){
       c.beginPath();c.rect(-110,-122,222,164);c.clip();
     }
     if(dip>0){
@@ -167,11 +174,12 @@ export class FleetPainter {
     c.fillStyle='#c66719';c.beginPath();c.moveTo(-18,0);c.lineTo(18,0);c.lineTo(6,19);c.lineTo(-6,19);c.closePath();c.fill();
     c.fillStyle='#ffbc4a';c.fillRect(-6,19,12,8);
     shadow(c,0,0,23,9,'#361707');shadow(c,0,-1,21,7,'#fbb347');
-    shadow(c,0,-1,17,5,!dry&&p>=.6&&p<.83?'#38e2f1':'#743911');
-    if(frame===5||frame===6)this.flash(0,p*3,0,-3,44,21);
+    shadow(c,0,-1,17,5,discharge?'#38e2f1':'#743911');
+    if(discharge)this.flash(0,p*3,0,-3,44,21);
     c.restore();
   }
   private bubbles(x:number,y:number,w:number,h:number,t:number){
+    if(this.quiet)return;
     const c=this.c;
     for(let j=0;j<5;j++){
       const phase=(t+j*.2)%1;
@@ -203,26 +211,45 @@ export class FleetPainter {
     const a=pedal?x-7:26,b=pedal?48:y+13;
     this.part(4,(a+u)/2,(b+v)/2,Math.hypot(a-u,b-v)+12,Math.atan2(b-v,a-u),12);
   }
+  private rower(t:number){
+    const c=this.c,p=this.quiet?0:t%1,frame=8+Math.floor(p*8);
+    const size=114/312;
+    c.save();c.translate(21,7);c.scale(size,size);c.translate(-156,-156);
+    if(frame===8||frame===15){
+      // The return cels stop at the gunwale. Reuse the previous blade
+      // behind the seat, aligned with the hand, not a spare metal rod.
+      c.save();
+      if(frame===8){c.translate(115,194);c.rotate(.19)}
+      else{c.translate(148,181);c.rotate(.12)}
+      c.translate(-123,-188);
+      c.beginPath();c.moveTo(37,266);c.lineTo(133,171);c.lineTo(149,178);
+      c.lineTo(108,248);c.lineTo(73,292);c.lineTo(37,288);c.closePath();c.clip();
+      this.local(14,156,156,312);c.restore();
+    }
+    // Keep the feet and hands on the boat. Only project the outboard
+    // blade below the gunwale during the three submerged poses.
+    if(frame>=10&&frame<=12){
+      const [x,y,corner,reach,drag]=[[219,222,242,1.72,-.2],[194,216,229,1.74,-.35],[155,213,189,1.83,-.42]][frame-10];
+      const blade=new Path2D();
+      blade.moveTo(x,y);blade.lineTo(312,y);blade.lineTo(312,312);
+      blade.lineTo(corner+22,312);blade.lineTo(corner,273);blade.closePath();
+      const sailor=new Path2D(blade);sailor.rect(0,0,312,312);
+      c.save();c.clip(sailor,'evenodd');this.local(frame,156,156,312);c.restore();
+      c.save();c.translate(x,y);c.transform(1,0,drag,reach,0,0);c.translate(-x,-y);
+      c.clip(blade);this.local(frame,156,156,312);c.restore();
+    }else this.local(frame,156,156,312);
+    c.restore();
+    if(frame>=10&&frame<=12)this.flash(0,(p-.25)/.375,[59,53,29][frame-10],70,48,26);
+  }
   private hardware(i:number,sheet:number,t:number){
     const c=this.c;
     switch(i){
       case 0:this.raft(this.bucket,this.dry,sheet,t);break;
-      case 1:{
-        const phase=this.dry?0:t%1;
-        const frame=[8,9,10,11,12,13,14,15][Math.floor(phase*8)];
-        if(frame===8||frame===15){
-          // The recovery cels show a shortened shaft; continue it behind the seat.
-          this.part(4,19,10,114,-.69,7);
-        }
-        this.local(frame,21,7,114);
-        if(phase>.24&&phase<.76){
-          const dip=([0,0,56,46,23,52,0,0])[frame-8];
-          this.flash(0,(phase-.24)*1.9,dip,64,55);
-        }
+      case 1:
+        this.rower(t);
         if(sheet<1)this.part(6,96,55,28,t*tau*3);
-        else if(!this.dry)this.flash(0,t,100,58,41,22);
+        else this.flash(0,t,100,58,41,22);
         break;
-      }
       case 2:case 3:this.wheel(i,sheet,t);break;
       case 4:{
         // Piston bank, radiator centre and fan diameter. The last two
@@ -236,6 +263,7 @@ export class FleetPainter {
             sprite(c,this.upgrades[sheet],refitCells[sheet][10],0,0,size,size);c.restore();
           }else this.part(2,dx,fy+j*36,size,t*tau*2);
         }
+        if(this.quiet)break;
         this.exhaust(t*.7,-61,-65);
         this.exhaust(t*.7+.5,sheet===1||sheet===3?61:-41,-65);
         break;
@@ -247,13 +275,14 @@ export class FleetPainter {
           const x=side*(dx+row*(sheet<0?9:4));
           this.part(6,x,dy+sep*row,span,0,3+9*Math.abs(Math.sin(t*24+x+row)));
         }
+        if(this.quiet)break;
         if(sheet<0)shadow(c,-1,10,6,6,'#a5fffc');
         for(let j=0;j<3;j++)shadow(c,-8+8*j,40+10*Math.sin(t*7+j),1.6,3,'#b0faff');
         break;
       }
       case 6:{
         const [sx,sy]=[[6,-67],[7,-57],[27,-66],[2,-62],[16,-64]][sheet+1];
-        this.exhaust(t*.72,sx,sy);
+        if(!this.quiet)this.exhaust(t*.72,sx,sy);
         if(sheet>=2)this.bubbles(54,9,32,26,t);
         if(sheet<0){
           this.part(12,-58,-33,19);
@@ -269,11 +298,13 @@ export class FleetPainter {
       }
       case 8:{
         if(sheet<0)this.part(3,0,15,88,t*1.8);
+        if(this.quiet)break;
         this.flash(1,t*1.7,0,12,74,sheet<0?101:81);
         for(let j=0;j<6;j++)shadow(c,42*Math.cos(j*tau/6+t*3),14+42*Math.sin(j*tau/6+t*3),3,3,'#a2ffff');
         break;
       }
       case 9:{
+        if(this.quiet)break;
         this.flash(1,t*2,-2,-11,105,76);
         for(let j=0;j<7;j++){
           const angle=t*6+j*tau/7;
@@ -316,7 +347,7 @@ export class FleetPainter {
       if(n>=45){
         const count=Math.min(grade-4,6);
         for(let j=0;j<count;j++)this.part(5,x+sign*(21+j*8),y+4,9);
-        if(!this.dry&&i>1&&i!==5&&Math.sin(t*6)>.6)this.flash(3,t,x,y-26,25);
+        if(i>1&&i!==5&&Math.sin(t*6)>.6)this.flash(3,t,x,y-26,25);
       }
     }
   }
@@ -326,12 +357,12 @@ export class FleetPainter {
       if(sheet<0)sprite(c,this.bodies,bodies[i],0,0,w,h);
       else sprite(c,this.upgrades[sheet],refitCells[sheet][i],0,0,w,h);
     }
-    if(!this.dry||i===0||i===1)this.hardware(i,sheet,t);
-    else if(i===8||i===9){
+    // Motors, wheels, pistons and gauges stay bolted on after shutdown.
+    if(this.dry&&(i===8||i===9)){
       const y=i===8?15:-10,h=i===8?44:34;
       shadow(c,0,y,47,h,'#252328');
       this.part(3,0,y,88,0,h*2);
-    }
+    }else this.hardware(i,sheet,t);
     this.fittings(i,n,t);
   }
   private install(i:number,old:number,n:number,t:number){
@@ -351,18 +382,25 @@ export class FleetPainter {
     if(age<.8)this.flash(3,age/.8,0,-h*.27,98);
   }
   draw(lake:Lake,dt:number,time:number,bucket:number,age:number,focus:number,d:number,rig:PlatformPose|null,reduced=false){
-    this.bucket=bucket;this.dry=!remaining(lake);
+    this.bucket=bucket;this.dry=!remaining(lake);this.quiet=reduced||this.dry;
     const c=this.c;
     const counts=[...lake.count,lake.tick>=PRIME_TICKS?1:0];
     const old=counts.map((n,i)=>{
-      if(n&&!this.dry)this.phase[i]+=dt*(.55+.061*Math.log2(n+1)+.034*tier(n));
+      if(n&&!this.quiet)this.phase[i]+=dt*(.55+.061*Math.log2(n+1)+.034*tier(n));
       return this.jobs[i].update(n,dt,reduced||this.dry);
     });
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
-    if(rig)drawPlatform(c,this.metal,rig,d);
-    const plant=this.factory.update(lake,dt,reduced,rig?.track===1);
+    const plant=this.factory.update(lake,dt,reduced,!rig||rig.track===1);
+    const ready=(!rig||rig.down===1)&&(!plant||plant.extension===1);
+    const titan=this.titan.update(lake,dt,reduced,ready);
+    if(rig)drawPlatform(c,this.metal,rig,d,titan);
+    if(titan)drawTitan(c,this.ballast,titan);
     if(plant)drawFactory(c,this.plant,plant);
-    plumbing(c,lake,time,bucket,age,focus,d,this.valves);
+    const flow=visibleFlow(lake,bucket,age);
+    // Integrate speed instead of multiplying the entire elapsed time by
+    // today's output: a purchase or a surge must not rewind the glints.
+    if(!this.quiet)this.flowClock+=dt*(1+Math.min(2,Math.log10(1+flow.total/1000)/5));
+    plumbing(c,lake,time,this.flowClock,flow,age,focus,d,this.valves);
     for(const i of [2,3,4,7,5,0,10,1,6,8,9]){
       const n=counts[i];if(!n)continue;
       const {x,y,w,h}=stations[i],t=this.phase[i];
@@ -383,19 +421,19 @@ export class FleetPainter {
       }
       if(fore.includes(i)){
         shadow(c,0,h*.47,w*.58,20,'#00313fa8');
-        if(!this.dry)for(const side of [-1,1])this.flash(0,t+.5+side*.2,side*w*.42,h*.48,76,26);
-        if(!this.dry)c.translate(0,3*Math.sin(time*2.7+i));
-        if(floating&&!this.dry)c.rotate(.027*Math.sin(time*2.2+i));
+        if(!this.quiet)for(const side of [-1,1])this.flash(0,t+.5+side*.2,side*w*.42,h*.48,76,26);
+        if(!this.quiet)c.translate(0,3*Math.sin(time*2.7+i));
+        if(floating&&!this.quiet)c.rotate(.027*Math.sin(time*2.2+i));
         if(!floating){
           if(rig)c.drawImage(this.metal,394,104,740,198,-103,38,206,56);
           else sprite(c,this.bodies,bodies[11],0,60,204,64);
         }
       }
       if(i===5){
-        if(this.dry)c.translate(0,counts[3]?30:160);
-        else c.translate(33*Math.sin(time*1.3),6*Math.sin(time*3.3));
+        const {dx,dy}=droneOffset(time,this.dry,!!counts[3]);
+        c.translate(dx,dy);
       }
-      if(i===4&&!this.dry)c.translate(1.2*Math.sin(t*57),1.5*Math.sin(t*48));
+      if(i===4&&!this.quiet)c.translate(1.2*Math.sin(t*57),1.5*Math.sin(t*48));
       if(i===10){
         c.fillStyle='#603112';c.fillRect(-42,39,14,42);
         c.fillStyle=this.dry?'#514432':'#45cdda';c.fillRect(-39,39,7,42);
@@ -413,5 +451,6 @@ export class FleetPainter {
       c.restore();
     }
     c.restore();
+    return flow;
   }
 }

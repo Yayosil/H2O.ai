@@ -2,6 +2,14 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Fábrica → Titán de Abundancia · 22/12/2026 · tras 4653d70
+
+**Aprobación.** Se mostraron el cambio de casco y la composición completa en el dique. El creador aprobó la propuesta y el diálogo. El [control de ejecución](../CONTINUIDAD.md) se hizo después, con la compra real del piloto.
+
+- [Atlas propio del lago](../../src/game/lake/art/titan.png), RGBA 1536 × 1024. Los brazos aprovechan los cuatro anclajes de los flotadores del pontón. Las corazas cubren los depósitos, no la toma de la palanca en x=627. Las balizas nacen de las bases laterales; un destello indica que encajaron. Sin destello permanente ni cifras de un generador ficticio.
+- [Montaje](../../src/game/lake/titan.ts) en segundos desde que quedan firmes los apoyos: brazos 0–0,72; corazas 0,52–1,32; elevación 1,14–1,66; señal hasta 2,16. Mantener las tuberías, el sifón y todos los puestos por delante. Los dos costados se mueven con el casco; no desplazar las zonas de clic.
+- **Control de animación.** En los cinco modelos la pescadora baja el cubo, lo eleva lleno y activa el ramal y el recibo al alcanzar el embudo. El remador recupera la pala de la propia hoja y solo salpica durante el empuje. El dron comparte desplazamiento con ambas bocas; la aspiración sube y la descarga baja. Las compras no reinician el recorrido de los reflejos. Al varar se conservan volantes, pistones y rotores inmóviles, sin humo, bombeo ni salpicaduras.
+
 ## Plataforma → fábrica flotante · 22/12/2026 · tras 9ceea80
 
 **Aprobación.** Tras ver la comparativa, la cubierta con diez puestos y el montaje externo, el creador pidió integrar la propuesta del primer Reactor de vacío. El [control posterior](../CONTINUIDAD.md) corresponde al piloto, no a la maqueta.
@@ -38,7 +46,7 @@ Cada nueva hoja RGBA mide 1536 × 1024. Diez cuerpos, un volante para el pedal y
 
 - [Lucas y Solís](../../public/art/reboot/npc-lucas-solis-hd.png): PNG RGBA 1536 × 1024, Lucas arriba y Solís abajo. Reposo, consulta de tableta o carpeta, explicación. Dibujar a partir de los zapatos de cada celda, no del centro de la silueta. Altura visible 29 unidades en Villa y 154 en el plano del lago, con las anclas del corte anterior. Sin ampliar las figuras de 72 px. Se conservan los retratos de los diálogos.
 - En Villa, durante la sequía revisan el informe y señalan en situación crítica. Con lluvia se cancela esa señal y se usa el ritmo de lluvia. Las tres poses sustituyen las de calor de esos dos personajes; el resto conserva sus hojas. Flecha y puntos de conversación por encima del pelo; la flecha se aparta al costado si no cabe encima.
-- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma se aprobó después. La fábrica se aprobó después. El Titán sigue pendiente.
+- [Banco de popa](../../src/game/lake/art/stern.png): RGBA 1560 × 1008, separado de cubierta y flota. Origen (120,163) y tamaño 231 × 149 en el plano del casco. Borda y colector pasan por delante. Se despliega en 0,38 s. La cadena levanta, sostiene y deposita el engranaje en 1,18 s por compra; el tablero queda detrás. Sin bucle, sin ingreso adicional, detenido en seco y con movimiento reducido. La plataforma se aprobó después. La fábrica se aprobó después. El Titán se aprobó e integró tras la fábrica.
 
 ## Antecedente: Gota de presión y anclaje de la tripulación · tras e1d1bf0
 

@@ -202,3 +202,6 @@
 .lake-purge{margin-top:-1.75cqw;overflow:hidden;padding:.18cqw .55cqw .28cqw;font-variant-numeric:tabular-nums;pointer-events:auto}
 .lake-purge b{color:#9affff}
 .lake-purge i{position:absolute;bottom:0;left:0;height:.18cqw;background:#fbc057}
+@media(prefers-reduced-motion:reduce){
+  .lake .station-qty,.lake .station-thumb,.lake .lake-receipt,.lake .station-litres{animation:none}
+}

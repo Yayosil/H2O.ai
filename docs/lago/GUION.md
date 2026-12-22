@@ -1,6 +1,6 @@
 # La última gota de combustible · Guion de trabajo
 
-[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 68 temas y 131 intervenciones. No sustituye al desenlace.
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 69 temas y 135 intervenciones. No sustituye al desenlace.
 
 ## El mando y las reformas · 21/12/2026
 
@@ -22,7 +22,9 @@ Los [40 intercambios](../../src/game/lake/refitTalk.ts) explican las cuatro modi
 - **Fábrica flotante.** Al ofrecer el reactor, Lucas explica la succión y el olor a sardinas. Las seis líneas de la conservera solo se habilitan al comprarlo. Para enfriar una cámara se ha llevado la fábrica entera. Ante la pregunta por el permiso, Lucas guarda silencio 1,1 s en automático y el jefe lo felicita. En el repaso con Lucas el jugador marca el ritmo. La planta a bordo no sustituye a la central del muelle.
 - **Especialización y Turismo.** Lucas presenta los dos ajustes cuando ya se pueden usar. Solís trae tres encargos que se pueden ignorar: promocionar un lago limpio, quitar el campanario del encuadre y recuperar el agua en la foto, no en el lago. Los [textos de la postal](../../src/game/lake/tourism.ts) y el diálogo se leen sin detener el bombeo. Pulsar el sobre no reemplaza el repaso al pulsar a Solís.
 - **Gota de presión.** Tras la primera toma y con la flota en marcha, Lucas explica que la válvula sirve para purgar aire, cómo recoger la gota y cuánto dura. La empresa ha convertido una medida de seguridad en su cuota de ventas. El jugador puede ignorar el aviso o repasar la instrucción hablando con Lucas.
-- **Descenso.** Al terminar la primera toma Lucas explica la escala. Al entrar en las tomas 6, 9 y 10, la cruz, las vías y la última extracción motivan comentarios. Al llegar a cero prevalece el resumen con el chiste del freno de mano. Las intervenciones de abajo son propuestas, no una segunda cola de llamadas en el piloto.
+- **Titán de Abundancia.** En la oferta Solís explica el origen de la draga del dique sin darla por instalada. Solo tras pagarla: Lucas: «Jefe, probé la draga. El agua entró por la manguera. El barco casi también». Jefe: «¿Y con esos contrapesos seguimos a flote?». Lucas: «Mientras haya agua, sí». Jefe: «…Lucas, repíteme el objetivo del proyecto». La broma funciona antes o después de descubrir las vías. No supone que el jugador ya las haya visto ni anuncia las ruedas.
+- **Lectura.** Lucas distingue mililitros de litros, caudal de impulso y golpe base de bonificación de válvula. La guía sitúa las vías en Estación. La señal del mando sigue siendo independiente de las compras.
+- **Descenso.** Al terminar la primera toma Lucas explica la escala. Al entrar en las tomas 6, 8 y 10, la cruz, las vías y la última extracción motivan comentarios. Al llegar a cero prevalece el resumen con el chiste del freno de mano. Las intervenciones de abajo son propuestas, no una segunda cola de llamadas en el piloto.
 
 ## Continuidad que no admite atajos
 

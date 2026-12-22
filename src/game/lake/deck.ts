@@ -12,7 +12,7 @@ import {mooring,vessel,landscape} from './basin';
 import bed from './art/basin.png';
 import surface from './art/water.png';
 import plate from './cubierta.png';
-import {extracted,HZ,Lake,production,remaining} from './economy';
+import {extracted,HZ,Lake,remaining} from './economy';
 
 export const W=1672,H=941;
 const sources=[plate,import.meta.env.BASE_URL+'art/reboot/'+crewAtlas+'.png',bed,surface,pressure,stern,...sheets];
@@ -70,7 +70,8 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
   return (lake:Lake,dt:number,focus=-1,speaker:Speaker|null=null)=>{
     const dry=!remaining(lake);
     const {x,y,scale,d}=mooring(lake);
-    if(!dry)time+=dt;
+    const quiet=reduced.matches||dry;
+    if(!quiet)time+=dt;
     const age=lake.lastClick<0?100:(lake.tick-lake.lastClick)/HZ;
     motion??=new PumpMotion(lake.lastClick);
     const phase=motion.update(lake.lastClick,dt);
@@ -85,15 +86,14 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     c.imageSmoothingEnabled=true;
     drawBench(c,bench,hoist.update(lake,dt,reduced.matches));
     vessel(c,bg,dry);
-    painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d,rig,reduced.matches);
+    const flow=painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d,rig,reduced.matches);
     c.imageSmoothingEnabled=true;
     pumpActor(c,art[2],dry?0:phase,time);
-    const quiet=reduced.matches||dry;
     const pose=crewPose(lake,time,speaker,painter.installing,painter.briefing,quiet);
     crew(c,duo,'lucas',pose.lucas,quiet?0:time);
     crew(c,duo,'solis',pose.solis,quiet?0:time+2);
-    if(!dry&&extracted(lake)){
-      const rate=production(lake);
+    if(flow.active&&!quiet){
+      const rate=flow.automatic;
       flowPhase+=dt*(1+Math.min(2,Math.log10(1+rate/1000)/4));
       intakeFlow(c,flowPhase,age,rate);
       if(lake.tick<lake.frenzyEnd){
@@ -103,8 +103,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
         c.drawImage(art[4],Math.floor(p*4)*313,939,313,313,681,282,82,82);
         c.restore();
       }
-    }
-    if(!dry&&extracted(lake)&&(age<.65||production(lake)>0)){
+
       // The rack controls the cooling service; the plant on the pier
       // handles the water. Only the plant fans move under load.
       c.save();c.setTransform(1,0,0,1,0,0);

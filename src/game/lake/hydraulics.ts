@@ -23,6 +23,27 @@ export function drawdown(s:Lake){
 // Visual catch -> lift -> pour -> drain -> recover. A matched animation
 // clock prevents a purchase, pause or frame skip from refilling the pail.
 export const pourAt=.62;
+// The stream starts on cel 5. It reaches the copper hopper at pourAt;
+// cel 7 pulls the empty pail back. The hose and receipt use this same edge.
+export function bucketPose(phase:number,dry=false){
+  const p=dry?0:phase;
+  const frame=p<.1?0:p<.28?1:p<.39?2:p<.48?3:p<.57?4:p<.71?5:p<.81?6:p<.92?7:0;
+  const dip=p<.28?Math.min(1,p/.16):Math.max(0,1-(p-.28)/.07);
+  const stream=frame===5||frame===6;
+  return {frame,dip,stream,discharge:stream&&p>=pourAt};
+}
+
+// The pump and the other stations can run while the bucket is empty.
+// These switches control the hose, controller and pier, never payment.
+export function visibleFlow(s:Lake,phase:number,strokeAge:number){
+  const {rates,total}=circuit(s);
+  const open=bucketPose(phase).discharge;
+  const running=(i:number)=>rates[i]>0&&(i!==0||open);
+  const automatic=open?total:total-rates[0];
+  const active=remaining(s)>0&&(automatic>0||strokeAge<.65);
+  return {running,automatic,active,total};
+}
+
 export class BucketCycle {
   phase=0;
   advance(s:Lake){

@@ -1,6 +1,7 @@
 import {assignment,commissions,eligibleValve,depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
 
 import {model,type Machine} from './refits';
+import {hasTitan} from './titan';
 import {hasFactory} from './factory';
 import {L,S,B,talk,type Line} from './refitTalk';
 
@@ -19,15 +20,15 @@ export const lessons={
   ],
   crew:[
     S('El Taller contrata por $12 a la primera pescadora del muelle. Conoce los bajíos. Y, a diferencia de Lucas, leyó su contrato.','The Workshop hires your first local fisher for $12. She knows the shallows. Unlike Lucas, she read her contract.'),
-    L('Hunde el cubo desde la balsa y lo vacía en el embudo. Mi bomba aspira cada descarga. El número que ves son litros, no otra factura.','She dips her pail off the raft and pours into the hopper. My pump takes each load. The number is litres, not a second bill.'),
+    L('Hunde el cubo y lo vierte en el embudo. La cifra es el agua de esa descarga. Si no llega al litro, la ves en mililitros.','She dips her pail and tips it into the hopper. The number shows that load of water. Under a litre, you’ll see millilitres.'),
   ],
   upgrade:[
     L('Haz clic en la balsa para ampliar la cuadrilla. El Taller solo instala puestos nuevos. A cinco personas, el puesto produce un 45 % más.','Click the raft to expand the crew. The Workshop only installs new stations. At five workers the station gets a 45% boost.'),
     S('Una balsa representa a toda la cuadrilla. ×N cuenta las unidades. Elige un lote o Máx. y confirma el precio. Los abrazos no cotizan.','One raft stands for the whole crew. ×N counts the units. Pick a batch or Max, then confirm the price. Hugs aren’t legal tender.'),
   ],
   pressure:[
-    L('La palanca ya mueve parte del caudal de la flota. A 10, 25 y 50 de presión rinde más. A 100, tus impulsos valen ×2,5 durante 12 s.','The lever now moves a share of fleet output. At 10, 25 and 50 pressure it gets stronger. At 100, your strokes get ×2.5 for 12 s.'),
-    S('Un golpe de suerte triplica un impulso. Tras tres segundos sin bombear baja la presión. No la del pueblo. Esa va por otro lado.','A lucky stroke pays triple. After three seconds of rest, pressure drops. Public pressure, on the other hand…'),
+    L('La palanca aprovecha el caudal de la flota. Gana fuerza a 10, 25 y 50 de presión. A 100, el impulso base sube un 150 % durante 12 s.','The lever taps into fleet output. It gets stronger at 10, 25 and 50 pressure. At 100, the base stroke gets a 150% boost for 12 s.'),
+    S('Un golpe de suerte triplica el impulso base. Tras tres segundos de descanso baja la presión. La del pueblo, ni un poquito.','A lucky hit triples the base stroke. Rest for three seconds and the pressure drops. Public pressure? Not a bit.'),
   ],
   siphon:[
     L('Reciclé el compresor del helicóptero. A los 30 segundos ceba el sifón de la borda y va ganando fuerza aunque sueltes la palanca.','I salvaged the chopper compressor. After 30 seconds it primes the siphon on the hull. It keeps building up even if you let go.'),
@@ -35,7 +36,7 @@ export const lessons={
   ],
   skiff:[
     S('El club náutico alquila el bote con remero. El motor mueve una bomba; él mantiene la toma lejos del barro. Lo están llamando «remo híbrido».','The yacht club rents out a boat and oarsman. The motor runs a pump; he keeps the intake off the mud. They call it “hybrid rowing”.'),
-    L('Cada remero ayuda un 1 % a la cuadrilla anterior, hasta duplicarla. Cada nuevo tipo de máquina ayuda al anterior. «Ganancia» ya lo incluye.','Each oarsman adds 1% to the previous crew, up to double. Each new machine type helps the previous one. Gain already includes that.'),
+    L('Cada unidad da un 1 % más de bombeo base al puesto anterior, hasta el doble. «Ganancia» ya incluye la ayuda. No la cobres dos veces.','Each unit boosts the previous station’s base pumping by 1%, up to double. Gain includes that help. Don’t bill for it twice.'),
   ],
   treadle:[L('Con los pedales de las bicis acuáticas del hotel y una rueda del torno hice una bomba. El volante mantiene la succión entre pedaladas.','I built a pump from the hotel pedal boats and a lathe wheel. The flywheel keeps suction steady between strokes.')],
   crank:[
@@ -43,7 +44,7 @@ export const lessons={
     L('La primera manivela viene con taller de popa. Pulsa el banco para abrirlo. La grúa levanta piezas. Los sueldos, no.','The first crank comes with a stern workshop. Click the bench to open it. The crane lifts parts. Wages stay put.'),
   ],
   diesel:[S('La cooperativa nos alquila el motor de arrastre. Ya no tira de redes: mueve tres pistones. El humo no sale en la foto del contrato.','The co-op rents us a trawler engine. It drives three pistons instead of nets. The smoke is cropped out of the contract photo.')],
-  drone:[L('El hotel vigilaba bañistas con este dron. Ahora suspende la toma por encima del sedimento. El agua viaja por manguera, no por wifi.','The hotel used this drone to watch swimmers. It suspends the intake above the silt. The water travels by hose, not Wi-Fi.')],
+  drone:[L('El hotel usaba este dron para vigilar bañistas. Le puse una bomba: aspira por la toma común y descarga en el colector. Nada de wifi.','The hotel used this drone to watch swimmers. I fitted a pump. It draws from the shared intake and feeds the manifold. No Wi-Fi.')],
   tug:[S('El puerto retiró un remolcador. Su cisterna amortigua los tirones del colector. Puesto nuevo en el Taller; después, clic en el barco rojo.','The port retired a tug. Its tank smooths surges in the manifold. Install it in the Workshop, then click the red boat to upgrade.')],
   pontoon:[
     L('Es un pontón de la vieja planta de hielo. Dos depósitos en paralelo mantienen la presión cuando cambia el nivel del lago.','This pontoon came from the old ice plant. Twin tanks keep the pressure steady as the lake level falls.'),
@@ -58,7 +59,13 @@ export const lessons={
     L('…','…'),
     B('Excelente trabajo, Lucas.','Excellent work, Lucas.'),
   ],
-  vortex:[S('La draga del dique tenía una toma ciclónica. Lucas la conectó al colector. En la factura figura «Garganta infinita». El lago sí tiene fondo.','The dam dredger had a cyclone intake. Lucas hooked it to the manifold. The invoice says “Bottomless throat”. The lake does have a bottom.')],
+  vortex:[S('El dique ofrece la toma ciclónica de su draga. Se conecta al colector. La llaman «Garganta infinita». El lago sí tiene fondo.','The dam crew is offering the cyclone intake from their dredger. It feeds the manifold. They call it “Bottomless throat”. The lake has a bottom.')],
+  titan:[
+    L('Jefe, probé la draga. El agua entró por la manguera. El barco casi también.','Boss, I tested the dredger. It sucked the water through the hose. Almost took the boat with it.'),
+    B('¿Y con esos contrapesos seguimos a flote?','And with those counterweights, we’ll still float?'),
+    L('Mientras haya agua, sí.','As long as there’s water, yes.'),
+    B('…Lucas, repíteme el objetivo del proyecto.','…Lucas, remind me what the point of this project is.'),
+  ],
   gauge:[
     L('Cada barra mide una toma, no el lago entero. Son diez y cada una es más profunda. La raya blanca de la pared marca el nivel de cuando llegamos.','Each bar measures one intake, not the whole lake. There are ten, each deeper than the last. The white line marks the water level when we arrived.'),
     S('Pulsa a Lucas o a mí para repasar lo aprendido. Cada clic cambia de tema. La caja del barco te recuerda adónde va el agua.','Click Lucas or me to review what you’ve learned. Click again for another topic. Click the ship’s computer to trace the water.'),
@@ -100,7 +107,7 @@ export const lessons={
       '“I loved her.” Leave the pauses in, Lucas. That’s how he talked.'),
   ],
   church:[S('Esa cruz no es otra boya. Marina dice que al lado estaba su escuela. Voy a dejar el informe un momento.','That cross isn’t another buoy. Marina says her school was next door. I’m putting the report down for a moment.')],
-  wheels:[L('Aparecieron las vías de la estación. Guardaré los ejes. Conociéndolo, pronto va a pedirme que haga navegar esto sin agua.','The old station tracks just surfaced. I’ll save the axles. Knowing you, I’ll soon have to sail this thing without water.')],
+  wheels:[L('Jefe, ahí están las vías. Voy a guardar un par de ejes. Conociéndolo, en cualquier momento me pide que naveguemos sin agua.','Boss, there are the tracks. I’ll keep a couple of axles. Knowing you, any minute now you’ll ask me to sail without water.')],
   trench:[S('Última toma. No hay que comprar nada más para terminar. He quitado la palabra «renovable» de la presentación.','Last intake. No more purchases required to finish. I’ve taken “renewable” out of the presentation.')],
 } satisfies Record<string,Line[]>;
 type Lesson=keyof typeof lessons;
@@ -124,8 +131,9 @@ export function availableTopics(s:Lake,review=false):Topic[]{
   }
   return topics;
 }
-export const scriptVersion=3;
+export const scriptVersion=4;
 export function introducedIn(id:Topic){
+  if(id==='titan')return 4;
   if(id==='factory')return 3;
   return id.startsWith('refit.')||id==='remote'||id==='partner'||id==='battery'?2:1;
 }
@@ -141,13 +149,14 @@ export function availableLessons(s:Lake):Lesson[]{
     const {id}=fleet[i];
     if(s.count[i]||onDisplay(s,i))list.push(id);
     if(id==='reactor'&&hasFactory(s))list.push('factory');
+    if(id==='vortex'&&hasTitan(s))list.push('titan');
   }
   const d=depth(s);
   if(d>=1)list.push('gauge');
   if(d>=3)list.push('remote');
   if(d>=5)list.push('church');
   if(d>=6)list.push('partner');
-  if(d>=8)list.push('wheels');
+  if(d>=7)list.push('wheels');
   if(d>=9)list.push('trench','battery');
   if(s.count.some((_,i)=>eligibleValve(s,i)))list.push('valve');
   if(s.drop)list.push('drop');

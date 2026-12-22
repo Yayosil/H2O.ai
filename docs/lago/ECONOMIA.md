@@ -2,6 +2,10 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Lectura sin decimales · 22/12/2026
+
+El [formato](../../src/game/lake/numbers.ts) no interviene en cobros, precios, guardado ni simulaciones. El sifón empieza en **123 mL/s** y la primera persona en **555 mL/s**. El hito ×1,45 se lee **+45 %** y el máximo de presión ×2,5 como **+150 %** sobre el impulso base. Los recibos visuales redondeados no se suman para reconstruir la caja. El Titán acompaña la primera Garganta, sin coste adicional ni otro multiplicador. Tras la integración, el informe --factory coincide íntegramente con el de la fábrica, incluido el control sin compras.
+
 ## Reactor frente al dique · 22/12/2026
 
 ¿Qué ocurre si la fábrica se monta en el dique pero la primera Garganta ya da paso al Titán? La decisión invertiría las dos obras en **126 de los 147 recorridos**. Decisión confirmada el 22/12: la fábrica se monta con el primer Reactor de vacío. No añade ninguna bomba, coste ni prima. La llegada al dique puede tener su propio suceso, incluso si no se compraron máquinas. No adelantar ninguna compra ni exigir la fábrica para ganar.

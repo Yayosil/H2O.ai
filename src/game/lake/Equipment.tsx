@@ -1,12 +1,12 @@
 import {X} from 'lucide-react';
 import art from './art/tourism.png';
 import {assignment,commissions,Lake,Valve,valvePreview} from './economy';
+import {money,volume,rate} from './numbers';
 import {tourism} from './tourism';
 import {copy} from './copy';
 
 type Lang=keyof typeof tourism;
 type Job=NonNullable<ReturnType<typeof assignment>>;
-type Format=(n:number)=>string;
 
 // Six 512 px cells. Keep the offer, the installed part and the station
 // badge on the same sheet, regardless of UI language.
@@ -18,19 +18,19 @@ export function ValveTag({mode}:{mode:Valve}){
   return <span className="valve-tag" data-mode={mode}><Icon cell={mode==='flow'?0:1}/></span>;
 }
 
-export function Valves({lake,index,choose,lang,format,exact}:{
-  lake:Lake;index:number;choose:(index:number,mode:Valve)=>void;lang:Lang;format:Format;exact:Format;
+export function Valves({lake,index,choose,lang}:{
+  lake:Lake;index:number;choose:(index:number,mode:Valve)=>void;lang:Lang;
 }){
   const t=tourism[lang],spec=valvePreview(lake,index);
   if(!spec)return null;
   return <fieldset className="lake-valves">
     <legend>{t.valve}</legend>
     {(['flow','stroke'] as const).map((mode,i)=>{
-      const unit=mode==='flow'?'L/s':t.perStroke;
+      const gain=mode==='flow'?rate(spec.flow):volume(spec.stroke)+t.perStroke;
       return <button key={mode} type="button" className="pixel-btn" data-mode={mode}
-        title={t[mode]+' +'+exact(spec[mode])+' '+unit} aria-pressed={spec.active===mode}
+        title={t[mode]+' +'+gain} aria-pressed={spec.active===mode}
         onClick={()=>choose(index,mode)}>
-        <Icon cell={i}/>{t[mode]}<b>+{format(spec[mode])} {unit}</b>
+        <Icon cell={i}/>{t[mode]}<b>+{gain}</b>
       </button>;
     })}
     <small>{t.switchMode}</small>
@@ -46,8 +46,8 @@ export function Envelope({job,open,toggle,lang}:{job:Job;open:boolean;toggle:()=
   </button>;
 }
 
-export function Contract({job,lang,accept,close,exact}:{
-  job:Job;lang:Lang;accept:(index:number)=>void;close:()=>void;exact:Format;
+export function Contract({job,lang,accept,close}:{
+  job:Job;lang:Lang;accept:(index:number)=>void;close:()=>void;
 }){
   const t=tourism[lang],ad=t.ads[job.id];
   return <aside className="lake-shop lake-contract hud-glass" data-panel="tourism">
@@ -60,12 +60,12 @@ export function Contract({job,lang,accept,close,exact}:{
     </section>
     <div className="lake-fee">
       <img src="/art/reboot/hud-coin.png" alt=""/>
-      <div>{t.target} <em>{exact(job.goal)} L</em></div>
-      <div>{t.premium} <strong>+${exact(job.reward)}</strong></div>
+      <div>{t.target} <em>{volume(job.goal)}</em></div>
+      <div>{t.premium} <strong>+${money(job.reward)}</strong></div>
     </div>
     {job.signed?<div className="lake-job-progress">
       <progress max={job.goal} value={job.progress} aria-label={t.target}/>
-      <span>{exact(job.progress)} / {exact(job.goal)} L</span>
+      <span>{volume(job.progress,'done')} / {volume(job.goal)}</span>
     </div>:<>
       <small>{t.terms}</small>
       <button type="button" className="pixel-btn lake-sign" onClick={()=>accept(job.index)}>{t.sign}</button>

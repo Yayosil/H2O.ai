@@ -1,6 +1,6 @@
 import {Lake,extracted,remaining,PRIME_TICKS} from './economy';
-import {circuit,lowerBank,upperBank} from './hydraulics';
-import {stations} from './fleetMotion';
+import {visibleFlow,lowerBank,upperBank} from './hydraulics';
+import {stations,droneOffset} from './fleetMotion';
 
 type Pen=CanvasRenderingContext2D;
 type Point=[number,number];
@@ -47,12 +47,12 @@ export function strainer(c:Pen,x:number,y:number,t:number,active:boolean){
 
 // Discharge fitting on each body, and where it meets the copper manifold.
 // Both rails are built from installed taps only. Empty positions need no hose.
-function outlet(i:number,t:number):Point{
+function outlet(i:number):Point{
   const {x,y}=stations[i];
   switch(i){
     case 0:return [x+31,y+65];
     case 1:return [x+88,y+15];
-    case 5:return [x+31+33*Math.sin(t*1.3),y+18+6*Math.sin(t*3.3)];
+    case 5:return [x+31,y+18];
     case 6:return [x-74,y+11];
     case 8:return [x+51,y+25];
     case 9:return [x-63,y+31];
@@ -60,14 +60,11 @@ function outlet(i:number,t:number):Point{
     default:return [x+69,222];
   }
 }
-export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:number,d:number,valves:HTMLImageElement){
-  const {rates,total}=circuit(s);
-  const dry=!remaining(s),active=!dry&&(total>0||age<.65);
+export function plumbing(c:Pen,s:Lake,t:number,clock:number,flow:ReturnType<typeof visibleFlow>,age:number,focus:number,d:number,valves:HTMLImageElement){
+  const {active,running}=flow;
+  const dry=!remaining(s);
   // Existing hardware stays bolted in place even in the final dry frame.
   const installed=(i:number)=>i===10?s.tick>=PRIME_TICKS:!!s.count[i];
-  const clock=t*(1+Math.min(2,Math.log10(1+total/1000)/5));
-  const bucketOpen=bucket>=.59&&bucket<.98;
-  const running=(i:number)=>!!rates[i]&&(i!==0||bucketOpen);
   const rackX=1006;
   // Hold the upper platforms above the falling water, supported by
   // the far gunwale. Both manifolds cross on top of these braces.
@@ -85,7 +82,7 @@ export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:nu
     const rear=bank===upperBank,rail=rear?280:585;
     const nodes=bank.filter(installed);
     if(!nodes.length)continue;
-    const tap=(i:number)=>i===5?816:i===10?925:outlet(i,t)[0];
+    const tap=(i:number)=>i===5?816:i===10?925:outlet(i)[0];
     for(const sign of [-1,1]){
       const branch=nodes.filter(i=>sign*(tap(i)-rackX)>0)
         .sort((a,b)=>sign*(tap(b)-tap(a)));
@@ -99,8 +96,9 @@ export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:nu
       });
     }
     for(const i of nodes){
-      const [x,start]=outlet(i,dry?0:t),u=tap(i);
-      const y=start+(i===5&&dry?(s.count[3]?30:160):0);
+      const [a,b]=outlet(i),u=tap(i);
+      const {dx,dy}=i===5?droneOffset(t,dry,!!s.count[3]):{dx:0,dy:0};
+      const x=a+dx,y=b+dy;
       const path:Point[]=i===5?[[x,y],[u,y+11],[u,rail]]:
         i===10?[[x,y],[u,y],[u,rail]]:
         i===0?[[x,y],[x+26,y],[x+26,rail],[u,rail]]:[[x,y],[u,rail]];
@@ -108,8 +106,9 @@ export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:nu
       coupling(c,u,rail,true);
       if(i===0)coupling(c,x+26,y-60,true);
       if(i===5){
-        const tip=723+33*Math.sin(dry?0:t*1.3);
-        tube(c,[[tip,y+6],[593,y+19],[593,263]],clock,running(i),11);
+        // Suction rises from the submerged strainer to the drone.
+        // Its other hose runs back down to the pressure manifold.
+        tube(c,[[593,263],[593,y+19],[x-31,y+6]],clock,running(i),11);
         coupling(c,593,263,true);
       }
     }
@@ -127,7 +126,7 @@ export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:nu
     tube(c,[[379,689],[379,643],[169,643],[169,325],[198,263],[right,263]],clock,!dry,12);
     strainer(c,379,689,t,!dry);
     for(const x of ports){
-      tube(c,[[x,263],[x,220]],clock,!dry,12);coupling(c,x,263,true);
+      if(x!==593){tube(c,[[x,263],[x,220]],clock,!dry,12);coupling(c,x,263,true)}
     }
   }
   // The intake on the hand pump passes in front of the lower trunk.
@@ -151,7 +150,7 @@ export function plumbing(c:Pen,s:Lake,t:number,bucket:number,age:number,focus:nu
   s.valves?.forEach((mode,i)=>{
     if(!mode)return;
     const upper=upperBank.some(slot=>slot===i);
-    const x=i===5?816:outlet(i,t)[0]+(i===0?26:0);
+    const x=i===5?816:outlet(i)[0]+(i===0?26:0);
     const y=upper?288:617;
     const travel=dry?0:Math.sin(Math.min(1,age/.36)*Math.PI);
     const h=mode==='stroke'?42-12*travel:42;

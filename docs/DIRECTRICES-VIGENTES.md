@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes
 
+**22 de diciembre de 2026 · tras 4653d70.** El creador pide números sin decimales y control de coherencia entre animación, agua y relato del lago. El [Titán de Abundancia](lago/ARTE.md) y el intercambio sobre la draga se aprobaron expresamente tras las dos muestras PNG. Solo en desarrollo, al pagar la primera Garganta infinita. No añadir precio, puesto ni producción. El redondeo es exclusivamente de lectura en ES/EN. Conservar el guardado, Villa y Demo-Windows.
+
 **22 de diciembre de 2026 · tras 9ceea80.** El creador aprueba integrar la [fábrica flotante](lago/ARTE.md) de la comparativa y la maqueta animada. La instala el primer Reactor de vacío pagado; ni el dique ni la oferta del Taller son disparadores. Conservar el caudal, precios, personajes y controles. Solo desarrollo. El Titán necesita una propuesta independiente. No tocar Villa ni la demo.
 
 **21 de diciembre de 2026 · tras 63538ef.** El creador dio el visto bueno a los modelos y pidió justificar cada cambio con humor. Diez puestos, [cuatro reformas por puesto](lago/ARTE.md); personajes, precios, economía y controles se mantienen. El propósito de entrenar a la IA a lo largo de la campaña es [revivir a Súper Robo-Amigo](SUPER-ROBO-AMIGO.md). Conservar el juramento contra el agua. Sembrar pistas en el lago sin imponer compras. El diálogo exacto del final es una propuesta, no una cinemática autorizada. Solo desarrollo; no tocar Villa ni la demo.

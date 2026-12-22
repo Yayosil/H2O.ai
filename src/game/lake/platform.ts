@@ -1,3 +1,4 @@
+import type {TitanPose} from './titan';
 import {fleet,type Lake,remaining} from './economy';
 
 const pontoon=fleet.findIndex(item=>item.id==='pontoon');
@@ -50,7 +51,7 @@ function ram(c:Pen,img:HTMLImageElement,x:number,y:number,u:number,v:number){
   c.restore();
 }
 
-function float(c:Pen,img:HTMLImageElement,pose:PlatformPose,side:typeof outriggers[number],depth:number){
+function float(c:Pen,img:HTMLImageElement,pose:PlatformPose,side:typeof outriggers[number],depth:number,titan:TitanPose|null){
   const {x,y,w,h,arms}=side;
   const cy=y-(1-pose.down)*54;
   const foot=cy+h/2-6;
@@ -58,7 +59,7 @@ function float(c:Pen,img:HTMLImageElement,pose:PlatformPose,side:typeof outrigge
   c.save();
   // The platform folds down from its mount, then the pistons extend.
   c.globalAlpha*=pose.unfold;
-  for(const [px,py,dx] of arms)ram(c,img,px,py,x+dx,cy-.26*h*pose.unfold);
+  if(titan?.arms!==1)for(const [px,py,dx] of arms)ram(c,img,px,py,x+dx,cy-.26*h*pose.unfold);
   c.fillStyle=wet?'#03233888':'#3e241577';
   c.beginPath();c.ellipse(x,y+h/2-4,w*.54,12,0,0,2*Math.PI);c.fill();
   if(wet&&pose.down===1){
@@ -72,8 +73,10 @@ function float(c:Pen,img:HTMLImageElement,pose:PlatformPose,side:typeof outrigge
     }
     c.restore();
   }
+  if(titan?.lift===1){c.restore();return}
   const top=cy-h*pose.unfold/2;
   c.drawImage(img,36,694,476,288,x-w/2,top,w,h*pose.unfold);
+  if(titan?.lift){c.restore();return}
   c.drawImage(img,1270,710,202,241,x-14,top-20,28,32);
   c.beginPath();c.ellipse(x,top-11,9,8,0,0,Math.PI*2);
   c.fillStyle=pose.beacon?'#ffe67a':'#3d1e158c';
@@ -85,18 +88,18 @@ function float(c:Pen,img:HTMLImageElement,pose:PlatformPose,side:typeof outrigge
   c.restore();
 }
 
-export function drawPlatform(c:Pen,img:HTMLImageElement,pose:PlatformPose,depth:number){
+export function drawPlatform(c:Pen,img:HTMLImageElement,pose:PlatformPose,depth:number,titan:TitanPose|null=null){
   c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
   // Extend from the new twin tanks at the right to the pedal pump.
   const {x,y,w,h}=walkway;
   c.save();c.beginPath();c.rect(x+w*(1-pose.track),y,w*pose.track,h);c.clip();
   c.drawImage(img,24,104,1488,198,x,y,w,h);c.restore();
   // Leave an uninterrupted channel for the operator's intake at x=627.
-  if(pose.tanks){
+  if(pose.tanks&&titan?.armor!==1){
     const height=75*pose.tanks;
     c.drawImage(img,34,396,1468,216,174,625-height/2,433,height);
     c.drawImage(img,34,396,1468,216,651,625-height/2,523,height);
   }
-  if(pose.unfold)for(const side of outriggers)float(c,img,pose,side,depth);
+  if(pose.unfold)for(const side of outriggers)float(c,img,pose,side,depth,titan);
   c.restore();
 }
