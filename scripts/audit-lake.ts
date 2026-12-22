@@ -31,6 +31,7 @@ function choose(s:Lake,save:number){
 type Policy='base'|'tourism'|Valve;
 function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
   let caught=0,workshop=0,platform=0,platformIntake=0;
+  let reactor=0,reactorIntake=0,vortex=0,vortexIntake=0;
   const s=embark(seed),times:number[]=[];
   let first=0,purchases=0,last=0,gap=0,attempts=0,lastFamily=0;
   const minute=60*HZ;
@@ -56,6 +57,8 @@ function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
         if(s.count[i]===1){
           if(fleet[i].id==='crank')workshop=tick/minute;
           if(fleet[i].id==='pontoon'){platform=tick/minute;platformIntake=depth(s)+1}
+          if(fleet[i].id==='reactor'){reactor=tick/minute;reactorIntake=depth(s)+1}
+          if(fleet[i].id==='vortex'){vortex=tick/minute;vortexIntake=depth(s)+1}
         }
         if(!first)first=sec;
         if(!lastFamily&&i===fleet.length-1)lastFamily=sec;
@@ -76,7 +79,8 @@ function simulate(p:Strategy,seed:number,policy:Policy='base',delay=-1){
   if(!validLake(s)||remaining(s)!==0||s.cash<0||times.length!==marks.length){
     throw Error('Recorrido inválido: '+p.name+', semilla '+seed);
   }
-  return {workshop,platform,platformIntake,caught,jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
+  return {workshop,platform,platformIntake,reactor,reactorIntake,vortex,vortexIntake,
+    caught,jobs:completed(s),minutes:s.tick/minute,first,purchases,attempts,halfHour,
     gap:Math.max(gap,s.tick/HZ-last),lastFamily:lastFamily/60,manual:100*s.manual/LAKE,times};
 }
 
@@ -91,6 +95,27 @@ const alone=embark();
 pump(alone);
 for(let i=0;i<MAX_TICKS&&remaining(alone)>0;i++)step(alone);
 if(remaining(alone)!==0)throw Error('El sifón no ha vaciado el lago en 80 minutos');
+if(process.argv.includes('--factory')){
+  // Compare purchase triggers to the start of intake 9, not the end of it.
+  console.log('Minutos activos, medianas de semillas 32–52. Turismo, Caudal y Gota a los 2 s.\n');
+  console.log('|Estrategia|Pontón|Reactor (toma)|Garganta (toma)|Entre compras|Entrada al dique|Lago vacío|');
+  console.log('|---|---:|---:|---:|---:|---:|---:|');
+  let runsTotal=0,beforeDam=0;
+  for(const p of profiles){
+    const runs=Array.from({length:21},(_,i)=>simulate(p,32+i,'flow',2*HZ));
+    if(runs.some(r=>!r.reactorIntake||!r.vortexIntake||r.reactor<r.platform||r.vortex<r.reactor)){
+      throw Error('Revisar la secuencia de compras: '+p.name);
+    }
+    const when=(read:(r:typeof runs[number])=>number)=>num(median(runs.map(read)),2);
+    const stages=(key:'reactorIntake'|'vortexIntake')=>[...new Set(runs.map(r=>r[key]))].sort((a,b)=>a-b).join(', ');
+    console.log('|'+[p.name,when(r=>r.platform),when(r=>r.reactor)+' ('+stages('reactorIntake')+')',
+      when(r=>r.vortex)+' ('+stages('vortexIntake')+')',when(r=>r.vortex-r.reactor),when(r=>r.times[7]),when(r=>r.minutes)].join('|')+'|');
+    runsTotal+=runs.length;
+    beforeDam+=runs.filter(r=>r.vortex<r.times[7]).length;
+  }
+  console.log('\nGarganta antes del dique: '+beforeDam+'/'+runsTotal+'. Control sin compras: '+alone.tick+' pasos de 50 ms.');
+  process.exit(0);
+}
 if(process.argv.includes('--platform')){
   console.log('Minutos activos (medianas de semillas 32–52). Turismo, Caudal y Gota a los 2 s.\n');
   console.log('|Estrategia|Taller de popa|Plataforma|Tomas al comprar el pontón|Lago vacío|');

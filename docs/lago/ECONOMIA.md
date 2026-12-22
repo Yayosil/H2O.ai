@@ -2,6 +2,28 @@
 
 [Diseño](README.md). **Límite del creador: 1 h 20 min de simulación activa como máximo**, incluso con una sola pulsación y sin reinvertir. Sustituye al objetivo anterior. No hay mínimo, reembolso ni corte artificial al minuto 80.
 
+## Reactor frente al dique · 22/12/2026
+
+¿Qué ocurre si la fábrica se monta en el dique pero la primera Garganta ya da paso al Titán? La decisión invertiría las dos obras en **126 de los 147 recorridos**. Recomendación: ligar la fábrica al primer Reactor de vacío. La llegada al dique puede tener su propio suceso, incluso si no se compraron máquinas. No adelantar ninguna compra ni exigir la fábrica para ganar.
+
+Ejecutar `node --import tsx scripts/audit-lake.ts --factory`. Mismas condiciones que en la auditoría del pontón. Entre paréntesis, todas las tomas observadas para la primera unidad. El dique empieza al cerrar la toma 8. «Entre compras» es la mediana de los intervalos individuales reactor → Garganta, no la diferencia de dos medianas. No hay un mínimo artificial entre las dos órdenes.
+
+Minutos activos, medianas de semillas 32–52. Turismo, Caudal y Gota a los 2 s.
+
+|Estrategia|Pontón|Reactor (toma)|Garganta (toma)|Entre compras|Entrada al dique|Lago vacío|
+|---|---:|---:|---:|---:|---:|---:|
+|Casual|27,25|34,25 (6)|44,75 (7)|10,75|52,32|63,60|
+|Mantener|24,00|31,60 (6)|40,00 (7, 8)|8,53|46,61|57,23|
+|Activo|22,60|29,30 (6)|38,10 (8)|8,80|44,25|54,28|
+|Rápido|15,80|21,00 (6)|26,95 (7, 8)|6,15|31,46|38,78|
+|Automático|29,33|36,17 (6)|45,83 (7)|9,67|53,83|65,21|
+|Estratega|20,30|26,50 (6)|33,30 (7)|6,80|41,10|51,25|
+|Gastar todo|37,80|53,60 (7, 8)|65,10 (9)|11,90|62,94|73,42|
+
+Garganta antes del dique: 126/147. Control sin compras: 95553 pasos de 50 ms.
+
+Los resultados corresponden a estrategias simuladas, no a una distribución de jugadores ni a tiempo de lectura. Un jugador que acumule saldo puede instalar varias familias seguidas; al cargar hay que reconstruir la etapa más avanzada ya adquirida sin poner las obras en cola.
+
 ## Reformas locales · 21/12/2026
 
 Son visuales. El coste, la producción y los hitos ×1,45 no se recalculan con los [modelos](ARTE.md). El segundo ejemplar cambia la apariencia sin adelantar el primer hito de cinco unidades. Las cuatro reformas no condicionan el final ni la historia principal.
