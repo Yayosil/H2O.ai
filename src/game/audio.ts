@@ -386,6 +386,30 @@ class RetroAudioEngine {
     });
   }
 
+  // The fishing boat keys its radio; the exposed bell strikes once
+  // at each end of its swing. Both use the normal SFX bus, never the music volume.
+  public playLakeSignal(kind:'paco'|'bell'):void {
+    const ctx=this.ensureContext(true);
+    if(!ctx||!this.sfxGain)return;
+    const bell=kind==='bell';
+    const now=ctx.currentTime;
+    for(const delay of bell?[0]:[0,.13]){
+      const start=now+delay;
+      const tones=bell?[[493,.075,1.22],[996,.03,.72],[1351,.022,.45]]:[[delay?885:660,.046,.1]];
+      for(const [hz,level,duration] of tones){
+        const osc=ctx.createOscillator(),gain=ctx.createGain();
+        osc.type=bell?'sine':'triangle';
+        osc.frequency.setValueAtTime(hz,start);
+        gain.gain.setValueAtTime(.0001,start);
+        gain.gain.linearRampToValueAtTime(level,start+.008);
+        gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+        osc.connect(gain);gain.connect(this.sfxGain);
+        osc.start(start);osc.stop(start+duration+.01);
+        osc.onended=()=>{osc.disconnect();gain.disconnect()};
+      }
+    }
+  }
+
   public playPrChime(): void {
     const ctx = this.ensureContext(true);
     if (!ctx || !this.sfxGain) return;

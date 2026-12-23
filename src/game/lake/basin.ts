@@ -109,8 +109,21 @@ function surface(c:Pen,water:HTMLImageElement,t:number,calm:boolean){
   c.fillStyle='#f0ffedde';c.fill(foam);
 }
 
+// Pivot the existing bronze silhouette under its hinge. The interior of
+// the arch clips the lip, so neither the roof nor the pilasters wobble.
+const bronze=new Path2D('M1529 570H1537V582L1542 584V591L1546 593L1547 609L1554 622V629L1537 632V638H1529V632L1511 629V622L1519 608L1520 594L1525 591V584L1529 582Z');
+function swingBell(c:Pen,bed:HTMLImageElement,angle:number){
+  c.save();
+  c.beginPath();c.rect(1509,570,45,73);c.clip();
+  c.fillStyle='#211508';c.fill(bronze);
+  c.translate(1533,570);c.rotate(angle);c.translate(-1533,-570);
+  c.clip(bronze);
+  c.drawImage(bed,1509,570,45,73,1509,570,45,73);
+  c.restore();
+}
+
 let texture:CanvasPattern|null=null;
-export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plate:HTMLImageElement,d:number,t:number,calm=false){
+export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plate:HTMLImageElement,d:number,t:number,calm=false,bellAngle=0){
   c.drawImage(bed,0,0);
   if(d>=10)return;
   const {rim,inner}=shoreline(d,t);
@@ -145,6 +158,7 @@ export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plat
   contact(c,bed,supports,1276,288,247+28*d,t);
   const roof=clamp((d-4.85)/2.85);
   if(roof)contact(c,bed,bell,1428,248,418+roof*417,t);
+  if(!calm&&bellAngle)swingBell(c,bed,bellAngle);
   if(d<8.64){
     const rise=(calm?2:8)*Math.sin(t*2.6);
     c.save();c.translate(1380,784+rise);c.rotate(calm?0:.14*Math.cos(t*2.6));

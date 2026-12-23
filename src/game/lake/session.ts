@@ -1,5 +1,6 @@
 import {embark,extracted,HZ,Lake,pump,remaining,step,validLake} from './economy';
 
+import {currentEncounter,isEncounter} from './shore';
 import {availableTopics,introducedIn,scriptVersion} from './lessons';
 
 export const PILOT_KEY='h2o_ai_lake_pilot_v1';
@@ -24,7 +25,12 @@ export function openPilot(storage:()=>Slot,seed:number) {
         for(const id of availableTopics(lake,true)){
           // Older pilots never had this dialogue. Keep it in review instead
           // of queuing a whole history when a veteran first opens the lake.
-          if((data.script??1)<introducedIn(id)){read.add(id);continue}
+          if((data.script??1)<introducedIn(id)){
+            // Let a returning player meet the neighbours at today's shore,
+            // but keep previous stops in review only.
+            if(!isEncounter(id)||!currentEncounter(lake,id))read.add(id);
+            continue;
+          }
           if(legacy?!['control','upgrade','valve','postcard'].includes(id):data.read.includes(id))read.add(id);
         }
       }

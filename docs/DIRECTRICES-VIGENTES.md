@@ -1,5 +1,7 @@
 # H2O.AI — Directrices vigentes
 
+**22/12/2026 · tras 0e8cd26 · P5.** El creador confirmó en su PC que las animaciones funcionan y pidió continuar. Se conserva el ritmo de la flota. Siguiente bloque de la hoja de ruta: [encuentros en la orilla](lago/GUION.md) en el cuadro de diálogo ya aprobado. La confirmación del movimiento no es aprobación de arte nuevo. No sustituir la demo ni editar Villa Cuenca.
+
 **22/12/2026 · tras 4401fe0 · movimiento del lago.** El creador probó la progresión y pidió trabajo visible en cada máquina y mejora, cifras que salten y se desvanezcan, vaivén y escenario activo. No confundir movimiento reducido con lago seco: suavizar sin apagar la información de producción. Mantener el pago exacto, el bucle de la cubeta, los blancos estables y el cierre a cero. Solo animación del arte y los indicadores ya aprobados; sin rediseñar ni actualizar la demo.
 
 **22 de diciembre de 2026 · tras 4653d70.** El creador pide números sin decimales y control de coherencia entre animación, agua y relato del lago. El [Titán de Abundancia](lago/ARTE.md) y el intercambio sobre la draga se aprobaron expresamente tras las dos muestras PNG. Solo en desarrollo, al pagar la primera Garganta infinita. No añadir precio, puesto ni producción. El redondeo es exclusivamente de lectura en ES/EN. Conservar el guardado, Villa y Demo-Windows.

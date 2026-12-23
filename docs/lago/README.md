@@ -1,6 +1,6 @@
 # Lago Abundancia · Diseño de nivel 2
 
-**Versión de trabajo 0.12 · 22/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
+**Versión de trabajo 0.13 · 22/12/2026.** [Campaña y entregas](../HOJA-DE-RUTA.md) · [Guion](GUION.md) · [Economía](ECONOMIA.md) · [Producción artística](ARTE.md) · [Integración y pruebas](TECNICA.md).
 
 **Mandato:** clicker finito de un solo recorrido, sin prestigio, con automatización acumulable y un desenlace inequívoco al agotar el lago. Conservar la biblia artística. El siguiente escenario es una cordillera industrial. **Propuesta de diseño:** nombre del lago, valores, objetos, eventos y guiones se validan por separado. No confundir este documento con funciones publicadas.
 
@@ -30,11 +30,13 @@ En la raíz del repositorio actualizado, usar **npm.cmd ci** si falta instalar d
 
 **Conversaciones.** Cierra la ficha para escuchar la explicación de Lucas o Solís y la respuesta del jefe. Si hay una instrucción en curso, termina primero. Puedes pasar el texto con clic, cerrar con × o repasar con quien empezó el diálogo. Los modelos saltados se pueden consultar sin interrumpir el bombeo. Observa también qué ocurre con el mando al bajar el agua, incluso si solo usas la palanca.
 
+**Voces de la orilla.** Marina pregunta por el fondo en Club náutico. Don Paco llama por radio en Paso de las islas. Mira el agua junto al muelle: primero verás salir la cruz y más tarde oirás dos campanadas. En Estación fíjate en las vías de abajo a la derecha; en Dique llega una petición. No necesitas comprar, firmar ni dejar de bombear. Para repasar, pulsa a Lucas (Paco y vías) o Solís (Marina, cruz, campana y petición). Si hay obras del Titán o la fábrica en el historial, Lucas las repasa primero. Una escena que no llegaste a abrir queda disponible en el repaso al pasar de toma.
+
 **Prueba de movimiento.** Suelta la palanca con la flota en marcha. La mano debe descansar, pero el remador, los volantes, los depósitos y los remolinos siguen trabajando. El barco sube y baja sin arrastrar la libreta. Las balsas tienen su propio ritmo y los tubos acompañan sus movimientos. Si el sistema pide movimiento reducido, verás recorridos más cortos y sin inclinación del casco. Al varar, cesa la actividad.
 
 **Cómo leer la cubierta.** La cantidad ×N corresponde a un puesto; los rombos indican su grado. Los números que salen de cada puesto son volúmenes de agua entregada, no litros por segundo. Saltan y desaparecen; con las reformas hay menos espera entre entregas. La balsa anuncia el vuelco, y los clics muy seguidos se agrupan sin perder agua. Se muestran enteros: mL por debajo de 1 L, kL (mil litros) o ML (un millón de litros) para abreviar los grandes recibos. Los precios y la caja se leen completos, con espacios entre millares. Pasa el ratón o usa Tab: «Aporta» muestra la producción del grupo, «Media por unidad» divide ese valor si hay varias y «Siguiente» anticipa el aumento total al sumar una unidad. Puede ser mayor que la media si mejora otro puesto o cruza un hito. La ficha del puesto compara el lote seleccionado. El sifón de Lucas no se compra.
 
-**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos, taller de popa, plataforma, fábrica, Titán y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas con cinco modelos cada una y un sifón sin mejoras, [válvulas y Turismo](ECONOMIA.md), [Gota de presión](GOTA.md), cierre de prueba con tiempo, litros y primas. El vecindario, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
+**Alcance:** descenso por diez tomas, orilla animada, pared, campanario, vías, refuerzos, taller de popa, plataforma, fábrica, Titán y balanceo del casco, tutorial ES/EN, trío, dos trabajadores locales, diez familias animadas con cinco modelos cada una y un sifón sin mejoras, [válvulas y Turismo](ECONOMIA.md), [Gota de presión](GOTA.md), cierre de prueba con tiempo, litros y primas. El vecindario ya interviene por diálogo. La lancha física de Paco, las escenas de llegada y salida y los sistemas secundarios de las tablas siguientes son objetivos, no contenido terminado. [Resultados y límites](RESULTADOS.md).
 
 ## La promesa
 
@@ -74,11 +76,11 @@ La producción exponencial puede dejar un contador mundial al 100 % durante casi
 | 2 · Playa del hotel | Escalera de piscina que ahora acaba en arena | Segundo pistón y motor. Primeras compras por lote. |
 | 3 · Club náutico | Canoas sobre pilotes | Servidores bajo toldo. Ampliación del primer encargo de IA. |
 | 4 · Banco de piedra | Cartel «No hacer pie» a la altura de los tobillos | Cobre. Llamada de Solís, prensa y PR. |
-| 5 · Paso de las islas | Antiguo camino de pescadores | Flotilla y reencuentro con Paco. La plataforma suele montarse aquí en las simulaciones. |
-| 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Marina reconoce el plano del embalse. |
-| 7 · Plaza sumergida | Tejados y trazado de una calle | Recuperar una placa del viejo pueblo. |
+| 5 · Paso de las islas | Antiguo camino de pescadores | Reencuentro con Paco por radio. Lancha visible pendiente. La plataforma suele montarse aquí en las simulaciones. |
+| 6 · Punta del reloj | Cruz, luego campana: nunca fue una boya | Marina reconoce el pueblo de su abuela. |
+| 7 · Plaza sumergida | Tejados y trazado de una calle | Suena la campana de la escuela. Placa pendiente. |
 | 8 · Estación | Vías y ejes de una locomotora | Central de bombeo. Lucas guarda las ruedas, sin coste. |
-| 9 · Dique | Una marca que señala la antigua altura del lago | Las protestas ya llegan a pie. La fábrica solo aparece si se compró el reactor. |
+| 9 · Dique | Una marca que señala la antigua altura del lago | Marina y Solís explican cómo llegaron las firmas a pie. La fábrica solo aparece si se compró el reactor. |
 | 10 · Fosa central | Último charco bajo la toma, casco asentado | El contador se clava en cero, todo se detiene. «Ponerle ruedas». |
 
 ## Sistemas secundarios, por orden de valor

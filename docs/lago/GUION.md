@@ -1,6 +1,21 @@
 # La última gota de combustible · Guion de trabajo
 
-[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 69 temas y 135 intervenciones. No sustituye al desenlace.
+[Diseño](README.md) · [Cierre que se hereda](../qa/CIERRE-VILLA-CUENCA-2026-12-19.md). La entrada cinematográfica y las llamadas futuras siguen en guion. Ya está en desarrollo el [tutorial de cubierta ES/EN](../../src/game/lake/lessons.ts) con 73 temas y 156 intervenciones. No sustituye al desenlace.
+
+## Voces de la orilla · 22/12/2026 · guion 5
+
+[Texto ES/EN](../../src/game/lake/shore.ts). Seis escenas de 23 intervenciones en total; las dos que ya tenía el piloto se amplían, no se duplican. Los vecinos no leen el tutorial ni cambian la contabilidad. La escena automática termina sola, se puede adelantar o cerrar y se puede repasar con quien abrió la conversación.
+
+| Toma | Presenta | Escena integrada |
+|---|---|---|
+| 3 · Club náutico | Solís | Marina, pescadora del muelle, contesta al propósito de tocar fondo: «¿Usted o el lago?». Puede hablar incluso antes de ser contratada. |
+| 5 · Paso de las islas | Lucas | La radio de una lancha pregunta por un machete prestado. «¿Otra vez tú?». Paco reconoce al jefe porque ve irse el agua. No se cambia el paseo de Villa ni se retira el machete. |
+| 6 · Punta del reloj | Solís | Cuando ya se ve la cruz completa, Marina identifica el pueblo de su abuela y la escuela. El contrato de Turismo no nombra el campanario antes de verlo. |
+| 7 · Plaza sumergida | Solís | Tras la pista de las facturas, la campana ya fuera del agua da dos golpes. El jefe pide a Lucas la grabación para Marina, no para entrenar a la IA. |
+| 8 · Estación | Lucas | Marina recuerda el último tren de las familias. Lucas aparta los ejes. Es una pista del cierre, no una compra ni un objeto que se pueda perder. |
+| 9 · Dique | Solís | Los vecinos de la otra orilla traen firmas. El jefe pregunta por el ferry. «Vinimos a pie». No activa PR ni cobra dinero. |
+
+La lancha física de Paco y el traslado visible de los ejes siguen siendo propuestas. La campana es la del campanario que marcaba el recreo; la boya auténtica continúa en el agua, sin sustituirla.
 
 ## El mando y las reformas · 21/12/2026
 
@@ -20,11 +35,11 @@ Los [40 intercambios](../../src/game/lake/refitTalk.ts) explican las cuatro modi
 - **Brazo de manivela.** En la segunda línea del tema existente, Lucas anticipa el banco de popa que se monta con la primera unidad. La grúa «levanta piezas. Los sueldos, no». El comentario no desbloquea nada: se puede comprar sin leerlo. El banco abre el Taller; las mejoras se compran en cada puesto.
 - **Pontón de bombeo.** Al aparecer la oferta, Lucas explica el origen de los depósitos y cómo regulan la presión. Solís anticipa los flotadores y los justifica en el informe como «apoyo bilateral». Leer el tema no instala nada.
 - **Fábrica flotante.** Al ofrecer el reactor, Lucas explica la succión y el olor a sardinas. Las seis líneas de la conservera solo se habilitan al comprarlo. Para enfriar una cámara se ha llevado la fábrica entera. Ante la pregunta por el permiso, Lucas guarda silencio 1,1 s en automático y el jefe lo felicita. En el repaso con Lucas el jugador marca el ritmo. La planta a bordo no sustituye a la central del muelle.
-- **Especialización y Turismo.** Lucas presenta los dos ajustes cuando ya se pueden usar. Solís trae tres encargos que se pueden ignorar: promocionar un lago limpio, quitar el campanario del encuadre y recuperar el agua en la foto, no en el lago. Los [textos de la postal](../../src/game/lake/tourism.ts) y el diálogo se leen sin detener el bombeo. Pulsar el sobre no reemplaza el repaso al pulsar a Solís.
+- **Especialización y Turismo.** Lucas presenta los dos ajustes cuando ya se pueden usar. Solís trae tres encargos que se pueden ignorar: promocionar un lago limpio, borrar de la imagen lo que asome del agua y recuperar el agua en la foto, no en el lago. Los [textos de la postal](../../src/game/lake/tourism.ts) y el diálogo se leen sin detener el bombeo. Pulsar el sobre no reemplaza el repaso al pulsar a Solís.
 - **Gota de presión.** Tras la primera toma y con la flota en marcha, Lucas explica que la válvula sirve para purgar aire, cómo recoger la gota y cuánto dura. La empresa ha convertido una medida de seguridad en su cuota de ventas. El jugador puede ignorar el aviso o repasar la instrucción hablando con Lucas.
 - **Titán de Abundancia.** En la oferta Solís explica el origen de la draga del dique sin darla por instalada. Solo tras pagarla: Lucas: «Jefe, probé la draga. El agua entró por la manguera. El barco casi también». Jefe: «¿Y con esos contrapesos seguimos a flote?». Lucas: «Mientras haya agua, sí». Jefe: «…Lucas, repíteme el objetivo del proyecto». La broma funciona antes o después de descubrir las vías. No supone que el jugador ya las haya visto ni anuncia las ruedas.
 - **Lectura.** Lucas distingue mililitros de litros, caudal de impulso y golpe base de bonificación de válvula. La guía sitúa las vías en Estación. La señal del mando sigue siendo independiente de las compras.
-- **Descenso.** Al terminar la primera toma Lucas explica la escala. Al entrar en las tomas 6, 8 y 10, la cruz, las vías y la última extracción motivan comentarios. Al llegar a cero prevalece el resumen con el chiste del freno de mano. Las intervenciones de abajo son propuestas, no una segunda cola de llamadas en el piloto.
+- **Descenso.** Al terminar la primera toma Lucas explica la escala. Las escenas de la orilla se intercalan con el mando. La última toma conserva su aviso y la pista de la pila. Al llegar a cero prevalece el resumen con el chiste del freno de mano. Las intervenciones de abajo son propuestas, no una segunda cola de llamadas en el piloto.
 
 ## Continuidad que no admite atajos
 
@@ -47,7 +62,7 @@ Los [40 intercambios](../../src/game/lake/refitTalk.ts) explican las cuatro modi
 
 Saltar la secuencia o verla entera desemboca en el mismo estado: barco con bomba conectada al lago, sin contrataciones, cero ingresos. Una sola instrucción. El objetivo no es vaciar primero un volumen ficticio de bodega.
 
-## Otras intervenciones en cubierta · propuestas
+## Otras intervenciones en cubierta · borradores anteriores, no repetir las escenas de arriba
 
 | Disparador único | Acción y diálogo | Función |
 |---|---|---|

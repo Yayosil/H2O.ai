@@ -67,7 +67,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
   let time=0,flowPhase=0;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   c.imageSmoothingQuality='low';
-  return (lake:Lake,dt:number,focus=-1,speaker:Speaker|null=null)=>{
+  return (lake:Lake,dt:number,focus=-1,speaker:Speaker|null=null,bellAngle=0)=>{
     const dry=!remaining(lake);
     const {x,y,scale,d}=mooring(lake);
     const calm=reduced.matches;
@@ -75,7 +75,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     const age=lake.lastClick<0?100:(lake.tick-lake.lastClick)/HZ;
     motion??=new PumpMotion(lake.lastClick);
     const phase=motion.update(lake.lastClick,dt);
-    landscape(c,floor,water,bg,d,time,calm);
+    landscape(c,floor,water,bg,d,time,calm,bellAngle);
     const wave=swell(d,time,reduced.matches);
     const rig=platform.update(lake,dt,reduced.matches);
     // Floats resist roll, not the vertical rise and fall of the water.

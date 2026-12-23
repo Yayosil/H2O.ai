@@ -1,6 +1,6 @@
 import type {Machine} from './refits';
 
-export type Voice='lucas'|'solis'|'boss';
+export type Voice='lucas'|'solis'|'boss'|'paco'|'marina';
 export type Line=readonly [Voice,string,string];
 export const L=(es:string,en:string):Line=>['lucas',es,en];
 export const S=(es:string,en:string):Line=>['solis',es,en];

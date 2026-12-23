@@ -1,5 +1,6 @@
 import {assignment,commissions,eligibleValve,depth,extracted,fleet,Lake,PRIME_TICKS,remaining,UNIT,onDisplay} from './economy';
 
+import {currentEncounter,discovered,encounters,isEncounter,shore} from './shore';
 import {model,type Machine} from './refits';
 import {hasTitan} from './titan';
 import {hasFactory} from './factory';
@@ -83,7 +84,7 @@ export const lessons={
     L('Los servidores en tierra procesan la foto. Solo cuentan los litros de refrigeración desde la firma. Al entregar, nos pagan una prima.','The servers on shore process the photo. Only cooling water pumped after signing counts. They pay a bonus on delivery.'),
   ],
   retouch:[
-    S('Quieren borrar el campanario de la foto. Sugerí volver a cubrirlo con agua. Dicen que sale más barato retocar el cielo.','They want the bell tower out of the photo. I suggested covering it with water again. Apparently sky is cheaper.'),
+    S('Turismo pide borrar de la foto todo lo que asome del agua. Sugerí devolver el agua. Dicen que sale más barato retocar el cielo.','Tourism wants anything poking out of the water erased. I suggested putting the water back. Apparently sky is cheaper.'),
   ],
   archive:[
     S('Turismo quiere el lago tal como estaba al llegar. Le pregunté a Lucas si podía devolver el agua. Me preguntó en qué formato.','Tourism wants the lake back the way we found it. I asked Lucas if he could restore the water. He asked what file format.'),
@@ -106,8 +107,7 @@ export const lessons={
     B('«Que la amé». No le quites las pausas, Lucas. Él hablaba así.',
       '“I loved her.” Leave the pauses in, Lucas. That’s how he talked.'),
   ],
-  church:[S('Esa cruz no es otra boya. Marina dice que al lado estaba su escuela. Voy a dejar el informe un momento.','That cross isn’t another buoy. Marina says her school was next door. I’m putting the report down for a moment.')],
-  wheels:[L('Jefe, ahí están las vías. Voy a guardar un par de ejes. Conociéndolo, en cualquier momento me pide que naveguemos sin agua.','Boss, there are the tracks. I’ll keep a couple of axles. Knowing you, any minute now you’ll ask me to sail without water.')],
+  ...shore,
   trench:[S('Última toma. No hay que comprar nada más para terminar. He quitado la palabra «renovable» de la presentación.','Last intake. No more purchases required to finish. I’ve taken “renewable” out of the presentation.')],
 } satisfies Record<string,Line[]>;
 type Lesson=keyof typeof lessons;
@@ -123,7 +123,10 @@ export const script:Record<Topic,readonly Line[]>={...lessons,...conversations};
 // Only announce the body actually fitted. All unlocked variants remain in
 // the crew's review, including those skipped by a large batch.
 export function availableTopics(s:Lake,review=false):Topic[]{
-  const topics:Topic[]=availableLessons(s);
+  // Don't start a belated radio call about an island once the next
+  // shoreline is in view. In-progress scenes finish in Coach as usual.
+  const topics:Topic[]=availableLessons(s).filter(id=>
+    review||!isEncounter(id)||currentEncounter(s,id));
   if(!remaining(s))return topics;
   for(const [i,n] of s.count.entries()){
     const stage=model(i,n);
@@ -131,8 +134,9 @@ export function availableTopics(s:Lake,review=false):Topic[]{
   }
   return topics;
 }
-export const scriptVersion=4;
+export const scriptVersion=5;
 export function introducedIn(id:Topic){
+  if(isEncounter(id)&&id!=='church'&&id!=='wheels')return 5;
   if(id==='titan')return 4;
   if(id==='factory')return 3;
   return id.startsWith('refit.')||id==='remote'||id==='partner'||id==='battery'?2:1;
@@ -154,9 +158,8 @@ export function availableLessons(s:Lake):Lesson[]{
   const d=depth(s);
   if(d>=1)list.push('gauge');
   if(d>=3)list.push('remote');
-  if(d>=5)list.push('church');
   if(d>=6)list.push('partner');
-  if(d>=7)list.push('wheels');
+  for(const id of encounters)if(discovered(s,id))list.push(id);
   if(d>=9)list.push('trench','battery');
   if(s.count.some((_,i)=>eligibleValve(s,i)))list.push('valve');
   if(s.drop)list.push('drop');

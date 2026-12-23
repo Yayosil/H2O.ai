@@ -20,6 +20,7 @@ import {money,volume,rate,receipt as receiptText} from './numbers';
 import {tourism} from './tourism';
 import {Valves,ValveTag,Envelope,Contract} from './Equipment';
 import {Coach,Review} from './Coach';
+import {isEncounter,SchoolBell} from './shore';
 import {availableTopics,script} from './lessons';
 import {mooring} from './basin';
 import {copy} from './copy';
@@ -175,7 +176,9 @@ function Pilot(){
   function consult(person:'lucas'|'solis'|'rack'){
     selectPanel(null);audio.unlockOnGesture();
     const known=availableTopics(s,true);
-    const list=known.filter(id=>script[id][0][0]===person).reverse();
+    const topics=known.filter(id=>script[id][0][0]===person).reverse();
+    // Shore stories stay accessible even after a bulk refit fills the log.
+    const list=[...topics.filter(isEncounter),...topics.filter(id=>!isEncounter(id))];
     // Replay the newest installed hull changes before the machine catalog.
     for(const key of ['factory','titan'] as const){
       const at=list.indexOf(key);
@@ -194,6 +197,7 @@ function Pilot(){
   const settled=useRef(completed(s));
   const save=()=>{if(!slot.save())lock(true)};
   const publish=()=>project({...s,count:s.count.slice()});
+  const [bell]=useState(()=>new SchoolBell());
   const [meter]=useState(()=>new FleetMeter(s));
   const [clock]=useState(()=>new PilotClock(s,amount=>{
     if(!s.tick||!remaining(s))save();
@@ -274,7 +278,9 @@ function Pilot(){
       clock.advance(delta);
       if(vessel.current)animateLitres(vessel.current,clock.displayTick,calm.matches);
       const focus=activePanel.current;
-      render(s,Math.min(.1,delta/1000),typeof focus==='number'?focus:-1,speaking.current);
+      const swing=bell.update(clock.displayTick);
+      if(swing.strike&&remaining(s))audio.playLakeSignal('bell');
+      render(s,Math.min(.1,delta/1000),typeof focus==='number'?focus:-1,speaking.current,swing.angle);
       const changed=d!==depth(s);
 
       if(changed){
@@ -309,7 +315,7 @@ function Pilot(){
       window.removeEventListener('pagehide',suspend);
       document.removeEventListener('visibilitychange',suspend);
     };
-  },[clock,slot]);
+  },[clock,slot,bell]);
 
   function order(offer:Sale){
     const {i,counter}=offer;
@@ -347,7 +353,7 @@ function Pilot(){
     <canvas width={W} height={H} ref={canvas} onClick={()=>selectPanel(null)}/>
     {fault&&<p role="alert">{t.missing}</p>}
     {ready&&area&&<Coach key={review?.id??0} lake={lake} lang={lang} review={review}
-      read={slot.read} speaking={speaking} hidden={paused||(panel!==null&&panel!=='tourism')}/>}
+      read={slot.read} speaking={speaking} save={save} ring={()=>bell.ring(clock.displayTick)} hidden={paused||(panel!==null&&panel!=='tourism')}/>}
     {ready&&area&&!paused&&<>
       <div ref={vessel} className="lake-vessel" data-factory={hasFactory(lake)} data-titan={hasTitan(lake)} style={{left:x/W*100+'%',top:y/H*100+'%',width:100*scale+'%',height:100*scale+'%'}}>
       <button className="lake-pump" aria-label={t.pump} title={t.hint}

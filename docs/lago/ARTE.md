@@ -2,6 +2,12 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Orilla · 22/12/2026 · tras 0e8cd26
+
+- Reutilizar el cuadro de cubierta y los [gestos de Paco](../../public/art/reboot/paco-expresiones.png) escéptico y preocupado. Marina usa el primer fotograma de la [pescadora](../../src/game/lake/art/locals.png), sombrero y flor incluidos. No se dibuja una segunda empleada al hablar. La señal de radio no promete que ya haya un bote nuevo en el agua.
+- [Campanario](../../src/game/lake/basin.ts): animar la silueta de bronce de la placa original dentro del arco. Pivote (1533,570), sin mover tejado, pared o cruz. Dos golpes, retorno amortiguado y reposo. Movimiento reducido: sin oscilación; el texto y los dos golpes se mantienen.
+- Pendiente de propuesta PNG: lancha física para el paso de Paco. Verificar el espacio en las dos resoluciones con Titán y sin él. No invadir boyas, bocas, recibos ni paneles.
+
 ## Cubierta en marcha · 22/12/2026 · tras 4401fe0
 
 Animación sobre los atlas y las cifras aprobados, sin dibujar otra familia. Mantener cinco variantes por familia y hacer visible la diferencia entre operar y estar en seco. No todos los mecanismos deben oscilar igual.
