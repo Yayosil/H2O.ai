@@ -25,7 +25,7 @@ import {mooring} from './basin';
 import {copy} from './copy';
 import {deckRenderer,loadDeck,W,H} from './deck';
 import {stationArt} from './fleetArt';
-import {FleetMeter,siphonIndex,stations,tier} from './fleetMotion';
+import {addStroke,FleetMeter,jump,receiptTicks,siphonIndex,stations,type Stroke,tier} from './fleetMotion';
 import {openPilot,PilotClock,PILOT_KEY} from './session';
 
 const settings=loadGameSettings();
@@ -41,6 +41,14 @@ function crewTarget({x,y,height}:typeof berths[keyof typeof berths]){
 
 type Panel='workshop'|'tourism'|number|null;
 const extraStroke=(n:number)=>n?' · +'+volume(n)+brief.perStroke:'';
+
+function animateLitres(root:HTMLElement,tick:number,calm:boolean){
+  root.querySelectorAll<HTMLElement>('[data-credit]').forEach(node=>{
+    const {height,scale,opacity}=jump(tick-Number(node.dataset.credit),calm);
+    node.style.opacity=String(opacity);
+    node.style.transform=`translate(-50%,calc(var(--rise) * ${-height})) scale(${scale})`;
+  });
+}
 
 function FleetReadout({lake,meter,select,panel}:{lake:Lake;meter:FleetMeter;select:(key:Panel)=>void;panel:Panel}){
   const [hover,inspect]=useState<number|null>(null);
@@ -70,8 +78,8 @@ function FleetReadout({lake,meter,select,panel}:{lake:Lake;meter:FleetMeter;sele
       {!passive&&<span key={n} className="station-qty">{mode&&<ValveTag mode={mode}/>}×{n}
         {rank>0&&<span className="station-grade">{rank>3?'◆'+rank:'◆'.repeat(rank)}</span>}
       </span>}
-      {rec.litresML>0&&lake.tick-rec.tick<HZ&&hover!==i&&
-        <span className="station-litres" key={'L'+rec.tick}>+{receiptText(rec.litresML)}</span>}
+      {rec.litresML>0&&lake.tick-rec.tick<receiptTicks&&(hover!==i||panel===i)&&
+        <span className="station-litres" data-credit={rec.tick} key={'L'+rec.tick}>+{receiptText(rec.litresML)}</span>}
       {hover===i&&panel!==i&&<div className="station-info" role="tooltip">
         <b>{label}</b>
         <em>{value}</em>
@@ -180,7 +188,8 @@ function Pilot(){
   const [paused,setPaused]=useState(false);
   const pausedRef=useRef(false);
   const [ready,loaded]=useState(false);
-  const [receipt,setReceipt]=useState({amount:0,id:0,tick:0});
+  const vessel=useRef<HTMLDivElement>(null);
+  const [receipts,setReceipts]=useState<Stroke[]>([]);
   const lastSound=useRef(-10);
   const settled=useRef(completed(s));
   const save=()=>{if(!slot.save())lock(true)};
@@ -194,7 +203,7 @@ function Pilot(){
       lastSound.current=s.tick;
     }
     const tick=s.tick;
-    setReceipt(prev=>({amount,id:prev.id+1,tick}));
+    setReceipts(prev=>addStroke(prev,amount,tick));
     publish();
   },(lake,paid)=>meter.sample(lake,paid)));
   const [notice,announce]=useState('');
@@ -256,12 +265,14 @@ function Pilot(){
     window.addEventListener('blur',suspend);
     window.addEventListener('pagehide',suspend);
     document.addEventListener('visibilitychange',suspend);
+    const calm=window.matchMedia('(prefers-reduced-motion: reduce)');
     const stop=startFrameLoop(now=>{
       if(!render||document.hidden||pausedRef.current){previous=0;return}
       const delta=previous?Math.max(0,now-previous):0;
       previous=now;
       if(d===marks.length)return;
       clock.advance(delta);
+      if(vessel.current)animateLitres(vessel.current,clock.displayTick,calm.matches);
       const focus=activePanel.current;
       render(s,Math.min(.1,delta/1000),typeof focus==='number'?focus:-1,speaking.current);
       const changed=d!==depth(s);
@@ -338,7 +349,7 @@ function Pilot(){
     {ready&&area&&<Coach key={review?.id??0} lake={lake} lang={lang} review={review}
       read={slot.read} speaking={speaking} hidden={paused||(panel!==null&&panel!=='tourism')}/>}
     {ready&&area&&!paused&&<>
-      <div className="lake-vessel" data-factory={hasFactory(lake)} data-titan={hasTitan(lake)} style={{left:x/W*100+'%',top:y/H*100+'%',width:100*scale+'%',height:100*scale+'%'}}>
+      <div ref={vessel} className="lake-vessel" data-factory={hasFactory(lake)} data-titan={hasTitan(lake)} style={{left:x/W*100+'%',top:y/H*100+'%',width:100*scale+'%',height:100*scale+'%'}}>
       <button className="lake-pump" aria-label={t.pump} title={t.hint}
         onPointerDown={e=>{
           if(e.button!==0||!e.isPrimary)return;
@@ -364,7 +375,8 @@ function Pilot(){
         toggle={()=>selectPanel(panel==='tourism'?null:'tourism')}/>}
       <PressureDrop lake={lake} tap={tap}/>
       {started&&<FleetReadout lake={lake} meter={meter} select={selectPanel} panel={panel}/>}
-      {receipt.id>0&&lake.tick-receipt.tick<HZ&&<div className="lake-receipt" key={receipt.id}>+{receiptText(receipt.amount)}</div>}
+      {receipts.map(({tick,lane,amount})=>lake.tick-tick<receiptTicks&&
+        <div className="lake-receipt" data-credit={tick} data-lane={lane} key={tick}>+{receiptText(amount)}</div>)}
       </div>
       <section className="vc-paper lake-note">
         <b>{task}</b>

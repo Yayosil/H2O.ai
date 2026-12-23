@@ -1,6 +1,6 @@
 import {Lake,extracted,remaining,PRIME_TICKS} from './economy';
 import {visibleFlow,lowerBank,upperBank} from './hydraulics';
-import {stations,droneOffset} from './fleetMotion';
+import {stations,socket,type Mount} from './fleetMotion';
 
 type Pen=CanvasRenderingContext2D;
 type Point=[number,number];
@@ -60,7 +60,7 @@ function outlet(i:number):Point{
     default:return [x+69,222];
   }
 }
-export function plumbing(c:Pen,s:Lake,t:number,clock:number,flow:ReturnType<typeof visibleFlow>,age:number,focus:number,d:number,valves:HTMLImageElement){
+export function plumbing(c:Pen,s:Lake,t:number,clock:number,flow:ReturnType<typeof visibleFlow>,age:number,focus:number,d:number,valves:HTMLImageElement,mounts:Mount[]){
   const {active,running}=flow;
   const dry=!remaining(s);
   // Existing hardware stays bolted in place even in the final dry frame.
@@ -97,8 +97,7 @@ export function plumbing(c:Pen,s:Lake,t:number,clock:number,flow:ReturnType<type
     }
     for(const i of nodes){
       const [a,b]=outlet(i),u=tap(i);
-      const {dx,dy}=i===5?droneOffset(t,dry,!!s.count[3]):{dx:0,dy:0};
-      const x=a+dx,y=b+dy;
+      const [x,y]=socket(i,mounts[i],a,b);
       const path:Point[]=i===5?[[x,y],[u,y+11],[u,rail]]:
         i===10?[[x,y],[u,y],[u,rail]]:
         i===0?[[x,y],[x+26,y],[x+26,rail],[u,rail]]:[[x,y],[u,rail]];
@@ -108,7 +107,7 @@ export function plumbing(c:Pen,s:Lake,t:number,clock:number,flow:ReturnType<type
       if(i===5){
         // Suction rises from the submerged strainer to the drone.
         // Its other hose runs back down to the pressure manifold.
-        tube(c,[[593,263],[593,y+19],[x-31,y+6]],clock,running(i),11);
+        tube(c,[[593,263],[593,y+19],socket(i,mounts[i],a-31,b+6)],clock,running(i),11);
         coupling(c,593,263,true);
       }
     }
@@ -125,9 +124,10 @@ export function plumbing(c:Pen,s:Lake,t:number,clock:number,flow:ReturnType<type
     const right=Math.max(...ports);
     tube(c,[[379,689],[379,643],[169,643],[169,325],[198,263],[right,263]],clock,!dry,12);
     strainer(c,379,689,t,!dry);
-    for(const x of ports){
-      if(x!==593){tube(c,[[x,263],[x,220]],clock,!dry,12);coupling(c,x,263,true)}
-    }
+    rear.forEach((i,j)=>{
+      const x=ports[j];
+      if(i!==5){tube(c,[[x,263],socket(i,mounts[i],x,220)],clock,!dry,12);coupling(c,x,263,true)}
+    });
   }
   // The intake on the hand pump passes in front of the lower trunk.
   if(lowerBank.some(i=>installed(i)&&i<=1)){

@@ -70,18 +70,25 @@ test('El montaje y los rotores siguen el mismo tiempo a 30 y 60 FPS',()=>{
   });
 });
 
-test('En seco o con movimiento reducido se completa la obra sin dejar los ventiladores girando',()=>{
+test('La fábrica sin montaje aún refrigera con movimiento reducido; en seco se apaga',()=>{
   for(const reduced of [false,true])for(const elapsed of [.45,2.4]){
     const s=ready(),job=new FactoryMotion();
     job.update(s,0,false);
     assert(confirmSale(s,sale(s,'workshop',8)!));
     const pose=job.update(s,elapsed,false)!;
     if(!reduced){s.automatic=LAKE-s.manual;s.cash+=s.automatic}
-    const stopped=job.update(s,.1,reduced)!;
-    assert.equal(stopped.phase,pose.phase);
-    assert(!stopped.running&&stopped.extension===1);
-    assert.deepEqual(job.update(s,1,reduced),stopped);
-    if(!reduced)assert.deepEqual(availableTopics(s),[]);
+    const secured=job.update(s,.1,reduced)!;
+    assert.equal(secured.extension,1);
+    assert.equal(secured.running,reduced);
+    if(reduced){
+      assert.notEqual(secured.phase,pose.phase);
+      assert.deepEqual(job.update(s,0,true),secured);
+      assert.notEqual(job.update(s,1,true)!.phase,secured.phase);
+    }else{
+      assert.equal(secured.phase,pose.phase);
+      assert.deepEqual(job.update(s,1,false),secured);
+      assert.deepEqual(availableTopics(s),[]);
+    }
     assert(validLake(s));
   }
 });

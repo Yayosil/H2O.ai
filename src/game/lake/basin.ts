@@ -77,8 +77,40 @@ function contact(c:Pen,bed:HTMLImageElement,shape:Path2D,x:number,w:number,level
 }
 
 const supports=new Path2D('M1281 204L1552 198L1548 412L1522 414L1522 438L1498 445L1476 454L1468 480L1414 490L1410 515L1372 518L1369 490L1308 490L1316 456L1280 449Z');
+// The tide travels across the water texture, not the cliffs. A short
+// glint splits off each swell and fades before the next wave arrives.
+function surface(c:Pen,water:HTMLImageElement,t:number,calm:boolean){
+  const strength=calm ? .4 : 1;
+  c.drawImage(water,0,0);
+  // A second translucent pass would expose stripes through the last pool.
+  if(c.globalAlpha===1)for(let j=0;j<62;j++){
+    const y=131+j*13;
+    const offset=Math.sin(y*.046+t*2.15)*5+2*Math.cos(y*.21-t*1.74);
+    c.drawImage(water,0,y,1672,8,strength*offset,y,1672,8);
+  }
+  const dark=new Path2D(),shine=new Path2D(),foam=new Path2D();
+  for(let j=0;j<126;j++){
+    const u=(t*(.23+.034*(j%5))+j*.618)%1;
+    const crest=Math.sin(Math.PI*u);
+    const x=Math.round(j*719%1680+(u-.5)*92*strength);
+    const y=Math.round(192+j*263%748+strength*(6*crest+u*16));
+    const length=Math.round((6+j%24)*crest*crest);
+    if(length<2)continue;
+    dark.rect(x-3,y+2,length+7,3);
+    shine.rect(x,y,length,2);shine.rect(x+length-2,y-2,length*.54,2);
+    if(crest>.83){
+      foam.rect(x+3,y,length*.56,2);
+      foam.rect(x-9,y+3,5,2);
+      if(j%4===1&&crest>.95)foam.rect(x+9,y-3,2,8);
+    }
+  }
+  c.fillStyle='#00556362';c.fill(dark);
+  c.fillStyle='#76f4e394';c.fill(shine);
+  c.fillStyle='#f0ffedde';c.fill(foam);
+}
+
 let texture:CanvasPattern|null=null;
-export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plate:HTMLImageElement,d:number,t:number){
+export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plate:HTMLImageElement,d:number,t:number,calm=false){
   c.drawImage(bed,0,0);
   if(d>=10)return;
   const {rim,inner}=shoreline(d,t);
@@ -93,11 +125,7 @@ export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plat
   stroke(c,path,12,'#1b2a2c68');
   c.clip(path);
   c.globalAlpha=film;
-  c.drawImage(water,0,0);
-  if(film===1)for(let j=0;j<34;j++){
-    const y=165+(j*131)%772;
-    c.drawImage(water,0,y,1672,5,Math.sin(y*.6+t*2)*3,y,1672,5);
-  }
+  surface(c,water,t,calm);
   c.fillStyle='rgba(111,78,26,'+clamp((d-6)*.081)+')';c.fillRect(0,0,1672,941);
 
   // Show the real rock texture through shallow water, not a flat border.
@@ -118,10 +146,16 @@ export function landscape(c:Pen,bed:HTMLImageElement,water:HTMLImageElement,plat
   const roof=clamp((d-4.85)/2.85);
   if(roof)contact(c,bed,bell,1428,248,418+roof*417,t);
   if(d<8.64){
-    c.save();c.translate(-38,2*Math.sin(t*2));
+    const rise=(calm?2:8)*Math.sin(t*2.6);
+    c.save();c.translate(1380,784+rise);c.rotate(calm?0:.14*Math.cos(t*2.6));
+    c.translate(-1418,-784);
     c.clip(buoy);c.drawImage(plate,0,0);c.restore();
-    c.beginPath();c.ellipse(1380,784,29+6*Math.sin(t*3),10,0,0,turn);
-    c.strokeStyle='#ceffefaa';c.lineWidth=2;c.stroke();
+    for(const shift of [0,.5]){
+      const p=(t*.68+shift)%1;
+      c.globalAlpha=film*(1-p);
+      c.beginPath();c.ellipse(1380,784+rise,24+27*p,8+10*p,0,0,turn);
+      c.strokeStyle='#ceffef';c.lineWidth=2;c.stroke();
+    }
   }
   c.restore();
 }

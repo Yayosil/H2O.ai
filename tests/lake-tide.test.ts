@@ -6,12 +6,16 @@ test('La marea se apaga al varar y no desplaza la palanca fuera de su blanco',()
   for(let frame=0;frame<=1800;frame++){
     const t=frame/60;
     const {x,y,roll}=swell(0,t);
-    assert(Math.abs(x)<2&&Math.abs(y)<4.2&&Math.abs(roll)<.007);
-    assert(Math.abs(y+(701-832)*roll*.86)<5);
+    assert(Math.abs(x)<2&&Math.abs(y)<8.4&&Math.abs(roll)<.0087);
+    assert(Math.abs(y+(701-832)*roll*.86)<9.4);
     assert.deepEqual(swell(10,t),{x:0,y:0,roll:0});
-    assert.deepEqual(swell(0,t,true),swell(10,t));
+    const calm=swell(0,t,true);
+    assert.equal(calm.roll,0);assert.equal(calm.x,0);
+    assert(Math.abs(calm.y)<=2.6);
+    assert.deepEqual(swell(10,t,true),swell(10,t));
     if(!(frame%2))assert.deepEqual(swell(3,t),swell(3,(frame/2)/30));
   }
+  assert(swell(1,.7).y>7&&swell(1,.7,true).y>2);
   assert.notEqual(swell(1,0).roll,swell(1,1).roll);
 });
 test('La espuma acompaña la orilla en las diez tomas, sin roturas ni ruido aleatorio',()=>{

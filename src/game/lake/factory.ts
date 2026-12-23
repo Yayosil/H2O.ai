@@ -26,19 +26,19 @@ export class FactoryMotion {
     if(has&&this.installed===false)this.elapsed=0;
     this.installed=has;
     if(!has)return null;
-    const quiet=reduced||!remaining(s);
-    if(quiet)this.elapsed=liftTime;
-    else if(trackReady){
+    const wet=!!remaining(s);
+    if(reduced||!wet)this.elapsed=liftTime;
+    if(wet&&trackReady){
       const t=this.elapsed+dt;
       this.elapsed=Math.min(t,liftTime);
       // Keep the fraction of a frame left after the last clamp seats.
-      this.phase=(this.phase+3.2*Math.max(0,t-liftTime))%(Math.PI*2);
+      this.phase=(this.phase+(reduced?1.6:3.2)*Math.max(0,t-liftTime))%(Math.PI*2);
     }
     const bottom=plant.y+plant.h+146*(1-smooth(this.elapsed/liftTime))+148*(1-smooth(this.elapsed/.83));
     // Uncover the legs and attach the pipe feet only once the module
     // has cleared the catwalk. Keep the feet fixed as the top rises.
     const extension=smooth((walkway.y-bottom)/(walkway.y-plant.y-plant.h));
-    return {bottom,extension,phase:this.phase,running:!quiet&&this.elapsed===liftTime};
+    return {bottom,extension,phase:this.phase,running:wet&&trackReady&&this.elapsed===liftTime};
   }
 }
 

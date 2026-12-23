@@ -50,9 +50,9 @@
 .lake-deal strong{color:#ffcf71}
 .lake-deal small{grid-column:2/-1;font-size:.94cqw}
 .lake-news{top:54%;left:7%;max-width:31%;text-align:center;padding:.6cqw 1cqw;font-size:1.2cqw;pointer-events:none}
-.lake-receipt{top:34%;left:36%;font-size:1.85cqw;color:#96faff;text-shadow:2px 2px #16304a,-2px -2px #16304a,-2px 2px #16304a,2px -2px #16304a;
-  pointer-events:none;animation:lake-credit .76s ease-out both}
-@keyframes lake-credit{0%{transform:translateY(0)}62%{opacity:1}100%{transform:translateY(-4.1cqw);opacity:0}}
+.lake-receipt{top:37.5%;left:37%;--rise:3.95cqw;opacity:0;white-space:nowrap;font-size:1.72cqw;color:#96faff;text-shadow:2px 2px #16304a,-2px -2px #16304a,-2px 2px #16304a,2px -2px #16304a;
+  pointer-events:none}
+.lake-receipt[data-lane="1"]{left:50%}
 .lake-modal{display:grid;place-items:center;background:#07192088}
 .lake-modal[data-dry=true]{background:#07192034}
 .lake-modal section{font-size:1.38cqw;padding:2.2cqw;max-width:44cqw;text-align:center;background:#11282af7;border:3px solid #a58551}
@@ -89,10 +89,11 @@
 .station-litres{
   bottom:94%;color:#82ffff;font:700 1.48cqw/1 'Chakra Petch',sans-serif;letter-spacing:.015em;
   -webkit-text-stroke:.37cqw #081520;paint-order:stroke fill;filter:drop-shadow(.08cqw .1cqw 0 #0a1528);
-  animation:station-credit .68s ease-out both
+  --rise:2.65cqw;opacity:0
 }
-.station[data-machine=drone] .station-litres{bottom:38%;left:177%}
-.lake-vessel[data-factory=true] .station[data-machine=drone] .station-litres{bottom:107%;left:50%}
+.station[data-machine=drone] .station-litres{bottom:38%;left:177%;--rise:1.55cqw}
+.lake-vessel[data-factory=true] .station[data-machine=drone] .station-litres{bottom:98%;left:50%;--rise:1.85cqw}
+.station[data-machine=crank] .station-litres{--rise:1.58cqw}
 .station[data-machine=drone] .station-qty{top:22%;left:-15%}
 .station[data-machine=crew] .station-qty{top:93%}
 .station[data-machine=crew] .station-litres{bottom:86%}
@@ -109,11 +110,6 @@
 .station[data-machine=siphon] small{max-width:18cqw;white-space:normal}
 .lake-pump{z-index:1}
 .lake-note,.lake-news,.lake-receipt{pointer-events:none;z-index:2}
-@keyframes station-credit{
-  from{opacity:0;transform:translate(-50%,.8cqw)}
-  14%,66%{opacity:1}
-  to{opacity:0;transform:translate(-50%,-1.35cqw)}
-}
 @keyframes mount-part{from{transform:translate(-50%,0) scale(1.3);background:#d47f15}}
 @keyframes station-snap{from{transform:scale(.78);filter:brightness(1.55)}60%{transform:scale(1.12)}}
 .lake-vessel{position:absolute;pointer-events:none}
@@ -203,5 +199,5 @@
 .lake-purge b{color:#9affff}
 .lake-purge i{position:absolute;bottom:0;left:0;height:.18cqw;background:#fbc057}
 @media(prefers-reduced-motion:reduce){
-  .lake .station-qty,.lake .station-thumb,.lake .lake-receipt,.lake .station-litres{animation:none}
+  .lake .station-qty,.lake .station-thumb{animation:none}
 }

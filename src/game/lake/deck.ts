@@ -70,12 +70,12 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
   return (lake:Lake,dt:number,focus=-1,speaker:Speaker|null=null)=>{
     const dry=!remaining(lake);
     const {x,y,scale,d}=mooring(lake);
-    const quiet=reduced.matches||dry;
-    if(!quiet)time+=dt;
+    const calm=reduced.matches;
+    if(!dry)time+=dt;
     const age=lake.lastClick<0?100:(lake.tick-lake.lastClick)/HZ;
     motion??=new PumpMotion(lake.lastClick);
     const phase=motion.update(lake.lastClick,dt);
-    landscape(c,floor,water,bg,d,time);
+    landscape(c,floor,water,bg,d,time,calm);
     const wave=swell(d,time,reduced.matches);
     const rig=platform.update(lake,dt,reduced.matches);
     // Floats resist roll, not the vertical rise and fall of the water.
@@ -89,14 +89,14 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     const flow=painter.draw(lake,dt,time,meter.bucket.phase,age,focus,d,rig,reduced.matches);
     c.imageSmoothingEnabled=true;
     pumpActor(c,art[2],dry?0:phase,time);
-    const pose=crewPose(lake,time,speaker,painter.installing,painter.briefing,quiet);
-    crew(c,duo,'lucas',pose.lucas,quiet?0:time);
-    crew(c,duo,'solis',pose.solis,quiet?0:time+2);
-    if(flow.active&&!quiet){
+    const pose=crewPose(lake,time,speaker,painter.installing,painter.briefing,dry);
+    crew(c,duo,'lucas',pose.lucas,dry?0:time);
+    crew(c,duo,'solis',pose.solis,dry?0:time+2);
+    if(flow.active){
       const rate=flow.automatic;
       flowPhase+=dt*(1+Math.min(2,Math.log10(1+rate/1000)/4));
       intakeFlow(c,flowPhase,age,rate);
-      if(lake.tick<lake.frenzyEnd){
+      if(!calm&&lake.tick<lake.frenzyEnd){
         c.save();c.globalCompositeOperation='lighter';
         const p=flowPhase*4%1;
         c.globalAlpha=.62;
@@ -108,7 +108,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
       // handles the water. Only the plant fans move under load.
       c.save();c.setTransform(1,0,0,1,0,0);
       for(const x of [1371,1421]){
-        c.save();c.translate(x,153);c.rotate(flowPhase*7);
+        c.save();c.translate(x,153);c.rotate(flowPhase*(calm?1.75:4));
         for(let j=0;j<6;j++){
           c.rotate(turn/6);oval(c,0,-11,3.7,8.6,'#a6ada7');
         }
@@ -118,7 +118,7 @@ export function deckRenderer(canvas:HTMLCanvasElement,assets:HTMLImageElement[],
     }
     relief(c,drop,lake,time,reduced.matches);
     if(!extracted(lake)){
-      c.translate(701,272+5*Math.sin(5*time));c.lineJoin='round';
+      c.translate(701,272+(calm?1:5)*Math.sin(5*time));c.lineJoin='round';
       c.beginPath();c.moveTo(-19,-8);c.lineTo(0,10);c.lineTo(19,-8);
       for(const [w,color] of [[17,'#351809'],[12,'#e78811'],[8,'#ffd132'],[4,'#fff6a9']] as const){
         c.lineWidth=w;c.strokeStyle=color;c.stroke();c.translate(0,-1);

@@ -66,6 +66,8 @@ export class PilotClock {
   release(source?:string){
     if(source===undefined||this.held===source)this.held=null;
   }
+  // Fractional time for smooth feedback, never for debits.
+  get displayTick(){return this.lake.tick+this.carry/1000}
   advance(ms:number){
     if(!extracted(this.lake)||!remaining(this.lake))return;
     this.carry+=ms*HZ;

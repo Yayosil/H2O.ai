@@ -2,13 +2,14 @@
 // Work from elapsed seconds, not frame number. The last shoal grounds the boat.
 const unit=(x:number)=>Math.max(0,Math.min(1,x));
 export function swell(depth:number,t:number,reduced=false){
-  const a=reduced?0:unit(10-depth);
+  const a=unit(10-depth);
   if(!a)return {x:0,y:0,roll:0};
   const lift=a*a*(3-2*a);
+  if(reduced)return {x:0,y:lift*2.6*Math.sin(1.45*t),roll:0};
   return {
     x:lift*1.6*Math.sin(.84*t),
-    y:lift*(3.4*Math.sin(1.52*t)+.68*Math.sin(2.7*t)),
-    roll:lift*(.0056*Math.sin(1.19*t)+.0012*Math.sin(2.47*t)),
+    y:lift*(6.9*Math.sin(1.91*t)+1.48*Math.sin(3.14*t)),
+    roll:lift*(.0072*Math.sin(1.5*t)+.0014*Math.sin(2.33*t)),
   };
 }
 

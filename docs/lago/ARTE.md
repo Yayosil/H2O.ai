@@ -2,6 +2,15 @@
 
 Aplicación de la [biblia maestra](../H2O_MASTER_VISUAL_BIBLE.md) y del [contrato](../COHERENCIA_VISUAL.md), no una revisión del canon. Base de producción: [79 entradas protegidas](../ASSET_BASELINE.json). Una propuesta PNG no es un atlas aprobado, una captura de runtime ni un compromiso de sustituir un archivo. No añadirla al paquete público.
 
+## Cubierta en marcha · 22/12/2026 · tras 4401fe0
+
+Animación sobre los atlas y las cifras aprobados, sin dibujar otra familia. Mantener cinco variantes por familia y hacer visible la diferencia entre operar y estar en seco. No todos los mecanismos deben oscilar igual.
+
+- Balsa: rodilla fija a las tablas, vuelco y entrega juntos. Pesquero: palada y propulsor. Los flotantes ligeros responden más a la misma ola que la draga o el reactor.
+- Pedal y brazo: biela siguiendo el perno. Diésel: pistones alternos, ventilación y escape. Dron: desplazamiento de las dos conexiones con la inclinación y el cambio de altura.
+- Remolcador: estela y escape. Pontón y sifón: cargas alternas, burbujas y manómetros. Reactor y Garganta: rotar el agua, no el metal. Recortar el interior y corregir la perspectiva elíptica al girar.
+- El movimiento reducido conserva el trabajo, sin destellos de obra ni giro del casco. La superficie refleja el oleaje dentro de la máscara, no sobre el muelle; al transparentarse el último charco no repetir bandas de refracción. La boya sigue el vaivén de sus ondas.
+
 ## Fábrica → Titán de Abundancia · 22/12/2026 · tras 4653d70
 
 **Aprobación.** Se mostraron el cambio de casco y la composición completa en el dique. El creador aprobó la propuesta y el diálogo. El [control de ejecución](../CONTINUIDAD.md) se hizo después, con la compra real del piloto.
@@ -61,7 +70,7 @@ El creador aprobó la propuesta de la Gota. [pressure.png](../../src/game/lake/a
 El creador dio luz verde a la propuesta de válvulas y postales, y pidió suavizar el corte agua–tierra y dar vida al pesquero. Conservar la cota blanca de llegada: es una marca fija en la pared, no la espuma actual.
 
 - **Orilla.** La roca impone el perfil y solo oscila el lavado del agua. Sobre la franja húmeda se transparenta la textura del lecho. El color cambia con la profundidad, la espuma se agrupa y se rompe. Los pilotes y el campanario tienen remates propios a la altura del agua. Ver [contorno](../../src/game/lake/tide.ts) y [composición](../../src/game/lake/basin.ts).
-- **Barco.** Casco, tripulación, bomba y equipos se mecen juntos alrededor de la quilla. Desplazamiento máximo de diseño: 1,6 px lateral, 4,08 px vertical y menos de 0,4° en el plano de 1672 × 941. El extremo del conducto en el muelle no se despega. El vaivén disminuye en la última toma y se anula en seco o si se prefiere reducir movimiento. Los blancos siguen el descenso, no las olas.
+- **Barco.** Casco, tripulación, bomba y equipos se mecen juntos alrededor de la quilla. Desplazamiento máximo de diseño: 1,6 px lateral, 8,38 px vertical y menos de 0,5° en el plano de 1672 × 941. El extremo del conducto en el muelle no se despega. El vaivén disminuye en la última toma y se anula en seco. En movimiento reducido solo hay elevación de hasta 2,6 px. Los blancos siguen el descenso, no las olas.
 - **Puestos y encargos.** Sexta hoja [tourism.png](../../src/game/lake/art/tourism.png), RGBA 1536 × 1024, seis celdas de 512 px: Caudal, Impulso, sobre y tres sellos que cuentan la retirada del lago. El selector cambia el desvío de la tubería y la insignia al lado de la cantidad. El sobre deja libre el acceso directo a Solís y aparece fuera del Taller. Sin modificar la tripulación, los fondos ni las referencias de Villa.
 
 ## Producción del piloto · 20/12/2026 · tras 363e7c9
